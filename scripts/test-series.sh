@@ -54,6 +54,7 @@ fi
 if [ "$VARIANT" = vanilla ]; then
     say "Adding the existing winum regression tests to vanilla Wine"
     patch -d "$SRC" -p1 -s --fuzz=0 < "$HERE/patches/tests-first/wine-11.23-baseline-tests.patch"
+    patch -d "$SRC" -p1 -s --fuzz=0 < "$HERE/patches/tests-first/msxml3-tests-selection-removeall.patch"
 fi
 if [ -f "$HERE/patches/tests-first/series" ]; then
     say "Applying patches/tests-first (both variants)"
