@@ -69,7 +69,10 @@ published release is never replaced.
 Every push to `main` builds the series in public (GitHub Actions, "Build
 Wine") as a check. A release is made only when the maintainer pushes a
 signed tag `winum-<version>-<build>` that matches `wine/version.env`; the
-workflow then builds from the tag and publishes the binary, the source and
+workflow checks the tag's SSH signature against `scripts/allowed_signers`
+(to check a tag yourself:
+`git -c gpg.ssh.allowedSignersFile=scripts/allowed_signers verify-tag <tag>`),
+then builds from the tag and publishes the binary, the source and
 a signed provenance attestation. To build it yourself:
 `bash scripts/build-wine.sh` (Wine's build dependencies and mingw-w64,
 about 10 GB and 1-2 hours).

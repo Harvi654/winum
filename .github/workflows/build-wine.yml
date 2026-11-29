@@ -5,7 +5,8 @@
 #   archive only, as a check or a test build
 #   (that the series applies and compiles; artifacts kept 30 days, nothing
 #   published).
-# - push of a tag winum-<version>-<build> (made by the maintainer, signed):
+# - push of a tag winum-<version>-<build> (made by the maintainer, signed;
+#   the signature is checked against scripts/allowed_signers):
 #   the same build from the tag, then the release "winum-<version>-<build>"
 #   with the binary, its complete source (LGPL 2.1) and a signed provenance
 #   attestation. The tag must match wine/version.env. An existing release is
@@ -34,6 +35,7 @@ on:
       - 'scripts/make-wine-source.sh'
       - 'scripts/lib/wine-patches.sh'
       - 'scripts/check-series.sh'
+      - 'scripts/allowed_signers'
       - '.github/workflows/build-wine.yml'
   pull_request:
     paths:
@@ -42,6 +44,7 @@ on:
       - 'scripts/build-wine.sh'
       - 'scripts/make-wine-source.sh'
       - 'scripts/lib/wine-patches.sh'
+      - 'scripts/allowed_signers'
       - '.github/workflows/build-wine.yml'
 
 # Nothing by default; each job gets only what it needs.
@@ -71,15 +74,28 @@ jobs:
         run: |
           if [ "$GITHUB_REF_TYPE" = tag ]; then bash scripts/check-series.sh
           else bash scripts/check-series.sh --report; fi
+      - name: The newest release tag verifies against scripts/allowed_signers
+        run: |
+          # every run checks the key file and the verification itself
+          latest="$(git tag -l 'winum-*' --sort=-v:refname | head -1)"
+          [ -z "$latest" ] || git -c gpg.ssh.allowedSignersFile=scripts/allowed_signers verify-tag "$latest"
       - name: Plan
         id: plan
         env:
           GH_TOKEN: ${{ github.token }}
           TAG_INPUT: ${{ inputs.tag }}
         run: |
+          # A release tag must exist and carry the maintainer's SSH signature
+          # (scripts/allowed_signers). This stops a tag pushed with a token
+          # but without the signing key; the key file comes from the same
+          # repository, so it is a second line behind the tag rulesets, and
+          # users are protected by the consumers' pinned SHA-256 sums.
           check_tag() {
             case "$1" in winum-[0-9]*-[0-9]*) ;; *) echo "not a winum release tag: $1"; exit 1 ;; esac
             git rev-parse --verify -q "refs/tags/$1^{commit}" >/dev/null || { echo "no tag $1"; exit 1; }
+            [ "$(git cat-file -t "refs/tags/$1")" = tag ] || { echo "tag $1 is not an annotated, signed tag"; exit 1; }
+            git -c gpg.ssh.allowedSignersFile=scripts/allowed_signers verify-tag "$1" \
+              || { echo "tag $1 is not signed by the key in scripts/allowed_signers"; exit 1; }
           }
           exists() { gh release view "$1" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; }
           build=1 source=1 publish=0
