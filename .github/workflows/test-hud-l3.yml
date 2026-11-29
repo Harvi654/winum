@@ -14,7 +14,7 @@ jobs:
       - name: Install KWin, XWayland and test dependencies
         run: |
           pacman-key --init
-          pacman -Syu --noconfirm --needed kwin weston xorg-xwayland xorg-server-xvfb \
+          pacman -Syu --noconfirm --needed kwin weston openbox xorg-xprop xorg-xwayland xorg-server-xvfb \
             xorg-xauth xorg-xdpyinfo xdotool imagemagick ffmpeg mingw-w64-gcc \
             mesa python libglvnd alsa-lib libpulse gnutls krb5 dbus fontconfig freetype2 \
             libx11 libxext libxi libxrandr libxrender libxcursor libxcomposite \
