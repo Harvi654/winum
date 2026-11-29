@@ -110,14 +110,25 @@ for variant in baseline b; do
 exec bash "$HUD_SCRIPT" --session "$HUD_VARIANT"
 SESSION
     chmod +x "$HUD_WORK/session"
-    timeout 150 xvfb-run -n 99 -s '-screen 0 1024x768x24' bash -c '
+    timeout 150 xvfb-run -n 99 -s '-screen 0 1024x768x24' dbus-run-session -- bash -c '
         export HUD_OUTER_XAUTHORITY="$XAUTHORITY"
-        exec dbus-run-session -- "$@"
-        ' bash "$HUD_WORK/kwin_wayland" --xwayland --x11-display "$HUD_OUTER_DISPLAY" --fullscreen \
-        --width 1024 --height 768 --exit-with-session "$HUD_WORK/session" \
-        >"$HUD_RESULTS/$variant-kwin.log" 2>&1 || true
+        # KWin 6.8 requires DRI3 on its nested X11 backend. Feed its Wayland
+        # backend a shm-capable compositor instead; Xvfb captures the output.
+        weston --backend=x11 --renderer=pixman --shell=kiosk --no-config \
+            --width=1024 --height=768 --fullscreen --socket=hud-outer \
+            >"$HUD_RESULTS/$HUD_VARIANT-weston.log" 2>&1 &
+        weston_pid=$!
+        trap "kill $weston_pid 2>/dev/null || true; wait $weston_pid 2>/dev/null || true" EXIT
+        for ((i=0; i<100; ++i)); do
+            [[ -S "$XDG_RUNTIME_DIR/hud-outer" ]] && break
+            sleep .1
+        done
+        [[ -S "$XDG_RUNTIME_DIR/hud-outer" ]] || exit 1
+        "$HUD_WORK/kwin_wayland" --xwayland --wayland-display hud-outer --fullscreen \
+            --width 1024 --height 768 --exit-with-session "$HUD_WORK/session"
+        ' >"$HUD_RESULTS/$variant-kwin.log" 2>&1 || true
     if [[ ! -f "$HUD_RESULTS/$variant-complete" ]]; then
-        for suffix in kwin wineboot shape upstream; do
+        for suffix in weston kwin wineboot shape upstream; do
             log="$HUD_RESULTS/$variant-$suffix.log"
             [[ ! -f "$log" ]] || tail -20 "$log"
         done
