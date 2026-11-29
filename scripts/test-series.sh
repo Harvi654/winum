@@ -63,6 +63,10 @@ if [ -f "$HERE/patches/tests-first/series" ]; then
     done < <(sed -e 's/#.*//' -e 's/[[:space:]]//g' -e '/^$/d' "$HERE/patches/tests-first/series")
 fi
 
+if [ "$GROUP" = xstate ]; then
+    python3 "$HERE/scripts/instrument-release-xstate.py" "$SRC/dlls/ntdll/tests/exception.c"
+fi
+
 want_mshtml=0
 case " $TESTS " in
     *' mshtml '*)
@@ -104,6 +108,21 @@ export DISPLAY=":$(tr -d '\n' < "$WORK/display")"
 ./wine wineboot -i >/dev/null 2>&1 || true
 ./server/wineserver -w 2>/dev/null || true
 mkdir -p "$OUTDIR/logs"
+if [ "$GROUP" = xstate ]; then
+    for arch in i386 x86_64; do
+        exe="dlls/ntdll/tests/$arch-windows/ntdll_test.exe"
+        test -f "$exe"
+        for attempt in $(seq -w 1 10); do
+            log="$OUTDIR/logs/$arch-$attempt.txt"
+            rc=0
+            timeout -k 10 "$UNIT_TIMEOUT" ./wine "$exe" exception > "$log" 2>&1 || rc=$?
+            printf 'exit=%s\n' "$rc" >> "$log"
+            printf '%s %s attempt %s exit=%s\n' "$VARIANT" "$arch" "$attempt" "$rc"
+            grep -E 'XSTATE_PROBE|Test failed: xstate-extended-context: Got unexpected data 0, i ' "$log" || true
+        done
+    done
+    exit 0
+fi
 if [ "$want_mshtml" = 1 ]; then
     say "Installing verified Gecko and probing both mshtml backends"
     mshtml_prefix="$WORK/mshtml-prefix"

@@ -12,17 +12,16 @@ on:
   workflow_dispatch:
     inputs:
       only:
-        description: 'Run only this group (g1..g6); empty = all'
+        description: 'xstate runs the same-runner exception comparison'
         required: false
         default: ''
-  push:
-    branches: ['test-run/**']
 
 permissions:
   contents: read
 
 jobs:
   test:
+    if: inputs.only != 'xstate'
     strategy:
       fail-fast: false
       matrix:
@@ -86,7 +85,7 @@ jobs:
 
   compare:
     needs: test
-    if: always()
+    if: always() && inputs.only != 'xstate'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -111,3 +110,56 @@ jobs:
         with:
           name: l2-report
           path: l2-report.md
+
+  xstate:
+    if: inputs.only == 'xstate'
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [1, 2, 3]
+    runs-on: ubuntu-24.04
+    container: archlinux:base-devel
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+      - name: Dependencies (official Arch repositories)
+        run: |
+          pacman-key --init
+          pacman -Syu --noconfirm --needed git python mingw-w64-gcc xorg-server-xvfb xorg-xauth \
+            alsa-lib libpulse gnutls krb5 dbus fontconfig freetype2 ttf-dejavu \
+            libx11 libxext libxi libxrandr libxrender libxcursor libxcomposite libxinerama libxxf86vm libxkbcommon \
+            wayland mesa libglvnd vulkan-icd-loader vulkan-headers \
+            gst-plugins-base-libs sdl2 libcups libgphoto2 sane libpcap v4l-utils pcsclite unixodbc ocl-icd opencl-headers \
+            giflib
+      - name: Pair both architectures on this runner
+        shell: bash
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          export JOBS="$(nproc)" WORK=/tmp/work TESTS=ntdll GROUP=xstate MAKE_L1=0
+          mkdir -p xstate-results
+          awk -F ': +' '
+            /^model name[[:space:]]*:/ && !model++ { print "CPU: " $2 }
+            /^flags[[:space:]]*:/ && !seen++ {
+              n = split($2, flags, / +/)
+              for (i=1; i<=n; i++) present[flags[i]]=1
+              n = split("avx avx2 avx512f xsave xsaveopt xsavec xsaves", keys, / +/)
+              for (i=1; i<=n; i++) print keys[i] "=" (keys[i] in present ? "yes" : "no")
+            }' /proc/cpuinfo | tee xstate-results/cpu.txt
+          test -s xstate-results/cpu.txt
+          bash scripts/test-series.sh vanilla xstate-results/vanilla
+          bash scripts/test-series.sh series xstate-results/series
+          rc=0
+          python3 scripts/compare-release-xstate.py xstate-results | tee xstate-results/summary.md || rc=$?
+          cat xstate-results/summary.md >> "$GITHUB_STEP_SUMMARY"
+          exit "$rc"
+      - name: Build log on failure
+        if: failure()
+        run: tail -n 65 /tmp/work/configure.log /tmp/work/build.log 2>/dev/null || true
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: xstate-paired-runner-${{ matrix.runner }}
+          path: xstate-results/
+          retention-days: 30
