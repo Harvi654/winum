@@ -51,3 +51,18 @@ No Wine test (Xwayland compositor behaviour).
 
 Autodesk-Inventor-for-Linux [`docs/arch-hyprland.md`](https://github.com/Harvi654/Autodesk-Inventor-for-Linux/blob/main/docs/arch-hyprland.md) (search for the patch name).
 
+
+## v2 (2026-11-29)
+
+On KDE Wayland with Inventor running through XWayland, winum 11.23-1 shows
+black areas around the sketch HUD while dragging. They disappear after the
+redraw on confirmation. The maintainer reports that winum 11.22-3 behaved
+correctly. Wine commit `73f7ca40` removed the X window background pixel to
+avoid flashing in ordinary windows. The HUD may map before the first surface
+flush has made the pixels outside its region transparent.
+
+Build A restores `9339e6cc` globally to test that hypothesis. Build B sets
+a transparent background only for depth-32 visuals and leaves other visuals
+with Wine 11.23 defaults. Maintainer L4 on both builds is pending. L3 on KDE
+Wayland must cover the interval before the first paint and check the ordinary
+window reproducer from Wine merge request !12321 for flashing.
