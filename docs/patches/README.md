@@ -1,10 +1,10 @@
 # Patch status overview
 
-One row per patch of `patches/series` (winum-11.23-1 candidate, 84 patches), in
+One row per patch of `patches/series` (winum-11.23-1 candidate, 85 patches), in
 series order. Details, dates and evidence are on each patch's page, which
 is authoritative; this table is updated with every release (last:
-winum-11.23-1 candidate, 2026-11-27). The L1 column follows the page markers that
-`scripts/check-series.sh` checks (84 of 84: L1 73, L3 only 9, known
+winum-11.23-1 candidate, 2026-11-29). The L1 column follows the page markers that
+`scripts/check-series.sh` checks (85 of 85: L1 74, L3 only 9, known
 deviation 2). "Since" is the first winum release with the patch. Earlier
 versions of this file: `docs/archive/patches-overview-2026-11-06.md` and
 the git history.
@@ -112,11 +112,12 @@ not planned for the patch.
 | [winum-11.22-1](../release/winum-11.22-1.md) | 2026-11-16 | 66 | the same 66 on Wine 11.22 |
 | [winum-11.22-2](../release/winum-11.22-2.md) | 2026-11-23 | 73 | rows 67-73: Inventor's Open/Save dialogs (shell32), msxml3 same node (@Lukas10999), AutoCAD Save As (ucrtbase) and "Connection Lost" (server) |
 | [winum-11.22-3](../release/winum-11.22-3.md) | 2026-11-25 | 80 | rows 74-80: Inventor Nastran 2027 (token integrity in server and ntdll, per-user COM classes, HKCR reads, WMI methods, ADODB.Stream text), ClearType font smoothing (@krokosik) |
+| 85 | [msxml3-selection-removeall](msxml3-selection-removeall.md) | msxml3 | 11.23-1 | pending | yes | yes (11.22) | yes | Inventor (11.22) | - | yes |
 
 ## What is missing, by kind
 
 Every patch of the series has a Wine test that passed on Windows 10 or a
-recorded exception (`check-series.sh`, 80 of 80). L5 is the maintainer's
+recorded exception (`check-series.sh`, 85 of 85). L5 is the maintainer's
 confirmation after a week of use; rows marked **confirm** wait for it.
 SOLIDWORKS and AutoCAD L4 are recorded as deferred where the program was
 not being worked on. Open measurements and follow-ups are on each page and

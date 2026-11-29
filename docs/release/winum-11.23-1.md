@@ -1,6 +1,6 @@
 # winum-11.23-1
 
-Release candidate for Wine 11.23 with 84 winum patches.
+Release candidate for Wine 11.23 with 85 winum patches.
 See the [signed source verification and upstream audit](wine-11.23-rebase-audit.md).
 
 ## New patches
@@ -10,12 +10,11 @@ See the [signed source verification and upstream audit](wine-11.23-rebase-audit.
 - [RichEdit target-device scrolling](../patches/riched20-target-device-scroll.md) exposes the full horizontal range of Inventor's text box.
 - [OLE RevokeDragDrop](../patches/ole32-revokedragdrop-cross-process.md) follows the Windows behavior when a window belongs to another process, allowing Revit's WebView2 Home page to start.
 
-The Content Center #45 removeAll candidate remains pending the AutoCAD and
-Revit application checks.
+- [MSXML selection removeAll](../patches/msxml3-selection-removeall.md) fixes the Inventor Content Center crash when changing the standard filter ([Inventor #45](https://github.com/Harvi654/Autodesk-Inventor-for-Linux/issues/45)).
 
 ## Rebase and validation
 
-All 84 patches apply to the official Wine 11.23 source with `--fuzz=0`.
+All 85 patches apply to the official Wine 11.23 source with `--fuzz=0`.
 Five patches needed mechanical updates. The server protocol files were
 regenerated with the upstream tool in the complete source tree, taking
 protocol 988 to 989. The request trace status-name table is preserved.
@@ -33,5 +32,6 @@ Maintainer L4 on Wine 11.23:
    components remain in place, add-ins load, and Nastran completes mesh,
    solve and results.
 2. Exercise Inventor, AutoCAD and Revit on the supported desktop/Wayland
-   paths. Include Inventor text editing, AutoCAD MTEXT and TEXT, and Revit
+   paths. Include Inventor text editing and the Content Center ISO filter, AutoCAD
+   MTEXT and TEXT, and Revit
    Home and New Project in software graphics mode.
