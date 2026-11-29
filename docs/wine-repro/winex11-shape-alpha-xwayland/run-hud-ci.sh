@@ -98,7 +98,10 @@ export LIBGL_ALWAYS_SOFTWARE=1
 export HUD_OUTER_DISPLAY=:99
 export XDG_RUNTIME_DIR="$HUD_WORK/xdg"
 mkdir -m 700 "$XDG_RUNTIME_DIR"
-kwin_wayland --version >"$HUD_RESULTS/kwin-version.txt"
+# Arch's KWin executable requests CAP_SYS_NICE, outside Docker's bounding set.
+# Nested software rendering does not need that capability.
+install -m 755 "$(command -v kwin_wayland)" "$HUD_WORK/kwin_wayland"
+"$HUD_WORK/kwin_wayland" --version >"$HUD_RESULTS/kwin-version.txt"
 export HUD_SCRIPT="$repro_dir/run-hud-ci.sh"
 for variant in baseline b; do
     export HUD_VARIANT="$variant"
@@ -110,10 +113,16 @@ SESSION
     timeout 150 xvfb-run -n 99 -s '-screen 0 1024x768x24' bash -c '
         export HUD_OUTER_XAUTHORITY="$XAUTHORITY"
         exec dbus-run-session -- "$@"
-        ' bash kwin_wayland --xwayland --x11-display "$HUD_OUTER_DISPLAY" --fullscreen \
+        ' bash "$HUD_WORK/kwin_wayland" --xwayland --x11-display "$HUD_OUTER_DISPLAY" --fullscreen \
         --width 1024 --height 768 --exit-with-session "$HUD_WORK/session" \
-        >"$HUD_RESULTS/$variant-kwin.log" 2>&1
-    test -f "$HUD_RESULTS/$variant-complete"
+        >"$HUD_RESULTS/$variant-kwin.log" 2>&1 || true
+    if [[ ! -f "$HUD_RESULTS/$variant-complete" ]]; then
+        for suffix in kwin wineboot shape upstream; do
+            log="$HUD_RESULTS/$variant-$suffix.log"
+            [[ ! -f "$log" ]] || tail -20 "$log"
+        done
+        exit 1
+    fi
     cat "$HUD_RESULTS/$variant-pixels.txt"
 done
 python3 "$repro_dir/check-hud-ci.py" "$HUD_RESULTS" | tee "$HUD_RESULTS/summary.txt"

@@ -40,5 +40,7 @@ jobs:
         if: always()
         with:
           name: hud-l3-kwin-results
-          path: hud-results/
+          path: |
+            hud-results/
+            !hud-results/*.log
           retention-days: 30

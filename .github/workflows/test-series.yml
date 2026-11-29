@@ -16,7 +16,7 @@ on:
         required: false
         default: ''
   push:
-    branches: ['test-run/**', '!test-run/release-11.23-1-a', '!test-run/release-11.23-1-b']
+    branches: ['test-run/**', '!test-run/release-11.23-1-a', '!test-run/release-11.23-1-b', '!test-run/release-11.23-1-hud-l3']
 
 permissions:
   contents: read
