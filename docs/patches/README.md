@@ -102,6 +102,7 @@ not planned for the patch.
 | 82 | [wbemdisp-method-invoke](wbemdisp-method-invoke.md) | wbemdisp | 11.22-3 | yes | yes | yes | yes | yes | - | yes |
 | 83 | [msado15-stream-charset](msado15-stream-charset.md) | msado15 | 11.22-3 | yes | yes | yes | yes | yes | - | yes |
 | 84 | [win32u-font-smoothing](win32u-font-smoothing.md) | win32u | 11.22-3 | yes | yes | yes | yes | yes | - | yes |
+| 85 | [msxml3-selection-removeall](msxml3-selection-removeall.md) | msxml3 | 11.23-1 | pending | yes | yes (11.22) | yes | Inventor (11.22) | - | yes |
 
 ## By release
 
@@ -112,7 +113,7 @@ not planned for the patch.
 | [winum-11.22-1](../release/winum-11.22-1.md) | 2026-11-16 | 66 | the same 66 on Wine 11.22 |
 | [winum-11.22-2](../release/winum-11.22-2.md) | 2026-11-23 | 73 | rows 67-73: Inventor's Open/Save dialogs (shell32), msxml3 same node (@Lukas10999), AutoCAD Save As (ucrtbase) and "Connection Lost" (server) |
 | [winum-11.22-3](../release/winum-11.22-3.md) | 2026-11-25 | 80 | rows 74-80: Inventor Nastran 2027 (token integrity in server and ntdll, per-user COM classes, HKCR reads, WMI methods, ADODB.Stream text), ClearType font smoothing (@krokosik) |
-| 85 | [msxml3-selection-removeall](msxml3-selection-removeall.md) | msxml3 | 11.23-1 | pending | yes | yes (11.22) | yes | Inventor (11.22) | - | yes |
+| [winum-11.23-1](../release/winum-11.23-1.md) | pending | 85 | Wine 11.23 rebase, three RichEdit changes, the ole32 drag-and-drop fix and MSXML selection removal |
 
 ## What is missing, by kind
 
