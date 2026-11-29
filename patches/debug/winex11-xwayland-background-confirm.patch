@@ -1,0 +1,24 @@
+From: Rémi Bernon
+Subject: [PATCH] winex11: Restore the X11 background pixel for the L4 confirmation build.
+
+Diagnostic build A only, 2026-11-29. Reapply upstream commit
+9339e6cc85498576768ddc30150b59b2ec489e20, reversing 73f7ca40.
+
+--- a/dlls/winex11.drv/window.c
++++ b/dlls/winex11.drv/window.c
+@@ -525,13 +525,14 @@
+     attr->bit_gravity       = NorthWestGravity;
+     attr->backing_store     = NotUseful;
+     attr->border_pixel      = 0;
++    attr->background_pixel  = 0;
+     attr->event_mask        = (ExposureMask | KeyPressMask | KeyReleaseMask |
+                                FocusChangeMask | KeymapStateMask | StructureNotifyMask | PropertyChangeMask);
+     /* for transparent windows, exclude mouse events to allow mouse pass-through */
+     if (!(ex_style & WS_EX_TRANSPARENT)) attr->event_mask |= (PointerMotionMask | ButtonPressMask |
+                                                               ButtonReleaseMask | EnterWindowMask);
+ 
+-    return (CWSaveUnder | CWColormap | CWBorderPixel |
++    return (CWSaveUnder | CWColormap | CWBorderPixel | CWBackPixel |
+             CWEventMask | CWBitGravity | CWBackingStore);
+ }
+ 

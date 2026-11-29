@@ -44,6 +44,8 @@ wine_apply_patches() {
         [ -f "$pdir/$name" ] || { echo "series names $name, which is missing" >&2; return 1; }
         patches+=("$pdir/$name")
     done < <(wine_series "$pdir")
+    # Diagnostic build A only. Keep the tracked release series intact.
+    patches+=("$pdir/debug/winex11-xwayland-background-confirm.patch")
     [ "${#patches[@]}" -gt 0 ] || { echo "patches/series is empty" >&2; return 1; }
 
     {
@@ -58,13 +60,13 @@ wine_apply_patches() {
         done
         echo "License: LGPL 2.1 or later, like the files they change (COPYING.LIB)."
         echo
-        echo "Order of application (patches/series), SHA-256, date of the last change,"
+        echo "Order of application (patches/series, then the diagnostic patch), SHA-256, date of the last change,"
         echo "files changed:"
         echo
     } > "$src/PATCHES.txt"
 
     for p in "${patches[@]}"; do
-        name="$(basename "$p")"
+        name="${p#"$pdir/"}"
         (cd "$src" && patch -p1 -s -N --fuzz=0 --no-backup-if-mismatch < "$p") || { echo "$name does not apply (without fuzz)" >&2; return 1; }
         echo "    $name"
         sum="$(sha256sum "$p" | cut -d' ' -f1)"
