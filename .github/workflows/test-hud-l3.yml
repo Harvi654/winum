@@ -1,0 +1,44 @@
+name: Test HUD before first flush on KDE Wayland
+on:
+  push:
+    branches: ['test-run/release-11.23-1-hud-l3']
+permissions:
+  actions: read
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    container: archlinux:base-devel
+    timeout-minutes: 25
+    steps:
+      - name: Install KWin, XWayland and test dependencies
+        run: |
+          pacman-key --init
+          pacman -Syu --noconfirm --needed kwin xorg-xwayland xorg-server-xvfb \
+            xorg-xauth xorg-xdpyinfo xdotool imagemagick ffmpeg mingw-w64-gcc \
+            mesa python libglvnd alsa-lib libpulse gnutls krb5 dbus fontconfig freetype2 \
+            libx11 libxext libxi libxrandr libxrender libxcursor libxcomposite \
+            libxinerama libxxf86vm libxkbcommon wayland vulkan-icd-loader \
+            gst-plugins-base-libs sdl2 libcups libgphoto2 sane libpcap v4l-utils \
+            pcsclite unixodbc ocl-icd giflib
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 46297900778
+          name: winum-11.23-1-release-11.23-1-binary
+          path: runtimes/baseline
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 46316143875
+          name: winum-11.23-1-release-11.23-1-b-binary
+          path: runtimes/b
+      - name: Compare before and after first paint
+        run: bash docs/wine-repro/winex11-shape-alpha-xwayland/run-hud-ci.sh
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: hud-l3-kwin-results
+          path: hud-results/
+          retention-days: 30

@@ -61,8 +61,22 @@ correctly. Wine commit `73f7ca40` removed the X window background pixel to
 avoid flashing in ordinary windows. The HUD may map before the first surface
 flush has made the pixels outside its region transparent.
 
-Build A restores `9339e6cc` globally to test that hypothesis. Build B sets
-a transparent background only for depth-32 visuals and leaves other visuals
-with Wine 11.23 defaults. Maintainer L4 on both builds is pending. L3 on KDE
-Wayland must cover the interval before the first paint and check the ordinary
-window reproducer from Wine merge request !12321 for flashing.
+Build A restored `9339e6cc` for all visuals to test the cause. Build B
+sets a transparent background only for depth-32 visuals, preserving Wine
+11.23 defaults for other visuals.
+
+| Check | Date | Result |
+| --- | --- | --- |
+| L4, Inventor 2027 | 2026-11-29 | On KDE Wayland/XWayland in a prefix copy, both [A](https://github.com/Harvi654/winum/actions/runs/46316197025) and [B](https://github.com/Harvi654/winum/actions/runs/46316143875) removed the large black areas while dragging Line and Rectangle. B is the candidate. |
+| Cross review | 2026-11-30 | The maintainer read the entire B patch and approved the depth-32 guard in `get_window_attributes()`, the upstream reference, and the dated patch header. |
+| L3 | Pending | Compare v1 and v2 before the first surface flush in nested KWin/XWayland. Check the ordinary-window test from Wine MR !12321 on B. |
+
+### Remaining observations
+
+- Small black marks next to the HUD text cursor can appear during fast
+  drags in A and B. On 2026-11-30 the maintainer confirmed they also
+  occur on winum-11.22-3. Low priority, outside the release regression.
+- The black strip above the Nastran results legend persists with
+  `WINE_X11_SHAPE_ALPHA=0`, and the `+x11drv` trace showed no ARGB window.
+  Tracked separately in the [Inventor project notes](https://github.com/Harvi654/Autodesk-Inventor-for-Linux/blob/main/docs/arch-hyprland.md)
+  (2026-11-24).

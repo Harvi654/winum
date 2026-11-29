@@ -81,3 +81,23 @@ prefixes, runtimes and raw output, including on interruption. Only the
 filtered summary remains. Application prefixes and installed Wine are not
 changed. A timeout or absent required observer/fault evidence remains
 inconclusive; use the interpretation above before recording L3 success.
+
+## Wine 11.23 first-flush comparison
+
+`--before-flush` paints the green owner, shapes the hidden popup, shows
+it and records its coordinates and zero WM_PAINT count. It waits eight
+seconds without dispatching messages, then explicitly paints the popup
+and runs the existing region sequence. The CI job compares two full
+Wine 11.23-1 runtimes on the same nested KWin session configuration:
+the pre-v2 series and variant B. It samples the compositor output
+(via KWin's outer Xvfb window), verifies the XWayland extension and ARGB
+selection in both builds, then checks for an opaque black popup before
+paint in the baseline and a transparent popup in B. The green owner and
+red first paint serve as controls.
+
+The job fetches the pinned attachment from Wine MR !12321 and compiles
+its original C source. B runs the application with a four-second pause
+after OpenGL setup. CI samples a central 16×16 patch at 60 fps and checks
+that it stays white after its first white frame. The artifact contains
+the samples, screenshots and runtime provenance. This check exercises a
+nested KWin/XWayland session with software rendering.

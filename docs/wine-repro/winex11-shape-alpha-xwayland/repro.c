@@ -4,10 +4,14 @@
 #include <windows.h>
 #include <stdio.h>
 #include <wchar.h>
+#ifndef WS_EX_NOREDIRECTIONBITMAP
+#define WS_EX_NOREDIRECTIONBITMAP 0x00200000L
+#endif
 
 static HWND popup;
 static unsigned int phase;
-static BOOL ordinary, late_region, failed;
+static BOOL ordinary, late_region, failed, before_flush;
+static unsigned int popup_paints;
 
 static DWORD WINAPI watchdog(void *done)
 {
@@ -53,7 +57,7 @@ static BOOL set_shape(unsigned int step)
     printf("SHAPE phase=%u form=%s visible=%d ret=%d error=%lu\n", step,
            step == 2 ? "rectangle" : step == 1 ? "missing-bottom-left" : "missing-bottom-right",
            IsWindowVisible(popup), ret, ret ? 0 : GetLastError());
-    if (ret) { InvalidateRect(popup, NULL, TRUE); UpdateWindow(popup); }
+    if (ret && (!before_flush || step)) { InvalidateRect(popup, NULL, TRUE); UpdateWindow(popup); }
     return ret != 0;
 }
 
@@ -62,7 +66,12 @@ static INT_PTR CALLBACK dialog_proc(HWND window, UINT message, WPARAM wp, LPARAM
     (void)wp; (void)lp;
     if (message == WM_INITDIALOG) return FALSE;
     if (message == WM_ERASEBKGND) return TRUE;
-    if (message == WM_PAINT) { paint(window, RGB(210, 45, 70)); return TRUE; }
+    if (message == WM_PAINT)
+    {
+        ++popup_paints;
+        paint(window, RGB(210, 45, 70));
+        return TRUE;
+    }
     if (message == WM_LBUTTONDOWN) { printf("CLICK target=popup phase=%u\n", phase); return TRUE; }
     return FALSE;
 }
@@ -107,8 +116,10 @@ int wmain(int argc, WCHAR **argv)
     {
         if (!wcscmp(argv[i], L"--ordinary")) ordinary = TRUE;
         else if (!wcscmp(argv[i], L"--late-region")) late_region = TRUE;
+        else if (!wcscmp(argv[i], L"--before-flush")) before_flush = TRUE;
         else return 2;
     }
+    if (before_flush && (ordinary || late_region)) return 2;
     done = CreateEventW(NULL, TRUE, FALSE, NULL);
     if (!done) return 2;
     watcher = CreateThread(NULL, 0, watchdog, done, 0, NULL);
@@ -126,6 +137,7 @@ int wmain(int argc, WCHAR **argv)
             WS_OVERLAPPEDWINDOW | WS_VISIBLE, 60, 60, 360, 310,
             NULL, NULL, cls.hInstance, NULL);
     if (!owner || !ClientToScreen(owner, &position)) return 2;
+    if (before_flush) UpdateWindow(owner);
     if (ordinary)
         popup = CreateWindowExW(WS_EX_TOOLWINDOW, L"WinumOrdinaryShape", L"Winum own ordinary popup",
                 WS_POPUP, position.x, position.y, 160, 160, owner, NULL, cls.hInstance, NULL);
@@ -168,6 +180,19 @@ int wmain(int argc, WCHAR **argv)
     if (!set_shape(0)) { DestroyWindow(owner); return 2; }
     if (!late_region) ShowWindow(popup, SW_SHOWNOACTIVATE);
     if (!IsWindowVisible(popup)) { DestroyWindow(owner); return 2; }
+    if (before_flush)
+    {
+        if (!GetWindowRect(popup, &bounds) || popup_paints)
+        {
+            printf("INCONCLUSIVE before_flush_paints=%u\n", popup_paints);
+            return 2;
+        }
+        printf("BEFORE_FLUSH x=%ld y=%ld paints=%u\n", bounds.left, bounds.top, popup_paints);
+        Sleep(8000);
+        UpdateWindow(popup);
+        printf("AFTER_FLUSH paints=%u\n", popup_paints);
+        if (!popup_paints) return 2;
+    }
     if (!SetTimer(owner, 1, 5000, NULL)) { DestroyWindow(owner); return 2; }
     while ((ret = GetMessageW(&message, NULL, 0, 0)) > 0)
     {
