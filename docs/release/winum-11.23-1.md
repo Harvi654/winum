@@ -12,6 +12,13 @@ See the [signed source verification and upstream audit](wine-11.23-rebase-audit.
 
 - [MSXML selection removeAll](../patches/msxml3-selection-removeall.md) fixes the Inventor Content Center crash when changing the standard filter ([Inventor #45](https://github.com/Harvi654/Autodesk-Inventor-for-Linux/issues/45)).
 
+## Updated patches
+
+- [XWayland sketch HUD](../patches/winex11-shape-alpha-xwayland.md) v2
+  restores a transparent initial background for depth-32 visuals.
+  Inventor 2027 L4 on KDE Wayland confirmed the large black areas while
+  dragging Line and Rectangle were gone.
+
 ## Rebase and validation
 
 All 85 patches apply to the official Wine 11.23 source with `--fuzz=0`.
@@ -25,6 +32,14 @@ Wine 11.23 [changes MSI component directory selection during maintenance](https:
 Installed components reuse their registered locations, and target root
 resolution no longer uses InstallLocation as TARGETDIR.
 
+Known intermittent L2 results include `ntdll:exception`, `ntdll:time`,
+`ntdll:threadpool`, and `urlmon` at `url.c:3535`. In the
+[focused XState run](https://github.com/Harvi654/winum/actions/runs/46314125744),
+the `test_extended_context` YMM failure occurred in 0/60 runs on vanilla
+and 0/60 on the series across i386 and x86_64. Other x86_64
+`ntdll:exception` failures occurred in 1/30 vanilla runs and 4/30 series
+runs. [CPU and mask details](../patches/ntdll-locate-xstate-feature-enabled.md#winum-1123-1-2026-11-30).
+
 Maintainer L4 on Wine 11.23:
 
 1. In a fresh prefix install Inventor 2027 from the installer image, apply
@@ -35,3 +50,6 @@ Maintainer L4 on Wine 11.23:
    paths. Include Inventor text editing and the Content Center ISO filter, AutoCAD
    MTEXT and TEXT, and Revit
    Home and New Project in software graphics mode.
+3. On KDE Wayland/XWayland, check the Inventor sketch HUD while dragging
+   Line and Rectangle, then check for flashing with the ordinary-window
+   test application from [Wine MR !12321](https://gitlab.winehq.org/wine/wine/-/merge_requests/12321).
