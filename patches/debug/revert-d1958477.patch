@@ -1,0 +1,93 @@
+Subject: [PATCH] Diagnostic revert of Wine upstream d1958477.
+
+L4 isolation only, 2026-11-30. Apply after the full a013721 series.
+Regenerated the protocol on the complete tree using tools/make_requests.
+The cursor update added by winum stays in place.
+
+--- a/dlls/user32/tests/win.c
++++ b/dlls/user32/tests/win.c
+@@ -9669,9 +9669,9 @@
+     ret = SetWindowPos( hwnd, 0, 120, 130, sz.cx + 20, sz.cy + 20, SWP_NOZORDER | SWP_NOACTIVATE );
+     ok( ret, "SetWindowPos failed: %lu\n", GetLastError() );
+     ret = GetUpdateRect( hwnd, &rect, FALSE );
+-    ok( ret && EqualRect( &rect, &dirty ), "Got %d, rect %s.\n", ret, wine_dbgstr_rect( &rect ) );
++    todo_wine ok( ret && EqualRect( &rect, &dirty ), "Got %d, rect %s.\n", ret, wine_dbgstr_rect( &rect ) );
+     ret = PeekMessageA( &msg, hwnd, WM_PAINT, WM_PAINT, PM_REMOVE );
+-    ok( ret, "Expected WM_PAINT.\n" );
++    todo_wine ok( ret, "Expected WM_PAINT.\n" );
+     if (ret) DispatchMessageA( &msg );
+     ok( !PeekMessageA( &msg, hwnd, WM_PAINT, WM_PAINT, PM_NOREMOVE ), "Unexpected second WM_PAINT.\n" );
+ 
+@@ -9679,7 +9679,7 @@
+     ret = pUpdateLayeredWindow( hwnd, 0, NULL, &sz, hdc, &pt, 0, &bf, ULW_ALPHA );
+     ok( ret, "UpdateLayeredWindow failed: %lu\n", GetLastError() );
+     ret = GetUpdateRect( hwnd, &rect, FALSE );
+-    ok( ret && EqualRect( &rect, &dirty ), "Got %d, rect %s.\n", ret, wine_dbgstr_rect( &rect ) );
++    todo_wine ok( ret && EqualRect( &rect, &dirty ), "Got %d, rect %s.\n", ret, wine_dbgstr_rect( &rect ) );
+ 
+     DestroyWindow( hwnd );
+     DeleteDC( hdc );
+--- a/dlls/win32u/window.c
++++ b/dlls/win32u/window.c
+@@ -2392,6 +2392,7 @@
+             wine_server_add_data( req, extra_rects, sizeof(extra_rects) );
+         }
+         if (new_surface) req->paint_flags |= SET_WINPOS_PAINT_SURFACE;
++        if (is_layered) req->paint_flags |= SET_WINPOS_LAYERED_WINDOW;
+         if (win->clip_clients) req->paint_flags |= SET_WINPOS_PIXEL_FORMAT;
+ 
+         if ((ret = !wine_server_call( req )))
+--- a/include/wine/server_protocol.h
++++ b/include/wine/server_protocol.h
+@@ -3810,6 +3810,7 @@
+ };
+ #define SET_WINPOS_PAINT_SURFACE    0x01
+ #define SET_WINPOS_PIXEL_FORMAT     0x02
++#define SET_WINPOS_LAYERED_WINDOW   0x04
+ 
+ 
+ struct get_window_rectangles_request
+@@ -7225,6 +7226,6 @@
+     struct alpc_create_port_reply alpc_create_port_reply;
+ };
+ 
+-#define SERVER_PROTOCOL_VERSION 989
++#define SERVER_PROTOCOL_VERSION 990
+ 
+ #endif /* __WINE_WINE_SERVER_PROTOCOL_H */
+--- a/server/protocol.def
++++ b/server/protocol.def
+@@ -2852,6 +2852,7 @@
+ @END
+ #define SET_WINPOS_PAINT_SURFACE    0x01  /* window has a paintable surface */
+ #define SET_WINPOS_PIXEL_FORMAT     0x02  /* window has a custom pixel format */
++#define SET_WINPOS_LAYERED_WINDOW   0x04  /* window is drawn with UpdateLayeredWindow */
+ 
+ /* Get the window and client rectangles of a window */
+ @REQ(get_window_rectangles)
+--- a/server/window.c
++++ b/server/window.c
+@@ -102,9 +102,10 @@
+ };
+ 
+ /* flags that can be set by the client */
+-#define PAINT_HAS_SURFACE        SET_WINPOS_PAINT_SURFACE
+-#define PAINT_HAS_PIXEL_FORMAT   SET_WINPOS_PIXEL_FORMAT
+-#define PAINT_CLIENT_FLAGS       (PAINT_HAS_SURFACE | PAINT_HAS_PIXEL_FORMAT)
++#define PAINT_HAS_SURFACE          SET_WINPOS_PAINT_SURFACE
++#define PAINT_HAS_PIXEL_FORMAT     SET_WINPOS_PIXEL_FORMAT
++#define PAINT_HAS_LAYERED_SURFACE  SET_WINPOS_LAYERED_WINDOW
++#define PAINT_CLIENT_FLAGS         (PAINT_HAS_SURFACE | PAINT_HAS_PIXEL_FORMAT | PAINT_HAS_LAYERED_SURFACE)
+ /* flags only manipulated by the server */
+ #define PAINT_INTERNAL           0x0010  /* internal WM_PAINT pending */
+ #define PAINT_ERASE              0x0020  /* needs WM_ERASEBKGND */
+@@ -2880,7 +2881,9 @@
+     else if (old_visible != is_visible( win ))
+         update_cursor_pos_delayed( win->desktop );
+ 
++    if (win->paint_flags & SET_WINPOS_LAYERED_WINDOW) validate_whole_window( win );
++
+     reply->new_style = win->shared->info.style.ws;
+     reply->new_ex_style = win->shared->info.style.ex;
+ 
+     top = get_top_clipping_window( win );

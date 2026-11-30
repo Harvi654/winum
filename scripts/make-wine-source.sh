@@ -65,6 +65,9 @@ while IFS= read -r f; do in_series["$f"]=1; done < <(wine_series "$EXP/patches")
 while IFS= read -r f; do
     [ "$f" = series ] || [ -n "${in_series[$f]:-}" ] || rm -f "$EXP/patches/$f"
 done < <(ls -1 "$EXP/patches")
+diagnostic=patches/debug/revert-d1958477.patch
+mkdir -p "$EXP/patches/debug"
+git -C "$HERE" show "$COMMIT:$diagnostic" > "$EXP/$diagnostic"
 # shellcheck disable=SC1091
 source "$EXP/wine/version.env"
 [ -n "${WINE_VERSION:-}" ] && [ -n "${WINUM_BUILD:-}" ] || die "no WINE_VERSION/WINUM_BUILD at $REF"
@@ -96,13 +99,13 @@ https://github.com/Harvi654/winum (commit $COMMIT)
 wine-$WINE_VERSION/
     Wine $WINE_VERSION, the official source tarball
     $URL
-    (sha256 $SRC_SHA), with the patches of patches/series applied.
+    (sha256 $SRC_SHA), with patches/series and the diagnostic revert applied.
     PATCHES.txt lists every patch, its date and the files it changes; the
     changed source files carry a short comment at their end that says so.
     License: GNU LGPL 2.1 or later, see wine-$WINE_VERSION/COPYING.LIB.
 
 winum/
-    The build files of this release: patches/series and its patches, wine/version.env and
+    The build files of this release: patches/series, its patches, the diagnostic revert, wine/version.env and
     scripts/build-wine.sh (the release was built by .github/workflows/build-wine.yml
     in an archlinux:base-devel container; the BUILDENV file in the binary
     release lists the exact build packages).
