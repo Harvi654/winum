@@ -12,11 +12,6 @@ Header added on 2026-11-11, before winum-11.20-1 (the patch body is
 unchanged). Problem, cause, Windows behaviour and validation:
 docs/patches/winex11-shape-alpha-xwayland.md.
 
-v2 (2026-11-29, Codex): Wine 11.23 reverted the X window background pixel
-in 73f7ca40. Restore a transparent background for depth-32 visuals only,
-so XWayland can map an ARGB window before its first surface flush. Leave
-other visuals with the upstream background settings.
-
 diff --git a/dlls/winex11.drv/bitblt.c b/dlls/winex11.drv/bitblt.c
 index 1f910400..6b19ea32 100644
 --- a/dlls/winex11.drv/bitblt.c
@@ -80,32 +75,6 @@ diff --git a/dlls/winex11.drv/window.c b/dlls/winex11.drv/window.c
 index d7df0a85..d5ca6373 100644
 --- a/dlls/winex11.drv/window.c
 +++ b/dlls/winex11.drv/window.c
-@@ -518,6 +518,8 @@
-  */
- static int get_window_attributes( struct x11drv_win_data *data, XSetWindowAttributes *attr )
- {
-+    int mask = CWSaveUnder | CWColormap | CWBorderPixel |
-+               CWEventMask | CWBitGravity | CWBackingStore;
-     DWORD ex_style = NtUserGetWindowLongW( data->hwnd, GWL_EXSTYLE );
- 
-     attr->colormap          = data->whole_colormap ? data->whole_colormap : default_colormap;
-@@ -531,8 +533,14 @@
-     if (!(ex_style & WS_EX_TRANSPARENT)) attr->event_mask |= (PointerMotionMask | ButtonPressMask |
-                                                               ButtonReleaseMask | EnterWindowMask);
- 
--    return (CWSaveUnder | CWColormap | CWBorderPixel |
--            CWEventMask | CWBitGravity | CWBackingStore);
-+    /* Keep ARGB windows transparent before the first flush. Wine commit
-+     * 73f7ca40 removed the background pixel to avoid flashing in ordinary windows. */
-+    if (data->vis.depth == 32)
-+    {
-+        attr->background_pixel = 0;
-+        mask |= CWBackPixel;
-+    }
-+    return mask;
- }
- 
- /***********************************************************************
 @@ -3430,12 +3430,80 @@ void X11DRV_SetWindowIcons( HWND hwnd, HICON icon, const ICONINFO *ii, HICON ico
   *
   * Assign specified region to window (for non-rectangular windows)
