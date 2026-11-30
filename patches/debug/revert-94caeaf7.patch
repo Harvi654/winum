@@ -1,0 +1,377 @@
+Subject: [PATCH] Diagnostic revert of Wine upstream 94caeaf7.
+
+L4 isolation only, 2026-11-30. Apply after the full a013721 series.
+
+--- a/dlls/win32u/clipping.c
++++ b/dlls/win32u/clipping.c
+@@ -73,11 +73,7 @@
+ {
+     RECT clip;
+ 
+-    if (get_dc_device_rect( dc, &clip ))
+-    {
+-        clip = map_dpi_rect( clip, dc->dpi * dc->scale.den, dc->scale.num );
+-        return intersect_rect( dst, src, &clip );
+-    }
++    if (get_dc_device_rect( dc, &clip )) return intersect_rect( dst, src, &clip );
+     *dst = *src;
+     return TRUE;
+ }
+@@ -92,11 +88,7 @@
+     RECT clip;
+ 
+     if (!clip_device_rect( dc, dst, src )) return FALSE;
+-    if (NtGdiGetRgnBox( get_dc_region(dc), &clip ))
+-    {
+-        clip = map_dpi_rect( clip, dc->dpi * dc->scale.den, dc->scale.num );
+-        return intersect_rect( dst, dst, &clip );
+-    }
++    if (NtGdiGetRgnBox( get_dc_region(dc), &clip )) return intersect_rect( dst, dst, &clip );
+     return TRUE;
+ }
+ 
+@@ -108,7 +100,7 @@
+ void update_dc_clipping( DC * dc )
+ {
+     PHYSDEV physdev = GET_DC_PHYSDEV( dc, pSetDeviceClipping );
+-    HRGN regions[3], region;
++    HRGN regions[3];
+     int count = 0;
+ 
+     if (dc->hVisRgn)  regions[count++] = dc->hVisRgn;
+@@ -126,10 +118,7 @@
+         if (dc->region) NtGdiDeleteObjectApp( dc->region );
+         dc->region = 0;
+     }
+-    region = get_dc_region( dc );
+-    if (dc->monitor_region) NtGdiDeleteObjectApp( dc->monitor_region );
+-    dc->monitor_region = map_dpi_region( region, dc->dpi * dc->scale.den, dc->scale.num );
+-    physdev->funcs->pSetDeviceClipping( physdev, region, dc->monitor_region );
++    physdev->funcs->pSetDeviceClipping( physdev, get_dc_region( dc ));
+ }
+ 
+ /***********************************************************************
+@@ -215,7 +204,7 @@
+  *           set_visible_region
+  */
+ void set_visible_region( HDC hdc, HRGN hrgn, const RECT *vis_rect, const RECT *device_rect,
+-                         struct window_surface *surface, UINT dpi, struct ratio scale )
++                         struct window_surface *surface )
+ {
+     DC * dc;
+ 
+@@ -232,9 +221,6 @@
+     dc->attr->vis_rect = *vis_rect;
+     dc->device_rect = *device_rect;
+     dc->hVisRgn = hrgn;
+-    dc->dpi = dpi;
+-    dc->scale = scale;
+-
+     dibdrv_set_window_surface( dc, surface );
+     DC_UpdateXforms( dc );
+     update_dc_clipping( dc );
+--- a/dlls/win32u/dc.c
++++ b/dlls/win32u/dc.c
+@@ -153,8 +153,6 @@
+  */
+ static void set_initial_dc_state( DC *dc )
+ {
+-    if (dc->dce && dc->dpi && dc->scale.num) dc->dirty = 1;
+-
+     dc->attr->wnd_org.x     = 0;
+     dc->attr->wnd_org.y     = 0;
+     dc->attr->wnd_ext.cx    = 1;
+@@ -196,9 +194,6 @@
+     dc->xformWorld2Vport    = dc->xformWorld2Wnd;
+     dc->xformVport2World    = dc->xformWorld2Wnd;
+     dc->vport2WorldValid    = TRUE;
+-    dc->dpi                 = 0;
+-    dc->scale.num           = 0;
+-    dc->scale.den           = 0;
+ 
+     reset_bounds( &dc->bounds );
+ }
+@@ -258,7 +253,6 @@
+     if (dc->hMetaRgn) NtGdiDeleteObjectApp( dc->hMetaRgn );
+     if (dc->hVisRgn) NtGdiDeleteObjectApp( dc->hVisRgn );
+     if (dc->region) NtGdiDeleteObjectApp( dc->region );
+-    if (dc->monitor_region) NtGdiDeleteObjectApp( dc->monitor_region );
+     if (dc->path) free_gdi_path( dc->path );
+     free_dc_attr( dc->attr );
+     free( dc );
+--- a/dlls/win32u/dce.c
++++ b/dlls/win32u/dce.c
+@@ -34,8 +34,6 @@
+ 
+ WINE_DEFAULT_DEBUG_CHANNEL(win);
+ 
+-static const struct ratio no_dpi;
+-
+ struct dce
+ {
+     struct list entry;         /* entry in global DCE list */
+@@ -865,6 +863,8 @@
+ 
+     if (status || !vis_rgn) return;
+ 
++    user_driver->pGetDC( dce->hdc, dce->hwnd, top_win, &win_rect, &top_rect, flags );
++
+     if (dce->clip_rgn) NtGdiCombineRgn( vis_rgn, vis_rgn, dce->clip_rgn,
+                                         (flags & DCX_INTERSECTRGN) ? RGN_AND : RGN_DIFF );
+ 
+@@ -880,27 +880,9 @@
+         }
+     }
+ 
+-    if (surface)
+-    {
+-        user_driver->pGetDC( dce->hdc, dce->hwnd, top_win, &win_rect, &top_rect, flags );
+-        set_visible_region( dce->hdc, vis_rgn, &win_rect, &top_rect, surface, 0, no_dpi );
+-        window_surface_release( surface );
+-    }
+-    else
+-    {
+-        struct ratio scale = get_win_monitor_scale( top_win );
+-        RECT window_rect, toplevel_rect;
+-        UINT dpi;
+-
+-        dpi = get_dpi_for_window( top_win );
+-
+-        window_rect = map_rect_virt_to_raw( win_rect, dpi );
+-        toplevel_rect = map_rect_virt_to_raw( top_rect, dpi );
+-        user_driver->pGetDC( dce->hdc, dce->hwnd, top_win, &window_rect, &toplevel_rect, flags );
+-
+-        SetRectEmpty( &top_rect );
+-        set_visible_region( dce->hdc, vis_rgn, &win_rect, &top_rect, NULL, dpi, scale );
+-    }
++    if (!surface) SetRectEmpty( &top_rect );
++    set_visible_region( dce->hdc, vis_rgn, &win_rect, &top_rect, surface );
++    if (surface) window_surface_release( surface );
+ }
+ 
+ /***********************************************************************
+@@ -910,7 +892,7 @@
+ {
+     if (!dce->hwnd) return;  /* already released */
+ 
+-    set_visible_region( dce->hdc, 0, &dummy_surface.rect, &dummy_surface.rect, &dummy_surface, 0, no_dpi );
++    set_visible_region( dce->hdc, 0, &dummy_surface.rect, &dummy_surface.rect, &dummy_surface );
+     user_driver->pReleaseDC( dce->hwnd, dce->hdc );
+ 
+     if (dce->clip_rgn) NtGdiDeleteObjectApp( dce->clip_rgn );
+--- a/dlls/win32u/dibdrv/dc.c
++++ b/dlls/win32u/dibdrv/dc.c
+@@ -375,7 +375,7 @@
+ /***********************************************************************
+  *           dibdrv_SetDeviceClipping
+  */
+-static void dibdrv_SetDeviceClipping( PHYSDEV dev, HRGN rgn, HRGN monitor_rgn )
++static void dibdrv_SetDeviceClipping( PHYSDEV dev, HRGN rgn )
+ {
+     dibdrv_physdev *pdev = get_dibdrv_pdev(dev);
+     TRACE("(%p, %p)\n", dev, rgn);
+@@ -935,15 +935,15 @@
+     return ret;
+ }
+ 
+-static void windrv_SetDeviceClipping( PHYSDEV dev, HRGN rgn, HRGN monitor_rgn )
++static void windrv_SetDeviceClipping( PHYSDEV dev, HRGN rgn )
+ {
+     dev = GET_NEXT_PHYSDEV( dev, pSetDeviceClipping );
+-    dev->funcs->pSetDeviceClipping( dev, rgn, monitor_rgn );
++    dev->funcs->pSetDeviceClipping( dev, rgn );
+     /* also forward to the graphics driver for the OpenGL case */
+     if (dev->funcs == &dib_driver)
+     {
+         dev = GET_NEXT_PHYSDEV( dev, pSetDeviceClipping );
+-        dev->funcs->pSetDeviceClipping( dev, rgn, monitor_rgn );
++        dev->funcs->pSetDeviceClipping( dev, rgn );
+     }
+ }
+ 
+--- a/dlls/win32u/driver.c
++++ b/dlls/win32u/driver.c
+@@ -480,7 +480,7 @@
+     return color;
+ }
+ 
+-static void nulldrv_SetDeviceClipping( PHYSDEV dev, HRGN rgn, HRGN monitor_rgn )
++static void nulldrv_SetDeviceClipping( PHYSDEV dev, HRGN rgn )
+ {
+ }
+ 
+--- a/dlls/win32u/mapping.c
++++ b/dlls/win32u/mapping.c
+@@ -190,7 +190,6 @@
+         {
+             double x = points->x;
+             double y = points->y;
+-            *points = map_dpi_point( *points, dc->scale.num, dc->dpi * dc->scale.den );
+             points->x = GDI_ROUND( x * dc->xformVport2World.eM11 +
+                                    y * dc->xformVport2World.eM21 +
+                                    dc->xformVport2World.eDx );
+@@ -248,22 +247,6 @@
+         ret = TRUE;
+         break;
+ 
+-    case NtGdiLPtoDPRaw:
+-        for (i = 0; i < count; i++)
+-        {
+-            double x = points_in[i].x;
+-            double y = points_in[i].y;
+-            points_out[i].x = GDI_ROUND( x * dc->xformWorld2Vport.eM11 +
+-                                         y * dc->xformWorld2Vport.eM21 +
+-                                         dc->xformWorld2Vport.eDx );
+-            points_out[i].y = GDI_ROUND( x * dc->xformWorld2Vport.eM12 +
+-                                         y * dc->xformWorld2Vport.eM22 +
+-                                         dc->xformWorld2Vport.eDy );
+-            points_out[i] = map_dpi_point( points_out[i], dc->dpi * dc->scale.den, dc->scale.num );
+-        }
+-        ret = TRUE;
+-        break;
+-
+     default:
+         WARN( "invalid mode %x\n", mode );
+         break;
+@@ -291,7 +274,6 @@
+         points->y = GDI_ROUND( x * dc->xformWorld2Vport.eM12 +
+                                y * dc->xformWorld2Vport.eM22 +
+                                dc->xformWorld2Vport.eDy );
+-        *points = map_dpi_point( *points, dc->dpi * dc->scale.den, dc->scale.num );
+         points++;
+     }
+ }
+--- a/dlls/win32u/ntgdi_private.h
++++ b/dlls/win32u/ntgdi_private.h
+@@ -73,7 +73,6 @@
+     HRGN          hMetaRgn;      /* Meta region */
+     HRGN          hVisRgn;       /* Visible region */
+     HRGN          region;        /* Total DC region (intersection of clip and visible) */
+-    HRGN          monitor_region;/* region in raw monitor DPI */
+     HPEN          hPen;
+     HBRUSH        hBrush;
+     HFONT         hFont;
+@@ -91,8 +90,6 @@
+     XFORM         xformVport2World;  /* Inverse of the above transformation */
+     BOOL          vport2WorldValid;  /* Is xformVport2World valid? */
+     RECT          bounds;            /* Current bounding rect */
+-    UINT          dpi;               /* DPI of the underlying window, if any */
+-    struct ratio  scale;             /* target window monitor scale, if any */
+ } DC;
+ 
+ /* dce flags */
+@@ -166,8 +163,8 @@
+ /* clipping.c */
+ extern BOOL clip_device_rect( DC *dc, RECT *dst, const RECT *src );
+ extern BOOL clip_visrect( DC *dc, RECT *dst, const RECT *src );
+-extern void set_visible_region( HDC hdc, HRGN hrgn, const RECT *vis_rect, const RECT *device_rect,
+-                                struct window_surface *surface, UINT dpi_from, struct ratio dpi_to );
++extern void set_visible_region( HDC hdc, HRGN hrgn, const RECT *vis_rect,
++                                const RECT *device_rect, struct window_surface *surface );
+ extern void update_dc_clipping( DC * dc );
+ 
+ /* Return the total DC region (if any) */
+--- a/dlls/winex11.drv/graphics.c
++++ b/dlls/winex11.drv/graphics.c
+@@ -297,12 +297,12 @@
+ /***********************************************************************
+  *           X11DRV_SetDeviceClipping
+  */
+-void X11DRV_SetDeviceClipping( PHYSDEV dev, HRGN rgn, HRGN monitor_rgn )
++void X11DRV_SetDeviceClipping( PHYSDEV dev, HRGN rgn )
+ {
+     X11DRV_PDEVICE *physDev = get_x11drv_dev( dev );
+ 
+-    physDev->region = monitor_rgn;
+-    update_x11_clipping( physDev, monitor_rgn );
++    physDev->region = rgn;
++    update_x11_clipping( physDev, rgn );
+ }
+ 
+ 
+--- a/dlls/winex11.drv/window.c
++++ b/dlls/winex11.drv/window.c
+@@ -3125,7 +3125,6 @@
+ {
+     struct x11drv_escape_set_drawable escape;
+     struct x11drv_win_data *data;
+-    int offset;
+ 
+     escape.code = X11DRV_SET_DRAWABLE;
+     escape.mode = IncludeInferiors;
+@@ -3140,12 +3139,6 @@
+     {
+         escape.drawable = data->whole_window;
+         escape.visual = data->vis;
+-
+-        if ((offset = data->rects.window.left - data->rects.visible.left) > 0)
+-            OffsetRect( &escape.dc_rect, offset, 0 );
+-        if ((offset = data->rects.window.top - data->rects.visible.top) > 0)
+-            OffsetRect( &escape.dc_rect, 0, offset );
+-
+         /* special case: when repainting the root window, clip out top-level windows */
+         if (top == hwnd && data->whole_window == root_window) escape.mode = ClipByChildren;
+         release_win_data( data );
+--- a/dlls/winex11.drv/x11drv.h
++++ b/dlls/winex11.drv/x11drv.h
+@@ -195,7 +195,7 @@
+ extern HPEN X11DRV_SelectPen( PHYSDEV dev, HPEN hpen, const struct brush_pattern *pattern );
+ extern COLORREF X11DRV_SetDCBrushColor( PHYSDEV dev, COLORREF crColor );
+ extern COLORREF X11DRV_SetDCPenColor( PHYSDEV dev, COLORREF crColor );
+-extern void X11DRV_SetDeviceClipping( PHYSDEV dev, HRGN rgn, HRGN monitor_rgn );
++extern void X11DRV_SetDeviceClipping( PHYSDEV dev, HRGN rgn );
+ extern UINT X11DRV_SetDeviceGammaRamp( PHYSDEV dev, LPVOID ramp );
+ extern COLORREF X11DRV_SetPixel( PHYSDEV dev, INT x, INT y, COLORREF color );
+ extern BOOL X11DRV_StretchBlt( PHYSDEV dst_dev, struct bitblt_coords *dst,
+@@ -959,7 +959,7 @@
+ 
+ static inline BOOL lp_to_dp( HDC hdc, POINT *points, INT count )
+ {
+-    return NtGdiTransformPoints( hdc, points, points, count, NtGdiLPtoDPRaw );
++    return NtGdiTransformPoints( hdc, points, points, count, NtGdiLPtoDP );
+ }
+ 
+ static inline UINT get_palette_entries( HPALETTE palette, UINT start, UINT count, PALETTEENTRY *entries )
+--- a/dlls/winex11.drv/xrender.c
++++ b/dlls/winex11.drv/xrender.c
+@@ -1014,15 +1014,15 @@
+ /***********************************************************************
+  *           xrenderdrv_SetDeviceClipping
+  */
+-static void xrenderdrv_SetDeviceClipping( PHYSDEV dev, HRGN rgn, HRGN monitor_rgn )
++static void xrenderdrv_SetDeviceClipping( PHYSDEV dev, HRGN rgn )
+ {
+     struct xrender_physdev *physdev = get_xrender_dev( dev );
+ 
+-    physdev->region = monitor_rgn;
++    physdev->region = rgn;
+     physdev->update_clip = TRUE;
+ 
+     dev = GET_NEXT_PHYSDEV( dev, pSetDeviceClipping );
+-    dev->funcs->pSetDeviceClipping( dev, rgn, monitor_rgn );
++    dev->funcs->pSetDeviceClipping( dev, rgn );
+ }
+ 
+ 
+--- a/include/ntgdi.h
++++ b/include/ntgdi.h
+@@ -110,8 +110,6 @@
+ {
+     NtGdiLPtoDP,
+     NtGdiDPtoLP,
+-    /* not compatible with Windows */
+-    NtGdiLPtoDPRaw,
+ };
+ 
+ enum
+--- a/include/wine/gdi_driver.h
++++ b/include/wine/gdi_driver.h
+@@ -207,7 +207,7 @@
+     COLORREF (*pSetDCBrushColor)(PHYSDEV, COLORREF);
+     COLORREF (*pSetDCPenColor)(PHYSDEV, COLORREF);
+     INT      (*pSetDIBitsToDevice)(PHYSDEV,INT,INT,DWORD,DWORD,INT,INT,UINT,UINT,LPCVOID,BITMAPINFO*,UINT);
+-    VOID     (*pSetDeviceClipping)(PHYSDEV,HRGN,HRGN);
++    VOID     (*pSetDeviceClipping)(PHYSDEV,HRGN);
+     UINT     (*pSetDeviceGammaRamp)(PHYSDEV,LPVOID);
+     COLORREF (*pSetPixel)(PHYSDEV,INT,INT,COLORREF);
+     COLORREF (*pSetTextColor)(PHYSDEV,COLORREF);
