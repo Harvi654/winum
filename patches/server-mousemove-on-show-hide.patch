@@ -344,12 +344,13 @@ Use the upstream old and new visibility values for the delayed show/hide arm.
  extern void send_notify_message( user_handle_t win, unsigned int message,
 --- a/server/window.c
 +++ b/server/window.c
-@@ -2875,6 +2875,8 @@
-     if (old_visible && is_visible( win ) && (memcmp( &old_client, &win->client_rect, sizeof(old_client) )
+@@ -2838,7 +2838,9 @@
+     if (old_visible != is_visible( win ) && (memcmp( &old_client, &win->client_rect, sizeof(old_client) )
          || memcmp( &old_window, &win->window_rect, sizeof(old_window) )))
          update_cursor_pos( win->desktop );
 +    else if (old_visible != is_visible( win ))
 +        update_cursor_pos_delayed( win->desktop );
  
-     reply->new_style = win->shared->info.style.ws;
-     reply->new_ex_style = win->shared->info.style.ex;
+     if (win->paint_flags & SET_WINPOS_LAYERED_WINDOW) validate_whole_window( win );
+ 
+     reply->new_style = win->style;

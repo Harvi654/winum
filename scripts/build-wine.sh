@@ -41,12 +41,13 @@ SRC="$WORK/wine-$WINE_VERSION"
 
 say "Wine $WINE_VERSION source"
 rm -rf "$SRC"
-case "$WINE_VERSION" in *.0|*.0.*) SUB="${WINE_VERSION%%.*}.0" ;; *) SUB="${WINE_VERSION%%.*}.x" ;; esac
-TARBALL="${WINE_SOURCE_TARBALL:-$WORK/wine-$WINE_VERSION.tar.xz}"
-[ -s "$TARBALL" ] || curl -fL --retry 3 -o "$TARBALL" "https://dl.winehq.org/wine/source/$SUB/wine-$WINE_VERSION.tar.xz"
+URL="https://gitlab.winehq.org/wine/wine/-/archive/$WINE_UPSTREAM_COMMIT/wine-$WINE_UPSTREAM_COMMIT.tar.gz"
+TARBALL="${WINE_SOURCE_TARBALL:-$WORK/wine-$WINE_UPSTREAM_COMMIT.tar.gz}"
+[ -s "$TARBALL" ] || curl -fL --retry 3 -o "$TARBALL" "$URL"
 SRC_SHA="$(wine_verify_tarball "$TARBALL" "$WINE_VERSION")" || die "Wine source not verified"
-echo "verified wine-$WINE_VERSION.tar.xz sha256 $SRC_SHA"
-tar -xf "$TARBALL" -C "$WORK"
+echo "verified upstream $WINE_UPSTREAM_COMMIT sha256 $SRC_SHA"
+mkdir -p "$SRC"
+tar -xf "$TARBALL" -C "$SRC" --strip-components=1
 [ -f "$SRC/configure" ] || die "unexpected source layout in $TARBALL"
 
 say "Applying patches/series"
@@ -116,7 +117,8 @@ winum - Fortified Wine for engineering software
 https://github.com/Harvi654/winum
 
 name:        $NAME
-wine:        $WINE_VERSION (vanilla source, sha256 $SRC_SHA)
+wine:        upstream snapshot $WINE_UPSTREAM_COMMIT (sha256 $SRC_SHA)
+source:      $URL
 build:       $WINUM_BUILD
 commit:      $(git -C "$HERE" rev-parse --short HEAD 2>/dev/null || echo unknown)
 built:       $(date -u +%Y-%m-%dT%H:%M:%SZ) on $(. /etc/os-release && echo "$PRETTY_NAME")
@@ -128,7 +130,7 @@ $PATCH_LIST
 Wine is licensed under the LGPL 2.1 or later (COPYING.LIB). The complete
 source of this build - vanilla Wine with the patches applied, PATCHES.txt and
 the build files - is published next to this archive in the same GitHub
-release, as winum-$WINE_VERSION-$WINUM_BUILD-source.tar.xz
+Actions run, as winum-$WINE_VERSION-$WINUM_BUILD-source.tar.xz
 (made by scripts/make-wine-source.sh). Vanilla Wine: https://dl.winehq.org/wine/source/
 INFO
 cp "$SRC/COPYING.LIB" "$ROOT/COPYING.LIB"
