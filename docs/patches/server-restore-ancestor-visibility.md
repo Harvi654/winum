@@ -53,9 +53,9 @@ remained green in the standalone Wine test. [Wine measurements](https://github.c
 | v1 runtime | [46724468050](https://github.com/Harvi654/winum/actions/runs/46724468050), isolated DC check for Inventor L4 |
 | v2 strict test | The same `user32:dce` test as v1 in `patches/tests-first` |
 | Windows L1 | Offline Windows 10, 2026-12-01, strict `user32:dce` from [run 46727837294](https://github.com/Harvi654/winum/actions/runs/46727837294): 231 checks per architecture, zero failures, skips, or todo checks, exit 0 on x86_64 and i386. |
-| L0 | [46727837886](https://github.com/Harvi654/winum/actions/runs/46727837886) passed on x86_64 and i386. The PR #5 check build is pending. |
+| L0 | [46727837886](https://github.com/Harvi654/winum/actions/runs/46727837886) passed on x86_64 and i386. [PR #5 L0](https://github.com/Harvi654/winum/actions/runs/46742837391) also passed. |
 | Paired L2 | [46727837294](https://github.com/Harvi654/winum/actions/runs/46727837294) passed with zero new regressions across 146 test units. Both hidden-ancestor assertions failed on vanilla and passed with the candidate on each architecture. |
-| Final L4 | Pending on the exact v2 runtime from [46727837886](https://github.com/Harvi654/winum/actions/runs/46727837886). PR #5 uses the same patch tree and Wine source pin. |
+| Final Inventor L4 | 2026-12-01: ISO 4162 Select and Table View worked on the [v2 runtime](https://github.com/Harvi654/winum/actions/runs/46727837886). Start took 21 seconds on a fresh prefix copy, matching 11.22-3. |
 | Cross review | Approved, 2026-12-01. See the review below. |
 
 A separate RedrawWindow/UpdateWindow test is open. Those calls delivered

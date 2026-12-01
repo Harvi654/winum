@@ -68,6 +68,7 @@ sets a transparent background only for depth-32 visuals, preserving Wine
 | Check | Date | Result |
 | --- | --- | --- |
 | L4, Inventor 2027 | 2026-11-29 | On KDE Wayland/XWayland in a prefix copy, both [A](https://github.com/Harvi654/winum/actions/runs/46316197025) and [B](https://github.com/Harvi654/winum/actions/runs/46316143875) removed the large black areas while dragging Line and Rectangle. B is the candidate. |
+| Final L4, Inventor 2027 | 2026-12-01 | Maintainer confirmed correct sketch HUD behavior on the [winum-11.23-1 test runtime](https://github.com/Harvi654/winum/actions/runs/46727837886). |
 | Cross review | 2026-11-30 | The maintainer read the entire B patch and approved the depth-32 guard in `get_window_attributes()`, the upstream reference, and the dated patch header. |
 | L3 | 2026-11-30 | API-level, visual check not possible in CI (nested KWin). The final [run 46322880231](https://github.com/Harvi654/winum/actions/runs/46322880231) recorded `complete=1 api_failed=0` for the shaped-popup sequence. The screenshots were black even at the green control point, so the CI series was stopped after four attempts. |
 
