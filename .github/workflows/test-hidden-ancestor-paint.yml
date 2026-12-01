@@ -47,21 +47,23 @@ jobs:
         run: |
           set -euo pipefail
           export WINEDEBUG=-all WINEDLLOVERRIDES='winemenubuilder.exe=d;mscoree,mshtml='
+          prefixes=$(mktemp -d)
+          trap 'rm -rf -- "$prefixes"' EXIT
           status=0
           for sha in 7c722302 8bc4cedf; do
             work="$PWD/runtimes/$sha"
             (cd "$work" && sha256sum -c winum-11.23-1-x86_64.tar.xz.sha256)
             tar -xJf "$work/winum-11.23-1-x86_64.tar.xz" -C "$work" --strip-components=1
             grep '^wine:' "$work/BUILDINFO"
-            export WINEPREFIX="$PWD/prefix-$sha"
             for arch in x86_64 i686; do
+              export WINEPREFIX="$prefixes/$sha-$arch"
               if ! timeout 90 xvfb-run -a -s '-screen 0 1024x768x24' \
-                "$work/bin/wine" "$PWD/measure/measure-$arch.exe" \
+                bash -c 'trap ""$1/bin/wineserver" -k 2>/dev/null || true" EXIT; "$1/bin/wine" "$2"' \
+                bash "$work" "$PWD/measure/measure-$arch.exe" \
                 | tee "results/$sha-$arch.txt"; then
                 status=1
               fi
-              "$work/bin/wineserver" -k
-            done
+              done
           done
           exit "$status"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
