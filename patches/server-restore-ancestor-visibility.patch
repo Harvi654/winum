@@ -1,0 +1,130 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] server: Restore ancestor visibility checks after the style-helper refactor.
+
+AI-assisted (Codex), original code; LGPL-2.1-or-later. Not submitted upstream.
+
+Wine 8bc4cedf made is_visible() local to a single window. Callers
+that used the ancestor walk in Wine 11.22 now treat some hidden
+descendants as visible. On Windows 10, GetClipBox on a child with
+WS_VISIBLE below a hidden parent returns NULLREGION and an empty box.
+
+v1 (2026-12-01): isolate the regression in get_visible_region().
+v2 (2026-12-01): restore the Wine 11.22 tree walk at each original
+caller, including the surface_win reply and the handle wrapper.
+Leave local style checks on is_visible(). Keep the user32:dce test
+from v1 unchanged.
+
+--- a/server/window.c
++++ b/server/window.c
+@@ -943,17 +943,22 @@
+ }
+ 
+ /* check if window and all its ancestors are visible */
++static bool is_visible_tree( const struct window *win )
++{
++    while (win)
++    {
++        if (!is_visible( win )) return false;
++        win = win->parent;
++        if (is_minimized( win )) return false;
++    }
++    return true;
++}
++
+ int is_window_visible( user_handle_t window )
+ {
+     struct window *win = get_user_object( window, NTUSER_OBJ_WINDOW );
+-    for (;;)
+-    {
+-        if (!is_visible( win )) return 0;
+-        win = win->parent;
+-        /* if parent is minimized children are not visible */
+-        if (is_minimized( win )) return 0;
+-    }
+-    return 1;
++
++    return win && is_visible_tree( win );
+ }
+ 
+ int is_window_transparent( user_handle_t window )
+@@ -1322,7 +1327,7 @@
+ 
+     /* first check if all ancestors are visible */
+ 
+-    if (!is_visible( win )) return region;  /* empty region */
++    if (!is_visible_tree( win )) return region;  /* empty region */
+ 
+     if (is_desktop_window( win ))
+     {
+@@ -1862,7 +1867,7 @@
+ 
+     /* if some parent is not visible start from the next sibling */
+ 
+-    if (!is_visible( win )) return 0;
++    if (!is_visible_tree( win )) return 0;
+     for (ptr = from_child; ptr; ptr = ptr->parent)
+     {
+         if (!is_visible( ptr ) || is_minimized( ptr )) from_sibling = ptr;
+@@ -1995,7 +2000,7 @@
+     int zorder_changed = 0;
+     bool visible;
+ 
+-    if (win->parent && !is_visible( win->parent )) visible = false;
++    if (win->parent && !is_visible_tree( win->parent )) visible = false;
+     else visible = is_visible( win ) || (swp_flags & SWP_SHOWWINDOW);
+ 
+     if (visible && !(old_vis_rgn = get_visible_region( win, DCX_WINDOW ))) return;
+@@ -2166,7 +2171,7 @@
+     struct region *old_vis_rgn = NULL, *exposed_rgn;
+ 
+     /* no need to redraw if window is not visible */
+-    if (redraw && !is_visible( win )) redraw = 0;
++    if (redraw && !is_visible_tree( win )) redraw = 0;
+ 
+     if (redraw) old_vis_rgn = get_visible_region( win, DCX_WINDOW );
+ 
+@@ -2200,7 +2205,7 @@
+     assert( win->handle );
+ 
+     /* hide the window */
+-    if (is_visible(win))
++    if (is_visible_tree( win ))
+     {
+         struct region *vis_rgn = get_visible_region( win, DCX_WINDOW );
+ 
+@@ -2880,7 +2885,7 @@
+     reply->new_ex_style = win->shared->info.style.ex;
+ 
+     top = get_top_clipping_window( win );
+-    if (is_visible( top ) && (top->paint_flags & PAINT_HAS_SURFACE)) reply->surface_win = top->handle;
++    if (is_visible_tree( top ) && (top->paint_flags & PAINT_HAS_SURFACE)) reply->surface_win = top->handle;
+ }
+ 
+ 
+@@ -3050,7 +3055,7 @@
+     reply->visible_rect = win->visible_rect;
+     if (req->surface)
+     {
+-        if (!is_visible( win )) return;
++        if (!is_visible_tree( win )) return;
+ 
+         if ((region = get_surface_region( win )))
+         {
+@@ -3181,7 +3186,7 @@
+     struct window *ptr, *win;
+     struct rectangle tmp;
+ 
+-    if (!(win = get_window( window )) || !win->parent || !is_visible( win )) return;  /* nothing to do */
++    if (!(win = get_window( window )) || !win->parent || !is_visible_tree( win )) return;  /* nothing to do */
+ 
+     map_point_raw_to_virt( win->desktop, &rect.left, &rect.top );
+     map_point_raw_to_virt( win->desktop, &rect.right, &rect.bottom );
+@@ -3234,7 +3239,7 @@
+         if (is_desktop_window( win )) flags &= ~RDW_ALLCHILDREN;
+     }
+ 
+-    if (!is_visible( win )) return;  /* nothing to do */
++    if (!is_visible_tree( win )) return;  /* nothing to do */
+ 
+     if (flags & (RDW_VALIDATE|RDW_INVALIDATE))
+     {
