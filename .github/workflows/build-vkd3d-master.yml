@@ -18,7 +18,7 @@ jobs:
       - name: Dependencies
         run: |
           pacman-key --init
-          pacman -Syu --noconfirm --needed git meson ninja cmake glslang mingw-w64-gcc python zstd
+          pacman -Syu --noconfirm --needed git meson ninja cmake glslang mingw-w64-gcc wine python zstd
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Fetch and verify the upstream snapshot
         run: |
