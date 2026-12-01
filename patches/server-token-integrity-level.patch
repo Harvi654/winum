@@ -39,6 +39,9 @@ Regenerate the protocol headers and tracing from protocol.def with make_requests
 v4 (2026-11-28): Regenerate from the complete Wine 11.23 source to
 retain the request trace status-name table. Token logic unchanged.
 
+Bisect 69ec7062 (2026-12-01): regenerate protocol outputs on
+the complete upstream tree with tools/make_requests.
+
 --- a/include/wine/server_protocol.h
 +++ b/include/wine/server_protocol.h
 @@ -5524,9 +5524,9 @@
@@ -56,23 +59,13 @@ retain the request trace status-name table. Token logic unchanged.
      struct alpc_create_port_reply alpc_create_port_reply;
  };
  
--#define SERVER_PROTOCOL_VERSION 988
-+#define SERVER_PROTOCOL_VERSION 989
+-#define SERVER_PROTOCOL_VERSION 984
++#define SERVER_PROTOCOL_VERSION 985
  
  #endif /* __WINE_WINE_SERVER_PROTOCOL_H */
---- a/server/protocol.def
-+++ b/server/protocol.def
-@@ -3915,6 +3915,7 @@
-     int            impersonation_level; /* level of impersonation */
-     int            elevation_type; /* elevation type (TokenElevation*) */
-     int            is_elevated;   /* is the token elevated as per GetTokenInformation(TokenElevation) */
-+    unsigned int   integrity_level; /* integrity level RID (SECURITY_MANDATORY_*_RID) */
-     int            group_count;   /* the number of groups the token is a member of */
-     int            privilege_count; /* the number of privileges the token has */
- @END
 --- a/server/request_handlers.h
 +++ b/server/request_handlers.h
-@@ -2157,8 +2157,9 @@
+@@ -2159,8 +2159,9 @@
  C_ASSERT( offsetof(struct get_token_info_reply, impersonation_level) == 32 );
  C_ASSERT( offsetof(struct get_token_info_reply, elevation_type) == 36 );
  C_ASSERT( offsetof(struct get_token_info_reply, is_elevated) == 40 );
@@ -94,6 +87,16 @@ retain the request trace status-name table. Token logic unchanged.
      fprintf( stderr, ", group_count=%d", req->group_count );
      fprintf( stderr, ", privilege_count=%d", req->privilege_count );
  }
+--- a/server/protocol.def
++++ b/server/protocol.def
+@@ -3915,6 +3915,7 @@
+     int            impersonation_level; /* level of impersonation */
+     int            elevation_type; /* elevation type (TokenElevation*) */
+     int            is_elevated;   /* is the token elevated as per GetTokenInformation(TokenElevation) */
++    unsigned int   integrity_level; /* integrity level RID (SECURITY_MANDATORY_*_RID) */
+     int            group_count;   /* the number of groups the token is a member of */
+     int            privilege_count; /* the number of privileges the token has */
+ @END
 --- a/server/token.c
 +++ b/server/token.c
 @@ -114,6 +114,7 @@
