@@ -1,0 +1,78 @@
+name: Measure painting below a hidden ancestor
+on:
+  push:
+    branches: ['topic/server-hidden-ancestor-paint-measure']
+permissions:
+  actions: read
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    container: archlinux:base-devel
+    timeout-minutes: 20
+    steps:
+      - name: Install runtime and probe dependencies
+        run: |
+          pacman-key --init
+          pacman -Syu --noconfirm --needed mingw-w64-gcc xorg-server-xvfb xorg-xauth \
+            alsa-lib libpulse gnutls krb5 dbus fontconfig freetype2 ttf-dejavu \
+            libx11 libxext libxi libxrandr libxrender libxcursor libxcomposite \
+            libxinerama libxxf86vm libxkbcommon wayland mesa libglvnd vulkan-icd-loader \
+            gst-plugins-base-libs sdl2 libcups libgphoto2 sane libpcap v4l-utils \
+            pcsclite unixodbc ocl-icd giflib
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 46704633499
+          name: winum-11.23-1-release-11.23-1-bisect-7c722302-binary
+          path: runtimes/7c722302
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 46554885468
+          name: winum-11.23-1-release-11.23-1-bisect-8bc4cedf-binary
+          path: runtimes/8bc4cedf
+      - name: Compile the standalone programs
+        run: |
+          mkdir -p measure results
+          for arch in x86_64 i686; do
+            "$arch-w64-mingw32-gcc" -Wall -Wextra -Werror \
+              docs/wine-repro/server-hidden-ancestor-paint/measure.c \
+              -o "measure/measure-$arch.exe" -lgdi32
+          done
+          (cd measure && sha256sum measure-*.exe > SHA256SUMS)
+      - name: Compare measurements on adjacent Wine snapshots
+        shell: bash
+        run: |
+          set -euo pipefail
+          export WINEDEBUG=-all WINEDLLOVERRIDES='winemenubuilder.exe=d;mscoree,mshtml='
+          status=0
+          for sha in 7c722302 8bc4cedf; do
+            work="$PWD/runtimes/$sha"
+            (cd "$work" && sha256sum -c winum-11.23-1-x86_64.tar.xz.sha256)
+            tar -xJf "$work/winum-11.23-1-x86_64.tar.xz" -C "$work" --strip-components=1
+            grep '^wine:' "$work/BUILDINFO"
+            export WINEPREFIX="$PWD/prefix-$sha"
+            for arch in x86_64 i686; do
+              if ! timeout 90 xvfb-run -a -s '-screen 0 1024x768x24' \
+                "$work/bin/wine" "$PWD/measure/measure-$arch.exe" \
+                | tee "results/$sha-$arch.txt"; then
+                status=1
+              fi
+              "$work/bin/wineserver" -k
+            done
+          done
+          exit "$status"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: hidden-ancestor-paint-measure
+          path: measure/
+          retention-days: 30
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: hidden-ancestor-paint-wine-results
+          path: results/
+          retention-days: 30
