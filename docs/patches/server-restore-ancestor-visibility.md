@@ -77,3 +77,30 @@ program reproduces the DC clipping difference, while its sample pixel
 stays unchanged.
 
 Attach the [standalone C reproducer](https://github.com/Harvi654/winum/blob/f71a91a920c4ec3f1c60332bb47d5492c7903a76/docs/wine-repro/server-hidden-ancestor-paint/measure.c).
+
+## Cross review (Claude Opus 5.5, 2026-12-01)
+
+Read in full: the v2 patch, this page, `server/window.c` of wine-11.22 and
+wine-11.23 and the diff of `8bc4cedf`. Approved for the series.
+
+- The ten places match: every caller that used the recursive
+  `is_visible()` in 11.22 (lines 897 wrapper, 1270, 1812, 1946, 2111,
+  2145, 2780, 2950, 3081, 3135) now calls `is_visible_tree()`, and no
+  other caller changes. Checks that were already local in 11.22 (the
+  `from_child` loop in `get_window_update_flags`, sibling walks) stay on
+  `is_visible()`.
+- `is_visible_tree()` is the 11.22 walk written with the new helpers;
+  `is_minimized( NULL )` is false, so the walk ends cleanly at the top.
+- Additional upstream finding for the bug report: in wine-11.23
+  `is_window_visible()` loops with `for (;;)` until `is_visible( NULL )`
+  fails, so it **always returns 0**. Its two callers are in
+  `server/queue.c`: the desktop cursor window (line 545) and the target of
+  mouse messages without capture (line 1789), which therefore always fall
+  back to `shallow_window_from_point()` instead of the message's own
+  window. v2 restores the 11.22 result there too. Worth stating in the
+  Wine bug report, since it changes mouse message routing, not only
+  painting.
+- Open (not blocking): a test for the queue.c path (mouse message to a
+  visible window whose point lies over another window) would document the
+  routing part; the RedrawWindow/UpdateWindow case stays open as written
+  above.
