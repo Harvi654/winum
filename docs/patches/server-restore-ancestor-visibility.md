@@ -51,13 +51,20 @@ remained green in the standalone Wine test. [Wine measurements](https://github.c
 | v1 runtime | [46724468050](https://github.com/Harvi654/winum/actions/runs/46724468050), isolated DC check for Inventor L4 |
 | v2 strict test | The same `user32:dce` test as v1 in `patches/tests-first` |
 | Windows L1 | Offline probe confirmed expected values on both architectures. Wine conformance test run pending. |
-| L0, paired L2, final L4 | Pending |
-| Cross review | Maintainer review pending |
+| L0 and paired L2 | [46727837886](https://github.com/Harvi654/winum/actions/runs/46727837886) and [46727837294](https://github.com/Harvi654/winum/actions/runs/46727837294) pending |
+| Final L4 | Pending on the PR #5 runtime |
+| Cross review | Approved, 2026-12-01. See the review below. |
 
 A separate RedrawWindow/UpdateWindow test is open. Those calls delivered
 zero WM_PAINT messages in the offline Windows probe and on both bisect
 runtimes. Additional coverage would need a case that exercises the
 restored update and redraw entry points directly.
+
+A cross-window hardware mouse routing test is open. It needs a visible
+target window and coordinates over a different window, with mouse
+capture cleared. The test should exercise the server's hardware input
+path and compare the selected target with Windows. Posting or sending
+WM_MOUSEMOVE directly to the target would bypass this path.
 
 ## Draft Wine bug report
 
@@ -75,6 +82,15 @@ Inventor 2027, rows of a hidden table can draw over a different tab.
 The first bad commit in the Inventor bisect is 8bc4cedf. The synthetic
 program reproduces the DC clipping difference, while its sample pixel
 stays unchanged.
+
+There is also a mouse routing regression. In Wine 11.23,
+`is_window_visible()` uses an unconditional loop and reaches
+`is_visible(NULL)` on an otherwise visible chain. It returns 0 for
+every handle. In `server/queue.c`, the desktop cursor window check
+(line 545) and hardware mouse targeting without capture (line 1789)
+therefore always use `shallow_window_from_point()`. A supplied visible,
+nontransparent target can be replaced by the window at the input
+coordinates. The DC probe covers only the clipping symptom.
 
 Attach the [standalone C reproducer](https://github.com/Harvi654/winum/blob/f71a91a920c4ec3f1c60332bb47d5492c7903a76/docs/wine-repro/server-hidden-ancestor-paint/measure.c).
 
