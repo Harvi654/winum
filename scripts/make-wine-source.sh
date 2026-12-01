@@ -71,18 +71,17 @@ source "$EXP/wine/version.env"
 NAME="winum-$WINE_VERSION-$WINUM_BUILD-source"
 
 say "Wine $WINE_VERSION source"
-case "$WINE_VERSION" in *.0|*.0.*) SUB="${WINE_VERSION%%.*}.0" ;; *) SUB="${WINE_VERSION%%.*}.x" ;; esac
-URL="https://dl.winehq.org/wine/source/$SUB/wine-$WINE_VERSION.tar.xz"
-TARBALL="${WINE_SOURCE_TARBALL:-$WORK/wine-$WINE_VERSION.tar.xz}"
+URL="https://gitlab.winehq.org/wine/wine/-/archive/$WINE_UPSTREAM_COMMIT/wine-$WINE_UPSTREAM_COMMIT.tar.gz"
+TARBALL="${WINE_SOURCE_TARBALL:-$WORK/wine-$WINE_UPSTREAM_COMMIT.tar.gz}"
 [ -s "$TARBALL" ] || curl -fL --retry 3 -o "$TARBALL" "$URL"
 WINE_PINNED_VERSION="$WINE_VERSION"
 # shellcheck disable=SC1091
 source "$HERE/scripts/lib/wine-source.sh"
 SRC_SHA="$(wine_verify_tarball "$TARBALL" "$WINE_VERSION")" || die "Wine source not verified"
 STAGE="$WORK/stage"
-mkdir -p "$STAGE"
-tar -xf "$TARBALL" -C "$STAGE"
 SRC="$STAGE/wine-$WINE_VERSION"
+mkdir -p "$SRC"
+tar -xf "$TARBALL" -C "$SRC" --strip-components=1
 [ -f "$SRC/configure" ] || die "unexpected source layout in $TARBALL (expected wine-$WINE_VERSION/configure)"
 
 say "Applying patches from $REF"
@@ -90,11 +89,11 @@ wine_apply_patches "$SRC" "$EXP/patches" "$HERE" "$COMMIT"
 
 mv "$EXP" "$STAGE/winum"
 cat > "$STAGE/README.txt" <<INFO
-Source of the winum release winum-$WINE_VERSION-$WINUM_BUILD
+Source of the winum bisect runtime at $WINE_UPSTREAM_COMMIT
 https://github.com/Harvi654/winum (commit $COMMIT)
 
 wine-$WINE_VERSION/
-    Wine $WINE_VERSION, the official source tarball
+    Wine upstream snapshot $WINE_UPSTREAM_COMMIT, from WineHQ GitLab
     $URL
     (sha256 $SRC_SHA), with the patches of patches/series applied.
     PATCHES.txt lists every patch, its date and the files it changes; the
