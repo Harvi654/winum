@@ -132,3 +132,5 @@ win32u-font-smoothing.patch
 
 # Inventor #45: Content Center filter updates an MSXML selection.
 msxml3-selection-removeall.patch
+
+server-hidden-ancestor-clip.patch
