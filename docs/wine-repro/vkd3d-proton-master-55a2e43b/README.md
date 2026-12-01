@@ -23,3 +23,22 @@ The pipeline creation error alone does not identify which part of RADV or
 which shader construct caused the crash. Keep the existing ray-payload
 patch and use [vkd3d-proton-3.0.1-winum-1](https://github.com/Harvi654/winum/releases/tag/vkd3d-proton-3.0.1-winum-1)
 for Inventor and further DX12 bolt tests.
+
+## DX12 bolt diagnostics
+
+The maintainer restored the `3.0.1-winum-1` DLLs in the test prefix and
+repeated the assembly test on the RX 9060 XT with RADV and DirectX 12 + Quality.
+
+| Run | Result |
+| --- | --- |
+| Baseline with no diagnostic flags | Reproduced the missing bolt bodies. |
+| `VKD3D_DISABLE_EXTENSIONS=VK_EXT_device_generated_commands` | The same bolt bodies were missing with the Vulkan DGC path disabled. |
+| `VKD3D_DISABLE_EXTENSIONS=VK_EXT_conditional_rendering` | The same bolt bodies were missing with Vulkan conditional rendering disabled. vkd3d-proton falls back to its own predication path. |
+
+The clean master and the two extension tests made no progress. The
+investigation is paused under the three-round rule. The leading hypothesis
+is that Inventor's DX12 visibility pass gets an occluded result for visible
+parts, either through GPU query resolve or through its own compute culling.
+The results so far do not distinguish a RADV-specific issue from one in
+vkd3d-proton. The next comparison is krokosik's test on NVIDIA. Until that
+result arrives, keep using `3.0.1-winum-1` and prioritize winum 11.23-1.
