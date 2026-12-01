@@ -29,11 +29,11 @@ All 86 patches apply to the official Wine 11.23 source with `--fuzz=0`.
 Five patches needed mechanical updates. The server protocol files were
 regenerated with the upstream tool in the complete source tree, taking
 protocol 988 to 989. The request trace status-name table is preserved.
-`scripts/check-series.sh` requires the Windows run of the strict
-`user32:dce` test for the ancestor-visibility patch. Its standalone
-Windows measurement confirmed the expected values on both architectures.
-Candidate L0 and paired L2 passed with the same patch tree. The PR L0
-and the 11.23 maintainer smoke tests are pending.
+`scripts/check-series.sh` passes for all 86 patches. The strict
+`user32:dce` test passed on offline Windows 10 with 231 checks and zero
+failures on each architecture. Candidate L0 and paired L2 passed with
+the same patch tree. The PR L0 and the 11.23 maintainer smoke tests are
+pending.
 
 Wine 11.23 [changes MSI component directory selection during maintenance](https://github.com/wine-mirror/wine/commit/34c80fd64e16d29b8564fed0c1c52168e68c9d7a).
 Installed components reuse their registered locations, and target root
