@@ -1,0 +1,34 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] server: Check ancestor visibility when clipping window DCs.
+
+AI-assisted (Codex), original code; LGPL-2.1-or-later. Not submitted upstream.
+
+Wine 8bc4cedf made is_visible() local to a single window. Restore
+the ancestor check specifically in get_visible_region(). On Windows
+10, the DC of a visible-style child under a hidden parent has an
+empty clip. The behavior was measured on both architectures.
+
+v1 (2026-12-01): initial candidate for Inventor ISO 4162.
+
+--- a/server/window.c
++++ b/server/window.c
+@@ -1315,6 +1315,7 @@
+ /* compute the visible region of a window, in window coordinates */
+ static struct region *get_visible_region( struct window *win, unsigned int flags )
+ {
++    const struct window *ancestor;
+     struct region *tmp = NULL, *region;
+     int offset_x, offset_y;
+ 
+@@ -1322,7 +1323,10 @@
+ 
+     /* first check if all ancestors are visible */
+ 
+-    if (!is_visible( win )) return region;  /* empty region */
++    for (ancestor = win; ancestor; ancestor = ancestor->parent)
++    {
++        if (!is_visible( ancestor ) || is_minimized( ancestor->parent )) return region;
++    }
+ 
+     if (is_desktop_window( win ))
+     {

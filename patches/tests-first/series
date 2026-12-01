@@ -19,3 +19,6 @@
 # The strict versions stay here as the test-first record.
 # msxml3-tests-selection-removeall.patch: strict test moved into
 # msxml3-selection-removeall.patch (winum-11.23-1).
+wine-11.23-msi-costfinalize-checks.patch
+
+user32-tests-hidden-ancestor-clip.patch
