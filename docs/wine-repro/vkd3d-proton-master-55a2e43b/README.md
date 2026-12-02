@@ -58,6 +58,11 @@ RX 9060 XT and DirectX 12 + Quality setup.
 | `RADV_PERFTEST=pswave32` | Bolt bodies still missing. |
 | `RADV_PERFTEST=rtwave64` | Bolt bodies still missing. |
 
+The maintainer recalls seeing the bolt bodies briefly while the assembly
+was loading, apparently in all six runs. They disappeared as soon as the
+file had finished loading. The timing is a visual observation and has
+yet to be confirmed in a frame capture.
+
 These runs establish that the flags did not change the symptom. In Mesa
 26.3.1, the [image allocation check for disabling DCC](https://github.com/chaotic-cx/mesa-mirror/blob/mesa-26.3.1/src/amd/vulkan/radv_image.c#L649-L654)
 only applies below GFX12, so this run does not rule out DCC on RDNA 4.
