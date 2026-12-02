@@ -625,7 +625,8 @@ static int run(bool warp, const std::vector<Case> &selected)
                 };
                 check(device->CheckFeatureSupport(D3D12_FEATURE_FORMAT_SUPPORT, &format, sizeof(format)),
                       "check typed SRV format");
-                constexpr unsigned required = D3D12_FORMAT_SUPPORT1_BUFFER | D3D12_FORMAT_SUPPORT1_SHADER_LOAD;
+                constexpr unsigned required = static_cast<unsigned>(D3D12_FORMAT_SUPPORT1_BUFFER) |
+                                              static_cast<unsigned>(D3D12_FORMAT_SUPPORT1_SHADER_LOAD);
                 if ((format.Support1 & required) != required)
                 {
                     std::printf("SKIP %s reason=typed buffer shader load unsupported format=%u support=0x%x\n",
