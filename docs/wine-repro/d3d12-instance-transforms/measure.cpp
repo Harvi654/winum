@@ -1,10 +1,15 @@
 // SPDX-License-Identifier: MIT
 // Standalone D3D12 instance transform measurement. No window is required.
+#ifdef __MINGW32__
+// D3D12 COM struct returns use the Microsoft member-function ABI.
+#define WIDL_EXPLICIT_AGGREGATE_RETURNS
+#endif
 #include <windows.h>
 #include <d3d12.h>
 #include <dxgi1_4.h>
 #include <wrl/client.h>
 #include <cstdio>
+#include <cstdint>
 #include <cstdlib>
 #include <cstring>
 #include <stdexcept>

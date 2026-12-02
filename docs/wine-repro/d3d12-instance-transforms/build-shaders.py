@@ -38,7 +38,7 @@ def main():
         entries[name] = binary.read_bytes()
 
     compile_shader("pixel", "ps_6_0", "PSMain")
-    compile_shader("control", "vs_6_0", "VSMain")
+    compile_shader("vs_control", "vs_6_0", "VSMain")
     for kind in (1, 2, 3):
         layouts = range(5) if kind != 3 else range(1, 6)
         for layout in layouts:
@@ -66,7 +66,7 @@ def main():
         for kind in range(4):
             header.write("    {\n")
             for layout in range(6):
-                names = ["control", None] if kind == layout == 0 else [
+                names = ["vs_control", None] if kind == layout == 0 else [
                     f"vs_{kind}_{layout}_{base}" for base in range(2)
                 ]
                 slots = [f"{{{name}, sizeof({name})}}" if name in entries else "{}" for name in names]
