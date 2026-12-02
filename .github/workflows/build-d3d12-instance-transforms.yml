@@ -1,0 +1,53 @@
+name: Build D3D12 instance transforms test
+on:
+  push:
+    branches: ['test-run/d3d12-instance-transforms']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      DXC_SHA: f2213da1fc99dc8778c8823078e16ba97c7f80f86a1d4520ab1adf4b462bc48c
+      DXC_HASH_SOURCE_SHA: d66b631ea28d4c90a8217fac004f9290eaac07f79115451e0c4e954c0b0c94af
+      DXC_COMMIT: b106a961d09221b3c5bdb37be45b679257da08b8
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Install MinGW and fetch the pinned Linux DXC distribution
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends g++-mingw-w64-x86-64-posix
+          mkdir -p build/dxc dist
+          archive=linux_dxc_2025_07_14.x86_64.tar.gz
+          curl -fsSL --retry 3 -o "build/$archive" "https://github.com/microsoft/DirectXShaderCompiler/releases/download/v1.8.2505.1/$archive"
+          printf '%s  %s\n' "$DXC_SHA" "build/$archive" | sha256sum -c
+          tar -xzf "build/$archive" -C build/dxc
+          curl -fsSL --retry 3 -o build/DxilHash.cpp "https://raw.githubusercontent.com/microsoft/DirectXShaderCompiler/$DXC_COMMIT/lib/DxilHash/DxilHash.cpp"
+          printf '%s  %s\n' "$DXC_HASH_SOURCE_SHA" build/DxilHash.cpp | sha256sum -c
+      - name: Compile and verify signed DXIL
+        run: |
+          src=docs/wine-repro/d3d12-instance-transforms
+          build/dxc/bin/dxc --version | tee dist/DXC-VERSION.txt
+          c++ -std=c++17 -O2 -I build/dxc/include build/DxilHash.cpp "$src/check-dxil.cpp" -o build/check-dxil
+          python3 "$src/build-shaders.py" --dxc build/dxc/bin/dxc --verify build/check-dxil --out build/shaders | tee dist/DXIL-VERIFY.txt
+      - name: Build and verify the x86_64 PE bundle
+        run: |
+          src=docs/wine-repro/d3d12-instance-transforms
+          x86_64-w64-mingw32-g++-posix -std=c++17 -O2 -static -Wall -Wextra -Werror \
+            -I build/shaders "$src/measure.cpp" -o dist/d3d12-instance-transforms-x86_64.exe \
+            -ld3d12 -ldxgi -lversion -luuid
+          file dist/d3d12-instance-transforms-x86_64.exe | grep -E 'PE32\+.*x86-64'
+          cp "$src/README.md" dist/
+          (
+            cd dist
+            sha256sum d3d12-instance-transforms-x86_64.exe > SHA256SUMS
+            sha256sum -c SHA256SUMS
+          )
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: d3d12-instance-transforms-x86_64
+          path: dist/
+          if-no-files-found: error
