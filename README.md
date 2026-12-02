@@ -1,14 +1,34 @@
-<p align="center">
-  <img src="docs/brand/winum_wordmark2.png" alt="winum - Fortified Wine for engineering software" width="100%">
-</p>
+<div align="center">
+
+<img src="docs/brand/winum_wordmark2.png" alt="winum - Fortified Wine for engineering software" width="100%">
+
+<br>
+
+[![Release](https://img.shields.io/github/v/release/Harvi654/winum?label=release&color=A3263C)](https://github.com/Harvi654/winum/releases)
+[![Build](https://img.shields.io/github/actions/workflow/status/Harvi654/winum/build-wine.yml?branch=main&label=build)](https://github.com/Harvi654/winum/actions/workflows/build-wine.yml)
+![Base](https://img.shields.io/badge/base-vanilla_Wine-A3263C)
+[![Tested on Windows](https://img.shields.io/badge/patch_tests-checked_on_Windows_10-2BB673)](docs/patches/README.md)
+[![Signed releases](https://img.shields.io/badge/releases-signed_tag_%C2%B7_attestation-8A2BE2)](#checking-a-download)
+[![AI-assisted](https://img.shields.io/badge/AI--assisted-disclosed-informational)](#about-ai)
+![Used by](https://img.shields.io/badge/used_by-Inventor_%C2%B7_AutoCAD_%C2%B7_SOLIDWORKS-E6A23C)
+[![License](https://img.shields.io/badge/license-LGPL--2.1+-blue)](LICENSE)
+
+</div>
+
+<div align="justify">
 
 **winum** is a build of [Wine](https://www.winehq.org/) with fixes for
 engineering software: CAD, CAE and the installers and add-ins around them.
 It is vanilla Wine plus a small, documented set of patches, built in public
 and published as versioned releases.
 
+</div>
+
 *Winum* is how the Romans pronounced *vinum*, wine.
 
+> [!NOTE]
+> <div align="justify">
+>
 > **Status (25 November 2026).** Current release:
 > [`winum-11.22-3`](docs/release/winum-11.22-3.md) - Wine 11.22 with 80
 > patches: the 73 of [`winum-11.22-2`](docs/release/winum-11.22-2.md)
@@ -22,6 +42,8 @@ and published as versioned releases.
 > Every patch in `patches/series` has a Wine test that passed on Windows
 > 10 (L1) or a recorded reason why not; `scripts/check-series.sh` checks
 > it. Next: Wine 11.23.
+>
+> </div>
 
 ## Releases
 
@@ -77,6 +99,24 @@ a signed provenance attestation. To build it yourself:
 `bash scripts/build-wine.sh` (Wine's build dependencies and mingw-w64,
 about 10 GB and 1-2 hours).
 
+## Checking a download
+
+Three independent checks, all with standard tools:
+
+```sh
+# 1. the file is the one that was published
+sha256sum -c winum-11.22-3-x86_64.tar.xz.sha256
+
+# 2. it was built by this repository's public workflow, from the tagged source
+gh attestation verify winum-11.22-3-x86_64.tar.xz -R Harvi654/winum
+
+# 3. the tag was signed by the maintainer (in a clone of this repository)
+git -c gpg.ssh.allowedSignersFile=scripts/allowed_signers verify-tag winum-11.22-3
+```
+
+The projects that use winum pin the release and its SHA-256, so they do not
+pick up a new build until it has been tested in them.
+
 ## How a patch gets in
 
 Every patch:
@@ -86,7 +126,8 @@ Every patch:
 2. comes with a test in Wine's own test suite that fails on vanilla Wine
    and passes with the patch, and whose expected values were measured on
    real Windows;
-3. is reviewed by a second reviewer before it goes into `patches/series`;
+3. is read in full by a second AI assistant that did not write it (cross
+   review) before it goes into `patches/series`;
 4. has a short plain-language write-up in `docs/patches/`, with the
    validation level it reached (L0 build … L5 a week of real use); the
    overview of all of them is [docs/patches/README.md](docs/patches/README.md).
