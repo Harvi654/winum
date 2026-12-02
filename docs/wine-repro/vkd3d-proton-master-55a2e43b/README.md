@@ -84,6 +84,7 @@ with no diagnostic flags.
    highlights appear at the expected positions.
 
 The highlights show that the positions are available to selection.
+
 ## Vulkan capture after reopening
 
 RenderDoc showed three indexed draws (events 139, 144 and 154) with
@@ -101,9 +102,29 @@ again. The symptom reproduces with the Vulkan descriptor buffer path
 disabled. The underlying descriptor contents and instance indexing
 remain open.
 
-Next, capture the working state after saving a new assembly with 26
-identical bolts and before closing it for the first time. Compare the
-number of shaded draws, instance counts, first instances and, for an
-instanced draw with 26 instances, VS Out for instances 0, 1 and 25.
-Keep the captures local and share only text observations. The NVIDIA
-comparison is pending.
+## Vulkan capture before the first close (2026-12-02)
+
+In a new assembly with 26 identical GB/T 5785-2000 M20x2x110 bolts,
+saved and still open in DirectX 12 with `3.0.1-winum-1`, the main pass
+(events 128–150) had four indexed draws with 4140, 31740, 756 and 5796
+indices. Each used one instance. At event 135, the 31740-index draw,
+VS Input POSITION was already in assembly coordinates and VS Out
+showed all the bolts at their distinct positions. The working frame
+uses pretransformed meshes. The reopened frame uses three instanced
+draws with 26 instances each. Both sets of draws account for 42432
+index references.
+
+After reopening, the vertex input has no per-instance attributes and
+the inspected root addresses contain scene data and one model matrix.
+The descriptor table is the likely transform source. The target binding
+and index calculation are still unverified. The comparison narrows the
+failure to per-instance transform delivery or selection on the instanced
+path used after reopening. The two captures were inspected through API
+state and buffer data. Both remain with the maintainer; the Inventor
+shader code was not inspected.
+
+See the [Inventor issue #59 comparison](https://github.com/Harvi654/Autodesk-Inventor-for-Linux/issues/59#issuecomment-7356078141).
+The next step after winum 11.23-1 is a standalone D3D12 test with a
+known transform buffer and pixel readback, varying the SRV binding and
+the use of root constants in the instance index. The NVIDIA comparison
+is pending.
