@@ -1,0 +1,66 @@
+# D3D12 instance transform measurement
+
+This standalone test probes the instance-transform path seen in
+[Inventor issue #59](https://github.com/Harvi654/Autodesk-Inventor-for-Linux/issues/59).
+It contains original shaders and synthetic data. Each case draws 26
+indexed triangle instances into a 256×128 texture and reads back the
+centers of 32 cells. The first 26 cells must be white and the six unused
+cells must remain clear. Unused transform records point to cell 31,
+making a missed buffer-view offset or base index visible. No application
+files, network, window or swap chain are needed.
+
+## Cases
+
+- Control: shader-generated placement from `SV_InstanceID`, no transform buffer.
+- SRV: offsets and four affine matrix layouts, in both `StructuredBuffer`
+  and `ByteAddressBuffer`. Both a root SRV and a descriptor-table SRV
+  are tested with the same shader and data.
+- Structured SRV views: the two 48-byte matrix layouts, with
+  `FirstElement=3`. Compare with the corresponding table cases with
+  `FirstElement=0`.
+- CBV: dynamically indexed arrays of `float4x4`, `float4x3` and
+  `float3x4`, as both root CBV and descriptor-table CBV.
+- Each buffer case has an index-only and a root constant case. The latter
+  adds 25 to the instance ID. All draws use `StartInstanceLocation=0`.
+  The synthetic base has no assumed relationship to application internals.
+
+Both major orders are tested for the rectangular matrices. The two
+three-vector layouts (row-major 3×4 and column-major 4×3) use 48-byte
+records. CBV and raw SRV use 16-byte vector lanes in the four-vector
+layouts for a 64-byte stride. Structured SRV uses tightly packed matrix
+elements plus explicit tail padding for its 64-byte records. The shader
+build checks the structured strides in the compiler listing.
+
+## Build and signature checks
+
+The test-run workflow builds a static x86_64 MinGW executable containing
+all shaders. It uses Linux DXC release `v1.8.2505.1` from commit
+`b106a961d09221b3c5bdb37be45b679257da08b8`. The workflow pins SHA-256
+for both the Linux distribution and the upstream hash source file.
+DXC validates and signs SM 6.0 DXIL using its Linux validator.
+`check-dxil.cpp` links the open-source `ComputeHashRetail` routine and
+recomputes the container signature for every shader. The build also
+changes one signature byte in a scratch container and requires rejection.
+The artifact contains the reported compiler version and verification
+output. No Windows validator DLL is used.
+
+See `.github/workflows/build-d3d12-instance-transforms.yml` for the
+commands and hashes. The artifact also includes `SHA256SUMS`.
+
+## Run
+
+`--list` lists all 65 cases. Run with `--adapter warp --all` in the
+offline Windows VM for a native D3D12 WARP reference. Run the same binary
+with `--adapter hardware --all` under Wine with vkd3d-proton on RADV,
+first with default extensions and then with
+`VKD3D_DISABLE_EXTENSIONS=VK_EXT_descriptor_buffer`. Use
+`--adapter hardware --case NAME` to repeat one case.
+
+The output starts with the adapter, runtime, maximum shader model and
+resource binding tier. Results show the number of white cell centers
+observed, missing expected cells and unexpected occupied cells. The
+bit masks use zero-based cell numbers. Exit status 0 means every
+selected case passed, 1 means at least one failed, and 2 means the
+run could not be completed, including an unsupported adapter or
+shader model. Missing hardware capability is reported as `SKIP`.
+Record the driver version and preserve the three text outputs.

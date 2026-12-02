@@ -16,7 +16,7 @@ on:
         required: false
         default: ''
   push:
-    branches: ['test-run/**', '!test-run/vkd3d-proton-master-*']
+    branches: ['test-run/**', '!test-run/vkd3d-proton-master-*', '!test-run/d3d12-instance-transforms']
 
 permissions:
   contents: read
