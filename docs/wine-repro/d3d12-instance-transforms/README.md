@@ -64,3 +64,26 @@ selected case passed, 1 means at least one failed, and 2 means the
 run could not be completed, including an unsupported adapter or
 shader model. Missing hardware capability is reported as `SKIP`.
 Record the driver version and preserve the three text outputs.
+
+## Maintainer results (2026-12-02)
+
+Executable from [test-run build 46953036416](https://github.com/Harvi654/winum/actions/runs/46953036416).
+
+| Run | Adapter and runtime | Max shader model | Resource binding tier | Pass / fail / skip |
+| --- | --- | --- | --- | --- |
+| Offline Windows WARP | Microsoft Basic Render Driver, native D3D12 6.2.19041.5794 | 6.2 | 3 | 65 / 0 / 0 |
+| Linux, default | Radeon RX 9060 XT (RADV), Wine 11.22, vkd3d-proton 3.0.1-winum-1 test setup | 6.8 | 3 | 65 / 0 / 0 |
+| Linux, descriptor buffer disabled via launch environment | Same RADV and Wine setup | 6.8 | 3 | 65 / 0 / 0 |
+
+All 65 case lines match across the three reports. Every case drew
+26 expected positions with zero missing and unexpected cell bits.
+WARP executed all signed DXIL variants. The Linux stdout reports do
+not independently record extension negotiation or the Mesa version.
+The process exit codes were not included with the reports.
+
+The standalone test did not reproduce the collapsed instance positions
+from Inventor. Under these test conditions, structured and raw SRVs,
+dynamic CBV indexing, root and descriptor-table bindings, matrix packing,
+and nonzero SRV first element all produced the reference output.
+The resource contents and addressing at Inventor's failing draw remain
+unresolved. This test is a passing reference for issue #59.
