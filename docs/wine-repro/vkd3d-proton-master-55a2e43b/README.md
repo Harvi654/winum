@@ -128,3 +128,17 @@ The next step after winum 11.23-1 is a standalone D3D12 test with a
 known transform buffer and pixel readback, varying the SRV binding and
 the use of root constants in the instance index. The NVIDIA comparison
 is pending.
+
+## Final memory checks before pausing (2026-12-02)
+
+The failing frame showed no compute dispatches or buffer copies. The
+maintainer observed CPU writes to persistently mapped `ID3D12Heap`s.
+`VKD3D_CONFIG=no_upload_hvv` and `VKD3D_CONFIG=force_host_cached` each
+left the symptom unchanged. The log confirmed their application and
+reported a split device heap layout (small BAR assumption). These tests
+did not produce a change from either upload memory option.
+
+Investigation is paused. The test prefix is retained. The next comparison
+is to save, close and reopen the same assembly on NVIDIA.
+See [Inventor issue #59](https://github.com/Harvi654/Autodesk-Inventor-for-Linux/issues/59#issuecomment-7357187178)
+for the maintainer's report.
