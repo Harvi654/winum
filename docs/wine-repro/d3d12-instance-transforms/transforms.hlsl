@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Original shaders for the D3D12 instance transform test.
 
-#define MATRIX (LAYOUT != 0)
+#define MATRIX (SOURCE != 4 && LAYOUT != 0)
 #define ROW_MAJOR (LAYOUT == 1 || LAYOUT == 3 || LAYOUT == 5)
 #define ROWS ((LAYOUT == 3 || LAYOUT == 4) ? 3 : 4)
 #define COLS ((LAYOUT == 1 || LAYOUT == 2) ? 3 : 4)
@@ -29,6 +29,8 @@ struct Record
 StructuredBuffer<Record> transforms : register(t0);
 #elif SOURCE == 2
 ByteAddressBuffer transforms : register(t0);
+#elif SOURCE == 4
+Buffer<float4> transforms : register(t0);
 #elif SOURCE == 3
 cbuffer Transforms : register(b0)
 {
@@ -82,7 +84,7 @@ float4 VSMain(uint vertex : SV_VertexID, uint instance : SV_InstanceID) : SV_Pos
     Transform transform = transforms[instance];
 #endif
 
-#if LAYOUT == 1 || LAYOUT == 2 || LAYOUT == 5
+#if MATRIX && (LAYOUT == 1 || LAYOUT == 2 || LAYOUT == 5)
     position = mul(float4(position, 0, 1), transform).xy;
 #elif LAYOUT == 3 || LAYOUT == 4
     position = mul(transform, float4(position, 0, 1)).xy;

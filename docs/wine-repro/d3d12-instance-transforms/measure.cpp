@@ -23,7 +23,7 @@ constexpr unsigned width = 256, height = 128, instances = 26, slots = 32;
 constexpr unsigned record_count = 51, shifted_first = 3, shifted_base = 25;
 constexpr DXGI_FORMAT color = DXGI_FORMAT_R8G8B8A8_UNORM;
 
-enum Source { control, structured, raw, constant };
+enum Source { control, structured, raw, constant, typed };
 struct Layout
 {
     const char *name;
@@ -36,7 +36,7 @@ constexpr Layout layouts[] = {
     {"offset", 1, 4, true}, {"4x3-row", 4, 3, true}, {"4x3-column", 4, 3, false},
     {"3x4-row", 3, 4, true}, {"3x4-column", 3, 4, false}, {"4x4-row", 4, 4, true},
 };
-constexpr const char *source_name[] = {"control", "structured", "raw", "cbv"};
+constexpr const char *source_name[] = {"control", "structured", "raw", "cbv", "typed"};
 
 struct Case
 {
@@ -44,14 +44,26 @@ struct Case
     unsigned layout;
     bool table, base;
     unsigned first;
+    bool placed = false;
+
+    DXGI_FORMAT format() const
+    {
+        return layout ? DXGI_FORMAT_R32G32B32_FLOAT : DXGI_FORMAT_R32G32B32A32_FLOAT;
+    }
+
+    unsigned stride() const
+    {
+        return source == typed ? (layout ? 12 : 16) : layouts[layout].stride();
+    }
 
     std::string name() const
     {
         if (source == control)
             return "control";
-        return std::string(source_name[source]) + "-" + layouts[layout].name +
+        const char *name = source == typed ? (layout ? "rgb32" : "rgba32") : layouts[layout].name;
+        return std::string(source_name[source]) + "-" + name +
                (table ? "-table" : "-root") + (base ? "-base25" : "-id") +
-               (first ? "-first3" : "");
+               (first ? "-first3" : "") + (placed ? "-placed" : "");
     }
 };
 
@@ -66,6 +78,20 @@ static std::vector<Case> cases()
     for (unsigned layout : {2u, 3u})
         for (bool base : {false, true})
             list.push_back({structured, layout, true, base, shifted_first});
+    for (unsigned format : {0u, 1u})
+        for (bool base : {false, true})
+            for (bool placed : {false, true})
+                list.push_back({typed, format, true, base, 0, placed});
+    for (bool base : {false, true})
+    {
+        for (bool table : {false, true})
+        {
+            list.push_back({structured, 3, table, base, 0, true});
+            list.push_back({raw, 3, table, base, 0, true});
+            list.push_back({constant, 5, table, base, 0, true});
+        }
+        list.push_back({structured, 3, true, base, shifted_first, true});
+    }
     return list;
 }
 
@@ -85,7 +111,7 @@ static unsigned y(unsigned slot) { return 16 + 32 * (slot / 8); }
 static void fill_record(const Case &test, float *data, unsigned slot)
 {
     const Layout &layout = layouts[test.layout];
-    if (!test.layout)
+    if (!test.layout || test.source == typed)
     {
         data[0] = static_cast<float>(x(slot));
         data[1] = static_cast<float>(y(slot));
@@ -111,22 +137,51 @@ static void fill_record(const Case &test, float *data, unsigned slot)
         }
 }
 
-static ComPtr<ID3D12Resource> buffer(ID3D12Device *device, UINT64 size, D3D12_HEAP_TYPE type,
-                                    D3D12_RESOURCE_STATES state)
+static D3D12_RESOURCE_DESC buffer_desc(UINT64 size)
 {
-    D3D12_HEAP_PROPERTIES heap = {};
-    heap.Type = type;
-    heap.CreationNodeMask = heap.VisibleNodeMask = 1;
     D3D12_RESOURCE_DESC desc = {};
     desc.Dimension = D3D12_RESOURCE_DIMENSION_BUFFER;
     desc.Width = size;
     desc.Height = desc.DepthOrArraySize = desc.MipLevels = 1;
     desc.SampleDesc.Count = 1;
     desc.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
+    return desc;
+}
 
+static ComPtr<ID3D12Resource> buffer(ID3D12Device *device, UINT64 size, D3D12_HEAP_TYPE type,
+                                    D3D12_RESOURCE_STATES state)
+{
+    D3D12_HEAP_PROPERTIES heap = {};
+    heap.Type = type;
+    heap.CreationNodeMask = heap.VisibleNodeMask = 1;
+    const auto desc = buffer_desc(size);
     ComPtr<ID3D12Resource> result;
     check(device->CreateCommittedResource(&heap, D3D12_HEAP_FLAG_NONE, &desc, state, nullptr,
                                          IID_PPV_ARGS(result.GetAddressOf())), "create buffer");
+    return result;
+}
+
+static ComPtr<ID3D12Resource> placed_upload(ID3D12Device *device, UINT64 size,
+                                           ComPtr<ID3D12Heap> &heap, UINT64 &offset)
+{
+    const auto resource = buffer_desc(size);
+    const auto allocation = device->GetResourceAllocationInfo(0, 1, &resource);
+    if (!allocation.Alignment || !allocation.SizeInBytes ||
+        allocation.SizeInBytes == UINT64_MAX)
+        throw std::runtime_error("invalid buffer allocation info");
+    offset = allocation.Alignment;
+    D3D12_HEAP_DESC desc = {};
+    desc.SizeInBytes = offset + allocation.SizeInBytes;
+    desc.Alignment = allocation.Alignment;
+    desc.Properties.Type = D3D12_HEAP_TYPE_UPLOAD;
+    desc.Properties.CreationNodeMask = desc.Properties.VisibleNodeMask = 1;
+    desc.Flags = D3D12_HEAP_FLAG_ALLOW_ONLY_BUFFERS;
+    check(device->CreateHeap(&desc, IID_PPV_ARGS(heap.GetAddressOf())), "create upload heap");
+
+    ComPtr<ID3D12Resource> result;
+    check(device->CreatePlacedResource(heap.Get(), offset, &resource,
+                                       D3D12_RESOURCE_STATE_GENERIC_READ, nullptr,
+                                       IID_PPV_ARGS(result.GetAddressOf())), "create placed buffer");
     return result;
 }
 
@@ -243,8 +298,10 @@ static void bind_transforms(ID3D12Device *device, ID3D12GraphicsCommandList *lis
                 view.Buffer.NumElements *= layouts[test.layout].stride() / sizeof(uint32_t);
                 view.Buffer.Flags = D3D12_BUFFER_SRV_FLAG_RAW;
             }
+            else if (test.source == typed)
+                view.Format = test.format();
             else
-                view.Buffer.StructureByteStride = layouts[test.layout].stride();
+                view.Buffer.StructureByteStride = test.stride();
             device->CreateShaderResourceView(data, &view, handle);
         }
 
@@ -260,7 +317,7 @@ static void bind_transforms(ID3D12Device *device, ID3D12GraphicsCommandList *lis
 }
 
 static bool read_pixels(ID3D12Resource *readback, const D3D12_PLACED_SUBRESOURCE_FOOTPRINT &footprint,
-                        UINT64 total, const std::string &name)
+                        UINT64 total, const std::string &name, UINT64 heap_offset)
 {
     D3D12_RANGE read = {0, static_cast<SIZE_T>(total)};
     void *mapped;
@@ -284,6 +341,8 @@ static bool read_pixels(ID3D12Resource *readback, const D3D12_PLACED_SUBRESOURCE
     const bool pass = !missing && !unexpected;
     std::printf("%s %s expected=%u observed=%u missing_mask=0x%08x unexpected_mask=0x%08x",
                 pass ? "PASS" : "FAIL", name.c_str(), instances, found, missing, unexpected);
+    if (heap_offset)
+        std::printf(" heap_offset=%llu", static_cast<unsigned long long>(heap_offset));
     if (missing)
     {
         std::printf(" missing_slots=");
@@ -323,14 +382,17 @@ static bool measure(ID3D12Device *device, ID3D12CommandQueue *queue, ID3D12Fence
     list->IASetIndexBuffer(&index_view);
     list->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 
+    ComPtr<ID3D12Heap> upload_heap;
+    UINT64 heap_offset = 0;
     ComPtr<ID3D12Resource> data;
     ComPtr<ID3D12DescriptorHeap> descriptors;
     if (test.source != control)
     {
-        const unsigned stride = layouts[test.layout].stride();
+        const unsigned stride = test.stride();
         const unsigned records = record_count + test.first;
         const unsigned bytes = (records * stride + 255) & ~255u;
-        data = buffer(device, bytes, D3D12_HEAP_TYPE_UPLOAD, D3D12_RESOURCE_STATE_GENERIC_READ);
+        data = test.placed ? placed_upload(device, bytes, upload_heap, heap_offset) :
+                             buffer(device, bytes, D3D12_HEAP_TYPE_UPLOAD, D3D12_RESOURCE_STATE_GENERIC_READ);
         check(data->Map(0, &no_read, &mapped), "map transform buffer");
         std::memset(mapped, 0, bytes);
         const unsigned start = test.first + (test.base ? shifted_base : 0);
@@ -340,7 +402,8 @@ static bool measure(ID3D12Device *device, ID3D12CommandQueue *queue, ID3D12Fence
             const unsigned slot = record >= start && record < start + instances ? record - start : slots - 1;
             fill_record(test, values + record * (stride / sizeof(float)), slot);
         }
-        data->Unmap(0, nullptr);
+        if (!test.placed)
+            data->Unmap(0, nullptr);
         if (test.table)
             descriptors = descriptor_heap(device, D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV, true);
         bind_transforms(device, list.Get(), test, data.Get(), descriptors.Get(), bytes);
@@ -411,7 +474,9 @@ static bool measure(ID3D12Device *device, ID3D12CommandQueue *queue, ID3D12Fence
         std::exit(2);
     }
     check(device->GetDeviceRemovedReason(), "device status after draw");
-    return read_pixels(readback.Get(), footprint, total, test.name());
+    if (test.placed)
+        data->Unmap(0, nullptr);
+    return read_pixels(readback.Get(), footprint, total, test.name(), heap_offset);
 }
 
 static void print_module(const wchar_t *module, const char *label)
@@ -547,12 +612,29 @@ static int run(bool warp, const std::vector<Case> &selected)
     ComPtr<ID3D12Fence> fence;
     check(device->CreateFence(0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS(fence.GetAddressOf())), "create fence");
 
-    unsigned passes = 0, fails = 0;
+    unsigned passes = 0, fails = 0, skips = 0;
     UINT64 fence_value = 0;
     for (const auto &test : selected)
     {
         try
         {
+            if (test.source == typed)
+            {
+                D3D12_FEATURE_DATA_FORMAT_SUPPORT format = {
+                    test.format(), D3D12_FORMAT_SUPPORT1_NONE, D3D12_FORMAT_SUPPORT2_NONE,
+                };
+                check(device->CheckFeatureSupport(D3D12_FEATURE_FORMAT_SUPPORT, &format, sizeof(format)),
+                      "check typed SRV format");
+                constexpr unsigned required = D3D12_FORMAT_SUPPORT1_BUFFER | D3D12_FORMAT_SUPPORT1_SHADER_LOAD;
+                if ((format.Support1 & required) != required)
+                {
+                    std::printf("SKIP %s reason=typed buffer shader load unsupported format=%u support=0x%x\n",
+                                test.name().c_str(), static_cast<unsigned>(test.format()),
+                                static_cast<unsigned>(format.Support1));
+                    ++skips;
+                    continue;
+                }
+            }
             if (measure(device.Get(), queue.Get(), fence.Get(), ++fence_value, test))
                 ++passes;
             else
@@ -565,8 +647,8 @@ static int run(bool warp, const std::vector<Case> &selected)
             check(device->GetDeviceRemovedReason(), "device status after failure");
         }
     }
-    std::printf("SUMMARY pass=%u fail=%u skip=0\n", passes, fails);
-    return fails ? 1 : 0;
+    std::printf("SUMMARY pass=%u fail=%u skip=%u\n", passes, fails, skips);
+    return fails ? 1 : (passes ? 0 : 2);
 }
 
 int main(int argc, char **argv)

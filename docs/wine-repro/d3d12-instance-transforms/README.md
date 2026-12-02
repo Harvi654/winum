@@ -31,6 +31,20 @@ layouts for a 64-byte stride. Structured SRV uses tightly packed matrix
 elements plus explicit tail padding for its 64-byte records. The shader
 build checks the structured strides in the compiler listing.
 
+## Typed views and placed upload resources
+
+The 22 additional cases include typed `Buffer<float4>` SRVs through a
+descriptor table, using `R32G32B32A32_FLOAT` (16-byte elements) and
+`R32G32B32_FLOAT` (12-byte elements). Both use the same shader. An adapter
+without buffer shader loads for a format reports those cases as `SKIP`.
+
+Placed cases use a buffer in an UPLOAD heap at a nonzero offset equal to
+the allocation alignment reported by the device. The placed buffer stays
+mapped from population until the draw completes. The cases pair with
+committed structured, raw, typed and constant buffer variants, including
+the structured SRV with `FirstElement=3`. Output includes the heap offset
+for placed cases. The results below cover the original 65 cases only.
+
 ## Build and signature checks
 
 The test-run workflow builds a static x86_64 MinGW executable containing
@@ -49,7 +63,7 @@ commands and hashes. The artifact also includes `SHA256SUMS`.
 
 ## Run
 
-`--list` lists all 65 cases. Run with `--adapter warp --all` in the
+`--list` lists all 87 cases. Run with `--adapter warp --all` in the
 offline Windows VM for a native D3D12 WARP reference. Run the same binary
 with `--adapter hardware --all` under Wine with vkd3d-proton on RADV,
 first with default extensions and then with

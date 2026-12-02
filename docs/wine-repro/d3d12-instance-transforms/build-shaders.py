@@ -39,8 +39,8 @@ def main():
 
     compile_shader("pixel", "ps_6_0", "PSMain")
     compile_shader("vs_control", "vs_6_0", "VSMain")
-    for kind in (1, 2, 3):
-        layouts = range(5) if kind != 3 else range(1, 6)
+    for kind in (1, 2, 3, 4):
+        layouts = {1: range(5), 2: range(5), 3: range(1, 6), 4: range(1)}[kind]
         for layout in layouts:
             for base in (0, 1):
                 compile_shader(f"vs_{kind}_{layout}_{base}", "vs_6_0", "VSMain", kind, layout, base)
@@ -62,12 +62,12 @@ def main():
                 row = data[offset:offset + 16]
                 header.write("    " + ", ".join(f"0x{value:02x}" for value in row) + ",\n")
             header.write("};\n")
-        header.write("\nstatic const D3D12_SHADER_BYTECODE vertex[4][6][2] = {\n")
-        for kind in range(4):
+        header.write("\nstatic const D3D12_SHADER_BYTECODE vertex[5][6][2] = {\n")
+        for kind in range(5):
             header.write("    {\n")
             for layout in range(6):
                 names = ["vs_control", None] if kind == layout == 0 else [
-                    f"vs_{kind}_{layout}_{base}" for base in range(2)
+                    f"vs_{kind}_{0 if kind == 4 else layout}_{base}" for base in range(2)
                 ]
                 slots = [f"{{{name}, sizeof({name})}}" if name in entries else "{}" for name in names]
                 header.write("        {" + ", ".join(slots) + "},\n")
