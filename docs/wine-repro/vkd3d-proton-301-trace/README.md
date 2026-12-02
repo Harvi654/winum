@@ -10,7 +10,17 @@ Use a separate Inventor prefix and switch both `d3d12.dll` and
 `VKD3D_DEBUG=trace`, `VKD3D_SHADER_DEBUG=none` and a Windows path for
 `VKD3D_LOG_FILE` on a local disk with room outside the temporary directory.
 Keep the full trace local. Record the line count before opening the
-assembly, wait for the missing bolts, then close Inventor.
+assembly if the file already exists. Otherwise record zero and open the
+assembly, since D3D12 may only initialize at that point. Wait for the
+missing bolts, close Inventor, and check that the trace is nonempty
+before running the filter.
+
+If the dedicated file is still absent after rendering, use the Inventor
+launcher's own log in a fresh `INV_LOGDIR`. Unset `VKD3D_LOG_FILE`, keep
+`VKD3D_DEBUG=trace` and `VKD3D_SHADER_DEBUG=none`, and use
+`WINEDEBUG=-all,+loaddll,+vkd3d-proton` for that run. Use the same filter
+with the launcher log as input. The loader messages identify the loaded
+D3D12 DLLs if no draw records appear.
 
 ```bash
 awk -v after="$(cat open-after.line)" -f filter-d3d12.awk trace.log trace.log trace.log
