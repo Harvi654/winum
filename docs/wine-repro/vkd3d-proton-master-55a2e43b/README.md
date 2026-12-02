@@ -42,3 +42,30 @@ parts, either through GPU query resolve or through its own compute culling.
 The results so far do not distinguish a RADV-specific issue from one in
 vkd3d-proton. The next comparison is krokosik's test on NVIDIA. Until that
 result arrives, keep using `3.0.1-winum-1` and prioritize winum 11.23-1.
+
+## RADV driver flags (2026-12-02)
+
+For [Inventor issue #59](https://github.com/Harvi654/Autodesk-Inventor-for-Linux/issues/59),
+the maintainer tested each flag separately with `3.0.1-winum-1` on the same
+RX 9060 XT and DirectX 12 + Quality setup.
+
+| Flag | Result |
+| --- | --- |
+| `RADV_DEBUG=nohiz` | Bolt bodies still missing. |
+| `RADV_DEBUG=nodcc` | Bolt bodies still missing. |
+| `RADV_PERFTEST=cswave32` | Bolt bodies still missing. |
+| `RADV_PERFTEST=gewave32` | Bolt bodies still missing. |
+| `RADV_PERFTEST=pswave32` | Bolt bodies still missing. |
+| `RADV_PERFTEST=rtwave64` | Bolt bodies still missing. |
+
+These runs establish that the flags did not change the symptom. In Mesa
+26.3.1, the [image allocation check for disabling DCC](https://github.com/chaotic-cx/mesa-mirror/blob/mesa-26.3.1/src/amd/vulkan/radv_image.c#L649-L654)
+only applies below GFX12, so this run does not rule out DCC on RDNA 4.
+The wave flags change driver preferences, and the actual subgroup sizes
+of Inventor's shaders were not measured.
+
+The NVIDIA comparison is still pending. The next diagnostic is a
+single-frame RenderDoc Vulkan capture, provided the missing bolts remain
+reproducible with the capture layer active. The question is whether a draw
+for the affected geometry reaches Vulkan with a nonzero instance count.
+Winum 11.23-1 remains the priority.
