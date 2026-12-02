@@ -69,8 +69,29 @@ only applies below GFX12, so this run does not rule out DCC on RDNA 4.
 The wave flags change driver preferences, and the actual subgroup sizes
 of Inventor's shaders were not measured.
 
-The NVIDIA comparison is still pending. The next diagnostic is a
-single-frame RenderDoc Vulkan capture, provided the missing bolts remain
-reproducible with the capture layer active. The question is whether a draw
-for the affected geometry reaches Vulkan with a nonzero instance count.
-Winum 11.23-1 remains the priority.
+## Reopen reproducer (2026-12-02)
+
+The maintainer used DirectX 12 and `3.0.1-winum-1` in the test prefix
+with no diagnostic flags.
+
+1. Insert 26 identical Content Center bolts one at a time into a new
+   assembly. All bolts are visible while the assembly stays open,
+   including after saving.
+2. Close and reopen the same assembly. Only one of the identical bolts
+   remains visible in shaded rendering. More bolts inserted after reopening
+   appear in the assembly tree but are missing from the shaded view.
+3. Select the missing bolts in the tree or with a box selection. The
+   highlights appear at the expected positions.
+
+The highlights show that the positions are available to selection.
+The current hypothesis is that the shaded pass batches identical parts
+into an instanced draw after reopening. It may submit only one instance,
+or several instances may use the first transform because of an instance
+index or per-instance data issue. The draw path has yet to be measured.
+
+After winum 11.23-1, capture one Vulkan frame after fully reopening the
+assembly, with the missing bolts still reproducible under RenderDoc.
+Identify the shaded draw and record its instance count and first instance,
+the bound transform input where identifiable, and whether different
+instances produce distinct vertex output positions. Keep the capture
+local and share only text observations. The NVIDIA comparison is pending.
