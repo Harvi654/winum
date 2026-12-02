@@ -84,14 +84,26 @@ with no diagnostic flags.
    highlights appear at the expected positions.
 
 The highlights show that the positions are available to selection.
-The current hypothesis is that the shaded pass batches identical parts
-into an instanced draw after reopening. It may submit only one instance,
-or several instances may use the first transform because of an instance
-index or per-instance data issue. The draw path has yet to be measured.
+## Vulkan capture after reopening
 
-After winum 11.23-1, capture one Vulkan frame after fully reopening the
-assembly, with the missing bolts still reproducible under RenderDoc.
-Identify the shaded draw and record its instance count and first instance,
-the bound transform input where identifiable, and whether different
-instances produce distinct vertex output positions. Keep the capture
-local and share only text observations. The NVIDIA comparison is pending.
+RenderDoc showed three indexed draws (events 139, 144 and 154) with
+1212, 168 and 252 indices respectively. Each draw had 26 instances,
+with `firstInstance`, `firstIndex` and `vertexOffset` all zero.
+Instances 0 and 1 had identical VS Out values, including position.
+Vertex input bound only per-vertex position and normal attributes.
+The transform source and the outputs of the remaining instances have
+yet to be identified.
+
+With DirectX 12 + Quality and
+`VKD3D_DISABLE_EXTENSIONS=VK_EXT_descriptor_buffer`, the maintainer
+reopened the same assembly without RenderDoc. Only one bolt was visible
+again. The symptom reproduces with the Vulkan descriptor buffer path
+disabled. The underlying descriptor contents and instance indexing
+remain open.
+
+Next, capture the working state after saving a new assembly with 26
+identical bolts and before closing it for the first time. Compare the
+number of shaded draws, instance counts, first instances and, for an
+instanced draw with 26 instances, VS Out for instances 0, 1 and 25.
+Keep the captures local and share only text observations. The NVIDIA
+comparison is pending.
