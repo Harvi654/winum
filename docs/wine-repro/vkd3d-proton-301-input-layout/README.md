@@ -33,3 +33,27 @@ The report includes the actual 1212-index draw's pipeline even if it has
 only one slot, plus a bounded list of pipelines with multiple slots or
 per-instance input. Only public API fields and signature metadata are
 needed. Preserve the captures locally.
+
+## Maintainer measurement (2026-12-03)
+
+On the first 1212-index, 26-instance draw in the report, `firstInstance`
+was 0 and the legacy graphics PSO declared seven input elements:
+
+| Slot | Semantic | DXGI format | Offset | Class | Step |
+| --- | --- | --- | ---: | --- | ---: |
+| 0 | POSITION0 | R32G32B32_FLOAT | 0 | Per vertex | 0 |
+| 0 | NORMAL0 | R32G32B32_FLOAT | 12 | Per vertex | 0 |
+| 0 | TEXCOORD0 | R32G32_FLOAT | 24 | Per vertex | 0 |
+| 1 | TEXCOORD12–15 | R32G32B32A32_FLOAT | 0, 16, 32, 48 | Per instance | 1 |
+
+The VS input signature parsed by vkd3d-proton contained POSITION0 and
+NORMAL0 at registers 0 and 1, each with mask `0x707`. It contained no
+TEXCOORD entry. The translation logged `no-matching-vs-input` for all
+five TEXCOORD elements and emitted two Vulkan attributes in binding 0.
+The final buffer mask was `0x1`.
+
+This confirms the omission and its immediate reason. The trace alone
+does not determine whether the application supplied that signature or
+the metadata parser lost the other entries. A standalone pair using
+the same input layout and original shaders can distinguish matching
+instance inputs from extra layout elements absent from a VS signature.
