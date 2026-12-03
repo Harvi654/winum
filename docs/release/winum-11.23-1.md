@@ -52,8 +52,24 @@ runs. [CPU and mask details](../patches/ntdll-locate-xstate-feature-enabled.md#w
 - **Inventor 2027, 2026-12-01:** start took 21 seconds on a fresh prefix
   copy, matching 11.22-3. The sketch HUD and ISO 4162 Table View worked
   on the [validated runtime](https://github.com/Harvi654/winum/actions/runs/46727837886).
-- **AutoCAD:** MTEXT, save and reopen pending.
-- **Revit:** new project, save and reopen pending.
+- **Inventor 2027, 2026-12-03** (runtime of
+  [run 46742837391](https://github.com/Harvi654/winum/actions/runs/46742837391),
+  copy of the maintainer's prefix): the Content Center filter changed
+  several times without a crash (the msxml3 `removeAll` fix), parts,
+  assemblies and drawings saved and reopened, ISO 4162 Table View and the
+  sketch HUD, restart without a new sign-in, GPU ray tracing on DirectX
+  12. Seen, not caused by this release: on DirectX 11 GPU ray tracing
+  draws nothing (it needs DirectX 12, as before); several identical parts
+  drawn as one on DirectX 12 (Inventor issue #59, the same on 11.22-3); in
+  the ISO 4018 size dialog, jumping from small to large sizes refreshes
+  the length list slowly (to compare with Windows).
+- **AutoCAD 2027, 2026-12-03** (same runtime, copy of the prefix with
+  Wine's own Direct3D, as AutoCAD uses it): start, drawing, 3D orbit,
+  MTEXT created and edited, saved, closed and reopened.
+- **Revit 2027, 2026-12-03** (same runtime, copy of the prefix): start,
+  New Project with the Czech template and software rendering, saved and
+  reopened. Unchanged from 11.22-3: a project opens only with hardware
+  rendering off, and newly drawn elements are not shown (known).
 
 The Wine 11.23 MSI maintenance change can be checked separately with
 a fresh Inventor 2027 install, Update 2027.2, and the Nastran companion.
