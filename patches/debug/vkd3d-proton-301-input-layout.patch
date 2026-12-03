@@ -34,15 +34,17 @@
      graphics->stage_flags = vkd3d_pipeline_state_desc_get_shader_stages(desc);
  
      /* Defer taking ref-count until completion. */
-@@ -5319,6 +5346,18 @@
+@@ -5319,6 +5346,20 @@
                      goto fail;
                  }
  
 +                if (TRACE_ON())
 +                {
-+                    for (j = 0; j < vs_input_signature.element_count; ++j)
++                    unsigned int element;
++
++                    for (element = 0; element < vs_input_signature.element_count; ++element)
 +                    {
-+                        const struct vkd3d_shader_signature_element *e = &vs_input_signature.elements[j];
++                        const struct vkd3d_shader_signature_element *e = &vs_input_signature.elements[element];
 +
 +                        TRACE("winum-il: pso=%p vs semantic=%s index=%u register=%u mask=%#x.\n",
 +                                &state->ID3D12PipelineState_iface, e->semantic_name, e->semantic_index,
@@ -53,7 +55,7 @@
                  if (!vkd3d_validate_vertex_input_signature(&vs_input_signature, &desc->input_layout))
                  {
                      hr = E_INVALIDARG;
-@@ -5373,6 +5412,14 @@
+@@ -5373,6 +5414,14 @@
          graphics->attribute_count = ARRAY_SIZE(graphics->attributes);
      }
  
@@ -68,7 +70,7 @@
      if (graphics->attribute_count
              && !(state->root_signature->d3d12_flags & D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT))
      {
-@@ -5411,7 +5458,11 @@
+@@ -5411,7 +5460,11 @@
  
          if (!(signature_element = vkd3d_shader_find_signature_element(&vs_input_signature,
                  e->SemanticName, e->SemanticIndex, 0)))
@@ -80,7 +82,7 @@
  
          graphics->attributes[j].location = signature_element->register_index;
          graphics->attributes[j].binding = e->InputSlot;
-@@ -5443,6 +5494,8 @@
+@@ -5443,6 +5496,8 @@
                  if (instance_divisor > vk_info->max_vertex_attrib_divisor)
                  {
                      FIXME("Instance divisor %u not supported by Vulkan implementation.\n", instance_divisor);
@@ -89,7 +91,7 @@
                      instance_divisor = 1;
                  }
                  break;
-@@ -5481,6 +5534,24 @@
+@@ -5481,6 +5536,24 @@
              binding->stride = 0; /* To be filled in later. */
          }
          mask |= 1u << e->InputSlot;
@@ -109,12 +111,12 @@
 +                    instance_divisors[binding->binding]);
 +        }
 +
-+        TRACE("winum-il: pso=%p translated attributes=%u bindings=%u buffer_mask=%#x.\n",
++        TRACE("winum-il: pso=%p translated attributes=%u bindings=%zu buffer_mask=%#x.\n",
 +                &state->ID3D12PipelineState_iface, j, graphics->attribute_binding_count, mask);
      }
      graphics->attribute_count = j;
      graphics->vertex_buffer_mask = mask;
-@@ -5576,6 +5647,7 @@
+@@ -5576,6 +5649,7 @@
      return S_OK;
  
  fail:
@@ -158,3 +160,17 @@
      return return_interface(&object->ID3D12PipelineState_iface,
              &IID_ID3D12PipelineState, riid, pipeline_state);
  }
+--- a/libs/vkd3d/command.c
++++ b/libs/vkd3d/command.c
+@@ -8992,6 +8992,11 @@
+             iface, index_count_per_instance, instance_count, start_vertex_location,
+             base_vertex_location, start_instance_location);
+ 
++    if (instance_count == 26 && list->state && d3d12_pipeline_state_is_graphics(list->state))
++        TRACE("winum-il: pso=%p draw list=%p indices=%u instances=%u firstInstance=%u buffer_mask=%#x.\n",
++                &list->state->ID3D12PipelineState_iface, iface, index_count_per_instance,
++                instance_count, start_instance_location, list->state->graphics.vertex_buffer_mask);
++
+     d3d12_command_list_flush_dgc_batch(list);
+ 
+     if (!d3d12_command_list_update_index_buffer(list))
