@@ -114,6 +114,11 @@ Their own AGENTS.md / HANDOFF.md cover the programs; this file covers Wine.
 - **L4** the maintainer's smoke test in the program that needed the fix,
   **and in the other consumer when the DLL is shared** (start, part,
   assembly, drawing, save/reopen, restart, plus the feature itself).
+  Every L4 records the program's graphics setup (Inventor: Graphics
+  Driver DirectX 11 or 12; AutoCAD: Wine's Direct3D or DXVK), and two
+  builds are compared only with the same setup (maintainer, 2026-12-03:
+  a DirectX 12 repaint problem in Inventor's Frame Analysis looked like
+  a regression of Wine 11.23 because the 11.22 prefix ran DirectX 11).
   When the program that needed the patch is not being worked on
   (SOLIDWORKS and AutoCAD since 2026-11-09), its L4 is recorded as
   deferred; the patch stays in the series with its L1 and L2, and it
