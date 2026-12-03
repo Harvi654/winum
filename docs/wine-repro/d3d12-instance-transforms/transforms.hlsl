@@ -63,6 +63,24 @@ Transform loadRawMatrix(uint index)
 }
 #endif
 
+#if SOURCE == 5
+float4 VSMain(float3 position : POSITION0, float3 normal : NORMAL0
+#if LAYOUT == 0
+        , float4 row0 : TEXCOORD12, float4 row1 : TEXCOORD13,
+        float4 row2 : TEXCOORD14, float4 row3 : TEXCOORD15
+#endif
+        ) : SV_Position
+{
+    float4 transformed = float4(position + normal, 1);
+#if LAYOUT == 0
+    transformed = mul(transformed, float4x4(row0, row1, row2, row3));
+#else
+    transformed.xy += float2(16, 16);
+#endif
+    transformed.xy = transformed.xy * float2(2.0 / 256, -2.0 / 128) - transformed.w * float2(1, -1);
+    return transformed;
+}
+#else
 float4 VSMain(uint vertex : SV_VertexID, uint instance : SV_InstanceID) : SV_Position
 {
     const float2 corners[3] = { float2(-5, -5), float2(5, -5), float2(0, 5) };
@@ -94,6 +112,8 @@ float4 VSMain(uint vertex : SV_VertexID, uint instance : SV_InstanceID) : SV_Pos
 #endif
     return float4(position * float2(2.0 / 256, -2.0 / 128) + float2(-1, 1), 0.5, 1);
 }
+
+#endif
 
 float4 PSMain() : SV_Target
 {

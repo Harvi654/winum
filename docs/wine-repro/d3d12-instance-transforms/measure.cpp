@@ -23,7 +23,7 @@ constexpr unsigned width = 256, height = 128, instances = 26, slots = 32;
 constexpr unsigned record_count = 51, shifted_first = 3, shifted_base = 25;
 constexpr DXGI_FORMAT color = DXGI_FORMAT_R8G8B8A8_UNORM;
 
-enum Source { control, structured, raw, constant, typed };
+enum Source { control, structured, raw, constant, typed, input_layout };
 struct Layout
 {
     const char *name;
@@ -56,10 +56,17 @@ struct Case
         return source == typed ? (layout ? 12 : 16) : layouts[layout].stride();
     }
 
+    bool has_transform_descriptor() const
+    {
+        return source != control && source != input_layout;
+    }
+
     std::string name() const
     {
         if (source == control)
             return "control";
+        if (source == input_layout)
+            return layout ? "ia-slot1-unused" : "ia-slot1-matching";
         const char *name = source == typed ? (layout ? "rgb32" : "rgba32") : layouts[layout].name;
         return std::string(source_name[source]) + "-" + name +
                (table ? "-table" : "-root") + (base ? "-base25" : "-id") +
@@ -92,6 +99,8 @@ static std::vector<Case> cases()
         }
         list.push_back({structured, 3, true, base, shifted_first, true});
     }
+    list.push_back({input_layout, 0, false, false, 0});
+    list.push_back({input_layout, 1, false, false, 0});
     return list;
 }
 
@@ -202,7 +211,7 @@ static ComPtr<ID3D12RootSignature> root_signature(ID3D12Device *device, const Ca
 {
     D3D12_ROOT_PARAMETER parameters[2] = {};
     D3D12_DESCRIPTOR_RANGE range = {};
-    if (test.source != control)
+    if (test.has_transform_descriptor())
     {
         parameters[0].ShaderVisibility = D3D12_SHADER_VISIBILITY_VERTEX;
         if (test.table)
@@ -224,7 +233,7 @@ static ComPtr<ID3D12RootSignature> root_signature(ID3D12Device *device, const Ca
     parameters[1].Constants.ShaderRegister = 1;
     parameters[1].Constants.Num32BitValues = 1;
     D3D12_ROOT_SIGNATURE_DESC desc = {};
-    desc.NumParameters = test.source == control ? 0 : (test.base ? 2 : 1);
+    desc.NumParameters = test.has_transform_descriptor() ? (test.base ? 2 : 1) : 0;
     desc.pParameters = parameters;
     desc.Flags = D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT;
     ComPtr<ID3DBlob> blob, errors;
@@ -240,6 +249,16 @@ static ComPtr<ID3D12RootSignature> root_signature(ID3D12Device *device, const Ca
     return result;
 }
 
+static const D3D12_INPUT_ELEMENT_DESC measured_input_layout[] = {
+    {"POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, 0, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0},
+    {"NORMAL",   0, DXGI_FORMAT_R32G32B32_FLOAT, 0, 12, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0},
+    {"TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, 24, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0},
+    {"TEXCOORD", 12, DXGI_FORMAT_R32G32B32A32_FLOAT, 1, 0, D3D12_INPUT_CLASSIFICATION_PER_INSTANCE_DATA, 1},
+    {"TEXCOORD", 13, DXGI_FORMAT_R32G32B32A32_FLOAT, 1, 16, D3D12_INPUT_CLASSIFICATION_PER_INSTANCE_DATA, 1},
+    {"TEXCOORD", 14, DXGI_FORMAT_R32G32B32A32_FLOAT, 1, 32, D3D12_INPUT_CLASSIFICATION_PER_INSTANCE_DATA, 1},
+    {"TEXCOORD", 15, DXGI_FORMAT_R32G32B32A32_FLOAT, 1, 48, D3D12_INPUT_CLASSIFICATION_PER_INSTANCE_DATA, 1},
+};
+
 static ComPtr<ID3D12PipelineState> pipeline(ID3D12Device *device, ID3D12RootSignature *signature,
                                            const Case &test)
 {
@@ -247,6 +266,8 @@ static ComPtr<ID3D12PipelineState> pipeline(ID3D12Device *device, ID3D12RootSign
     desc.pRootSignature = signature;
     desc.VS = vertex[test.source][test.layout][test.base];
     desc.PS = {pixel, sizeof(pixel)};
+    if (test.source == input_layout)
+        desc.InputLayout = {measured_input_layout, sizeof(measured_input_layout) / sizeof(*measured_input_layout)};
     auto &blend = desc.BlendState.RenderTarget[0];
     blend.SrcBlend = blend.SrcBlendAlpha = D3D12_BLEND_ONE;
     blend.DestBlend = blend.DestBlendAlpha = D3D12_BLEND_ZERO;
@@ -317,7 +338,7 @@ static void bind_transforms(ID3D12Device *device, ID3D12GraphicsCommandList *lis
 }
 
 static bool read_pixels(ID3D12Resource *readback, const D3D12_PLACED_SUBRESOURCE_FOOTPRINT &footprint,
-                        UINT64 total, const std::string &name, UINT64 heap_offset)
+                        UINT64 total, const std::string &name, UINT64 heap_offset, unsigned expected)
 {
     D3D12_RANGE read = {0, static_cast<SIZE_T>(total)};
     void *mapped;
@@ -330,9 +351,9 @@ static bool read_pixels(ID3D12Resource *readback, const D3D12_PLACED_SUBRESOURCE
         const unsigned char *p = pixels + y(slot) * footprint.Footprint.RowPitch + x(slot) * 4;
         const bool drawn = p[0] == 255 && p[1] == 255 && p[2] == 255 && p[3] == 255;
         const bool clear = p[0] == 0 && p[1] == 0 && p[2] == 0 && p[3] == 255;
-        if (slot < instances && !drawn)
+        if (slot < expected && !drawn)
             missing |= uint32_t{1} << slot;
-        if (slot >= instances && !clear)
+        if (slot >= expected && !clear)
             unexpected |= uint32_t{1} << slot;
         found += drawn;
     }
@@ -340,14 +361,14 @@ static bool read_pixels(ID3D12Resource *readback, const D3D12_PLACED_SUBRESOURCE
     readback->Unmap(0, &written);
     const bool pass = !missing && !unexpected;
     std::printf("%s %s expected=%u observed=%u missing_mask=0x%08x unexpected_mask=0x%08x",
-                pass ? "PASS" : "FAIL", name.c_str(), instances, found, missing, unexpected);
+                pass ? "PASS" : "FAIL", name.c_str(), expected, found, missing, unexpected);
     if (heap_offset)
         std::printf(" heap_offset=%llu", static_cast<unsigned long long>(heap_offset));
     if (missing)
     {
         std::printf(" missing_slots=");
         const char *separator = "";
-        for (unsigned slot = 0; slot < instances; ++slot)
+        for (unsigned slot = 0; slot < expected; ++slot)
             if (missing & (uint32_t{1} << slot))
             {
                 std::printf("%s%u", separator, slot);
@@ -382,11 +403,43 @@ static bool measure(ID3D12Device *device, ID3D12CommandQueue *queue, ID3D12Fence
     list->IASetIndexBuffer(&index_view);
     list->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 
+    ComPtr<ID3D12Resource> vertices, transforms;
+    if (test.source == input_layout)
+    {
+        // Slot 0 has a 32-byte stride, including an unused TEXCOORD0.
+        const float local[3][8] = {
+            {-5, -5, 0.5f}, {5, -5, 0.5f}, {0, 5, 0.5f},
+        };
+        vertices = buffer(device, sizeof(local), D3D12_HEAP_TYPE_UPLOAD, D3D12_RESOURCE_STATE_GENERIC_READ);
+        check(vertices->Map(0, &no_read, &mapped), "map vertex inputs");
+        std::memcpy(mapped, local, sizeof(local));
+        vertices->Unmap(0, nullptr);
+
+        // Slot 1 has one 64-byte matrix per instance.
+        float matrices[instances][16] = {};
+        for (unsigned slot = 0; slot < instances; ++slot)
+        {
+            matrices[slot][0] = matrices[slot][5] = matrices[slot][10] = matrices[slot][15] = 1;
+            matrices[slot][12] = static_cast<float>(x(slot));
+            matrices[slot][13] = static_cast<float>(y(slot));
+        }
+        transforms = buffer(device, sizeof(matrices), D3D12_HEAP_TYPE_UPLOAD, D3D12_RESOURCE_STATE_GENERIC_READ);
+        check(transforms->Map(0, &no_read, &mapped), "map instance inputs");
+        std::memcpy(mapped, matrices, sizeof(matrices));
+        transforms->Unmap(0, nullptr);
+
+        const D3D12_VERTEX_BUFFER_VIEW views[] = {
+            {vertices->GetGPUVirtualAddress(), sizeof(local), sizeof(local[0])},
+            {transforms->GetGPUVirtualAddress(), sizeof(matrices), sizeof(matrices[0])},
+        };
+        list->IASetVertexBuffers(0, 2, views);
+    }
+
     ComPtr<ID3D12Heap> upload_heap;
     UINT64 heap_offset = 0;
     ComPtr<ID3D12Resource> data;
     ComPtr<ID3D12DescriptorHeap> descriptors;
-    if (test.source != control)
+    if (test.has_transform_descriptor())
     {
         const unsigned stride = test.stride();
         const unsigned records = record_count + test.first;
@@ -476,7 +529,8 @@ static bool measure(ID3D12Device *device, ID3D12CommandQueue *queue, ID3D12Fence
     check(device->GetDeviceRemovedReason(), "device status after draw");
     if (test.placed)
         data->Unmap(0, nullptr);
-    return read_pixels(readback.Get(), footprint, total, test.name(), heap_offset);
+    const unsigned expected = test.source == input_layout && test.layout ? 1 : instances;
+    return read_pixels(readback.Get(), footprint, total, test.name(), heap_offset, expected);
 }
 
 static void print_module(const wchar_t *module, const char *label)

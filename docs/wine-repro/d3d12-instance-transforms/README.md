@@ -45,6 +45,23 @@ committed structured, raw, typed and constant buffer variants, including
 the structured SRV with `FirstElement=3`. Output includes the heap offset
 for placed cases. The results below cover the original 65 cases only.
 
+## Input assembler pair
+
+The two IA cases use the measured seven elements and two vertex slots,
+including `TEXCOORD12–15` at offsets 0, 16, 32 and 48 in slot 1,
+per-instance with step rate 1. Slot 0 contains POSITION0, NORMAL0 and
+an extra TEXCOORD0. Both cases issue a 26-instance indexed draw.
+
+- `ia-slot1-matching` declares and consumes the four slot 1 semantics.
+  Its 26 transforms should produce 26 distinct visible cells.
+- `ia-slot1-unused` declares only POSITION0 and NORMAL0, matching the
+  parsed signature in the Inventor diagnostic. All 26 instances
+  intentionally overlap in cell 0. Exactly one visible cell is a pass.
+
+The build checks both original shaders' TEXCOORD signatures. The pair
+tests input matching and translation. It does not establish how the
+application's original signature was produced.
+
 ## Build and signature checks
 
 The test-run workflow builds a static x86_64 MinGW executable containing
@@ -63,7 +80,7 @@ commands and hashes. The artifact also includes `SHA256SUMS`.
 
 ## Run
 
-`--list` lists all 87 cases. Run with `--adapter warp --all` in the
+`--list` lists all 89 cases. Run with `--adapter warp --all` in the
 offline Windows VM for a native D3D12 WARP reference. Run the same binary
 with `--adapter hardware --all` under Wine with vkd3d-proton on RADV,
 first with default extensions and then with

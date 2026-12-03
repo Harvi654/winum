@@ -34,6 +34,12 @@ def main():
             text = listing.read_text()
             if not re.search(r"\}\s+\$Element;\s+; Offset:\s+0 Size:\s+" + str(stride) + r"\b", text):
                 raise ValueError(f"{name}: structured record stride is not {stride} in DXIL")
+        if source_kind == 5:
+            signature = listing.read_text().split("; Output signature:", 1)[0]
+            actual = {int(index) for index in re.findall(r"^;\s+TEXCOORD\s+(\d+)\s+", signature, re.MULTILINE)}
+            expected = set() if layout else set(range(12, 16))
+            if actual != expected:
+                raise ValueError(f"{name}: unexpected VS TEXCOORD signature {actual}")
         files.append(str(binary))
         entries[name] = binary.read_bytes()
 
@@ -44,6 +50,9 @@ def main():
         for layout in layouts:
             for base in (0, 1):
                 compile_shader(f"vs_{kind}_{layout}_{base}", "vs_6_0", "VSMain", kind, layout, base)
+
+    for layout in (0, 1):
+        compile_shader(f"vs_5_{layout}_0", "vs_6_0", "VSMain", 5, layout)
 
     subprocess.run([str(args.verify.resolve()), *files], check=True)
 
@@ -62,8 +71,8 @@ def main():
                 row = data[offset:offset + 16]
                 header.write("    " + ", ".join(f"0x{value:02x}" for value in row) + ",\n")
             header.write("};\n")
-        header.write("\nstatic const D3D12_SHADER_BYTECODE vertex[5][6][2] = {\n")
-        for kind in range(5):
+        header.write("\nstatic const D3D12_SHADER_BYTECODE vertex[6][6][2] = {\n")
+        for kind in range(6):
             header.write("    {\n")
             for layout in range(6):
                 names = ["vs_control", None] if kind == layout == 0 else [
