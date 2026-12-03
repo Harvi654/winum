@@ -41,6 +41,25 @@ Frame Analysis: Simulate crashed the solver on CPUs with compacted XSAVE (Zen 3,
 | L2 | [run 43703213332](https://github.com/Harvi654/winum/actions/runs/43703213332), group g3 re-run [43739605851](https://github.com/Harvi654/winum/actions/runs/43739605851), paired against vanilla Wine 11.22: only the known flaky failures (ntdll threadpool, ntdll time, urlmon `url.c:3535` not repeated in the re-run); the workflow shows "failure" because of these | 2026-11-15 |
 | L4 | Inventor 2027 on a copy of the maintainer's prefix: import, parts, assemblies (maintainer) - a smoke test of the build, not a retest of this patch's own feature. SOLIDWORKS and AutoCAD: deferred (not being worked on since 2026-11-09, AGENTS.md) | 2026-11-15 |
 
+### winum-11.23-1 (2026-11-30)
+
+The focused [paired run 46314125744](https://github.com/Harvi654/winum/actions/runs/46314125744)
+ran `ntdll:exception` ten times per build and architecture on each of
+three runners. Vanilla Wine 11.23 and the full series were paired on each
+runner. One runner used a Xeon Platinum 8573C and two used Xeon 6975P-C.
+All advertised AVX, AVX2, AVX-512F, XSAVE, XSAVEOPT, XSAVEC and XSAVES.
+Both the shared and API enabled-feature masks were `0xe7` in every group.
+
+| Result | Vanilla | Series |
+| --- | ---: | ---: |
+| `test_extended_context` YMM failure, i386 | 0/30 | 0/30 |
+| `test_extended_context` YMM failure, x86_64 | 0/30 | 0/30 |
+| Runs with other `ntdll:exception` failures, x86_64 | 1/30 | 4/30 |
+
+The original i386 YMM failure seen in [run 46093282605](https://github.com/Harvi654/winum/actions/runs/46093282605)
+did not recur. The maintainer classified the intermittent x86_64 results,
+also seen on vanilla, as flaky for this release. The patch is unchanged.
+
 ## Open points
 
 Its Wine test was never run on Windows.

@@ -1,0 +1,82 @@
+Subject: [PATCH] user32/tests: Check the DC clip of a child under a hidden parent.
+
+Measured on Windows 10, x86_64 and i686, on 2026-12-01.
+
+--- a/dlls/user32/tests/dce.c
++++ b/dlls/user32/tests/dce.c
+@@ -226,6 +226,67 @@
+ }
+ 
+ 
++static void test_hidden_ancestor_clip(void)
++{
++    static const char * const classes[] = { "cache_class", "parentdc_class" };
++    HINSTANCE inst = GetModuleHandleA( NULL );
++    HWND frame, parent, child;
++    unsigned int i;
++    RECT rect;
++    HDC dc;
++    int type;
++
++    frame = CreateWindowA( "cache_class", "hidden ancestor", WS_OVERLAPPEDWINDOW | WS_VISIBLE,
++                           80, 80, 250, 190, NULL, NULL, inst, NULL );
++    ok( !!frame, "Failed to create frame.\n" );
++    if (!frame) return;
++    SetWindowPos( frame, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE );
++
++    for (i = 0; i < ARRAY_SIZE(classes); ++i)
++    {
++        winetest_push_context( "%s", classes[i] );
++        parent = CreateWindowA( "cache_class", NULL, WS_CHILD | WS_VISIBLE,
++                                0, 0, 100, 100, frame, NULL, inst, NULL );
++        ok( !!parent, "Failed to create parent.\n" );
++        if (!parent)
++        {
++            winetest_pop_context();
++            break;
++        }
++        child = CreateWindowA( classes[i], NULL, WS_CHILD | WS_VISIBLE | WS_CLIPSIBLINGS,
++                               0, 0, 100, 100, parent, NULL, inst, NULL );
++        ok( !!child, "Failed to create child.\n" );
++        if (child)
++        {
++            dc = GetDC( child );
++            ok( !!dc, "Failed to get visible child DC.\n" );
++            if (dc)
++            {
++                type = GetClipBox( dc, &rect );
++                ok( type == SIMPLEREGION, "Visible child clip is %d, box %s.\n", type, wine_dbgstr_rect( &rect ));
++                ReleaseDC( child, dc );
++            }
++
++            ShowWindow( parent, SW_HIDE );
++            ok( !IsWindowVisible( child ), "Child of a hidden parent is visible.\n" );
++            ok( GetWindowLongA( child, GWL_STYLE ) & WS_VISIBLE, "Child lost its WS_VISIBLE style.\n" );
++            dc = GetDC( child );
++            ok( !!dc, "Failed to get hidden child DC.\n" );
++            if (dc)
++            {
++                type = GetClipBox( dc, &rect );
++                ok( type == NULLREGION, "Hidden ancestor clip is %d, box %s.\n", type, wine_dbgstr_rect( &rect ));
++                ok( IsRectEmpty( &rect ), "Hidden ancestor clip box is %s.\n", wine_dbgstr_rect( &rect ));
++                ReleaseDC( child, dc );
++            }
++        }
++        DestroyWindow( parent );
++        winetest_pop_context();
++    }
++    DestroyWindow( frame );
++}
++
++
+ static void test_dc_visrgn(void)
+ {
+     HDC old_hdc, hdc;
+@@ -828,6 +889,7 @@
+     test_dc_attributes();
+     test_parameters();
+     test_dc_visrgn();
++    test_hidden_ancestor_clip();
+     test_begin_paint();
+     test_cropped_parentdc_paint_clipbox();
+     test_scroll_window();
