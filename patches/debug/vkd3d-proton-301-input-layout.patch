@@ -1,0 +1,160 @@
+--- a/libs/vkd3d/state.c
++++ b/libs/vkd3d/state.c
+@@ -4950,6 +4950,33 @@
+         {VK_SHADER_STAGE_FRAGMENT_BIT,                offsetof(struct d3d12_pipeline_state_desc, ps)},
+     };
+ 
++    if (TRACE_ON())
++    {
++        const D3D12_INPUT_LAYOUT_DESC *layout = &desc->input_layout;
++        void *pso = &state->ID3D12PipelineState_iface;
++        unsigned int slots = 0, per_instance = 0;
++
++        for (i = 0; i < layout->NumElements; ++i)
++        {
++            const D3D12_INPUT_ELEMENT_DESC *e = &layout->pInputElementDescs[i];
++
++            if (e->InputSlot < 32)
++                slots |= 1u << e->InputSlot;
++            per_instance += e->InputSlotClass == D3D12_INPUT_CLASSIFICATION_PER_INSTANCE_DATA;
++        }
++        TRACE("winum-il: pso=%p begin elements=%u slots=%#x per_instance=%u.\n",
++                pso, layout->NumElements, slots, per_instance);
++        for (i = 0; i < layout->NumElements; ++i)
++        {
++            const D3D12_INPUT_ELEMENT_DESC *e = &layout->pInputElementDescs[i];
++
++            TRACE("winum-il: pso=%p input element=%u semantic=%s index=%u format=%u "
++                    "slot=%u offset=%u class=%u step=%u.\n",
++                    pso, i, e->SemanticName, e->SemanticIndex, e->Format,
++                    e->InputSlot, e->AlignedByteOffset, e->InputSlotClass, e->InstanceDataStepRate);
++        }
++    }
++
+     graphics->stage_flags = vkd3d_pipeline_state_desc_get_shader_stages(desc);
+ 
+     /* Defer taking ref-count until completion. */
+@@ -5319,6 +5346,18 @@
+                     goto fail;
+                 }
+ 
++                if (TRACE_ON())
++                {
++                    for (j = 0; j < vs_input_signature.element_count; ++j)
++                    {
++                        const struct vkd3d_shader_signature_element *e = &vs_input_signature.elements[j];
++
++                        TRACE("winum-il: pso=%p vs semantic=%s index=%u register=%u mask=%#x.\n",
++                                &state->ID3D12PipelineState_iface, e->semantic_name, e->semantic_index,
++                                e->register_index, e->mask);
++                    }
++                }
++
+                 if (!vkd3d_validate_vertex_input_signature(&vs_input_signature, &desc->input_layout))
+                 {
+                     hr = E_INVALIDARG;
+@@ -5373,6 +5412,14 @@
+         graphics->attribute_count = ARRAY_SIZE(graphics->attributes);
+     }
+ 
++    if (TRACE_ON())
++    {
++        for (i = graphics->attribute_count; i < desc->input_layout.NumElements; ++i)
++            TRACE("winum-il: pso=%p omitted element=%u reason=%s.\n",
++                    &state->ID3D12PipelineState_iface, i,
++                    graphics->stage_flags & VK_SHADER_STAGE_MESH_BIT_EXT ? "mesh-pipeline" : "attribute-limit");
++    }
++
+     if (graphics->attribute_count
+             && !(state->root_signature->d3d12_flags & D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT))
+     {
+@@ -5411,7 +5458,11 @@
+ 
+         if (!(signature_element = vkd3d_shader_find_signature_element(&vs_input_signature,
+                 e->SemanticName, e->SemanticIndex, 0)))
++        {
++            TRACE("winum-il: pso=%p omitted element=%u reason=no-matching-vs-input.\n",
++                    &state->ID3D12PipelineState_iface, i);
+             continue;
++        }
+ 
+         graphics->attributes[j].location = signature_element->register_index;
+         graphics->attributes[j].binding = e->InputSlot;
+@@ -5443,6 +5494,8 @@
+                 if (instance_divisor > vk_info->max_vertex_attrib_divisor)
+                 {
+                     FIXME("Instance divisor %u not supported by Vulkan implementation.\n", instance_divisor);
++                    TRACE("winum-il: pso=%p element=%u divisor=%u fallback=1 reason=device-limit.\n",
++                            &state->ID3D12PipelineState_iface, i, instance_divisor);
+                     instance_divisor = 1;
+                 }
+                 break;
+@@ -5481,6 +5534,24 @@
+             binding->stride = 0; /* To be filled in later. */
+         }
+         mask |= 1u << e->InputSlot;
++        TRACE("winum-il: pso=%p vk_attribute element=%u location=%u binding=%u format=%u offset=%u.\n",
++                &state->ID3D12PipelineState_iface, i, graphics->attributes[j - 1].location,
++                graphics->attributes[j - 1].binding, graphics->attributes[j - 1].format,
++                graphics->attributes[j - 1].offset);
++    }
++    if (TRACE_ON())
++    {
++        for (i = 0; i < graphics->attribute_binding_count; ++i)
++        {
++            const VkVertexInputBindingDescription *binding = &graphics->attribute_bindings[i];
++
++            TRACE("winum-il: pso=%p vk_binding binding=%u inputRate=%u divisor=%u.\n",
++                    &state->ID3D12PipelineState_iface, binding->binding, binding->inputRate,
++                    instance_divisors[binding->binding]);
++        }
++
++        TRACE("winum-il: pso=%p translated attributes=%u bindings=%u buffer_mask=%#x.\n",
++                &state->ID3D12PipelineState_iface, j, graphics->attribute_binding_count, mask);
+     }
+     graphics->attribute_count = j;
+     graphics->vertex_buffer_mask = mask;
+@@ -5576,6 +5647,7 @@
+     return S_OK;
+ 
+ fail:
++    TRACE("winum-il: pso=%p rejected hr=%#x.\n", &state->ID3D12PipelineState_iface, (unsigned int)hr);
+     vkd3d_shader_free_shader_signature(&vs_input_signature);
+     return hr;
+ }
+--- a/libs/vkd3d/device.c
++++ b/libs/vkd3d/device.c
+@@ -4850,6 +4850,8 @@
+     TRACE("iface %p, desc %p, riid %s, pipeline_state %p.\n",
+             iface, desc, debugstr_guid(riid), pipeline_state);
+ 
++    TRACE("winum-il: api=legacy desc=%p.\n", desc);
++
+     if (FAILED(hr = vkd3d_pipeline_state_desc_from_d3d12_graphics_desc(&pipeline_desc, desc)))
+         return hr;
+ 
+@@ -4857,6 +4859,7 @@
+             VK_PIPELINE_BIND_POINT_GRAPHICS, &pipeline_desc, &object)))
+         return hr;
+ 
++    TRACE("winum-il: pso=%p api=legacy created.\n", &object->ID3D12PipelineState_iface);
+     return return_interface(&object->ID3D12PipelineState_iface,
+             &IID_ID3D12PipelineState, riid, pipeline_state);
+ }
+@@ -7831,12 +7834,16 @@
+     TRACE("iface %p, desc %p, riid %s, pipeline_state %p.\n",
+             iface, desc, debugstr_guid(riid), pipeline_state);
+ 
++    TRACE("winum-il: api=stream desc=%p.\n", desc);
++
+     if (FAILED(hr = vkd3d_pipeline_state_desc_from_d3d12_stream_desc(&pipeline_desc, desc, &pipeline_type)))
+         return hr;
+ 
+     if (FAILED(hr = d3d12_pipeline_state_create(device, pipeline_type, &pipeline_desc, &object)))
+         return hr;
+ 
++    if (pipeline_type == VK_PIPELINE_BIND_POINT_GRAPHICS)
++        TRACE("winum-il: pso=%p api=stream created.\n", &object->ID3D12PipelineState_iface);
+     return return_interface(&object->ID3D12PipelineState_iface,
+             &IID_ID3D12PipelineState, riid, pipeline_state);
+ }
