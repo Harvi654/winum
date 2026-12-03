@@ -16,7 +16,7 @@ on:
         required: false
         default: ''
   push:
-    branches: ['test-run/**', '!test-run/vkd3d-proton-master-*', '!test-run/vkd3d-proton-3.0.1-winum-1-trace', '!test-run/vkd3d-proton-301-input-layout']
+    branches: ['test-run/**', '!test-run/vkd3d-proton-master-*', '!test-run/vkd3d-proton-3.0.1-winum-1-trace', '!test-run/vkd3d-proton-301-input-layout', '!test-run/vkd3d-proton-301-vs-signatures']
 
 permissions:
   contents: read

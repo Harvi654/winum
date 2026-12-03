@@ -1,0 +1,585 @@
+--- a/libs/vkd3d/state.c
++++ b/libs/vkd3d/state.c
+@@ -4908,6 +4908,9 @@
+     return true;
+ }
+ 
++extern void winum_log_vs_signature(const void *pso, const struct vkd3d_shader_code *code,
++        const struct vkd3d_shader_signature *matching, int matching_status);
++
+ static HRESULT d3d12_pipeline_state_init_graphics_create_info(struct d3d12_pipeline_state *state,
+         struct d3d12_device *device, const struct d3d12_pipeline_state_desc *desc)
+ {
+@@ -4926,7 +4929,7 @@
+     const struct vkd3d_format *format;
+     unsigned int instance_divisor;
+     VkVertexInputRate input_rate;
+-    bool have_attachment;
++    bool have_attachment, log_vs_signature = false;
+     unsigned int i, j;
+     size_t rt_count;
+     uint32_t mask;
+@@ -4964,6 +4967,7 @@
+                 slots |= 1u << e->InputSlot;
+             per_instance += e->InputSlotClass == D3D12_INPUT_CLASSIFICATION_PER_INSTANCE_DATA;
+         }
++        log_vs_signature = per_instance != 0;
+         TRACE("winum-il: pso=%p begin elements=%u slots=%#x per_instance=%u.\n",
+                 pso, layout->NumElements, slots, per_instance);
+         for (i = 0; i < layout->NumElements; ++i)
+@@ -5340,7 +5344,10 @@
+         switch (shader_stages_lut[i].stage)
+         {
+             case VK_SHADER_STAGE_VERTEX_BIT:
+-                if ((ret = vkd3d_shader_parse_input_signature(&dxbc, &vs_input_signature)) < 0)
++                ret = vkd3d_shader_parse_input_signature(&dxbc, &vs_input_signature);
++                if (log_vs_signature)
++                    winum_log_vs_signature(&state->ID3D12PipelineState_iface, &dxbc, &vs_input_signature, ret);
++                if (ret < 0)
+                 {
+                     hr = hresult_from_vkd3d_result(ret);
+                     goto fail;
+--- a/libs/vkd3d/device.c
++++ b/libs/vkd3d/device.c
+@@ -5255,7 +5255,7 @@
+     return S_OK;
+ }
+ 
+-static HRESULT STDMETHODCALLTYPE d3d12_device_CheckFeatureSupport(d3d12_device_iface *iface,
++static HRESULT STDMETHODCALLTYPE d3d12_device_check_feature_support_impl(d3d12_device_iface *iface,
+         D3D12_FEATURE feature, void *feature_data, UINT feature_data_size)
+ {
+     struct d3d12_device *device = impl_from_ID3D12Device(iface);
+@@ -6119,6 +6119,184 @@
+     }
+ }
+ 
++static const char *winum_feature_name(D3D12_FEATURE feature)
++{
++    switch (feature)
++    {
++        case D3D12_FEATURE_D3D12_OPTIONS: return "D3D12_OPTIONS";
++        case D3D12_FEATURE_ARCHITECTURE: return "ARCHITECTURE";
++        case D3D12_FEATURE_FEATURE_LEVELS: return "FEATURE_LEVELS";
++        case D3D12_FEATURE_FORMAT_SUPPORT: return "FORMAT_SUPPORT";
++        case D3D12_FEATURE_MULTISAMPLE_QUALITY_LEVELS: return "MULTISAMPLE_QUALITY_LEVELS";
++        case D3D12_FEATURE_FORMAT_INFO: return "FORMAT_INFO";
++        case D3D12_FEATURE_GPU_VIRTUAL_ADDRESS_SUPPORT: return "GPU_VIRTUAL_ADDRESS_SUPPORT";
++        case D3D12_FEATURE_SHADER_MODEL: return "SHADER_MODEL";
++        case D3D12_FEATURE_D3D12_OPTIONS1: return "D3D12_OPTIONS1";
++        case D3D12_FEATURE_PROTECTED_RESOURCE_SESSION_SUPPORT: return "PROTECTED_RESOURCE_SESSION_SUPPORT";
++        case D3D12_FEATURE_ROOT_SIGNATURE: return "ROOT_SIGNATURE";
++        case D3D12_FEATURE_ARCHITECTURE1: return "ARCHITECTURE1";
++        case D3D12_FEATURE_D3D12_OPTIONS2: return "D3D12_OPTIONS2";
++        case D3D12_FEATURE_SHADER_CACHE: return "SHADER_CACHE";
++        case D3D12_FEATURE_COMMAND_QUEUE_PRIORITY: return "COMMAND_QUEUE_PRIORITY";
++        case D3D12_FEATURE_D3D12_OPTIONS3: return "D3D12_OPTIONS3";
++        case D3D12_FEATURE_EXISTING_HEAPS: return "EXISTING_HEAPS";
++        case D3D12_FEATURE_D3D12_OPTIONS4: return "D3D12_OPTIONS4";
++        case D3D12_FEATURE_SERIALIZATION: return "SERIALIZATION";
++        case D3D12_FEATURE_CROSS_NODE: return "CROSS_NODE";
++        case D3D12_FEATURE_D3D12_OPTIONS5: return "D3D12_OPTIONS5";
++        case D3D12_FEATURE_D3D12_OPTIONS6: return "D3D12_OPTIONS6";
++        case D3D12_FEATURE_D3D12_OPTIONS7: return "D3D12_OPTIONS7";
++        case D3D12_FEATURE_D3D12_OPTIONS8: return "D3D12_OPTIONS8";
++        case D3D12_FEATURE_D3D12_OPTIONS9: return "D3D12_OPTIONS9";
++        case D3D12_FEATURE_D3D12_OPTIONS10: return "D3D12_OPTIONS10";
++        case D3D12_FEATURE_D3D12_OPTIONS11: return "D3D12_OPTIONS11";
++        case D3D12_FEATURE_D3D12_OPTIONS12: return "D3D12_OPTIONS12";
++        case D3D12_FEATURE_D3D12_OPTIONS13: return "D3D12_OPTIONS13";
++        case D3D12_FEATURE_D3D12_OPTIONS14: return "D3D12_OPTIONS14";
++        case D3D12_FEATURE_D3D12_OPTIONS15: return "D3D12_OPTIONS15";
++        case D3D12_FEATURE_D3D12_OPTIONS16: return "D3D12_OPTIONS16";
++        case D3D12_FEATURE_D3D12_OPTIONS17: return "D3D12_OPTIONS17";
++        case D3D12_FEATURE_D3D12_OPTIONS18: return "D3D12_OPTIONS18";
++        case D3D12_FEATURE_D3D12_OPTIONS19: return "D3D12_OPTIONS19";
++        case D3D12_FEATURE_D3D12_OPTIONS20: return "D3D12_OPTIONS20";
++        case D3D12_FEATURE_D3D12_OPTIONS21: return "D3D12_OPTIONS21";
++        case D3D12_FEATURE_D3D12_TIGHT_ALIGNMENT: return "D3D12_TIGHT_ALIGNMENT";
++        case D3D12_FEATURE_APPLICATION_SPECIFIC_DRIVER_STATE: return "APPLICATION_SPECIFIC_DRIVER_STATE";
++        case D3D12_FEATURE_QUERY_META_COMMAND: return "QUERY_META_COMMAND";
++        default: return "UNKNOWN";
++    }
++}
++
++static bool winum_scalar_feature(D3D12_FEATURE feature)
++{
++    switch (feature)
++    {
++        case D3D12_FEATURE_D3D12_OPTIONS:
++        case D3D12_FEATURE_D3D12_OPTIONS1:
++        case D3D12_FEATURE_D3D12_OPTIONS2:
++        case D3D12_FEATURE_D3D12_OPTIONS3:
++        case D3D12_FEATURE_D3D12_OPTIONS4:
++        case D3D12_FEATURE_D3D12_OPTIONS5:
++        case D3D12_FEATURE_D3D12_OPTIONS6:
++        case D3D12_FEATURE_D3D12_OPTIONS7:
++        case D3D12_FEATURE_D3D12_OPTIONS8:
++        case D3D12_FEATURE_D3D12_OPTIONS9:
++        case D3D12_FEATURE_D3D12_OPTIONS10:
++        case D3D12_FEATURE_D3D12_OPTIONS11:
++        case D3D12_FEATURE_D3D12_OPTIONS12:
++        case D3D12_FEATURE_D3D12_OPTIONS13:
++        case D3D12_FEATURE_D3D12_OPTIONS14:
++        case D3D12_FEATURE_D3D12_OPTIONS15:
++        case D3D12_FEATURE_D3D12_OPTIONS16:
++        case D3D12_FEATURE_D3D12_OPTIONS17:
++        case D3D12_FEATURE_D3D12_OPTIONS18:
++        case D3D12_FEATURE_D3D12_OPTIONS19:
++        case D3D12_FEATURE_D3D12_OPTIONS20:
++        case D3D12_FEATURE_D3D12_OPTIONS21:
++        case D3D12_FEATURE_ARCHITECTURE:
++        case D3D12_FEATURE_ARCHITECTURE1:
++        case D3D12_FEATURE_FORMAT_SUPPORT:
++        case D3D12_FEATURE_FORMAT_INFO:
++        case D3D12_FEATURE_MULTISAMPLE_QUALITY_LEVELS:
++        case D3D12_FEATURE_GPU_VIRTUAL_ADDRESS_SUPPORT:
++        case D3D12_FEATURE_SHADER_MODEL:
++        case D3D12_FEATURE_ROOT_SIGNATURE:
++        case D3D12_FEATURE_SHADER_CACHE:
++        case D3D12_FEATURE_COMMAND_QUEUE_PRIORITY:
++        case D3D12_FEATURE_EXISTING_HEAPS:
++        case D3D12_FEATURE_CROSS_NODE:
++        case D3D12_FEATURE_PROTECTED_RESOURCE_SESSION_SUPPORT:
++        case D3D12_FEATURE_SERIALIZATION:
++        case D3D12_FEATURE_D3D12_TIGHT_ALIGNMENT:
++            return true;
++        default:
++            return false;
++    }
++}
++
++static HRESULT STDMETHODCALLTYPE d3d12_device_CheckFeatureSupport(d3d12_device_iface *iface,
++        D3D12_FEATURE feature, void *feature_data, UINT feature_data_size)
++{
++    const char *name = winum_feature_name(feature);
++    unsigned int query_count = 0, words[32], i, count;
++    const unsigned int *requested_levels = NULL;
++    char values[32 * 9 + 1];
++    size_t pos = 0;
++    HRESULT hr;
++
++    if (!TRACE_ON())
++        return d3d12_device_check_feature_support_impl(iface, feature, feature_data, feature_data_size);
++
++    switch (feature)
++    {
++        case D3D12_FEATURE_SHADER_MODEL:
++        case D3D12_FEATURE_ROOT_SIGNATURE:
++        case D3D12_FEATURE_FORMAT_SUPPORT:
++        case D3D12_FEATURE_FORMAT_INFO:
++        case D3D12_FEATURE_ARCHITECTURE:
++        case D3D12_FEATURE_ARCHITECTURE1:
++        case D3D12_FEATURE_PROTECTED_RESOURCE_SESSION_SUPPORT:
++        case D3D12_FEATURE_SERIALIZATION:
++            query_count = 1;
++            break;
++        case D3D12_FEATURE_COMMAND_QUEUE_PRIORITY:
++            query_count = 2;
++            break;
++        case D3D12_FEATURE_MULTISAMPLE_QUALITY_LEVELS:
++            query_count = 3;
++            break;
++        case D3D12_FEATURE_FEATURE_LEVELS:
++            if (feature_data && feature_data_size == sizeof(D3D12_FEATURE_DATA_FEATURE_LEVELS))
++            {
++                const D3D12_FEATURE_DATA_FEATURE_LEVELS *data = feature_data;
++
++                requested_levels = (const unsigned int *)data->pFeatureLevelsRequested;
++                query_count = min(data->NumFeatureLevels, ARRAY_SIZE(words));
++            }
++            break;
++        default:
++            break;
++    }
++    count = feature == D3D12_FEATURE_FEATURE_LEVELS ? query_count :
++            min(query_count, feature_data_size / sizeof(unsigned int));
++    if (count && (requested_levels || (feature != D3D12_FEATURE_FEATURE_LEVELS && feature_data)))
++        memcpy(words, requested_levels ? requested_levels : feature_data, count * sizeof(*words));
++    else
++        count = 0;
++    values[0] = 0;
++    for (i = 0; i < count; ++i)
++        pos += snprintf(values + pos, sizeof(values) - pos, "%08x ", words[i]);
++    TRACE("winum-feat: %s feature=%#x bytes=%u request_words=%s.\n", name, feature,
++            feature_data_size, values);
++
++    hr = d3d12_device_check_feature_support_impl(iface, feature, feature_data, feature_data_size);
++    pos = 0;
++    values[0] = 0;
++    if (SUCCEEDED(hr) && feature_data)
++    {
++        if (feature == D3D12_FEATURE_FEATURE_LEVELS)
++        {
++            const D3D12_FEATURE_DATA_FEATURE_LEVELS *data = feature_data;
++            snprintf(values, sizeof(values), "%08x ", (unsigned int)data->MaxSupportedFeatureLevel);
++        }
++        else if (feature == D3D12_FEATURE_FORMAT_INFO)
++        {
++            const D3D12_FEATURE_DATA_FORMAT_INFO *data = feature_data;
++            snprintf(values, sizeof(values), "%08x %08x ", (unsigned int)data->Format, (unsigned int)data->PlaneCount);
++        }
++        else if (winum_scalar_feature(feature))
++        {
++            count = min(feature_data_size / sizeof(*words), ARRAY_SIZE(words));
++            memcpy(words, feature_data, count * sizeof(*words));
++            for (i = 0; i < count; ++i)
++                pos += snprintf(values + pos, sizeof(values) - pos, "%08x ", words[i]);
++        }
++    }
++    TRACE("winum-feat: %s feature=%#x hr=%#x response_words=%s.\n", name, feature,
++            (unsigned int)hr, values);
++    return hr;
++}
++
+ static HRESULT STDMETHODCALLTYPE d3d12_device_CreateDescriptorHeap(d3d12_device_iface *iface,
+         const D3D12_DESCRIPTOR_HEAP_DESC *desc, REFIID riid, void **descriptor_heap)
+ {
+--- a/libs/vkd3d-shader/dxbc.c
++++ b/libs/vkd3d-shader/dxbc.c
+@@ -20,6 +20,8 @@
+ #define VKD3D_DBG_CHANNEL VKD3D_DBG_CHANNEL_SHADER
+ 
+ #include "vkd3d_shader_private.h"
++#include "vkd3d_string.h"
++#include <inttypes.h>
+ 
+ #define MAKE_TAG(ch0, ch1, ch2, ch3) \
+     ((DWORD)(ch0) | ((DWORD)(ch1) << 8) | \
+@@ -1877,3 +1879,257 @@
+ 
+     return ret;
+ }
++
++#undef VKD3D_DBG_CHANNEL
++#define VKD3D_DBG_CHANNEL VKD3D_DBG_CHANNEL_API
++
++/* Diagnostic only: normalize allocated signature rows for comparison.
++ * The system-value enums in SG1 and DXIL/PSV are different namespaces. */
++struct winum_row
++{
++    char name[96];
++    unsigned index, reg, mask;
++};
++
++struct winum_signature
++{
++    const void *pso;
++    const char *source;
++    struct winum_row row[64];
++    unsigned count;
++    bool complete;
++};
++
++extern int winum_dxil_inputs(const struct vkd3d_shader_code *code, void *ctx,
++        void (*emit)(void *, const char *, unsigned, unsigned, unsigned, unsigned, unsigned, unsigned, unsigned));
++
++static uint32_t winum_u32(const void *p)
++{
++    uint32_t value;
++
++    memcpy(&value, p, sizeof(value));
++    return value;
++}
++
++static const char *winum_name(const uint8_t *table, size_t size, unsigned offset)
++{
++    return offset < size && memchr(table + offset, 0, size - offset) ? (const char *)table + offset : NULL;
++}
++
++static void winum_input(void *ctx, const char *name, unsigned index, unsigned reg, unsigned rows,
++        unsigned cols, unsigned col, unsigned mask, unsigned sysval)
++{
++    struct winum_signature *sig = ctx;
++    struct winum_row *row;
++
++    TRACE("winum-sig: pso=%p source=%s semantic=%s index=%u register=%u rows=%u cols=%u col=%u mask=%#x sysval=%u.\n",
++            sig->pso, sig->source, debugstr_a(name), index, reg, rows, cols, col, mask, sysval);
++    if (sig->count >= ARRAY_SIZE(sig->row) || strlen(name) >= sizeof(sig->row[0].name))
++    {
++        sig->complete = false;
++        return;
++    }
++    row = &sig->row[sig->count++];
++    strcpy(row->name, name);
++    row->index = index;
++    row->reg = reg;
++    row->mask = mask;
++}
++
++static void winum_sg1_rows(struct winum_signature *out, const struct vkd3d_shader_signature *sig)
++{
++    unsigned i, mask, bit, cols, col;
++
++    for (i = 0; i < sig->element_count; ++i)
++    {
++        const struct vkd3d_shader_signature_element *e = &sig->elements[i];
++
++        mask = e->mask & 0xf;
++        for (bit = 0, cols = 0, col = 4; bit < 4; ++bit)
++            if (mask & (1u << bit))
++            {
++                cols++;
++                col = min(col, bit);
++            }
++        winum_input(out, e->semantic_name, e->semantic_index, e->register_index, 1, cols, col, mask,
++                e->sysval_semantic);
++    }
++}
++
++/* PSV0 v1+ signature layout, as documented in LLVM's DXContainer format.
++ * Emit the register allocation mask and each row's semantic index. */
++static bool winum_psv_inputs(struct winum_signature *out, const uint8_t *p, size_t size)
++{
++    const uint8_t *strings, *indices, *e;
++    unsigned runtime, inputs, total, resources, stride, string_size, index_count;
++    unsigned i, row, rows, cols, col, reg, mask, first;
++    const char *name;
++
++#define TAKE_U32(dst) do { if (size < 4) return false; dst = winum_u32(p); p += 4; size -= 4; } while (0)
++#define SKIP_BYTES(n) do { size_t bytes = (n); if (bytes > size) return false; p += bytes; size -= bytes; } while (0)
++    TAKE_U32(runtime);
++    if (runtime < 24 || runtime > size)
++        return false;
++    if (runtime < 36)
++    {
++        out->source = "PSV0-v0-no-signature";
++        return false;
++    }
++    inputs = p[28];
++    total = inputs + p[29] + p[30];
++    SKIP_BYTES(runtime);
++    TAKE_U32(resources);
++    if (resources)
++    {
++        TAKE_U32(stride);
++        if (stride < 16 || resources > size / stride)
++            return false;
++        SKIP_BYTES((size_t)resources * stride);
++    }
++    TAKE_U32(string_size);
++    strings = p;
++    SKIP_BYTES(string_size);
++    TAKE_U32(index_count);
++    if (index_count > size / 4)
++        return false;
++    indices = p;
++    SKIP_BYTES((size_t)index_count * 4);
++    if (!total)
++        return true;
++    TAKE_U32(stride);
++    if (stride < 16 || total > size / stride)
++        return false;
++    for (i = 0; i < inputs; ++i)
++    {
++        e = p + i * stride;
++        name = winum_name(strings, string_size, winum_u32(e));
++        first = winum_u32(e + 4);
++        rows = e[8];
++        cols = e[10] & 15;
++        col = (e[10] >> 4) & 3;
++        reg = e[10] & 0x40 ? e[9] : ~0u;
++        if (!name || !rows || !cols || col + cols > 4 || first > index_count || rows > index_count - first)
++            return false;
++        mask = reg == ~0u ? 0 : ((1u << cols) - 1) << col;
++        for (row = 0; row < rows; ++row)
++            winum_input(out, name, winum_u32(indices + 4 * (first + row)),
++                    reg == ~0u ? reg : reg + row, rows, cols, col, mask, e[11]);
++    }
++    return true;
++#undef SKIP_BYTES
++#undef TAKE_U32
++}
++
++static void winum_compare_signature(const struct winum_signature *used, const struct winum_signature *other)
++{
++    bool matched[ARRAY_SIZE(used->row)] = {false};
++    bool equal = used->count == other->count;
++    unsigned i, j;
++
++    if (used->complete && other->complete)
++    {
++        for (i = 0; i < other->count && equal; ++i)
++        {
++            const struct winum_row *a = &other->row[i];
++
++            for (j = 0; j < used->count; ++j)
++            {
++                const struct winum_row *b = &used->row[j];
++
++                if (!matched[j] && !ascii_strcasecmp(a->name, b->name) && a->index == b->index &&
++                        (a->reg == ~0u || b->reg == ~0u || (a->reg == b->reg && a->mask == b->mask)))
++                    break;
++            }
++            if (j == used->count)
++                equal = false;
++            else
++                matched[j] = true;
++        }
++    }
++
++    TRACE("winum-sig: pso=%p compare=%s-vs-matching result=%s source_rows=%u matching_rows=%u.\n",
++            used->pso, other->source, !used->complete || !other->complete ? "unavailable" :
++            equal ? "equal" : "different", other->count, used->count);
++}
++
++void winum_log_vs_signature(const void *pso, const struct vkd3d_shader_code *code,
++        const struct vkd3d_shader_signature *matching, int matching_status)
++{
++    struct winum_signature used = {.pso = pso, .source = "matching", .complete = matching_status >= 0};
++    struct winum_signature other;
++    const uint8_t *data = code->code, *chunk;
++    struct vkd3d_shader_signature sg1;
++    unsigned i, tag, count, off, bytes, token;
++    bool dxil = false, have_sg1 = false, have_psv = false;
++
++    TRACE("winum-sig: pso=%p shader_hash=%016"PRIx64" bytes=%zu matching_status=%d.\n",
++            pso, vkd3d_shader_hash(code), code->size, matching_status);
++    winum_sg1_rows(&used, matching);
++    if (code->size < 32 || winum_u32(data) != TAG_DXBC ||
++            (count = winum_u32(data + 28)) > (code->size - 32) / 4)
++    {
++        TRACE("winum-sig: pso=%p invalid-DXBC-container.\n", pso);
++        return;
++    }
++    for (i = 0; i < count; ++i)
++    {
++        off = winum_u32(data + 32 + 4 * (size_t)i);
++        if (off > code->size - 8 || (bytes = winum_u32(data + off + 4)) > code->size - off - 8)
++        {
++            TRACE("winum-sig: pso=%p invalid-chunk index=%u.\n", pso, i);
++            continue;
++        }
++        tag = winum_u32(data + off);
++        chunk = data + off + 8;
++        TRACE("winum-sig: pso=%p chunk=%c%c%c%c bytes=%u.\n", pso,
++                tag & 255, (tag >> 8) & 255, (tag >> 16) & 255, tag >> 24, bytes);
++        if (tag == TAG_DXIL || tag == TAG_SHDR || tag == TAG_SHEX)
++        {
++            dxil |= tag == TAG_DXIL;
++            if (bytes >= 4)
++            {
++                token = winum_u32(chunk);
++                TRACE("winum-sig: pso=%p container=DXBC bytecode=%s shader_model=%u.%u program_type=%u.\n",
++                        pso, tag == TAG_DXIL ? "DXIL" : "DXBC", (token >> 4) & 15, token & 15, token >> 16);
++            }
++        }
++
++        memset(&other, 0, sizeof(other));
++        other.pso = pso;
++        other.complete = true;
++        if (tag == TAG_ISGN || tag == TAG_ISG1)
++        {
++            have_sg1 = true;
++            other.source = tag == TAG_ISGN ? "ISGN" : "ISG1";
++            memset(&sg1, 0, sizeof(sg1));
++            if (bytes >= 8 && winum_u32(chunk) <= (bytes - 8) / (tag == TAG_ISG1 ? 32 : 24)
++                    && shader_parse_signature(tag, (const char *)chunk, bytes, &sg1) >= 0)
++                winum_sg1_rows(&other, &sg1);
++            else
++                other.complete = false;
++            vkd3d_shader_free_shader_signature(&sg1);
++            winum_compare_signature(&used, &other);
++        }
++        else if (tag == MAKE_TAG('P','S','V','0'))
++        {
++            have_psv = true;
++            other.source = "PSV0";
++            if (!winum_psv_inputs(&other, chunk, bytes))
++                other.complete = false;
++            winum_compare_signature(&used, &other);
++        }
++    }
++    if (!have_sg1 || !have_psv)
++        TRACE("winum-sig: pso=%p ISGN_ISG1=%s PSV0=%s.\n", pso,
++                have_sg1 ? "present" : "absent", have_psv ? "present" : "absent");
++    if (dxil)
++    {
++        memset(&other, 0, sizeof(other));
++        other.pso = pso;
++        other.source = "dx.entryPoints";
++        other.complete = true;
++        if (winum_dxil_inputs(code, &other, winum_input) < 0)
++            other.complete = false;
++        winum_compare_signature(&used, &other);
++    }
++}
+--- a/libs/vkd3d-shader/dxil.c
++++ b/libs/vkd3d-shader/dxil.c
+@@ -2236,3 +2236,19 @@
+     dxil_spv_end_thread_allocator_context();
+     return ret;
+ }
++
++typedef void (*winum_dxil_input_fn)(void *, const char *, unsigned, unsigned, unsigned,
++        unsigned, unsigned, unsigned, unsigned);
++extern int dxil_spv_win_diag_inputs(dxil_spv_parsed_blob blob, void *ctx, winum_dxil_input_fn emit);
++
++int winum_dxil_inputs(const struct vkd3d_shader_code *code, void *ctx, winum_dxil_input_fn emit)
++{
++    dxil_spv_parsed_blob blob = NULL;
++    int result;
++
++    if (dxil_spv_parse_dxil_blob(code->code, code->size, &blob) != DXIL_SPV_SUCCESS)
++        return -1;
++    result = dxil_spv_win_diag_inputs(blob, ctx, emit);
++    dxil_spv_parsed_blob_free(blob);
++    return result;
++}
+--- a/subprojects/dxil-spirv/dxil_spirv_c.cpp
++++ b/subprojects/dxil-spirv/dxil_spirv_c.cpp
+@@ -1730,3 +1730,54 @@
+ 	c_callback_wrapper = callback;
+ 	dxil_spv::set_thread_log_callback(c_callback_wrapper_trampoline, userdata);
+ }
++
++/* Metadata-only callback for the winum diagnostic build. */
++extern "C" int dxil_spv_win_diag_inputs(dxil_spv_parsed_blob blob, void *ctx,
++        void (*emit)(void *, const char *, unsigned, unsigned, unsigned, unsigned,
++                     unsigned, unsigned, unsigned))
++{
++    auto *entries = blob->bc.get_module().getNamedMetadata("dx.entryPoints");
++    if (!entries || entries->getNumOperands() != 1)
++        return -1;
++
++    auto *entry = entries->getOperand(0);
++    if (!entry || entry->getNumOperands() <= 2 || !entry->getOperand(2))
++        return 0;
++    auto *signatures = llvm::dyn_cast<llvm::MDNode>(entry->getOperand(2));
++    if (!signatures || !signatures->getNumOperands() || !signatures->getOperand(0))
++        return 0;
++    auto *inputs = llvm::dyn_cast<llvm::MDNode>(signatures->getOperand(0));
++    if (!inputs || inputs->getNumOperands() > 64)
++        return -1;
++
++    auto number = [](const llvm::MDNode *node, unsigned index) -> unsigned {
++        if (!node->getOperand(index))
++            return ~0u;
++        auto *value = llvm::dyn_cast<llvm::ConstantAsMetadata>(node->getOperand(index));
++        return value ? unsigned(value->getValue()->getUniqueInteger().getSExtValue()) : ~0u;
++    };
++    for (unsigned i = 0; i < inputs->getNumOperands(); ++i)
++    {
++        if (!inputs->getOperand(i))
++            return -1;
++        auto *element = llvm::dyn_cast<llvm::MDNode>(inputs->getOperand(i));
++        if (!element || element->getNumOperands() < 10 || !element->getOperand(1))
++            return -1;
++        auto *name = llvm::dyn_cast<llvm::MDString>(element->getOperand(1));
++        if (!name)
++            return -1;
++        auto str = name->getString();
++        std::string semantic(str.begin(), str.end());
++        auto *indices = element->getOperand(4) ?
++                llvm::dyn_cast<llvm::MDNode>(element->getOperand(4)) : nullptr;
++        unsigned rows = number(element, 6), cols = number(element, 7);
++        unsigned reg = number(element, 8), col = number(element, 9);
++        if (!rows || rows > 32 || !cols || cols > 4)
++            return -1;
++        for (unsigned row = 0; row < rows; ++row)
++            emit(ctx, semantic.c_str(), indices && row < indices->getNumOperands() ? number(indices, row) : 0,
++                    reg == ~0u ? reg : reg + row, rows, cols, col,
++                    col < 4 && col + cols <= 4 ? ((1u << cols) - 1) << col : 0, number(element, 3));
++    }
++    return 0;
++}
