@@ -74,6 +74,12 @@ jobs:
         run: |
           if [ "$GITHUB_REF_TYPE" = tag ]; then bash scripts/check-series.sh
           else bash scripts/check-series.sh --report; fi
+      - name: Fetch the annotated tag objects
+        run: |
+          # On a tag push actions/checkout leaves the pushed tag as a
+          # lightweight tag (pointing at the commit), so verify-tag would see
+          # no signature; fetch the real tag objects from the repository.
+          git fetch --force --no-recurse-submodules origin 'refs/tags/winum-*:refs/tags/winum-*'
       - name: The newest release tag verifies against scripts/allowed_signers
         run: |
           # every run checks the key file and the verification itself
