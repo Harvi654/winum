@@ -88,6 +88,15 @@ maintainer's call.
    the test build on the original prefix only switched Vault's theme
    (same Wine version, only `winex11.so` differs).
 
+L0 and paired L2 on Wine 11.23, `test-run/winex11-unmanaged-before-map-1`
+at `3814490` ([run 47471020120](https://github.com/Harvi654/winum/actions/runs/47471020120),
+vanilla against winum-11.23-1's series plus this patch, x86_64 and i386):
+builds; user32 (the neighbouring suite) and win32u show no new failure
+location; the only regressions reported are `ntdll time.c:460` on both
+architectures ("USD SystemTime / NtQuerySystemTime are out of order", a
+timing check in a DLL the patch does not touch), to be re-run as the
+compare script asks before L2 is recorded as passed.
+
 ### Seen with the test build, not yet compared (2026-12-05)
 
 - **Options rows overlap in Dark and Light.** A freshly opened Options
