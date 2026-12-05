@@ -48,7 +48,21 @@ RX 9060 XT (maintainer):
 | `menu-layered` | managed (not listed by the WM) |
 
 The same as on 11.20 without the candidate: the bug is still there on
-11.23. The three grey windows are shown
+11.23.
+
+## Results, 2026-12-05 (with the patch)
+
+Test build of `test-run/winex11-unmanaged-before-map-1` (`3814490`, the
+winum-11.23-1 series plus the candidate; [run
+47471068886](https://github.com/Harvi654/winum/actions/runs/47471068886),
+`winum-11.23-1-x86_64.tar.xz` sha256 `c7270f93...a3206`), same machine,
+new throwaway prefix:
+
+| Window | Test build |
+|---|---|
+| `caption` | managed, WM client |
+| `menu` | override-redirect |
+| `menu-layered` | override-redirect | The three grey windows are shown
 for four seconds; don't click them.
 
 ## Results, 2026-11-07

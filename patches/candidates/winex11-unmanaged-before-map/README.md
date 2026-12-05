@@ -75,7 +75,13 @@ maintainer's call.
    `winum-11.23-1`, KDE Plasma 6 Wayland (Xwayland), AMD RX 9060 XT; the
    dark-theme setting needs a sign-in to a Vault server, which is being
    set up. Reproducer on `winum-11.23-1` (maintainer, 2026-12-05):
-   `caption`, `menu` and `menu-layered` all managed - reproduced.
+   `caption`, `menu` and `menu-layered` all managed - reproduced. Vault
+   Explorer 2027 signed in to a Vault Basic 2027 server (Windows 10 Pro
+   VM, online), dark theme: every menu from File to Help opens invisible
+   (only a faint shadow outline), and clicks in Tools > Options land on
+   the wrong controls - reproduced.
+   L3 with the test build (run 47471068886): `menu` and `menu-layered`
+   override-redirect, `caption` managed - passed.
 2. L0 and paired L2 on `test-run/winex11-unmanaged-before-map-1` (the
    series with this patch appended): user32 and win32u are the
    neighbouring suites for winex11.
