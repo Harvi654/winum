@@ -15,7 +15,19 @@ asked for it as a separate winum candidate.
 
 Not in `patches/series`. Applies after the five winex11 patches of the
 series (`winex11-owner-managed-async`, `winex11-stale-map-activation`
-included); checked on Wine 11.22 with `git apply --check`, 2026-11-17.
+included); checked on Wine 11.22 with `git apply --check`, 2026-11-17, and
+on Wine 11.23 (winum-11.23-1's series) with `git apply`, no fuzz, hunks
+offset by 3 to 96 lines, 2026-12-05. The surrounding 11.23 code
+(`window_set_wm_state`, `window_set_managed`, `X11DRV_WindowPosChanged`)
+was read again after applying: the flag is still set only on the
+withdrawn-to-mapped transitions, and `window_set_managed()` still withdraws
+and re-requests the desired state around the attribute change.
+
+Taken over into this repository on 2026-12-05 from pull request #3 with
+the contributor's commit kept as is (author Lukas10999). When it goes
+into the series, the patch header gets the series' `From: Harvi654` line
+and credits Lukas10999 by handle, as for `msxml3-replacechild-same-node`;
+the contributor offered that in the pull request.
 
 ## What it changes
 
@@ -53,9 +65,28 @@ maintainer's call.
 | L3 | reproducer: `menu` and `menu-layered` override-redirect with the patch, managed without; `caption` managed in both |
 | L4 | Vault Explorer 2027 dark theme: every menu and context menu visible, also on a second open (contributor, KDE Plasma 6 / Xwayland, NVIDIA, 2026-11-07). Inventor 2027 unchanged in daily use since. |
 
+## Plan on Wine 11.23 (2026-12-05)
+
+1. Reproduce first, on the released `winum-11.23-1`: the reproducer in a
+   throwaway prefix (`menu` and `menu-layered` expected managed), and
+   Vault Explorer's dark-theme menus. Seen by the maintainer on
+   2026-12-05 before the dark theme: the light-theme menus of Vault
+   Explorer 2027 (32.0.71.0) open and are visible on unpatched
+   `winum-11.23-1`, KDE Plasma 6 Wayland (Xwayland), AMD RX 9060 XT; the
+   dark-theme setting needs a sign-in to a Vault server, which is being
+   set up.
+2. L0 and paired L2 on `test-run/winex11-unmanaged-before-map-1` (the
+   series with this patch appended): user32 and win32u are the
+   neighbouring suites for winex11.
+3. Cross review by Codex (the patch and its v2 review were both Claude).
+4. The maintainer's L3 (reproducer) and L4 (Vault Explorer dark theme,
+   Inventor smoke test, graphics driver recorded) with a test build.
+5. Marker: `l3-only` proposed (only the X window's override-redirect
+   attribute changes, which user32 cannot see) - the maintainer's call.
+
 ## Open
 
-- L2 on Wine 11.22 with the winum series (the runs above were on 11.20
+- L2 on Wine 11.23 with the winum series (the runs above were on 11.20
   with the Inventor project's series, which is now archived).
 - The maintainer's L4 in Inventor, and in SOLIDWORKS when it is worked on
   again (the DLL is shared).
