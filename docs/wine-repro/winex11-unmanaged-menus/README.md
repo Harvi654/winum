@@ -27,11 +27,28 @@ the window manager lists it in `_NET_CLIENT_LIST`.
 ## Build and run
 
 ```sh
-x86_64-w64-mingw32-gcc -O2 -Wall -o menu.exe menu.c -lgdi32 -luser32
-WINEPREFIX=/tmp/wxr-prefix bash check.sh ./menu.exe
+x86_64-w64-mingw32-gcc -O2 -Wall -o /tmp/menu.exe menu.c -lgdi32 -luser32
+export WINEPREFIX=$(mktemp -d)/wxr-prefix
+wineboot -i >/dev/null 2>&1; bash check.sh /tmp/menu.exe
 ```
 
-Use a new throwaway prefix, not a CAD prefix. The three grey windows are shown
+Use a new throwaway prefix, not a CAD prefix. Not directly in `/tmp`:
+Wine refuses to create a prefix in a folder the user does not own
+("'/tmp' is not owned by you"), and `check.sh` then prints nothing.
+
+## Results, 2026-12-05 (before the patch)
+
+Released `winum-11.23-1`, Arch + KDE Plasma 6 on Wayland (Xwayland), AMD
+RX 9060 XT (maintainer):
+
+| Window | `winum-11.23-1` |
+|---|---|
+| `caption` | managed, WM client |
+| `menu` | managed, WM client |
+| `menu-layered` | managed (not listed by the WM) |
+
+The same as on 11.20 without the candidate: the bug is still there on
+11.23. The three grey windows are shown
 for four seconds; don't click them.
 
 ## Results, 2026-11-07

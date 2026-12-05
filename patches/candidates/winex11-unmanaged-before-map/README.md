@@ -74,7 +74,8 @@ maintainer's call.
    Explorer 2027 (32.0.71.0) open and are visible on unpatched
    `winum-11.23-1`, KDE Plasma 6 Wayland (Xwayland), AMD RX 9060 XT; the
    dark-theme setting needs a sign-in to a Vault server, which is being
-   set up.
+   set up. Reproducer on `winum-11.23-1` (maintainer, 2026-12-05):
+   `caption`, `menu` and `menu-layered` all managed - reproduced.
 2. L0 and paired L2 on `test-run/winex11-unmanaged-before-map-1` (the
    series with this patch appended): user32 and win32u are the
    neighbouring suites for winex11.
