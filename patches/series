@@ -134,3 +134,7 @@ win32u-font-smoothing.patch
 msxml3-selection-removeall.patch
 
 server-restore-ancestor-visibility.patch
+
+# test-run only (2026-12-05): candidate winex11-unmanaged-before-map (PR #3,
+# Lukas10999), Vault Explorer dark-theme menus. Never merged.
+winex11-unmanaged-before-map.patch
