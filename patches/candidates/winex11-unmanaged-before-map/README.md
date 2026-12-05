@@ -97,6 +97,17 @@ architectures ("USD SystemTime / NtQuerySystemTime are out of order", a
 timing check in a DLL the patch does not touch), to be re-run as the
 compare script asks before L2 is recorded as passed.
 
+L4 (part), maintainer, 2026-12-05, test build on a copy of the Inventor
+2027 prefix: Inventor 2027.2 with the Vault add-in signed in to the
+server, a Vault project, check in, check out, check in (three versions),
+Open from Vault, Vault Explorer started from Inventor; dialogs of the
+Vault add-in (Check In Error, Project Folder Mapping, Select File From
+Vault) draw and take clicks. Graphics: DirectX 12 repaints the Vault
+panels wrongly, like Frame Analysis on DirectX 12 (Inventor #59/#64, not
+this patch); DirectX 11 right. Still to do for L4: the general Inventor
+smoke test (popups, marking menu, part/assembly/drawing, save/reopen,
+restart) with this build, on DirectX 11.
+
 ### Seen with the test build, not yet compared (2026-12-05)
 
 - **Options rows overlap in Dark and Light.** A freshly opened Options
