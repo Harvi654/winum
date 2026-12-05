@@ -82,6 +82,36 @@ maintainer's call.
    the wrong controls - reproduced.
    L3 with the test build (run 47471068886): `menu` and `menu-layered`
    override-redirect, `caption` managed - passed.
+   Vault Explorer with the test build on a copy of the prefix: every menu
+   from File to Help, opened again, in Dark, Light and Classic - visible;
+   the Theme list in Options opens and its clicks land right. One run of
+   the test build on the original prefix only switched Vault's theme
+   (same Wine version, only `winex11.so` differs).
+
+### Seen with the test build, not yet compared (2026-12-05)
+
+- **Options rows overlap in Dark and Light.** A freshly opened Options
+  dialog in Dark or Light draws "Focus location for move operation" over
+  "Show hidden files"; switching the theme inside the same open dialog
+  redraws it right, and Classic is right at every opening. Without the
+  patch the dialog cannot be opened in Dark or Light (the menus are
+  invisible), so there is no comparison yet; in Classic both builds draw
+  it right. Looks like DevExpress laying out its skinned dialog at the
+  first show rather than the X window's state, but not shown.
+- **Add Files dialog in Dark takes no clicks until it is resized** by
+  hand (then OK, Cancel and the tree work). Without the patch, in
+  Classic, it takes clicks at once. Not yet tried: the test build in
+  Classic, and the released build in Dark (Add Files is on the toolbar,
+  so it can be opened without the menus). Either can show whether the
+  patch or the theme causes it; a `trace+x11drv` run filtered for
+  `override-redirect` names the windows the patch switches.
+- Not a Wine problem: Vault Explorer refuses to add an `.ipt` ("must add
+  design files through the appropriate application") - the same on
+  Windows; design files go in from Inventor.
+
+The maintainer chose to record these and go on with the Inventor test
+(2026-12-05); both comparisons stay open before the patch can go into
+the series.
 2. L0 and paired L2 on `test-run/winex11-unmanaged-before-map-1` (the
    series with this patch appended): user32 and win32u are the
    neighbouring suites for winex11.
