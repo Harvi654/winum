@@ -528,7 +528,15 @@
 +}
 --- a/subprojects/dxil-spirv/dxil_spirv_c.cpp
 +++ b/subprojects/dxil-spirv/dxil_spirv_c.cpp
-@@ -1730,3 +1730,54 @@
+@@ -29,6 +29,7 @@
+ #include "dxil_converter.hpp"
+ #include "dxil_parser.hpp"
+ #include "llvm_bitcode_parser.hpp"
++#include "ir.hpp"
+ #include "logging.hpp"
+ #include "spirv_module.hpp"
+ #include <string.h>
+@@ -1730,3 +1731,54 @@
  	c_callback_wrapper = callback;
  	dxil_spv::set_thread_log_callback(c_callback_wrapper_trampoline, userdata);
  }
