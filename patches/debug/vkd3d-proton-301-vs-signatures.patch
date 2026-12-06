@@ -528,12 +528,13 @@
 +}
 --- a/subprojects/dxil-spirv/dxil_spirv_c.cpp
 +++ b/subprojects/dxil-spirv/dxil_spirv_c.cpp
-@@ -29,6 +29,13 @@
+@@ -29,6 +29,14 @@
  #include "dxil_converter.hpp"
  #include "dxil_parser.hpp"
  #include "llvm_bitcode_parser.hpp"
 +#ifdef HAVE_LLVMBC
 +#include "metadata.hpp"
++#include "cast.hpp"
 +#include "value.hpp"
 +#else
 +#include <llvm/IR/Constants.h>
@@ -542,7 +543,7 @@
  #include "logging.hpp"
  #include "spirv_module.hpp"
  #include <string.h>
-@@ -1730,3 +1737,54 @@
+@@ -1730,3 +1738,54 @@
  	c_callback_wrapper = callback;
  	dxil_spv::set_thread_log_callback(c_callback_wrapper_trampoline, userdata);
  }
