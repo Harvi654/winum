@@ -63,7 +63,7 @@ next to it.
 ## Who uses it
 
 - [Autodesk Inventor on Linux](https://github.com/Harvi654/Autodesk-Inventor-for-Linux) (2026, 2027)
-- [Autodesk AutoCAD] (https://github.com/Harvi654/Autodesk-AutoCAD-on-Linux) (2027)
+- [Autodesk AutoCAD](https://github.com/Harvi654/Autodesk-AutoCAD-on-Linux) (2027)
 - Autodesk Revit (2027) (not public yet, currently in development, public release planned)
 - SOLIDWORKS 2026 on Linux (not public yet, currently in development, public release planned)
 
