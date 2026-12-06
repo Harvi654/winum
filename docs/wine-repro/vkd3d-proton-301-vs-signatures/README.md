@@ -242,3 +242,43 @@ assembly with DirectX 12, looking only at the bolt draw (one
 `DrawIndexedInstanced` with 26 instances or separate draws; the vertex
 shader's input signature). The capture stays on the maintainer's
 machine; only those facts are recorded here.
+
+## Windows reference (2026-12-06)
+
+The maintainer's Windows 10 (dual boot, same machine): AMD Radeon RX
+9060 XT, driver 32.0.32029.2010, Inventor 2027.2 build 334 (the same
+build as in the Linux prefix), Graphics Driver DirectX 12, Performance,
+the same `funkcna.iam` (Pack and Go). RenderDoc 1.47 frames, examined
+only in the event list and the input assembler state; no shader
+disassembly was opened, the captures stay on that machine.
+
+- All 26 bolts are drawn, with GPU ray tracing off and on.
+- No draw in the frame has more than one instance
+  (`$action(numInstances > 1)` is empty).
+- The bolts are one `DrawIndexedInstanced(35880, 1)` (35880 = 26 x
+  1380) and their edges one `DrawIndexedInstanced(6552, 1)` (6552 =
+  26 x 252): the geometry of all bolts merged into one vertex buffer
+  (413504 bytes, stride 32) and one 16-bit index buffer (71760 bytes).
+- Its input layout has three per-vertex elements only (`POSITION0`,
+  `NORMAL0`, `TEXCOORD0`, the last unused by the shader); no per-instance
+  slot.
+
+Under Wine, Inventor takes another path for the same scene: hardware
+instancing with a per-instance 4x4 matrix (`TEXCOORD12`-`15`) and a
+vertex shader that does not read it. The choice is Inventor's and is
+made before anything reaches vkd3d-proton.
+
+Inventor's own graphics diagnostics (Application Options, Hardware,
+Diagnostics) are identical on both systems - "Microsoft WHQL certified",
+AMD Radeon RX 9060 XT, `AIRViz Device Manager \ VirtualDeviceDx12`,
+Feature Level 5_1, Performance Mode, Hardware Renderer - except one
+line:
+
+| | Windows | Wine (winum-11.23-1, vkd3d-proton 3.0.1) |
+| --- | --- | --- |
+| Graphics driver file | `amdxc64`, version 32.0.32029.2010 | `Unknown`, version `Unknown` |
+
+GPU ray tracing on or off makes no difference under Wine either (one
+bolt). Next lead: where Inventor looks up the driver file and its
+version, what Wine returns there, and whether an unknown driver makes
+Inventor choose instancing.
