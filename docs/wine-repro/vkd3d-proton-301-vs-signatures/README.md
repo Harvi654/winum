@@ -189,3 +189,25 @@ capture there would answer it), and whether the shaders are compiled
 at run time (D3DCompile in Inventor's own `D3DCOMPILER_47.dll`) or
 loaded precompiled. With only two vertex shaders in the session, a
 variant that failed or was never requested is the next lead.
+
+## Follow-up: is D3DCompile called? (2026-12-06)
+
+Same base prefix (reflink copy of `l4-1123/inv-prefix`), winum-11.23-1,
+vkd3d-proton as installed in the prefix (no diagnostic DLLs), DirectX
+12, one bolt. `RelayInclude=d3dcompiler_47.*` in the copy's
+`HKCU\Software\Wine\Debug`, `WINEDEBUG=-all,+loaddll,+relay`.
+
+- Inventor's own `Bin\D3DCOMPILER_47.dll` (native) is loaded only while
+  `funkcna.iam` opens, and unloaded later. The .NET (`D3DCompiler_47_cor3`)
+  and WebView2 copies load at start.
+- No relay `Call`/`Ret` line for any `d3dcompiler_47` export, not even
+  from WebView2's copy, which compiles shaders at start. Most likely
+  relay is not set up for native modules on x86-64; not a sign that
+  D3DCompile is not called.
+- Inventor writes no shader cache of its own during the run; only
+  vkd3d-proton's pipeline cache (`Bin\vkd3d-proton.cache`). A stale
+  application cache is ruled out.
+
+Next: the same run with Wine's builtin `d3dcompiler_47` (relay works
+there and shows the target and entry point strings and the HRESULT of
+each compile call), then a RenderDoc reference on Windows.
