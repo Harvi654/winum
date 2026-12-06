@@ -143,9 +143,56 @@ export WINUM_CASE=r32
 grep -hF 'winum-override:' "$HOME/vkd3d-d3d12-replies-59/logs/$WINUM_CASE"/inventor-*.log | sort -u
 ```
 
-## Results
+## Results (2026-12-06)
 
-Waiting for the maintainer's first run. A match with the Windows bolt
+Maintainer runs with the artifact of run 47696355462, winum-11.23-1,
+DirectX 12, Performance, Inventor 2027.2 build 334. Base prefix: a
+reflink copy of `~/nvme/d3dcompile-59-prefix` (itself a copy of
+`l4-1123/inv-prefix`, used through the earlier runs that day), because
+a fresh copy of `l4-1123/inv-prefix` stopped at Autodesk's "Licensing
+Error" - most likely its stored sign-in had been superseded by the
+newer copy's; nothing was changed in the licensing, only the base.
+
+Every case logged its expected `winum-override:` line(s); every case
+drew **one bolt**:
+
+| Case | Override | Bolts |
+| --- | --- | --- |
+| `r32` | `R32_FLOAT` Support2 `0x2ff` -> `0x2c8` | 1 |
+| `tiled` | TiledResourcesTier 4 -> 3 | 1 |
+| `va` | MaxGPUVirtualAddressBitsPerResource 40 -> 47 (only the `OPTIONS` line appeared: Inventor does not query `GPU_VIRTUAL_ADDRESS_SUPPORT`) | 1 |
+| `bgrx-uav` | `0x58` Support1 `0x02f4d3f3` -> `0x00f4d3f3`, Support2 `0x2c0` -> `0x200` | 1 |
+| `a8-buffer` | `0x41` Support1 `0x02e4d3f3` -> `0x02e4d3f0` | 1 |
+| `srgb-buffer` | `0x1d` Support1 `0x01fcd3f1` -> `0x01fcd3f0` | 1 |
+| `video-0a`, `video-1c`, `video-1d`, `video-57`, `video-18`, `video-58` | video processor bits added | 1 each |
+| `bgrx-full` | `0x58` exact Windows reply | 1 |
+| `srgb-full` | `0x1d` exact Windows reply | 1 |
+| `all` (added for this run) | all of the above at once: 8 formats, tiled tier, VA bits - 10 override lines | 1 |
+
+The `all` case was run with the block's `baseline)` line replaced by
+
+    all) export WINUM_D3D12_FORMAT_OVERRIDE='0x29:-:0x2c8,0x0a:0x32fcd3f3:-,0x41:0x02e4d3f0:-,0x1c:0x33fcd3f3:-,0x1d:0x31fcd3f0:-,0x57:0x33fcd3f3:-,0x18:0x33fcd3f3:-,0x58:0x30f4d3f3:0x200'; export WINUM_D3D12_TILED_TIER=3; export WINUM_D3D12_VA_BITS='47:48' ;;
+
+With every `CheckFeatureSupport` answer Inventor reads set to the
+Windows value, it still takes the instancing path. The capability
+replies are ruled out, singly and together.
+
+Open leads for the next session:
+
+1. Timing instead of capabilities: the merged Windows draw (one vertex
+   buffer with all 26 bolts) looks like the result of a consolidation
+   step. If Inventor first draws instanced and replaces it with the
+   merged geometry once a background step finishes, that step may not
+   finish (or fail) under Wine. Check: a RenderDoc capture on Windows
+   immediately after `funkcna.iam` opens (instanced draws before the
+   merged one?), and Wine `err:`/`fixme:`/exceptions around the open.
+2. D3D12 calls other than `CheckFeatureSupport`: `QueryInterface` for
+   newer `ID3D12Device` and command list versions, heap and resource
+   allocation answers.
+3. DXGI after all: DirectX 11 draws all bolts but its renderer may
+   never choose instancing, so the DXGI differences
+   (`../vkd3d-proton-301-vs-signatures/measure/README.md`) are not fully
+   ruled out. A match with the Windows bolt
 count is an application result for this configuration. Any upstream
 test should report the real adapter and driver, and cite the measured
 Windows answer as a reference for that one setup.
