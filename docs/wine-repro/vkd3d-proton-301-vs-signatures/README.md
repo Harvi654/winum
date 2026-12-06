@@ -133,3 +133,59 @@ With no marker it selects the first matching draw in the full log.
   printf '%s\n' "$SIG_WORK/vs-signatures-filtered.txt"
 )
 ```
+
+## Result (2026-12-06)
+
+Maintainer run with the artifact of run 47668094839 (d3d12 and
+d3d12core from `e229771`). Deviations from the commands above: the
+base prefix was a reflink copy of `l4-1123/inv-prefix` (the winum-11.23-1
+L4 prefix, where #59 was seen) and the runtime was winum-11.23-1,
+because the RenderDoc prefix no longer exists. Inventor 2027, Graphics
+Driver **DirectX 12**; `funkcna.iam` showed one bolt.
+
+The first `DrawIndexedInstanced` with 1212 indices and 26 instances
+after the marker uses a pipeline whose input layout has seven elements:
+`POSITION0`, `NORMAL0` and `TEXCOORD0` per vertex in slot 0, and
+`TEXCOORD12`-`TEXCOORD15` (four `R32G32B32A32_FLOAT` at offsets 0, 16,
+32, 48) per instance in slot 1, step rate 1 - a per-instance 4x4
+transform.
+
+Its vertex shader is DXBC, shader model 5.0, 2180 bytes, hash
+`cf8cb1e6bdf7a9c7`. ISGN holds only `POSITION0` (register 0) and
+`NORMAL0` (register 1); no `TEXCOORD12`-`15` and no instance ID system
+value. The ISGN read independently of the matcher equals the signature
+vkd3d-proton matched (`result=equal`); PSV0 and `dx.entryPoints` do not
+apply to DXBC. vkd3d-proton therefore correctly translates two
+attributes and omits elements 2-6 (`no-matching-vs-input`), with only
+binding 0 (per vertex).
+
+The shader cannot tell the 26 instances apart, so they are drawn at
+one place: the single bolt. The signature is read correctly; the
+question moves to why this pipeline pairs a per-instance layout with a
+vertex shader that does not read it.
+
+Counts over the whole log (no shader contents):
+
+| | |
+| --- | --- |
+| ISGN rows with `TEXCOORD12`-`15` | 0 |
+| ISGN rows with an instance ID system value | 0 |
+| Pipelines with a per-instance Vulkan binding | 0 |
+| Pipelines whose layout has per-instance elements | 2 (of 51) |
+| Distinct vertex shader hashes | 2 |
+| Instanced draws (`instances` > 1) | 474 |
+
+Inventor created no vertex shader in this session that reads a
+per-instance input, yet it issues 474 instanced draws. All
+`CheckFeatureSupport` requests returned `S_OK` with values typical for
+an RDNA GPU: feature level 12_1, shader model 6.0 (the highest it
+asked for), resource binding tier 3, raytracing tier 1.1, the format
+queries. None of them stands out as a reason to choose a shader
+variant without instancing.
+
+Open: whether Inventor on Windows, on the same scene with DirectX 12,
+binds a vertex shader that reads `TEXCOORD12`-`15` (a RenderDoc
+capture there would answer it), and whether the shaders are compiled
+at run time (D3DCompile in Inventor's own `D3DCOMPILER_47.dll`) or
+loaded precompiled. With only two vertex shaders in the session, a
+variant that failed or was never requested is the next lead.
