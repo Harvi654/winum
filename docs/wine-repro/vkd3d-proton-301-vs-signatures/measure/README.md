@@ -59,3 +59,32 @@ resources tier and the virtual address bits; its format support
 queries are not measured here yet. The DXGI-level differences
 (adapter count, subsystem and revision IDs, UMD version, `GetDesc3`)
 can be read by Inventor without a trace showing them.
+
+## Format queries Inventor makes (2026-12-06)
+
+The same 16 `FORMAT_SUPPORT` queries, 3 `MULTISAMPLE_QUALITY_LEVELS`
+and the `FORMAT_INFO` query as Inventor, in its order (adapter 0, AMD).
+The Wine answers equal what Inventor got in the VS signature run.
+Equal: formats 0x10, 0x02, 0x36, 0x22, 0x23, 0x00, 0x0b, 0x2d, all
+multisample and format info answers. Different (bits that Windows sets
+and Wine does not, and the reverse):
+
+| DXGI format | Windows support1 / support2 | Wine support1 / support2 | Difference |
+| --- | --- | --- | --- |
+| 0x29 `R32_FLOAT` | `06f4d7fb` / `000002c8` | `06f4d7fb` / `000002ff` | Wine adds UAV atomic add, bitwise, compare-store, signed and unsigned min/max (support2 0x37); Windows: exchange, typed load/store, tiled only |
+| 0x0a `R16G16B16A16_FLOAT` | `32fcd3f3` | `02fcd3f3` | video processor input/output (Windows only) |
+| 0x41 `A8_UNORM` | `02e4d3f0` | `02e4d3f3` | Wine adds buffer and IA vertex buffer |
+| 0x1c `R8G8B8A8_UNORM` | `33fcd3f3` | `03fcd3f3` | video processor bits |
+| 0x1d `R8G8B8A8_UNORM_SRGB` | `31fcd3f0` | `01fcd3f1` | video processor bits; Wine adds buffer |
+| 0x57 `B8G8R8A8_UNORM` | `33fcd3f3` | `03fcd3f3` | video processor bits |
+| 0x18 `R10G10B10A2_UNORM` | `33fcd3f3` | `03fcd3f3` | video processor bits |
+| 0x58 `B8G8R8X8_UNORM` | `30f4d3f3` / `00000200` | `02f4d3f3` / `000002c0` | video processor bits; Wine adds typed UAV and typed load/store |
+
+Candidates for the value that selects instancing, among the answers
+Inventor reads: the `R32_FLOAT` UAV atomics (the first format it asks
+about; Windows reports exchange only), `OPTIONS` TiledResourcesTier
+(4 instead of 3) and MaxGPUVirtualAddressBitsPerResource (40 instead
+of 47), and the extra typed UAV and buffer bits. The video processor
+bits are unlikely to matter for drawing. Next: a diagnostic
+vkd3d-proton with an environment override per value, set to the
+Windows answer one at a time.
