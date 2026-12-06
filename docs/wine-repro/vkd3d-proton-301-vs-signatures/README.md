@@ -309,3 +309,26 @@ Hypothesis: Inventor takes the driver file name from
 does not create, and an unknown driver selects the instancing path.
 Next: the value on Windows (name and type only, filtered), and an
 experiment on a prefix copy with the value added.
+
+## Registry experiments (2026-12-06)
+
+Wine creates the display adapter keys anew when the wineserver starts
+(the `Control\Video\{...}` GUID changes every time), so values were
+added to the running session of the prefix copy, not before it.
+
+1. `InstalledDisplayDrivers` = `amdxc64` (`REG_MULTI_SZ`) in the class
+   key, added before the assembly was opened: Diagnostics then shows
+   "Graphics driver file amdxc64 is version 35.0.21025.1024" (the
+   version from Wine's `DriverVersion`). Still one bolt.
+2. In addition `HardwareInformation.MemorySize` = `0xffffffff` and
+   `HardwareInformation.qwMemorySize` = 16 GiB (Wine has 0 and an empty
+   QWORD), written before `Inventor.exe` started. Still one bolt.
+
+Neither the missing driver file nor the zero memory size in the
+registry makes Inventor choose instancing; this group is closed.
+
+The DXVK log of the same runs shows a `QueryInterface` on the DXGI
+adapter for `f0db4c7f-fe5a-42a2-bd62-f2a6cf6fc83e` that DXVK does not
+know. In the public `dxcore_interface.h` that is `IID_IDXCoreAdapter`.
+Next: whether Inventor uses DXCore (Wine's builtin `dxcore.dll`) and
+what it gets from it.
