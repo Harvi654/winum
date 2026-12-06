@@ -1,0 +1,168 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: vkd3d: Override selected CheckFeatureSupport replies for Inventor #59
+
+AI-assisted (Codex), original diagnostic code for the LGPL-2.1-or-later
+vkd3d-proton device implementation. Not submitted upstream.
+
+Use the Windows measurements one reply at a time to locate the input to
+Inventor's batching decision. Defaults, internal device caps and Vulkan
+behaviour are independent of these environment variables.
+
+--- a/libs/vkd3d/device.c
++++ b/libs/vkd3d/device.c
+@@ -5252,6 +5252,129 @@
+     return S_OK;
+ }
+ 
++/* Diagnostic build only. Change returned data, never device capabilities. */
++static bool winum_override_first(uint32_t *seen, unsigned int bit)
++{
++    uint32_t previous, expected;
++
++    previous = vkd3d_atomic_uint32_load_explicit(seen, vkd3d_memory_order_relaxed);
++    do
++    {
++        if (previous & bit)
++            return false;
++        expected = previous;
++        previous = vkd3d_atomic_uint32_compare_exchange(seen, expected, expected | bit,
++                vkd3d_memory_order_relaxed, vkd3d_memory_order_relaxed);
++    } while (previous != expected);
++    return true;
++}
++
++static bool winum_override_number(const char **cursor, uint32_t *value)
++{
++    const char *start = *cursor;
++    unsigned long long parsed;
++    char *end;
++
++    if (*start < '0' || *start > '9')
++        return false;
++    parsed = strtoull(start, &end, 0);
++    if (parsed > UINT32_MAX)
++        return false;
++    *cursor = end;
++    *value = parsed;
++    return true;
++}
++
++static bool winum_override_field(const char **cursor, uint32_t *value)
++{
++    if (**cursor == '-')
++    {
++        ++*cursor;
++        return true;
++    }
++    return winum_override_number(cursor, value);
++}
++
++static void winum_override_format(D3D12_FEATURE_DATA_FORMAT_SUPPORT *data)
++{
++    static uint32_t seen[256 / 32];
++    unsigned int format = data->Format;
++    uint32_t requested, support1, support2;
++    char env[512];
++    const char *p;
++
++    if (format >= 256 || !vkd3d_get_env_var("WINUM_D3D12_FORMAT_OVERRIDE", env, sizeof(env)))
++        return;
++
++    p = env;
++    while (*p)
++    {
++        support1 = data->Support1;
++        support2 = data->Support2;
++        if (!winum_override_number(&p, &requested) || *p++ != ':' ||
++                !winum_override_field(&p, &support1) || *p++ != ':' ||
++                !winum_override_field(&p, &support2) || (*p && *p != ','))
++            return;
++        if (requested == format)
++        {
++            if (winum_override_first(&seen[format / 32], 1u << (format % 32)))
++                WARN("winum-override: FORMAT_SUPPORT Format=%#x Support1=%#x->%#x Support2=%#x->%#x.\n",
++                        format, data->Support1, support1, data->Support2, support2);
++            data->Support1 = support1;
++            data->Support2 = support2;
++            return;
++        }
++        if (*p)
++            ++p;
++    }
++}
++
++static void winum_override_tiled_tier(D3D12_FEATURE_DATA_D3D12_OPTIONS *data)
++{
++    static uint32_t seen;
++    const char *p;
++    uint32_t tier;
++    char env[32];
++
++    if (!vkd3d_get_env_var("WINUM_D3D12_TILED_TIER", env, sizeof(env)))
++        return;
++    p = env;
++    if (!winum_override_number(&p, &tier) || *p || tier > 4)
++        return;
++    if (winum_override_first(&seen, 1))
++        WARN("winum-override: D3D12_OPTIONS TiledResourcesTier=%u->%u.\n", data->TiledResourcesTier, tier);
++    data->TiledResourcesTier = tier;
++}
++
++static void winum_override_va(UINT *per_resource, UINT *per_process)
++{
++    static uint32_t seen;
++    uint32_t resource, process;
++    const char *p;
++    char env[32];
++
++    if (!vkd3d_get_env_var("WINUM_D3D12_VA_BITS", env, sizeof(env)))
++        return;
++    p = env;
++    if (!winum_override_number(&p, &resource) || !resource || resource > 64)
++        return;
++    process = resource;
++    if (*p && (*p++ != ':' || !winum_override_number(&p, &process) || process < resource || process > 64))
++        return;
++    if (*p)
++        return;
++    if (per_process)
++    {
++        if (winum_override_first(&seen, 2))
++            WARN("winum-override: GPU_VIRTUAL_ADDRESS_SUPPORT per_resource=%u->%u per_process=%u->%u.\n",
++                    *per_resource, resource, *per_process, process);
++        *per_process = process;
++    }
++    else if (winum_override_first(&seen, 1))
++        WARN("winum-override: D3D12_OPTIONS MaxGPUVirtualAddressBitsPerResource=%u->%u.\n", *per_resource, resource);
++    *per_resource = resource;
++}
++
+ static HRESULT STDMETHODCALLTYPE d3d12_device_CheckFeatureSupport(d3d12_device_iface *iface,
+         D3D12_FEATURE feature, void *feature_data, UINT feature_data_size)
+ {
+@@ -5274,6 +5397,9 @@
+ 
+             *data = device->d3d12_caps.options;
+ 
++            winum_override_tiled_tier(data);
++            winum_override_va(&data->MaxGPUVirtualAddressBitsPerResource, NULL);
++
+             TRACE("Double precision shader ops %#x.\n", data->DoublePrecisionFloatShaderOps);
+             TRACE("Output merger logic op %#x.\n", data->OutputMergerLogicOp);
+             TRACE("Shader min precision support %#x.\n", data->MinPrecisionSupport);
+@@ -5362,6 +5488,7 @@
+                 return hr;
+ 
+             vkd3d_determine_format_support_for_feature_level(device, data);
++            winum_override_format(data);
+ 
+             TRACE("Format %#x, support1 %#x, support2 %#x.\n", data->Format, data->Support1, data->Support2);
+             return S_OK;
+@@ -5424,6 +5551,7 @@
+ 
+             data->MaxGPUVirtualAddressBitsPerResource = options->MaxGPUVirtualAddressBitsPerResource;
+             data->MaxGPUVirtualAddressBitsPerProcess = options->MaxGPUVirtualAddressBitsPerResource;
++            winum_override_va(&data->MaxGPUVirtualAddressBitsPerResource, &data->MaxGPUVirtualAddressBitsPerProcess);
+ 
+             TRACE("Max GPU virtual address bits per resource %u, Max GPU virtual address bits per process %u.\n",
+                     data->MaxGPUVirtualAddressBitsPerResource, data->MaxGPUVirtualAddressBitsPerProcess);
