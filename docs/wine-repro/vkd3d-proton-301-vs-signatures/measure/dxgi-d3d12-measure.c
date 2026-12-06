@@ -78,6 +78,40 @@ static void measure_device(IDXGIAdapter1 *adapter, const char *prefix)
     FEATURE(dev, p, D3D12_FEATURE_GPU_VIRTUAL_ADDRESS_SUPPORT, D3D12_FEATURE_DATA_GPU_VIRTUAL_ADDRESS_SUPPORT, (void)0);
     FEATURE(dev, p, D3D12_FEATURE_ROOT_SIGNATURE, D3D12_FEATURE_DATA_ROOT_SIGNATURE, d_.HighestVersion = D3D_ROOT_SIGNATURE_VERSION_1_1);
 
+    /* The format queries Inventor made in the VS signature run, in its order */
+    {
+        static const unsigned int formats[] = {0x29, 0x10, 0x02, 0x36, 0x22, 0x0a, 0x41, 0x1c, 0x1d,
+                0x57, 0x23, 0x18, 0x58, 0x00, 0x0b, 0x2d};
+        static const unsigned int msaa[] = {0x1c, 0x18, 0x2d};
+        unsigned int j;
+        for (j = 0; j < sizeof(formats) / sizeof(formats[0]); j++)
+        {
+            D3D12_FEATURE_DATA_FORMAT_SUPPORT fs;
+            memset(&fs, 0, sizeof(fs));
+            fs.Format = formats[j];
+            hr = ID3D12Device_CheckFeatureSupport(dev, D3D12_FEATURE_FORMAT_SUPPORT, &fs, sizeof(fs));
+            printf("%s.FORMAT_SUPPORT.0x%02x.hr=0x%08lx support1=0x%08x support2=0x%08x\n", p, formats[j],
+                    (unsigned long)hr, fs.Support1, fs.Support2);
+        }
+        for (j = 0; j < sizeof(msaa) / sizeof(msaa[0]); j++)
+        {
+            D3D12_FEATURE_DATA_MULTISAMPLE_QUALITY_LEVELS ql;
+            memset(&ql, 0, sizeof(ql));
+            ql.Format = msaa[j];
+            ql.SampleCount = 1;
+            hr = ID3D12Device_CheckFeatureSupport(dev, D3D12_FEATURE_MULTISAMPLE_QUALITY_LEVELS, &ql, sizeof(ql));
+            printf("%s.MULTISAMPLE_QUALITY_LEVELS.0x%02x.1.hr=0x%08lx flags=0x%x levels=%u\n", p, msaa[j],
+                    (unsigned long)hr, ql.Flags, ql.NumQualityLevels);
+        }
+        {
+            D3D12_FEATURE_DATA_FORMAT_INFO fi;
+            memset(&fi, 0, sizeof(fi));
+            fi.Format = 0x2c;
+            hr = ID3D12Device_CheckFeatureSupport(dev, D3D12_FEATURE_FORMAT_INFO, &fi, sizeof(fi));
+            printf("%s.FORMAT_INFO.0x2c.hr=0x%08lx planes=%u\n", p, (unsigned long)hr, fi.PlaneCount);
+        }
+    }
+
     DEVICE_QI(dev, p, IID_ID3D12Device1);
     DEVICE_QI(dev, p, IID_ID3D12Device2);
     DEVICE_QI(dev, p, IID_ID3D12Device3);
