@@ -35,6 +35,7 @@ same value for both fields. The measured case explicitly specifies
 | 3 | `a8-buffer` | `A8_UNORM` buffer and IA vertex-buffer bits. |
 | 3 | `srgb-buffer` | `R8G8B8A8_UNORM_SRGB` buffer bit only. |
 | 3 | `video-0a`, `video-1c`, `video-1d`, `video-57`, `video-18`, `video-58` | Add the measured video processor bits for each format separately, keeping its other fields. |
+| 3 | `bgrx-full`, `srgb-full` | Exact measured Windows reply for each of the two formats with both kinds of differences. |
 
 Stop at the first case that draws 26 bolts. If all three rounds end
 with one bolt, record the results and the remaining hypothesis. A case
@@ -77,6 +78,8 @@ wait for loading to finish, count the bolts and exit Inventor normally.
     video-57)     export WINUM_D3D12_FORMAT_OVERRIDE='0x57:0x33fcd3f3:-' ;;
     video-18)     export WINUM_D3D12_FORMAT_OVERRIDE='0x18:0x33fcd3f3:-' ;;
     video-58)     export WINUM_D3D12_FORMAT_OVERRIDE='0x58:0x32f4d3f3:-' ;;
+    bgrx-full)    export WINUM_D3D12_FORMAT_OVERRIDE='0x58:0x30f4d3f3:0x200' ;;
+    srgb-full)    export WINUM_D3D12_FORMAT_OVERRIDE='0x1d:0x31fcd3f0:-' ;;
     baseline)     ;;
     *) echo "Unknown test case: $WINUM_CASE" >&2; exit 1 ;;
   esac
