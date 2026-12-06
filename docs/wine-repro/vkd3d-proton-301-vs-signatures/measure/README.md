@@ -20,3 +20,42 @@ Build (Arch: `pacman -S mingw-w64-gcc`):
 Run on Windows with the real GPU and in the Inventor prefix under Wine
 (with that prefix's DXVK and vkd3d-proton), then compare the two text
 files. The adapter LUID is not printed.
+
+## Results (2026-12-06)
+
+Windows: the maintainer's Windows 10 (build 19041 runtime) on the
+dual-boot machine with the real GPU (not the offline VM, which has no
+GPU), AMD driver 32.0.32029.2010. Wine: winum-11.23-1, the Inventor
+prefix copy with its DXVK `dxgi` and vkd3d-proton 3.0.1 `d3d12`.
+Same AMD Radeon RX 9060 XT (vendor 0x1002, device 0x7590).
+
+Equal on both: `D3D12CreateDevice`, one node, highest shader model
+asked (6.0), `ARCHITECTURE`/`ARCHITECTURE1` (not UMA), `OPTIONS1`,
+`OPTIONS5` (raytracing tier 1.1), root signature 1.1,
+`ID3D12Device1`-`5`, `IDXCoreAdapter` not supported by the DXGI adapter
+(`E_NOINTERFACE` on Windows too), memory sizes and budgets of the same
+order (about 16 GB local).
+
+Different:
+
+| Key | Windows | Wine |
+| --- | --- | --- |
+| DXGI adapters | 2 (GPU and "Microsoft Basic Render Driver", WARP) | 1 |
+| `SubSysId`, `Revision` | `0x063d1043`, `0xc0` | 0, 0 |
+| UMD version (`CheckInterfaceSupport`) | 32.0.32029.2010 | 32.0.65535.65535 |
+| `GetDesc3` flags, graphics preemption | `0x2c`, 1 | 0, 0 |
+| highest of 11_0..12_2 | 12_1 | 12_2 |
+| `OPTIONS` TiledResourcesTier | 3 | 4 |
+| `OPTIONS` MaxGPUVirtualAddressBitsPerResource | 47 | 40 |
+| `OPTIONS2` ProgrammableSamplePositionsTier | 2 | 0 |
+| `OPTIONS3` ViewInstancingTier | 1 | 0 |
+| `OPTIONS4` MSAA64KBAligned, SharedResourceCompatibilityTier | 1, 2 | 0, 0 |
+| `GPU_VIRTUAL_ADDRESS_SUPPORT` (per resource, per process) | 47, 48 | 40, 40 |
+
+Of the queries Inventor itself made (`../README.md`, VS signature run):
+`FEATURE_LEVELS` (it asks for 12_0 and 12_1 and gets 12_1), `SHADER_MODEL`,
+`ARCHITECTURE`, `OPTIONS5` are equal; `OPTIONS` differs in the tiled
+resources tier and the virtual address bits; its format support
+queries are not measured here yet. The DXGI-level differences
+(adapter count, subsystem and revision IDs, UMD version, `GetDesc3`)
+can be read by Inventor without a trace showing them.
