@@ -282,3 +282,30 @@ GPU ray tracing on or off makes no difference under Wine either (one
 bolt). Next lead: where Inventor looks up the driver file and its
 version, what Wine returns there, and whether an unknown driver makes
 Inventor choose instancing.
+
+## Where Inventor looks for the driver file (2026-12-06)
+
+Relay of the registry, SetupAPI, version and D3DKMT exports (builtin
+DLLs only), same prefix copy, DirectX 12. While the assembly opens and
+the Diagnostics window is shown, Inventor opens the display adapter's
+class key (`Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0000`,
+found through the device's `Driver` value) and reads:
+
+| Value | Wine |
+| --- | --- |
+| `Driver` (device key) | found |
+| `DriverVersion` | found |
+| `InstalledDisplayDrivers` | `ERROR_FILE_NOT_FOUND` (2) |
+
+At start it also opens `Control\Video\{...}\0000` and gets
+`ERROR_FILE_NOT_FOUND` for `InstalledDisplayDrivers` there, while
+`HardwareInformation.MemorySize` is found. No `GetFileVersionInfo` call
+for a display driver file follows; the only file versions read are
+Autodesk, .NET and system files. Diagnostics then shows "Graphics
+driver file Unknown is version Unknown".
+
+Hypothesis: Inventor takes the driver file name from
+`InstalledDisplayDrivers` (on Windows it shows `amdxc64`), which Wine
+does not create, and an unknown driver selects the instancing path.
+Next: the value on Windows (name and type only, filtered), and an
+experiment on a prefix copy with the value added.
