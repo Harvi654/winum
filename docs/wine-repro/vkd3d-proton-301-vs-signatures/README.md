@@ -11,7 +11,8 @@ does not identify the format of a precompiled shader.
 `winum-sig:` prints the hash of the supplied VS bytecode, the shader
 model and chunk directory, and signature rows from each ISGN or ISG1
 part, PSV0 v1+, `dx.entryPoints` (for DXIL), and the actual matching
-signature used by the pipeline. ISGN/ISG1 report one register per row.
+signature used by the pipeline. ISGN/ISG1 are read independently of
+the matcher and report one register per row.
 DXIL and PSV0 retain row counts and report the semantic index for each
 row. The comparison normalizes case and checks semantic, index and
 register/mask when both sources expose a register allocation. The raw
@@ -32,3 +33,103 @@ It could reflect inconsistent input metadata or a parser issue. Equal
 signatures without the instance semantics focus the next comparison on
 the selected shader variant and feature-query responses. The raw log
 and any capture stay with the maintainer.
+
+## Maintainer run
+
+Close Inventor before cloning the prefix. Run the following in Bash with
+`gh` authenticated. Use the run ID from the successful
+[signature diagnostics workflow](https://github.com/Harvi654/winum/actions/workflows/build-vkd3d-301-vs-signatures.yml?branch=test-run%2Fvkd3d-proton-301-vs-signatures).
+
+```bash
+(
+  set -e
+  export SIG_RUN=47668094839
+  export SIG_WORK="$HOME/vkd3d-vs-signatures-59"
+  export SIG_BASE="$HOME/.wine-inventor2027-renderdoc"
+  export SIG_WINE="$HOME/.local/share/inventor-on-linux/winum-11.22-3-x86_64/bin"
+  export INV_PREFIX="$HOME/.wine-inventor2027-renderdoc-vs-signatures"
+  export INV_LOGDIR="$SIG_WORK/launcher"
+  export SIG_ARTIFACT=vkd3d-proton-3.0.1-winum-1-vs-signatures
+
+  test -d "$SIG_BASE/drive_c/windows" && test -x "$SIG_WINE/wine" &&
+    test -x "$SIG_WINE/wineserver" && test ! -e "$INV_PREFIX" &&
+    test ! -L "$INV_PREFIX" && test ! -e "$SIG_WORK" || {
+      echo 'Check the base prefix, Wine runtime and unused diagnostic paths.' >&2
+      exit 1
+    }
+  mkdir -p "$SIG_WORK" "$INV_LOGDIR"
+  gh run download "$SIG_RUN" -R Harvi654/winum -n "$SIG_ARTIFACT" -D "$SIG_WORK"
+  cd "$SIG_WORK"
+  sha256sum -c "$SIG_ARTIFACT.tar.zst.sha256"
+  tar --zstd -xf "$SIG_ARTIFACT.tar.zst"
+  cd "$SIG_ARTIFACT"
+  sha256sum -c SHA256SUMS
+
+  cp -a --reflink=always -- "$(realpath "$SIG_BASE")" "$INV_PREFIX"
+  for arch in x64 x86; do
+    case "$arch" in
+      x64) slot=system32 ;;
+      x86) slot=syswow64 ;;
+    esac
+    target=$(realpath -e "$INV_PREFIX/drive_c/windows/$slot")
+    case "$target" in
+      "$(realpath "$INV_PREFIX")"/drive_c/windows/*) ;;
+      *) echo "Unexpected DLL destination: $target" >&2; exit 1 ;;
+    esac
+    for dll in d3d12.dll d3d12core.dll; do
+      install -m 0644 -T "$arch/$dll" "$target/$dll.winum-diag"
+      mv -fT "$target/$dll.winum-diag" "$target/$dll"
+      cmp "$arch/$dll" "$target/$dll"
+    done
+  done
+
+  unset VKD3D_CONFIG VKD3D_DISABLE_EXTENSIONS VKD3D_LOG_FILE VKD3D_LOG_BUFFERED
+  unset RADV_DEBUG RADV_PERFTEST
+  export PATH="$SIG_WINE:$PATH"
+  export INV_WINE=system INV_VKD3D=none WINEPREFIX="$INV_PREFIX"
+  export WINEDLLOVERRIDES='d3d12,d3d12core=n'
+  export VKD3D_DEBUG=trace VKD3D_SHADER_DEBUG=none
+  export WINEDEBUG='-all,+loaddll,+vkd3d-proton'
+  "$SIG_WINE/wineserver" -k 2>/dev/null || true
+  cd "$HOME/inventor-on-linux"
+  bash scripts/launch-inventor.sh
+)
+```
+
+With the main window ready, use a second terminal to make the marker
+before opening `funkcna.iam`. Wait for loading to finish and check that
+one bolt is visible. Close Inventor normally.
+
+```bash
+(
+  set -e
+  export SIG_WORK="$HOME/vkd3d-vs-signatures-59"
+  shopt -s nullglob
+  logs=("$SIG_WORK"/launcher/inventor-*.log)
+  [ "${#logs[@]}" -eq 1 ] || { echo 'Expected one Inventor log.' >&2; exit 1; }
+  wc -l < "${logs[0]}" > "$SIG_WORK/open-after.line"
+)
+```
+
+Filter after Inventor exits. Send only `vs-signatures-filtered.txt`.
+With no marker it selects the first matching draw in the full log.
+
+```bash
+(
+  set -e -o pipefail
+  export SIG_WORK="$HOME/vkd3d-vs-signatures-59"
+  cd "$SIG_WORK"
+  shopt -s nullglob
+  logs=(launcher/inventor-*.log)
+  [ "${#logs[@]}" -eq 1 ] || { echo 'Expected one Inventor log.' >&2; exit 1; }
+  after=0
+  if [ -s open-after.line ]; then read -r after < open-after.line; fi
+  curl -fsSLo filter-vs-signatures.awk \
+    'https://raw.githubusercontent.com/Harvi654/winum/649143d9b09f603ea743208c23a7257af195647e/docs/wine-repro/vkd3d-proton-301-vs-signatures/filter-vs-signatures.awk'
+  printf '%s  %s\n' dcdadf000de0371885e05e7940145ae8d9c5ea2626d63a740b20f52c393dcf6c \
+    filter-vs-signatures.awk | sha256sum -c -
+  grep -nF -e 'winum-il:' -e 'winum-sig:' -e 'winum-feat:' "${logs[0]}" |
+    awk -v after="$after" -f filter-vs-signatures.awk > vs-signatures-filtered.txt
+  printf '%s\n' "$SIG_WORK/vs-signatures-filtered.txt"
+)
+```
