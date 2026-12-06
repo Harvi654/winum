@@ -211,3 +211,34 @@ vkd3d-proton as installed in the prefix (no diagnostic DLLs), DirectX
 Next: the same run with Wine's builtin `d3dcompiler_47` (relay works
 there and shows the target and entry point strings and the HRESULT of
 each compile call), then a RenderDoc reference on Windows.
+
+## Follow-up: Wine's builtin d3dcompiler_47 (2026-12-06)
+
+Same prefix copy and settings, with `WINEDLLOVERRIDES` adding
+`d3dcompiler_47=b`, so that relay can see the calls. DirectX 12; still
+one bolt.
+
+| Phase | Export | Calls | HRESULT |
+| --- | --- | --- | --- |
+| opening `funkcna.iam` | `D3DReflect` | 31 | `S_OK` each |
+| opening `funkcna.iam` | `D3DCreateBlob` | 31 | `S_OK` each |
+| any | `D3DCompile`, `D3DCompile2`, `D3DCompileFromFile` | 0 | - |
+
+Inventor does not compile shaders at run time: its shaders are
+precompiled DXBC, and it loads `D3DCOMPILER_47.dll` only to reflect
+them while the assembly opens. The result is the same with Microsoft's
+compiler DLL (previous run) and with Wine's, so the compiler DLL is not
+the cause.
+
+State after three rounds (signatures, native relay, builtin relay): the
+instanced bolt draw binds a precompiled vertex shader without instance
+inputs; vkd3d-proton parses and matches it correctly; Inventor's
+feature queries get ordinary answers. Best hypothesis: Inventor's own
+renderer chooses this shader (or chooses to batch the bolts into one
+instanced draw) from something that differs from Windows. Per the
+three-round rule the Wine-side search stops here; the next step is a
+reference on Windows with a GPU: a RenderDoc frame of the same
+assembly with DirectX 12, looking only at the bolt draw (one
+`DrawIndexedInstanced` with 26 instances or separate draws; the vertex
+shader's input signature). The capture stays on the maintainer's
+machine; only those facts are recorded here.
