@@ -29,19 +29,44 @@ and published as versioned releases.
 > [!NOTE]
 > <div align="justify">
 >
-> **Status (25 November 2026).** Current release:
-> [`winum-11.22-3`](docs/release/winum-11.22-3.md) - Wine 11.22 with 80
-> patches: the 73 of [`winum-11.22-2`](docs/release/winum-11.22-2.md)
-> plus six fixes that make Autodesk Inventor Nastran 2027 work (token
-> integrity level in wineserver and ntdll, per-user COM classes in
-> combase, HKCR reads in kernelbase, WMI method calls in wbemdisp,
-> ADODB.Stream text in msado15) and ClearType font smoothing in win32u
-> (diagnosed by @krokosik). Validation: L0 both architectures with
-> `--fuzz=0`; L1 and L2 per patch and for all seven together; L4 in
-> Inventor 2027 (with Nastran) and AutoCAD 2027; SOLIDWORKS L4 deferred.
-> Every patch in `patches/series` has a Wine test that passed on Windows
-> 10 (L1) or a recorded reason why not; `scripts/check-series.sh` checks
-> it. Next: Wine 11.23.
+> **Status (6 December 2026).** Current release:
+> [`winum-11.23-1`](docs/release/winum-11.23-1.md) - Wine 11.23 with 86
+> patches: the 80 of [`winum-11.22-3`](docs/release/winum-11.22-3.md)
+> plus RichEdit and TOM fixes for Revit's text engine (default tab stop,
+> paragraph navigation) and Inventor's text box (target-device
+> scrolling), OLE `RevokeDragDrop` across processes (Revit's Home page),
+> MSXML `removeAll` (Inventor Content Center filter, Inventor #45), and a
+> fix for a Wine 11.23 regression in wineserver's window visibility
+> (hidden child windows). Validation: L0 both architectures with
+> `--fuzz=0`; L1 and paired L2; L4 in Inventor 2027, AutoCAD 2027 and
+> Revit 2027 (2026-12-03); SOLIDWORKS L4 deferred. Every patch in
+> `patches/series` has a Wine test that passed on Windows 10 (L1) or a
+> recorded reason why not; `scripts/check-series.sh` checks it.
+>
+> **In progress:** the candidate `winex11-unmanaged-before-map`
+> (@Lukas10999, PR #11): dark-theme menus of the Vault client.
+>
+> **Next: Wine 12.0.** Wine 12.0-rc1 (5 December 2026) starts Wine's
+> yearly code freeze; the final 12.0 usually follows in January. winum
+> does not follow the release candidates: the next release,
+> `winum-12.0-1`, is built on the final Wine 12.0. Until then a
+> candidate can at most get an apply check on a `test-run/` branch.
+> Planned for the move:
+>
+> - Rebase all patches with `--fuzz=0`; L0 and paired L2 as for every
+>   release.
+> - `server-restore-ancestor-visibility` is probably no longer needed:
+>   12.0-rc1 restores `is_window_visible` in wineserver upstream. If its
+>   `user32:dce` test passes on vanilla 12.0, the patch moves to
+>   `docs/archive/`.
+> - 12.0-rc1 changes how MSI checks whether a patch's transform applies
+>   (`check_transform_applicable`): Autodesk's updates (`*_Update.exe`,
+>   MSP patches) are installed again on 12.0 - Inventor 2027 and AutoCAD
+>   2027.1.1.
+> - Upstream fixes in wined3d (AutoCAD and Revit draw with it) and in the
+>   common file dialog (comdlg32) are checked in the L4 runs.
+> - L4 in Inventor 2027 (DirectX 11 and 12), AutoCAD 2027 and Revit 2027,
+>   each compared with 11.23-1 on the same graphics setup.
 >
 > </div>
 
@@ -49,6 +74,7 @@ and published as versioned releases.
 
 | Release | Wine | Date | Patches | What it added |
 | --- | --- | --- | --- | --- |
+| [winum-11.23-1](docs/release/winum-11.23-1.md) | 11.23 | 2026-12-03 | 86 | Revit's text engine and Home page (riched20 TOM, ole32 RevokeDragDrop), Inventor's text box scrolling and Content Center filter (#45), Wine 11.23 regressions: XWayland sketch HUD, hidden child windows (wineserver) |
 | [winum-11.22-3](docs/release/winum-11.22-3.md) | 11.22 | 2026-11-25 | 80 | Inventor Nastran 2027 (token integrity, per-user COM classes, HKCR reads, WMI methods, ADODB.Stream text), ClearType font smoothing (@krokosik) |
 | [winum-11.22-2](docs/release/winum-11.22-2.md) | 11.22 | 2026-11-23 | 73 | Inventor's Open/Save dialogs (shell32), msxml3 same node (@Lukas10999), AutoCAD Save As crash (ucrtbase) and "Connection Lost" (wineserver) |
 | [winum-11.22-1](docs/release/winum-11.22-1.md) | 11.22 | 2026-11-16 | 66 | the 66 patches moved to Wine 11.22 |
