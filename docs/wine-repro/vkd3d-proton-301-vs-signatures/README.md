@@ -332,3 +332,43 @@ adapter for `f0db4c7f-fe5a-42a2-bd62-f2a6cf6fc83e` that DXVK does not
 know. In the public `dxcore_interface.h` that is `IID_IDXCoreAdapter`.
 Next: whether Inventor uses DXCore (Wine's builtin `dxcore.dll`) and
 what it gets from it.
+
+## State at the end of 2026-12-06
+
+Ruled out, each with a run on a copy of `l4-1123/inv-prefix` (DirectX
+12, Inventor 2027.2 build 334, one bolt every time):
+
+- vkd3d-proton's signature parsing and input matching (equal to ISGN);
+- the shader compiler DLL (Inventor compiles nothing; it reflects 31
+  precompiled shaders, with Microsoft's and with Wine's d3dcompiler);
+- an Inventor shader cache on disk (none);
+- GPU ray tracing on or off (Windows draws 26 bolts both ways);
+- the driver file name and the memory size in the display class key of
+  the registry (`InstalledDisplayDrivers`, `HardwareInformation.*`);
+- DXCore (`dxcore.dll` is never loaded; the one `IDXCoreAdapter` query on
+  the DXGI adapter fails on Windows too);
+- the video memory size and budget (about 16 GB on both, see
+  `measure/README.md`).
+
+Not conclusive: `DXVK_CONFIG="dxgi.customVendorId = 10de"` (one bolt,
+but Inventor's diagnostics take the adapter name from the registry, so
+the run does not show whether its DX12 layer saw the other vendor).
+
+Best hypothesis: `OGSDeviceDx12.dll` chooses between merging and
+instancing from what DXGI and D3D12 report when it creates its device,
+and one of the values that differ from Windows (`measure/README.md`)
+selects instancing. Strongest candidates: the user-mode driver version
+from `CheckInterfaceSupport` (32.0.65535.65535 from DXVK instead of the
+real 32.0.32029.2010), the zero subsystem and revision IDs, the empty
+`GetDesc3` data, the missing WARP adapter, and vkd3d-proton's
+`OPTIONS` tiers (tiled resources 4 instead of 3, 40 instead of 47
+virtual address bits per resource).
+
+Next (needs a diagnostic build, as for d3d12 here): a DXVK `dxgi.dll`
+that logs which adapter and factory methods Inventor calls and what
+they return, with environment overrides for the UMD version, the
+subsystem and revision IDs and `GetDesc3`; and a vkd3d-proton
+override for the `OPTIONS` tiers and address bits. Changing one value
+at a time to the Windows value shows which one Inventor uses. The fix
+then belongs to DXVK or vkd3d-proton (a report with a small test to
+their project), not to Wine.
