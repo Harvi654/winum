@@ -18,9 +18,12 @@ behavior.
 
 The `test-run/d3dcompiler-blob-part-root-signature` branch runs L0 and
 paired L2 with the same base series and d3dcompiler_43/_47 tests on
-both builds. Only the implementation differs. After the run, check
-the report and record its outcome on the [patch page][patch]. The
-Claude cross review and AutoCAD smoke test are pending.
+both builds. Only the implementation differs. Run 47739276007 passed
+on 2026-12-07 (L0, L2); the Claude cross review (no P1/P2) and the
+maintainer's AutoCAD smoke test (L4) passed too. The outcomes are on
+the [patch page][patch]. A deeper conformance round (DBCT) is in
+progress; its extended MEASURE program and record are in the
+[measurement directory][measure] (`measure-ext.c`, `dbct.md`).
 
 To build a candidate runtime locally, check out
 `test-run/d3dcompiler-blob-part-root-signature` in a separate worktree,

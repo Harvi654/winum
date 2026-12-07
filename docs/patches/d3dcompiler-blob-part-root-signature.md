@@ -44,23 +44,32 @@ See the [AutoCAD results][autocad], [MEASURE commands][measure], and
 | Level | Date and build | Result |
 | --- | --- | --- |
 | Test first | 2026-12-07, unpatched winum-11.23-1 x86-64 | Four expected assertion failures for the two inputs containing RTS0. Output signature, missing section, and flags controls passed. |
-| L0 | 2026-12-07, Wine 11.23 full series | All patches applied with zero fuzz. The two-architecture build is in the [paired CI run][pair]. |
+| L0 | 2026-12-07, Wine 11.23 full series, [paired CI run][pair] | Passed. On `test-run/d3dcompiler-blob-part-root-signature` (`40f2bfd`), the full series with the candidate (SHA-256 `b822657b...`, identical to the candidate file) applied with `--fuzz=0` to the SHA-256-verified tarball and built for x86-64 and i386 in both jobs. |
 | DLL smoke | 2026-12-07, targeted Wine 11.23 build | Built the patched DLL for both architectures. With it loaded as builtin on x86-64, all 24 checks passed. The local i686 runner crashed on both runtimes before it could report checks. |
 | L1 | 2026-12-07, offline Windows 10 19045.6466, d3dcompiler_47 | x86-64 and i686 each ran 24 checks with zero failures, todos, flaky results or skips. |
-| L2 | 2026-12-07, Wine 11.23 full series with and without the fix | The [paired CI run][pair] covers both compiler DLLs and architectures. Results pending. |
-| L4 | AutoCAD 2027.1.1 | Maintainer smoke test pending with the patched builtin, pinned vkd3d-proton, DirectX 12 and the same native concrt140 setup as round 2g. |
+| L2 | 2026-12-07, Wine 11.23 full series with and without the fix, [paired CI run][pair] | Passed. Both variants ran the same test sources; only the implementation differed. All 20 units (`asm`, `blob`, `hlsl_d3d11`, `hlsl_d3d9`, `reflection` of d3dcompiler_43 and d3dcompiler_47, x86-64 and i386) finished on both sides. `d3dcompiler_47` `blob`: 4 failures to 0 on each architecture (4 more checks counted); every other unit 0 to 0. No new failure line, no new skip (checked by the run's compare step). |
+| L4 | 2026-12-07, AutoCAD 2027.1.1, DirectX 12 | Passed (maintainer's report): the patched builtin d3dcompiler_47 works correctly in AutoCAD. The setup line of the run is to be added to the [AutoCAD results][autocad]. |
+| DBCT | 2026-12-07, round 2 | Extended MEASURE prepared and built for both architectures; Windows 10 measurements pending. See [dbct.md][dbct]. |
 
 ## Open points
 
 Claude's cross review (2026-12-07,
-[cross-review-2026-12-07.md](../wine-repro/d3dcompiler-blob-part-root-signature/cross-review-2026-12-07.md))
-found no P1 or P2 defect; its P3 points: record the L0 build with the
-CI result, note the unmeasured edges (two RTS0 sections, DXIL or
-zero-checksum containers, `D3DStripShader` with
-`D3DCOMPILER_STRIP_ROOT_SIGNATURE`), and move the AutoCAD notes to that
-repository's `main`. The AutoCAD smoke test will check
-orbit, ViewCube, F12, LINE and save/reopen and record the full graphics
-setup.
+[cross-review-2026-12-07.md](../wine-repro/d3dcompiler-blob-part-root-signature/cross-review-2026-12-07.md),
+revision `63a68a8`) found no P1 or P2 defect. Its P3 points: the L0
+row is now recorded with the CI result; the AutoCAD notes were
+fast-forwarded into that repository's `main` (2026-12-07); the
+unmeasured edges (two RTS0 sections, DXIL and zero-checksum containers,
+`D3DStripShader` with `D3DCOMPILER_STRIP_ROOT_SIGNATURE`) are the
+subject of the DBCT round below; the doubled spaces in the L1 script
+are cosmetic and left as they are.
+
+The candidate is the pilot of [Deep Behavioral Conformance
+Testing](../dbct.md). Its record, with the impact analysis, the
+test-to-branch map, the new measurements and the remaining unknowns, is
+[dbct.md][dbct]. The candidate stays outside `patches/series` until
+the maintainer has compared the round-2 Windows results with Wine.
+Any code written in that round needs its own independent review before
+promotion; the cross review above covers revision `63a68a8` only.
 
 ## WineHQ bug report draft
 
@@ -77,7 +86,8 @@ returned the same 88-byte DXBC. A shader with no section returned
 reproducer compiles an original HLSL shader and compares the two
 returned containers. It uses no AutoCAD data.
 
-[autocad]: https://github.com/Harvi654/Autodesk-AutoCAD-on-Linux/blob/topic/d3dcompiler-blob-part-root-signature/docs/graphics-dxvk-vkd3d.md#results
+[autocad]: https://github.com/Harvi654/Autodesk-AutoCAD-on-Linux/blob/main/docs/graphics-dxvk-vkd3d.md#results
 [measure]: ../wine-repro/d3dcompiler-blob-part-root-signature/README.md
 [candidate]: ../../patches/candidates/d3dcompiler-blob-part-root-signature/README.md
 [pair]: https://github.com/Harvi654/winum/actions/runs/47739276007
+[dbct]: ../wine-repro/d3dcompiler-blob-part-root-signature/dbct.md

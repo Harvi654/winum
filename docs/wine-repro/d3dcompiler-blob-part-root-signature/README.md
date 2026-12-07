@@ -73,3 +73,66 @@ probe logged Win32 error 126 when it tried to load d3dcompiler_43 on
 each architecture. It collected no API measurements for that DLL.
 The Wine test embeds the three original synthetic fixtures and the
 successful returned bytes.
+
+## Round 2 (DBCT)
+
+Round 2 measures the edges of the same API: two RTS0 sections, their
+order, unusual payloads, root signature 1.0 and 1.1, checksums,
+container boundaries, the order of the argument checks, the output
+pointer on failure, the other blob parts as controls, `D3DStripShader`
+with `D3DCOMPILER_STRIP_ROOT_SIGNATURE`, DXIL (shader model 6)
+containers, and blob ownership. The case list, the reasons and the
+results are in [dbct.md](dbct.md).
+
+`measure-ext.c` compiles nothing at run time. It embeds round 1's three
+fxc fixtures, the DXIL fixtures in `dxil-fixtures.h` (compiled from the
+same HLSL with the open-source DXC, see `make-dxil-fixtures.sh`), and
+assembles further containers from their sections. Windows and Wine
+therefore get identical bytes. Each case runs in its own child process,
+so a crash in one case does not end the run; every input lies directly
+before an inaccessible page, so a read past its size crashes instead of
+going unnoticed.
+
+### Build on Arch Linux
+
+From the repository root, with `mingw-w64-gcc` installed:
+
+```bash
+cd docs/wine-repro/d3dcompiler-blob-part-root-signature
+```
+
+```bash
+x86_64-w64-mingw32-gcc -std=c11 -O2 -Wall -Wextra -Werror -o measure-ext-x86_64.exe measure-ext.c
+```
+
+```bash
+i686-w64-mingw32-gcc -std=c11 -O2 -Wall -Wextra -Werror -o measure-ext-i686.exe measure-ext.c
+```
+
+```bash
+sha256sum measure-ext-x86_64.exe measure-ext-i686.exe
+```
+
+### Run in the offline Windows 10 VM
+
+Copy the two executables into the VM, then from their directory in
+Command Prompt:
+
+```bat
+ver | findstr /i /c:"Windows"
+measure-ext-x86_64.exe | findstr /b /c:"MEASURE " > ext-x86_64.txt
+measure-ext-i686.exe | findstr /b /c:"MEASURE " > ext-i686.txt
+fc ext-x86_64.txt ext-i686.txt
+findstr /c:"summary" /c:"child_exit" /c:"exception" /c:"timeout" ext-x86_64.txt ext-i686.txt
+```
+
+Return the `ver` line, the whole `ext-x86_64.txt`, and the `fc`
+output. `fc` should show only the first line (`pointer_bits`); if it
+shows more, return `ext-i686.txt` as well. The files contain only
+HRESULTs, sizes, digests and the hex of the synthetic inputs' outputs.
+A run takes a few seconds. A case that crashes prints an `exception=`
+line and a nonzero `child_exit`; that is a result to report, not a
+reason to rerun.
+
+One case alone, if needed: `measure-ext-x86_64.exe --case two_rts0`
+(`--list` prints the case names).
