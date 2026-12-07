@@ -148,3 +148,5 @@ Plan:
 - L4: Inventor 2027 Application Options (Graphics Driver, Display
   quality, middle mouse button lists) without the boxes; DirectX 11
   and 12 recorded.
+
+Candidate: `patches/candidates/win32u-blank-separator-chars/` (v1, 2026-12-07).
