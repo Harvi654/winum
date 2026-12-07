@@ -256,3 +256,43 @@ the maintainer's v2 Windows L1 result (37 checks each, no failures or
 skips). This review did not rerun Wine or Windows. Paired L0/L2
 [47911144946](https://github.com/Harvi654/winum/actions/runs/47911144946)
 was in progress when checked. Inventor L4 is pending.
+
+## v3 cross-review (2026-12-07)
+
+Reviewer: Codex. Read the full revision diffs for topic `4021906`,
+test-run `aa2f5cd` and the L1 status update `9b701bd`.
+**Verdict: both remaining P2 issues are resolved. No new P1 or P2.**
+
+- **P2 SelectObject checks — fixed.** Both bitmap and font selection
+  now have a strict `ok(old_* != NULL)`. A failed selection fails the
+  test even if the subsequent ink checks happen to pass. The test
+  continues after a selection failure, so it can also emit secondary
+  ink diagnostics. Early cleanup would make those failures easier to
+  read (P3). Candidate patch lines 89–103.
+- **P2 unit coverage — fixed.** Each job records the `START_TEST`
+  units from its patched Wine source. The compare job requires both
+  manifests to agree and both result sets to match the manifest for
+  both architectures. Existing completion and failure checks remain.
+  I ran the workflow's manifest and comparison code locally. The
+  manifest matched the test units from the four Wine 11.23 test
+  makefiles (69 units, 138 architecture/unit pairs). The comparison
+  accepted complete synthetic reports and rejected reports that both
+  omitted `comctl32.i386.listview`. Workflow lines 61–79 and 101–136.
+- **P3 wording — mostly fixed.** The symptom analysis and bug report
+  draft now limit the Windows ink claim to the seven measured fonts
+  on a 32-bit DIB. The patch page still opens with a blanket statement
+  that fonts lack a CR glyph, then correctly describes the Segoe UI
+  exception. The candidate README also still leaves the 75,620-check
+  local result ambiguous in its v2 section. Label that result as v1
+  evidence. Patch page lines 17–26 and 57–65, candidate README lines
+  66–77.
+
+The win32u implementation hunks are byte-identical to v2. The patch
+changes only the two assertions and their revision note. The topic and
+test-run patch files match exactly. The L1 builder, production series
+and generic workflow exclusion are unchanged. Both v3 standalone L1
+executables cross-built locally. The topic records 39 passing Windows
+10 checks per architecture, with no todos or skips. This review did not
+rerun Wine or Windows. Paired L0/L2
+[47917877985](https://github.com/Harvi654/winum/actions/runs/47917877985)
+was in progress when checked. Inventor L4 is pending.
