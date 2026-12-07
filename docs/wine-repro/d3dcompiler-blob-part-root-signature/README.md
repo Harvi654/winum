@@ -55,3 +55,20 @@ fixture diagnostic. The eventual test's expected results will come from
 the offline Windows measurements.
 
 [results]: https://github.com/Harvi654/Autodesk-AutoCAD-on-Linux/blob/500d80e/docs/graphics-dxvk-vkd3d.md#results
+
+## Windows 10 results (2026-12-07)
+
+The offline VM ran Windows 10 build 19045.6466. The x86-64 and i686
+executables reported matching fixture digests and byte-identical
+responses from the system d3dcompiler_47.
+
+| Input | RTS0 payload size | Root signature, flags 0 | Root signature, flags 1 |
+| --- | ---: | --- | --- |
+| Shader with RTS0 | 48 | `S_OK`, 92-byte DXBC with exactly its RTS0 section | `0x8876086c`, null blob |
+| Plain shader | - | `E_FAIL`, null blob | `0x8876086c`, null blob |
+| Standalone root signature | 44 | `S_OK`, 88 bytes identical to the input DXBC | `0x8876086c`, null blob |
+
+The two shaders returned the same 88-byte output signature. Neither
+architecture could load d3dcompiler_43 (Win32 error 126). The Wine test
+embeds the three original synthetic fixtures and the successful
+returned bytes, with no expectation for Microsoft d3dcompiler_43.
