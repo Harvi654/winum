@@ -198,3 +198,61 @@ binaries or internals.
   was in progress when checked. L4 is pending for Inventor 2027
   Application Options on DirectX 11 and 12. In particular the
   Inventor result and non-DIB paths cannot be inferred from L1.
+
+## v2 cross-review (2026-12-07)
+
+Reviewer: Codex. Reviewed the full diffs from v1 to topic `b03cd1a`
+and test-run `0423e4d`, plus the subsequent topic status updates
+through `a1cd3ac`. **Verdict: no P1. The cache issue is fixed. Test
+setup and CI coverage still have the gaps below.**
+
+1. **P2 cache key — fixed (source review).** The DIB branch restores
+   `index = indices[0]` only when blanking a character. The empty
+   glyph keeps metrics from the successful outline lookup and reaches
+   `add_cached_glyph` under the requested character. Other characters
+   and glyph-index draws keep the v1 lookup and insertion behavior.
+   The fallback corner was checked by tracing the source.
+   Candidate patch lines 145–161, Wine `dibdrv/graphics.c:745–807`.
+2. **P2 test calls — partial.** A failed `ExtTextOutW` now fails an
+   assertion, even if the buffer stays blank. DIB creation failure
+   returns before using the bits. Font creation and face query now
+   also have assertions, and the face buffer is initialized. Both
+   `SelectObject` returns remain unchecked. A failed bitmap selection
+   leaves drawing on the previous bitmap while the test reads the
+   DIB it allocated. A failed font selection may use the previous
+   font. Check both selections and unwind before drawing, and keep the
+   unavailable-Tahoma skip for a successful face query reporting a
+   different face. Candidate patch lines 43–54 and 71–101.
+3. **P2 paired coverage — partial.** The compare job now rejects a
+   missing suite/architecture and requires seven named gdi32/user32
+   units per architecture. The identical test hunk and exact ten-failure
+   delta are retained. The runner can still silently omit a unit on
+   both sides, and the compare job accepts it if it is outside those
+   seven and another unit of its suite ran. Confirmed with synthetic
+   comparison inputs: removing all i386 comctl32 results or the
+   required i386 gdi32 `dib` unit is rejected, but removing only
+   i386 comctl32 `listview` from both sides passes. Require the complete
+   expected unit set or validate enumeration against the built test
+   manifest. If the intended gate is a targeted subset, name that
+   scope explicitly and do not claim full-suite L2. Workflow lines
+   87–112 at `0423e4d` and `scripts/test-series.sh:130–164`.
+4. **P3 wording — partial.** The patch header now scopes the
+   measurement to the seven fonts on a 32-bit DIB, distinguishes CR
+   extent from ink and names mapped CR in Segoe UI. The candidate
+   README now points to the dedicated workflow. The patch page still
+   says fonts lack a CR glyph, then names the Segoe UI exception, and
+   still uses “in every font” and “in any font.” Scope both paragraphs
+   to the measured faces. The candidate README's v2 section should
+   also identify its 75,620-check local comparison as v1 evidence.
+   Patch page lines 17–27 and 57–64, candidate README lines 66–77.
+
+The patch changes only the cache key, test assertions/setup and
+header wording. The null-driver and private-header hunks, L1 builder,
+production series and generic workflow exclusion are unchanged from
+their respective v1 branches. The test-run copy matches the topic
+patch byte for byte. Cross-built the v2 standalone test on both
+architectures and checked the L1 script syntax. The topic records
+the maintainer's v2 Windows L1 result (37 checks each, no failures or
+skips). This review did not rerun Wine or Windows. Paired L0/L2
+[47911144946](https://github.com/Harvi654/winum/actions/runs/47911144946)
+was in progress when checked. Inventor L4 is pending.
