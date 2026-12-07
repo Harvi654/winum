@@ -16,9 +16,9 @@ unchanged by this round.
   defect in v1 (D1: several RTS0 sections) is fixed in patch v2 (test
   first: 6 failures on v1; v2: 36/36 locally on both architectures;
   two-RTS0 DBCT results now byte-identical to Windows; single-RTS0
-  results unchanged from v1). Run 47784985905 (L0/L2 for v2) started.
+  results unchanged from v1). Run 47784985905 passed L0/L2 for v2.
 - **Next step:** v2 L1 on Windows 10 (36 checks per architecture,
-  candidate README), result of run 47784985905, independent cross
+  candidate README), independent cross
   review of v2 and of `measure-ext.c`. Separate later topics: D5 strip
   flag, D2-D4 container validation and the over-read.
 - **Not to repeat:** round 1 (`measure.c`) and L1 on Windows 10

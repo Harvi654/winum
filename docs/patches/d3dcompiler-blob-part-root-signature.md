@@ -53,7 +53,7 @@ See the [AutoCAD results][autocad], [MEASURE commands][measure], and
 | DBCT | 2026-12-07, round 2 | Extended MEASURE (26 cases) measured on Windows 10 19045.6466 (x86-64, i686) and on local Wine 11.23 baseline and v1. One defect in v1: with several RTS0 sections Windows returns the first, v1 failed. Five other differences are pre-existing or outside the patch. See [dbct.md][dbct]. |
 | v2 test first | 2026-12-07, local Wine 11.23 + series + v1 | The three new two-RTS0 cases fail (6 failures, both architectures). |
 | v2 local | 2026-12-07, local Wine 11.23 + series + v2 | 36 checks, 0 failures, x86-64 and i686. The DBCT program's two-RTS0 results now match Windows byte for byte; every single-RTS0 result is identical to v1. |
-| v2 L0/L2 | 2026-12-07, [run 47784985905][pair2] | Running. |
+| v2 L0/L2 | 2026-12-07, [run 47784985905][pair2] (`test-run` commit `f688b14`) | Passed. Full series + v2 applied with `--fuzz=0` and built for both architectures. Baseline = the same patch reduced to its test hunk. All 20 d3dcompiler_43/_47 units finished; `d3dcompiler_47` `blob` 10 failures to 0 on each architecture (10 more checks counted), every other unit 0 to 0, no new failure or skip. |
 | v2 L1 | - | Pending: the test changed, so the 36-check executables need a Windows 10 run. |
 | v2 cross review | - | Pending: v2 was written by Claude and needs a review by another assistant. |
 
