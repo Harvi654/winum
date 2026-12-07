@@ -86,8 +86,18 @@ jobs:
 
           baseline, candidate = load("baseline"), load("candidate")
           assert baseline.keys() == candidate.keys(), (baseline.keys() ^ candidate.keys())
-          font = {f"gdi32.{arch}.font" for arch in ("x86_64", "i386")}
-          assert font <= baseline.keys(), baseline.keys()
+          arches = ("x86_64", "i386")
+          # every requested suite ran units on both architectures, on both sides
+          for dll in ("win32u", "gdi32", "user32", "comctl32"):
+              for arch in arches:
+                  for name, results in (("baseline", baseline), ("candidate", candidate)):
+                      units = [u for u in results if u.startswith(f"{dll}.{arch}.")]
+                      assert units, f"{name}: no {dll} units on {arch}"
+          required = {f"gdi32.{arch}.{unit}" for arch in arches for unit in ("font", "dib", "bitmap", "gdiobj")}
+          required |= {f"user32.{arch}.{unit}" for arch in arches for unit in ("text", "listbox", "combo")}
+          missing = required - baseline.keys()
+          assert not missing, f"missing units: {sorted(missing)}"
+          font = {f"gdi32.{arch}.font" for arch in arches}
           for unit, before in sorted(baseline.items()):
               after = candidate[unit]
               assert before["finished"] and after["finished"], (unit, before, after)

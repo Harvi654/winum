@@ -11,8 +11,11 @@ Windows draws nothing. Measurements and their history:
 `win32u`: in the DIB driver's glyph cache (`cache_glyph_bitmap`) and the
 null driver's `get_glyph_bitmap`, a character (not `ETO_GLYPH_INDEX`) out
 of U+0009, U+000A, U+000D, U+001C-U+001F, U+0085, U+2029 gets an empty
-bitmap and keeps its cell advance. Nothing else changes: glyph indices,
-`GetGlyphOutline`, extents.
+bitmap and keeps Wine's existing advance; the DIB cache stores it under
+the character itself (v2). Nothing else changes: glyph indices,
+`GetGlyphOutline`, extents. The Windows behaviour behind it was measured
+into a 32-bit DIB with seven fonts; other output paths are outside that
+scope.
 
 Not covered: the X11 driver's XRender text path (`winex11.drv`,
 `xrenderdrv_ExtTextOut`, used for DCs on X drawables rather than window
@@ -48,16 +51,33 @@ font-l1-x86_64.exe font | findstr /i /c:"tests executed" /c:"Test failed" /c:"Te
 font-l1-i686.exe font | findstr /i /c:"tests executed" /c:"Test failed" /c:"Test skipped"
 ```
 
-Each architecture must report zero failures and zero skips (18 checks).
+Each architecture must report zero failures and zero skips (v2: 37 checks; v1: 18).
 
 ## L0 / L2
 
 `test-run/win32u-blank-separator-chars`: the series with this patch
-appended; `test-series.yml` builds both variants and compares the test
-units (group g2 holds win32u and gdi32).
+appended. The dedicated workflow `test-win32u-blank-separator-chars.yml`
+builds two variants - the baseline carries the same patch reduced to its
+gdi32 test hunk - runs win32u, gdi32, user32 and comctl32 on both
+architectures, requires units of every suite and architecture on both
+sides, and expects `gdi32.font` to lose exactly ten failures per
+architecture. (`test-series.yml` is excluded for this branch.)
+
+## v2 (2026-12-07, after the cross review)
+
+Codex's cross review (`docs/wine-repro/gdi32-control-char-glyphs/cross-review-2026-12-07.md`, no P1)
+found three P2: a blank result could be cached under the fallback index
+the outline lookup retried with; the test counted ink without checking
+that ExtTextOutW (and the DIB, font and face calls) succeeded; the
+paired workflow did not require every suite and architecture. v2 fixes
+all three and the P3 wording. Its review verified locally on x86-64:
+full `gdi32` `font` unit 10 -> 0 failures (75,620 checks per side).
+v2 needs L1 and paired L2 again and a new cross review of the changes.
 
 ## Status (2026-12-07)
 
 v1 written; syntax-checked; applies with `--fuzz=0` on Wine 11.23 with
-the series' win32u/gdi32 patches. Pending: L0, L2 (CI), L1 (VM), cross
-review (Codex), L4 (Inventor Application Options, DirectX 11 and 12).
+the series' win32u/gdi32 patches. L1 passed on Windows 10 19045.6466
+(x86_64 and i686, 18 tests, 0 failures, 0 skipped). Pending: L0 and
+L2 (CI, `test-run/win32u-blank-separator-chars`), cross review (Codex),
+L4 (Inventor Application Options, DirectX 11 and 12).

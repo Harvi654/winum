@@ -4,38 +4,50 @@ Subject: [PATCH] win32u: Draw nothing for line and segment separator characters.
 AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted
 upstream.
 
-Offline Windows 10 (measured 2026-12-07 with seven fonts: Tahoma, MS
-Shell Dlg, MS Shell Dlg 2, Segoe UI, Microsoft Sans Serif, Arial,
-Courier New) draws no glyph in ExtTextOutW for U+0009, U+000A, U+000D,
-U+001C-U+001F, U+0085 and U+2029, also where the font maps U+2029 to a
-glyph of its own, while the text still advances past them. Glyph 0 and
-every other missing character, including U+0001, U+000B, U+000C and
-U+007F, are drawn as the font's default glyph. GetGlyphIndicesW reports
-the nine characters as missing like any other, so Windows special-cases
-them when drawing, not in the font mapping.
+Offline Windows 10 19045 (measured 2026-12-07 into a 32-bit DIB with
+Tahoma, MS Shell Dlg, MS Shell Dlg 2, Segoe UI, Microsoft Sans Serif,
+Arial and Courier New) draws no ink in ExtTextOutW for U+0009, U+000A,
+U+000D, U+001C-U+001F, U+0085 and U+2029, whether the font maps them to
+a glyph of its own (U+2029 in Tahoma, U+000D in Segoe UI) or not, and
+the extent of "Pan\r" is larger than that of "Pan". Glyph 0 and other
+characters the font does not map, including U+0001, U+000B, U+000C and
+U+007F, are drawn with ink (the font's default glyph). U+2028 is not
+special-cased. GetGlyphIndicesW reports the nine characters as missing
+where the font has no glyph, like any other, so the difference is in
+drawing, not in the font mapping.
 
 Wine drew the default glyph (a box) for them, so strings such as
 L"Pan\r" in Autodesk Inventor's option lists showed "Pan" and a box.
 
 Draw an empty glyph for these nine characters in the DIB and null
-drivers' text output, keeping the glyph's advance, when the string is
-characters (not ETO_GLYPH_INDEX). Glyph indices, GetGlyphOutline and
-text extents are not changed: they were not measured to differ.
+drivers' text output when the string is characters (not
+ETO_GLYPH_INDEX), keeping Wine's existing advance for them. Glyph
+indices, GetGlyphOutline and text extents are not changed; the widths
+Windows gives these characters were not modelled (they varied between
+runs). Other output paths (XRender in winex11, paths, metafile
+playback targets, printer drivers) are outside the measured DIB scope.
+
+v2 2026-12-07 (cross review): cache the blank result under the
+character itself, not under the fallback index the outline lookup may
+have retried with; the test checks that ExtTextOutW, CreateDIBSection,
+CreateFontIndirectA and GetTextFaceA succeed before counting ink.
 
 diff --git a/dlls/gdi32/tests/font.c b/dlls/gdi32/tests/font.c
-index e2a6ead..72996e0 100644
+index e2a6ead..239107c 100644
 --- a/dlls/gdi32/tests/font.c
 +++ b/dlls/gdi32/tests/font.c
-@@ -8202,6 +8202,88 @@ static BOOL set_smoothing(BOOL enabled, UINT type, UINT order)
+@@ -8202,6 +8202,97 @@ static BOOL set_smoothing(BOOL enabled, UINT type, UINT order)
      return ret;
  }
  
 +static unsigned int text_out_ink(HDC dc, DWORD *bits, const WCHAR *str, int len, UINT flags)
 +{
 +    unsigned int i, ink = 0;
++    BOOL ret;
 +
 +    memset(bits, 0xff, 256 * 48 * sizeof(*bits));
-+    ExtTextOutW(dc, 4, 4, flags, NULL, str, len, NULL);
++    ret = ExtTextOutW(dc, 4, 4, flags, NULL, str, len, NULL);
++    ok(ret, "ExtTextOutW failed for U+%04x, error %lu.\n", str[0], GetLastError());
 +    GdiFlush();
 +    for (i = 0; i < 256 * 48; i++)
 +        if ((bits[i] & 0xffffff) != 0xffffff) ink++;
@@ -65,7 +77,12 @@ index e2a6ead..72996e0 100644
 +    bi.bmiHeader.biBitCount = 32;
 +    bi.bmiHeader.biCompression = BI_RGB;
 +    bmp = CreateDIBSection(dc, &bi, DIB_RGB_COLORS, (void **)&bits, NULL, 0);
-+    ok(bmp != NULL, "CreateDIBSection failed\n");
++    ok(bmp != NULL, "CreateDIBSection failed, error %lu.\n", GetLastError());
++    if (!bmp)
++    {
++        DeleteDC(dc);
++        return;
++    }
 +    old_bmp = SelectObject(dc, bmp);
 +
 +    memset(&lf, 0, sizeof(lf));
@@ -73,8 +90,10 @@ index e2a6ead..72996e0 100644
 +    lf.lfCharSet = DEFAULT_CHARSET;
 +    strcpy(lf.lfFaceName, "Tahoma");
 +    font = CreateFontIndirectA(&lf);
++    ok(font != NULL, "CreateFontIndirectA failed.\n");
 +    old_font = SelectObject(dc, font);
-+    GetTextFaceA(dc, sizeof(face), face);
++    face[0] = 0;
++    ok(GetTextFaceA(dc, sizeof(face), face) > 0, "GetTextFaceA failed.\n");
 +    if (strcmp(face, "Tahoma"))
 +    {
 +        skip("Tahoma is not available, got %s\n", face);
@@ -115,7 +134,7 @@ index e2a6ead..72996e0 100644
  static void test_font_smoothing(int argc, char **argv)
  {
      static const BYTE qualities[] = {DEFAULT_QUALITY, ANTIALIASED_QUALITY, CLEARTYPE_QUALITY,
-@@ -8411,6 +8493,7 @@ START_TEST(font)
+@@ -8411,6 +8502,7 @@ START_TEST(font)
      test_GetTextFace();
      test_GetGlyphOutline();
      test_GetGlyphOutline_negative_mat2();
@@ -124,14 +143,19 @@ index e2a6ead..72996e0 100644
      test_GetTextMetrics2("Tahoma", -55);
      test_GetTextMetrics2("Tahoma", -110);
 diff --git a/dlls/win32u/dibdrv/graphics.c b/dlls/win32u/dibdrv/graphics.c
-index 92dea91..5c3a79c 100644
+index 92dea91..6fd2b93 100644
 --- a/dlls/win32u/dibdrv/graphics.c
 +++ b/dlls/win32u/dibdrv/graphics.c
-@@ -764,6 +764,7 @@ static struct cached_glyph *cache_glyph_bitmap( DC *dc, struct cached_font *font
+@@ -764,6 +764,12 @@ static struct cached_glyph *cache_glyph_bitmap( DC *dc, struct cached_font *font
          if (ret != GDI_ERROR) break;
      }
      if (ret == GDI_ERROR) return NULL;
-+    if (!(flags & ETO_GLYPH_INDEX) && is_blank_text_char( indices[0] )) ret = 0;
++    if (!(flags & ETO_GLYPH_INDEX) && is_blank_text_char( indices[0] ))
++    {
++        /* empty, with the advance found above, cached under the character itself */
++        index = indices[0];
++        ret = 0;
++    }
      if (!ret) metrics.gmBlackBoxX = metrics.gmBlackBoxY = 0; /* empty glyph */
  
      bit_count = get_glyph_depth( font->aa_flags );
