@@ -108,3 +108,43 @@ Next: measure the other line and paragraph separators alone (U+000A,
 U+0009, U+000B, U+000C, U+0085, U+2028, U+2029) so the fix covers
 exactly the characters Windows leaves blank, then a test in
 `dlls/gdi32/tests/` and a patch in win32u's text output.
+
+## Results 3 (2026-12-07, program bb0314b)
+
+Windows 10 offline VM, x64. Each character drawn alone with
+`ExtTextOutW`; "blank" = no ink in every one of the seven fonts.
+
+| Character | Windows |
+| --- | --- |
+| U+0009 tab | blank |
+| U+000A line feed | blank |
+| U+000D carriage return | blank |
+| U+001C, U+001D, U+001E, U+001F | blank |
+| U+0085 next line | blank |
+| U+2029 paragraph separator | blank, also in fonts that map it to a glyph (Tahoma 0x0fe7, Segoe UI 0x0b24) and in fonts where it is missing (Arial, Courier New) |
+| U+0001, U+000B, U+000C, U+007F | drawn: glyph 0 (the box) |
+| U+2028 line separator | not special: the font's glyph where it has one (Tahoma, MS Shell Dlg, Microsoft Sans Serif: ink; Segoe UI: blank glyph), glyph 0 where it is missing (Arial, Courier New) |
+| U+0378, U+E000 | drawn: glyph 0 |
+
+So Windows' `ExtTextOutW` draws nothing for this fixed set of nine
+characters - U+0009, U+000A, U+000D, U+001C-U+001F, U+0085, U+2029 -
+whatever the font maps them to, and still advances the pen for them;
+every other missing character, control or not, is drawn as glyph 0.
+`GetGlyphIndicesW` reports them as missing like any other
+(`GGI_MARK_NONEXISTING_GLYPHS` gives 0xffff where the font has no
+glyph), so the special case is in drawing, not in the font mapping.
+Wine draws glyph 0 (a box) for all of them.
+
+Plan:
+- Test in `dlls/gdi32/tests/` (font.c or dib.c): for each of the nine
+  characters and for "Pan\r" vs "Pan", `ExtTextOutW` into a 32-bit DIB
+  in a font that exists on Windows and in Wine (Tahoma), checked by ink
+  only (no widths: the width Windows gives U+000D varied between runs);
+  U+0001, U+000B, U+000C, U+007F and glyph 0 as the drawn controls;
+  `todo_wine` on the blank ones.
+- Patch in win32u's text output: no glyph drawn for those nine code
+  points when the string is characters (not `ETO_GLYPH_INDEX`), the
+  advance unchanged. Candidate `win32u-blank-separator-chars`.
+- L4: Inventor 2027 Application Options (Graphics Driver, Display
+  quality, middle mouse button lists) without the boxes; DirectX 11
+  and 12 recorded.
