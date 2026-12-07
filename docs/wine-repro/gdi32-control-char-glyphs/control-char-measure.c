@@ -116,7 +116,7 @@ int main(void)
         /* Is glyph 0 (the font's .notdef) drawn with ink, and are missing
          * characters that are not control characters drawn? */
         {
-            static const WCHAR probes[] = {0x0d, 0x0378, 0xe000, 0x0001};
+            static const WCHAR probes[] = {0x0d, 0x0378, 0xe000, 0x0001, 0x0a, 0x09, 0x0b, 0x0c, 0x1c, 0x1d, 0x1e, 0x1f, 0x7f, 0x85, 0x2028, 0x2029};
             WORD g0 = 0, gi = 0;
             unsigned int k, n;
             clear(dc);

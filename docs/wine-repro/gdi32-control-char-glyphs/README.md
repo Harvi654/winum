@@ -78,3 +78,33 @@ Microsoft's fonts is blank while Wine's Tahoma and Liberation Sans
 draw a box. Round 2 of the program draws glyph 0 directly
 (`ETO_GLYPH_INDEX`) and missing characters that are not control
 characters (U+0378, U+E000) to tell the two apart.
+
+## Results 2 (2026-12-07, program 76aae21)
+
+Windows 10 offline VM, x64; Wine = winum-11.23-1, clean prefix.
+
+| | Windows | Wine |
+| --- | --- | --- |
+| glyph 0 drawn with `ETO_GLYPH_INDEX` | ink in every font (Tahoma 54, MS Shell Dlg 40, Segoe UI 58, Arial 44, Courier New 40) | ink (Tahoma 72, Liberation Sans 68) |
+| U+0378 alone (unassigned, missing) | ink = glyph 0 | ink = glyph 0 |
+| U+E000 alone (private use, missing) | ink | ink |
+| U+0001 alone (control, missing) | ink = glyph 0 | ink = glyph 0 |
+| **U+000D alone (missing)** | **no ink in every font** | ink = glyph 0 |
+
+Microsoft's `.notdef` glyphs are drawn (they are boxes), and other
+missing characters, including the control character U+0001, are drawn
+as that box. Only the carriage return draws nothing, in every font,
+while it still takes horizontal space (the extent of "Pan\r" is larger
+than that of "Pan"). So it is GDI, not the fonts: Windows draws no
+glyph for U+000D in `ExtTextOutW` (and through it in single-line
+`DrawTextW` and `TabbedTextOutW`). Wine draws the default glyph.
+
+Note: the width Windows gives U+000D is not stable between runs of the
+same program (MS Shell Dlg 2: extent of "\r" 13 in round 1, 6 in round
+2; Microsoft Sans Serif 4 and 6). A test checks the ink only, not the
+width.
+
+Next: measure the other line and paragraph separators alone (U+000A,
+U+0009, U+000B, U+000C, U+0085, U+2028, U+2029) so the fix covers
+exactly the characters Windows leaves blank, then a test in
+`dlls/gdi32/tests/` and a patch in win32u's text output.
