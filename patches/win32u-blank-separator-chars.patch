@@ -32,11 +32,14 @@ character itself, not under the fallback index the outline lookup may
 have retried with; the test checks that ExtTextOutW, CreateDIBSection,
 CreateFontIndirectA and GetTextFaceA succeed before counting ink.
 
+v3 2026-12-07 (cross review of v2): the test also checks both
+SelectObject calls.
+
 diff --git a/dlls/gdi32/tests/font.c b/dlls/gdi32/tests/font.c
-index e2a6ead..239107c 100644
+index e2a6ead..68babe1 100644
 --- a/dlls/gdi32/tests/font.c
 +++ b/dlls/gdi32/tests/font.c
-@@ -8202,6 +8202,97 @@ static BOOL set_smoothing(BOOL enabled, UINT type, UINT order)
+@@ -8202,6 +8202,99 @@ static BOOL set_smoothing(BOOL enabled, UINT type, UINT order)
      return ret;
  }
  
@@ -84,6 +87,7 @@ index e2a6ead..239107c 100644
 +        return;
 +    }
 +    old_bmp = SelectObject(dc, bmp);
++    ok(old_bmp != NULL, "SelectObject(bitmap) failed.\n");
 +
 +    memset(&lf, 0, sizeof(lf));
 +    lf.lfHeight = -13;
@@ -92,6 +96,7 @@ index e2a6ead..239107c 100644
 +    font = CreateFontIndirectA(&lf);
 +    ok(font != NULL, "CreateFontIndirectA failed.\n");
 +    old_font = SelectObject(dc, font);
++    ok(old_font != NULL, "SelectObject(font) failed.\n");
 +    face[0] = 0;
 +    ok(GetTextFaceA(dc, sizeof(face), face) > 0, "GetTextFaceA failed.\n");
 +    if (strcmp(face, "Tahoma"))
@@ -134,7 +139,7 @@ index e2a6ead..239107c 100644
  static void test_font_smoothing(int argc, char **argv)
  {
      static const BYTE qualities[] = {DEFAULT_QUALITY, ANTIALIASED_QUALITY, CLEARTYPE_QUALITY,
-@@ -8411,6 +8502,7 @@ START_TEST(font)
+@@ -8411,6 +8504,7 @@ START_TEST(font)
      test_GetTextFace();
      test_GetGlyphOutline();
      test_GetGlyphOutline_negative_mat2();

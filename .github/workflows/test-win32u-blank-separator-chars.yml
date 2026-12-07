@@ -58,10 +58,24 @@ jobs:
             cp "$WORK-baseline.patch" "$patch_path"
           fi
           bash scripts/test-series.sh series out
+      - name: List the units the built source declares
+        run: |
+          set -o pipefail
+          source wine/version.env
+          src="$WORK/wine-$WINE_VERSION"
+          for dll in $TESTS; do
+            for f in "$src"/dlls/"$dll"/tests/*.c; do
+              sed -nE "s/^START_TEST\(([A-Za-z0-9_]+)\).*/$dll.\1/p" "$f"
+            done
+          done | sort -u > out/expected-units.txt
+          test -s out/expected-units.txt
+          wc -l out/expected-units.txt
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: win32u-blank-separator-chars-${{ matrix.variant }}
-          path: out/results-series-win32u-blank-separator-chars.json
+          path: |
+            out/results-series-win32u-blank-separator-chars.json
+            out/expected-units.txt
           if-no-files-found: error
 
   compare:
@@ -87,6 +101,19 @@ jobs:
           baseline, candidate = load("baseline"), load("candidate")
           assert baseline.keys() == candidate.keys(), (baseline.keys() ^ candidate.keys())
           arches = ("x86_64", "i386")
+          # every unit the source declares ran on both architectures, on both sides
+          def expected(variant):
+              path = Path("results") / f"win32u-blank-separator-chars-{variant}" / "expected-units.txt"
+              return set(path.read_text().split())
+          declared = expected("baseline")
+          assert declared == expected("candidate"), declared ^ expected("candidate")
+          want = {f"{dll}.{arch}.{unit}" for arch in arches
+                  for dll, unit in (line.split(".", 1) for line in declared)}
+          for name, results in (("baseline", baseline), ("candidate", candidate)):
+              missing, extra = want - results.keys(), results.keys() - want
+              assert not missing, f"{name}: missing units {sorted(missing)}"
+              assert not extra, f"{name}: unexpected units {sorted(extra)}"
+          print(f"{len(declared)} declared units x {len(arches)} architectures present on both sides.")
           # every requested suite ran units on both architectures, on both sides
           for dll in ("win32u", "gdi32", "user32", "comctl32"):
               for arch in arches:
