@@ -74,6 +74,11 @@ all three and the P3 wording. Its review verified locally on x86-64:
 full `gdi32` `font` unit 10 -> 0 failures (75,620 checks per side).
 v2 needs L1 and paired L2 again and a new cross review of the changes.
 
+The v1 paired runs (47902792427, its duplicates 47903603434 and
+47904129837, and the generic 47902741120 started after the Actions
+outage) were cancelled before finishing: v1 has no CI L2 result, only
+Codex's local x86-64 comparison. v2 paired run: 47911144946.
+
 ## Status (2026-12-07)
 
 v1 written; syntax-checked; applies with `--fuzz=0` on Wine 11.23 with
