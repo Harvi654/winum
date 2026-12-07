@@ -73,7 +73,7 @@ are cosmetic and left as they are.
 The candidate is the pilot of [Deep Behavioral Conformance
 Testing](../dbct.md). Its record, with the impact analysis, the
 test-to-branch map, the new measurements and the remaining unknowns, is
-[dbct.md][dbct]. Round 2 found one defect (several RTS0 sections), fixed in v2. The
+[dbct.md][dbct]. Round 2 found one defect (several RTS0 sections), fixed in v2.
 The cross review above covers v1 (revision `63a68a8`) only; v2 has L0/L2,
 L1 and Codex's cross review ([cross-review-v2-2026-12-07.md][review2]).
 v1 and v2 return the same for every input with one RTS0 section, which
