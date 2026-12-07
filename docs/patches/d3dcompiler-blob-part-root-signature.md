@@ -52,7 +52,13 @@ See the [AutoCAD results][autocad], [MEASURE commands][measure], and
 
 ## Open points
 
-Claude's cross review is pending. The AutoCAD smoke test will check
+Claude's cross review (2026-12-07,
+[cross-review-2026-12-07.md](../wine-repro/d3dcompiler-blob-part-root-signature/cross-review-2026-12-07.md))
+found no P1 or P2 defect; its P3 points: record the L0 build with the
+CI result, note the unmeasured edges (two RTS0 sections, DXIL or
+zero-checksum containers, `D3DStripShader` with
+`D3DCOMPILER_STRIP_ROOT_SIGNATURE`), and move the AutoCAD notes to that
+repository's `main`. The AutoCAD smoke test will check
 orbit, ViewCube, F12, LINE and save/reopen and record the full graphics
 setup.
 
