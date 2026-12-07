@@ -71,7 +71,9 @@ the outline lookup retried with; the test counted ink without checking
 that ExtTextOutW (and the DIB, font and face calls) succeeded; the
 paired workflow did not require every suite and architecture. v2 fixes
 all three and the P3 wording. Its review verified locally on x86-64:
-full `gdi32` `font` unit 10 -> 0 failures (75,620 checks per side).
+full `gdi32` `font` unit 10 -> 0 failures (75,620 checks per side) -
+that is v1 evidence, from the review of v1; v2 and v3 change the
+implementation's cache key and the test, so it does not stand for them.
 v2 needs L1 and paired L2 again and a new cross review of the changes.
 L1 for v2 passed on Windows 10 19045.6466 (x86_64 and i686, 37 tests,
 0 failures, 0 skipped).

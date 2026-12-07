@@ -15,8 +15,9 @@ the text; "DirectX 12" and "Zoom" have none. Windows shows no box.
 ## Cause
 
 The boxed strings end in a carriage return (`WINEDEBUG=+combo,+listbox`:
-`L"Pan\r"`, `L"Orbit\r"`, `L"Smooth\r"`, `L"DirectX 11\r"`). Fonts have no
-glyph for U+000D, on Windows as in Wine. Windows' `ExtTextOutW` draws
+`L"Pan\r"`, `L"Orbit\r"`, `L"Smooth\r"`, `L"DirectX 11\r"`). Six of the
+seven measured Windows fonts, and Wine's Tahoma, map no glyph to U+000D
+(Segoe UI maps it to a blank glyph). Windows' `ExtTextOutW` draws
 nothing for it - and for U+0009, U+000A, U+001C-U+001F, U+0085, U+2029 -
 in all seven measured fonts, also where the font has a glyph (U+2029 in Tahoma), and
 the extent of "Pan\r" still grows; other unmapped characters (U+0001,
