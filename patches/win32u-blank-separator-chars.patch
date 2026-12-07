@@ -1,0 +1,186 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] win32u: Draw nothing for line and segment separator characters.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted
+upstream.
+
+Offline Windows 10 (measured 2026-12-07 with seven fonts: Tahoma, MS
+Shell Dlg, MS Shell Dlg 2, Segoe UI, Microsoft Sans Serif, Arial,
+Courier New) draws no glyph in ExtTextOutW for U+0009, U+000A, U+000D,
+U+001C-U+001F, U+0085 and U+2029, also where the font maps U+2029 to a
+glyph of its own, while the text still advances past them. Glyph 0 and
+every other missing character, including U+0001, U+000B, U+000C and
+U+007F, are drawn as the font's default glyph. GetGlyphIndicesW reports
+the nine characters as missing like any other, so Windows special-cases
+them when drawing, not in the font mapping.
+
+Wine drew the default glyph (a box) for them, so strings such as
+L"Pan\r" in Autodesk Inventor's option lists showed "Pan" and a box.
+
+Draw an empty glyph for these nine characters in the DIB and null
+drivers' text output, keeping the glyph's advance, when the string is
+characters (not ETO_GLYPH_INDEX). Glyph indices, GetGlyphOutline and
+text extents are not changed: they were not measured to differ.
+
+diff --git a/dlls/gdi32/tests/font.c b/dlls/gdi32/tests/font.c
+index e2a6ead..72996e0 100644
+--- a/dlls/gdi32/tests/font.c
++++ b/dlls/gdi32/tests/font.c
+@@ -8202,6 +8202,88 @@ static BOOL set_smoothing(BOOL enabled, UINT type, UINT order)
+     return ret;
+ }
+ 
++static unsigned int text_out_ink(HDC dc, DWORD *bits, const WCHAR *str, int len, UINT flags)
++{
++    unsigned int i, ink = 0;
++
++    memset(bits, 0xff, 256 * 48 * sizeof(*bits));
++    ExtTextOutW(dc, 4, 4, flags, NULL, str, len, NULL);
++    GdiFlush();
++    for (i = 0; i < 256 * 48; i++)
++        if ((bits[i] & 0xffffff) != 0xffffff) ink++;
++    return ink;
++}
++
++static void test_ExtTextOut_blank_chars(void)
++{
++    static const WCHAR blank[] = {0x0009, 0x000a, 0x000d, 0x001c, 0x001d, 0x001e, 0x001f, 0x0085, 0x2029};
++    static const WCHAR drawn[] = {0x0001, 0x000b, 0x000c, 0x007f, 0x0378};
++    BITMAPINFO bi;
++    HBITMAP bmp, old_bmp;
++    HFONT font, old_font;
++    LOGFONTA lf;
++    char face[LF_FACESIZE];
++    unsigned int i, ink, ink_cr;
++    WORD glyph = 0;
++    DWORD *bits;
++    HDC dc;
++
++    dc = CreateCompatibleDC(0);
++    memset(&bi, 0, sizeof(bi));
++    bi.bmiHeader.biSize = sizeof(bi.bmiHeader);
++    bi.bmiHeader.biWidth = 256;
++    bi.bmiHeader.biHeight = -48;
++    bi.bmiHeader.biPlanes = 1;
++    bi.bmiHeader.biBitCount = 32;
++    bi.bmiHeader.biCompression = BI_RGB;
++    bmp = CreateDIBSection(dc, &bi, DIB_RGB_COLORS, (void **)&bits, NULL, 0);
++    ok(bmp != NULL, "CreateDIBSection failed\n");
++    old_bmp = SelectObject(dc, bmp);
++
++    memset(&lf, 0, sizeof(lf));
++    lf.lfHeight = -13;
++    lf.lfCharSet = DEFAULT_CHARSET;
++    strcpy(lf.lfFaceName, "Tahoma");
++    font = CreateFontIndirectA(&lf);
++    old_font = SelectObject(dc, font);
++    GetTextFaceA(dc, sizeof(face), face);
++    if (strcmp(face, "Tahoma"))
++    {
++        skip("Tahoma is not available, got %s\n", face);
++        goto done;
++    }
++    SetBkMode(dc, TRANSPARENT);
++    SetTextColor(dc, RGB(0, 0, 0));
++
++    /* Glyph 0 and missing characters, control characters included, are drawn. */
++    ink = text_out_ink(dc, bits, (const WCHAR *)&glyph, 1, ETO_GLYPH_INDEX);
++    ok(ink, "Glyph 0 drew nothing.\n");
++    for (i = 0; i < ARRAY_SIZE(drawn); i++)
++    {
++        ink = text_out_ink(dc, bits, &drawn[i], 1, 0);
++        ok(ink, "U+%04x drew nothing.\n", drawn[i]);
++    }
++
++    /* These are never drawn, whatever the font maps them to. */
++    for (i = 0; i < ARRAY_SIZE(blank); i++)
++    {
++        ink = text_out_ink(dc, bits, &blank[i], 1, 0);
++        ok(!ink, "U+%04x drew %u pixels.\n", blank[i], ink);
++    }
++
++    ink = text_out_ink(dc, bits, L"Pan", 3, 0);
++    ink_cr = text_out_ink(dc, bits, L"Pan\r", 4, 0);
++    ok(ink, "\"Pan\" drew nothing.\n");
++    ok(ink_cr == ink, "\"Pan\\r\" drew %u pixels, \"Pan\" %u.\n", ink_cr, ink);
++
++done:
++    SelectObject(dc, old_font);
++    DeleteObject(font);
++    SelectObject(dc, old_bmp);
++    DeleteObject(bmp);
++    DeleteDC(dc);
++}
++
+ static void test_font_smoothing(int argc, char **argv)
+ {
+     static const BYTE qualities[] = {DEFAULT_QUALITY, ANTIALIASED_QUALITY, CLEARTYPE_QUALITY,
+@@ -8411,6 +8493,7 @@ START_TEST(font)
+     test_GetTextFace();
+     test_GetGlyphOutline();
+     test_GetGlyphOutline_negative_mat2();
++    test_ExtTextOut_blank_chars();
+     test_GetTextMetrics2("Tahoma", -11);
+     test_GetTextMetrics2("Tahoma", -55);
+     test_GetTextMetrics2("Tahoma", -110);
+diff --git a/dlls/win32u/dibdrv/graphics.c b/dlls/win32u/dibdrv/graphics.c
+index 92dea91..5c3a79c 100644
+--- a/dlls/win32u/dibdrv/graphics.c
++++ b/dlls/win32u/dibdrv/graphics.c
+@@ -764,6 +764,7 @@ static struct cached_glyph *cache_glyph_bitmap( DC *dc, struct cached_font *font
+         if (ret != GDI_ERROR) break;
+     }
+     if (ret == GDI_ERROR) return NULL;
++    if (!(flags & ETO_GLYPH_INDEX) && is_blank_text_char( indices[0] )) ret = 0;
+     if (!ret) metrics.gmBlackBoxX = metrics.gmBlackBoxY = 0; /* empty glyph */
+ 
+     bit_count = get_glyph_depth( font->aa_flags );
+diff --git a/dlls/win32u/font.c b/dlls/win32u/font.c
+index 3625c3e..31662de 100644
+--- a/dlls/win32u/font.c
++++ b/dlls/win32u/font.c
+@@ -5496,6 +5496,20 @@ BOOL WINAPI NtGdiGetCharWidthW( HDC hdc, UINT first, UINT last, WCHAR *chars,
+ }
+ 
+ 
++/* Characters that ExtTextOut draws nothing for, whatever glyph the font
++ * maps them to; the text position still advances by their cell. */
++BOOL is_blank_text_char( WCHAR ch )
++{
++    switch (ch)
++    {
++    case 0x0009: case 0x000a: case 0x000d:
++    case 0x001c: case 0x001d: case 0x001e: case 0x001f:
++    case 0x0085: case 0x2029:
++        return TRUE;
++    }
++    return FALSE;
++}
++
+ /* helper for nulldrv_ExtTextOut */
+ static DWORD get_glyph_bitmap( HDC hdc, UINT index, UINT flags, UINT aa_flags,
+                                GLYPHMETRICS *metrics, struct gdi_image_bits *image )
+@@ -5516,6 +5530,11 @@ static DWORD get_glyph_bitmap( HDC hdc, UINT index, UINT flags, UINT aa_flags,
+     }
+ 
+     if (ret == GDI_ERROR) return ERROR_NOT_FOUND;
++    if (!(flags & ETO_GLYPH_INDEX) && is_blank_text_char( indices[0] ))
++    {
++        metrics->gmBlackBoxX = metrics->gmBlackBoxY = 0;
++        ret = 0;
++    }
+     if (!image) return ERROR_SUCCESS;
+ 
+     image->ptr = NULL;
+diff --git a/dlls/win32u/ntgdi_private.h b/dlls/win32u/ntgdi_private.h
+index 10ccb6e..0768f6c 100644
+--- a/dlls/win32u/ntgdi_private.h
++++ b/dlls/win32u/ntgdi_private.h
+@@ -349,6 +349,7 @@ extern int add_gdi_face( const WCHAR *family_name, const WCHAR *second_name,
+                          DWORD ntmflags, DWORD weight, DWORD version, DWORD flags,
+                          const struct bitmap_font_size *size );
+ extern UINT font_init(void);
++extern BOOL is_blank_text_char( WCHAR ch );
+ extern const struct font_backend_funcs *init_freetype_lib(void);
+ 
+ /* opentype.c */

@@ -1,0 +1,67 @@
+# win32u-blank-separator-chars.patch
+
+<!-- winum-test: l1 -->
+
+- **DLL:** `win32u` (`dlls/win32u/font.c`, `dlls/win32u/dibdrv/graphics.c`), test in `gdi32`
+- **Status:** candidate ([candidate README](../../patches/candidates/win32u-blank-separator-chars/README.md))
+- **Target:** next winum build
+
+## Symptom
+
+Inventor 2027 Application Options: "DirectX 11□" (Hardware), "Smooth□"
+(Display quality), "Pan□", "Orbit□" (middle mouse button) - a box after
+the text; "DirectX 12" and "Zoom" have none. Windows shows no box.
+
+## Cause
+
+The boxed strings end in a carriage return (`WINEDEBUG=+combo,+listbox`:
+`L"Pan\r"`, `L"Orbit\r"`, `L"Smooth\r"`, `L"DirectX 11\r"`). Fonts have no
+glyph for U+000D, on Windows as in Wine. Windows' `ExtTextOutW` draws
+nothing for it - and for U+0009, U+000A, U+001C-U+001F, U+0085, U+2029 -
+in every font, also where the font has a glyph (U+2029 in Tahoma), and
+still advances; every other missing character (U+0001, U+000B, U+000C,
+U+007F, U+0378, U+E000) is drawn as glyph 0, which is a box in
+Microsoft's fonts too. Wine draws glyph 0 for all of them
+(`cache_glyph_bitmap` in the DIB driver, `get_glyph_bitmap` in the null
+driver).
+
+## Fix
+
+For those nine characters, when the string is characters
+(not `ETO_GLYPH_INDEX`), the glyph is drawn empty and its advance kept.
+In plain words: Wine leaves line and segment separators blank when it
+draws text, as Windows does.
+
+## How it was found
+
+`docs/wine-repro/gdi32-control-char-glyphs/` (three MEASURE rounds,
+Windows 10 offline VM, seven fonts, x64 and x86).
+
+## Validation
+
+| Level | Result |
+| --- | --- |
+| L0 | pending |
+| L1 | pending |
+| L2 | pending |
+| Cross review | pending |
+| L4 | pending (Inventor 2027, DirectX 11 and 12) |
+
+## Open
+
+- The XRender text path of `winex11.drv` is not changed (other DLL).
+- Widths of these characters are not changed: Windows gave U+000D
+  different widths between runs; not modelled.
+
+## Notes for a Wine bug report
+
+In words: Inventor 2027 list entries end in "\r"; Wine draws a box after
+them. Windows 10 ExtTextOutW draws nothing for U+0009, U+000A, U+000D,
+U+001C-U+001F, U+0085 and U+2029 in any font (measured with Tahoma, MS
+Shell Dlg, Segoe UI, Microsoft Sans Serif, Arial, Courier New), while
+drawing the default glyph for other missing characters. Test:
+`test_ExtTextOut_blank_chars` (synthetic, gdi32).
+
+## History
+
+- v1 2026-12-07: first version.
