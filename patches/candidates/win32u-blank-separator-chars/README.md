@@ -91,7 +91,8 @@ example `comctl32.i386.listview`). v3 checks both SelectObject calls
 suite from the Wine source it built (every `START_TEST` in
 `dlls/<dll>/tests/*.c`) and requires exactly those units on both
 architectures on both sides. The patch page wording is scoped to the
-seven fonts.
+seven fonts. L1 for v3 passed on Windows 10 19045.6466 (x86_64 and
+i686, 39 tests, 0 failures, 0 skipped). v3 paired run: 47917877985.
 
 ## Status (2026-12-07)
 
