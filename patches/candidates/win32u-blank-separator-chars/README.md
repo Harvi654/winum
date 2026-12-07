@@ -51,7 +51,7 @@ font-l1-x86_64.exe font | findstr /i /c:"tests executed" /c:"Test failed" /c:"Te
 font-l1-i686.exe font | findstr /i /c:"tests executed" /c:"Test failed" /c:"Test skipped"
 ```
 
-Each architecture must report zero failures and zero skips (v2: 37 checks; v1: 18).
+Each architecture must report zero failures and zero skips (v3: 39 checks; v2: 37; v1: 18).
 
 ## L0 / L2
 
@@ -80,6 +80,18 @@ The v1 paired runs (47902792427, its duplicates 47903603434 and
 47904129837, and the generic 47902741120 started after the Actions
 outage) were cancelled before finishing: v1 has no CI L2 result, only
 Codex's local x86-64 comparison. v2 paired run: 47911144946.
+
+## v3 (2026-12-07, after the cross review of v2)
+
+The v2 review confirmed the cache fix and found two P2 still partly
+open: the test did not check its two SelectObject calls, and the paired
+comparison would pass if both variants left out the same unit (for
+example `comctl32.i386.listview`). v3 checks both SelectObject calls
+(39 checks) and the workflow now lists the expected units of each
+suite from the Wine source it built (every `START_TEST` in
+`dlls/<dll>/tests/*.c`) and requires exactly those units on both
+architectures on both sides. The patch page wording is scoped to the
+seven fonts.
 
 ## Status (2026-12-07)
 
