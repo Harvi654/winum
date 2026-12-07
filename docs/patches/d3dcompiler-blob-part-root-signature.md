@@ -20,8 +20,9 @@ restored orbit, ViewCube, dynamic input, and save/reopen.
 
 ## Change
 
-Version 47 selects the RTS0 section and writes it into a standalone
-DXBC through the existing serializer. This preserves the container
+Version 47 selects the RTS0 section (the first one, when a container
+holds several, as Windows does) and writes it into a standalone DXBC
+through the existing serializer. This preserves the container
 and checksum that the measured caller expects. The usual argument
 validation still rejects nonzero flags. When the input contains no
 RTS0 section, there is nothing to extract. Root signatures arrived with
@@ -49,7 +50,12 @@ See the [AutoCAD results][autocad], [MEASURE commands][measure], and
 | L1 | 2026-12-07, offline Windows 10 19045.6466, d3dcompiler_47 | x86-64 and i686 each ran 24 checks with zero failures, todos, flaky results or skips. |
 | L2 | 2026-12-07, Wine 11.23 full series with and without the fix, [paired CI run][pair] | Passed. Both variants ran the same test sources; only the implementation differed. All 20 units (`asm`, `blob`, `hlsl_d3d11`, `hlsl_d3d9`, `reflection` of d3dcompiler_43 and d3dcompiler_47, x86-64 and i386) finished on both sides. `d3dcompiler_47` `blob`: 4 failures to 0 on each architecture (4 more checks counted); every other unit 0 to 0. No new failure line, no new skip (checked by the run's compare step). |
 | L4 | 2026-12-07, AutoCAD 2027.1.1, DirectX 12 | Passed (maintainer's report): the patched builtin d3dcompiler_47 works correctly in AutoCAD. The setup line of the run is to be added to the [AutoCAD results][autocad]. |
-| DBCT | 2026-12-07, round 2 | Extended MEASURE (26 cases) built for both architectures and run on local Wine 11.23 baseline and candidate: only part-11 results differ; two mutants the existing test misses are told apart; a pre-existing vkd3d-shader over-read found. Windows 10 measurements pending. See [dbct.md][dbct]. |
+| DBCT | 2026-12-07, round 2 | Extended MEASURE (26 cases) measured on Windows 10 19045.6466 (x86-64, i686) and on local Wine 11.23 baseline and v1. One defect in v1: with several RTS0 sections Windows returns the first, v1 failed. Five other differences are pre-existing or outside the patch. See [dbct.md][dbct]. |
+| v2 test first | 2026-12-07, local Wine 11.23 + series + v1 | The three new two-RTS0 cases fail (6 failures, both architectures). |
+| v2 local | 2026-12-07, local Wine 11.23 + series + v2 | 36 checks, 0 failures, x86-64 and i686. The DBCT program's two-RTS0 results now match Windows byte for byte; every single-RTS0 result is identical to v1. |
+| v2 L0/L2 | 2026-12-07, [run 47784985905][pair2] | Running. |
+| v2 L1 | - | Pending: the test changed, so the 36-check executables need a Windows 10 run. |
+| v2 cross review | - | Pending: v2 was written by Claude and needs a review by another assistant. |
 
 ## Open points
 
@@ -66,10 +72,12 @@ are cosmetic and left as they are.
 The candidate is the pilot of [Deep Behavioral Conformance
 Testing](../dbct.md). Its record, with the impact analysis, the
 test-to-branch map, the new measurements and the remaining unknowns, is
-[dbct.md][dbct]. The candidate stays outside `patches/series` until
-the maintainer has compared the round-2 Windows results with Wine.
-Any code written in that round needs its own independent review before
-promotion; the cross review above covers revision `63a68a8` only.
+[dbct.md][dbct]. Round 2 found one defect (several RTS0 sections), fixed in v2. The
+candidate stays outside `patches/series` until v2 has L0/L2, L1 and an
+independent cross review; the cross review above covers v1 (revision
+`63a68a8`) only. v1 and v2 return the same for every input with one
+RTS0 section, which is what AutoCAD's fxc shaders contain, so whether
+L4 is repeated for v2 is the maintainer's decision.
 
 ## WineHQ bug report draft
 
@@ -90,4 +98,5 @@ returned containers. It uses no AutoCAD data.
 [measure]: ../wine-repro/d3dcompiler-blob-part-root-signature/README.md
 [candidate]: ../../patches/candidates/d3dcompiler-blob-part-root-signature/README.md
 [pair]: https://github.com/Harvi654/winum/actions/runs/47739276007
+[pair2]: https://github.com/Harvi654/winum/actions/runs/47784985905
 [dbct]: ../wine-repro/d3dcompiler-blob-part-root-signature/dbct.md

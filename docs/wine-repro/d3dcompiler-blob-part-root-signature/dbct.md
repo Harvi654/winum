@@ -12,15 +12,19 @@ unchanged by this round.
 <!-- Update this block at every stop. -->
 
 - **State (2026-12-07):** round 2 measured on Windows 10 19045.6466,
-  both architectures, and compared with Wine baseline and candidate
-  (results and decisions below). One defect in the patch (D1: several
-  RTS0 sections), five pre-existing or separate differences.
-- **Next step:** patch v2 for D1 - test first, L1 on Windows, fix,
-  local Wine check, independent cross review; then L0/L2 again.
+  both architectures, and compared with Wine baseline and v1. One
+  defect in v1 (D1: several RTS0 sections) is fixed in patch v2 (test
+  first: 6 failures on v1; v2: 36/36 locally on both architectures;
+  two-RTS0 DBCT results now byte-identical to Windows; single-RTS0
+  results unchanged from v1). Run 47784985905 (L0/L2 for v2) started.
+- **Next step:** v2 L1 on Windows 10 (36 checks per architecture,
+  candidate README), result of run 47784985905, independent cross
+  review of v2 and of `measure-ext.c`. Separate later topics: D5 strip
+  flag, D2-D4 container validation and the over-read.
 - **Not to repeat:** round 1 (`measure.c`) and L1 on Windows 10
   19045.6466; L0/L2 run 47739276007; the maintainer's AutoCAD L4.
-- **Review status:** `measure-ext.c`, `make-dxil-fixtures.sh` and any
-  later patch revision are Claude's code and need an independent review
+- **Review status:** `measure-ext.c`, `make-dxil-fixtures.sh` and
+  patch v2 are Claude's code and need an independent review
   before the patch is promoted. Claude's cross review of 2026-12-07
   covers revision `63a68a8` only.
 

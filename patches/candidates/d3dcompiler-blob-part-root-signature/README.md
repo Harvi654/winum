@@ -34,7 +34,7 @@ Build the Windows L1 executables from the repository root with both
 MinGW compilers available.
 
 ```bash
-export L1_OUT=./out/d3dcompiler-root-signature-l1
+export L1_OUT=./out/d3dcompiler-root-signature-l1-v2
 bash scripts/build-l1-d3dcompiler-root-signature.sh "$L1_OUT"
 ```
 
@@ -50,8 +50,18 @@ blob-l1-i686.exe blob | findstr /i /c:"tests executed" /c:"Test failed" /c:"Test
 ```
 
 Return the filtered text. Each architecture must print a summary with
-zero failures, todos and skips. If a binary prints no summary, report
+zero failures, todos and skips (v2: 36 tests executed; v1: 24). If a binary prints no summary, report
 which architecture was affected.
 
 [measure]: ../../../docs/wine-repro/d3dcompiler-blob-part-root-signature/README.md
 [patch]: ../../../docs/patches/d3dcompiler-blob-part-root-signature.md
+
+## v2 (2026-12-07)
+
+The DBCT round measured that Windows 10 returns the first RTS0 section
+when a container holds several; v1 returned `E_FAIL`. v2 adds three
+two-section inputs to the test (built from the measured fixtures; they
+fail on v1) and keeps the first section for this part only. Local Wine
+11.23 with v2: 36 checks, 0 failures on x86-64 and i686. The paired run
+for v2 is on `test-run/d3dcompiler-blob-part-root-signature`; L1 on
+Windows and an independent cross review are pending.
