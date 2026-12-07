@@ -19,9 +19,10 @@ The boxed strings end in a carriage return (`WINEDEBUG=+combo,+listbox`:
 glyph for U+000D, on Windows as in Wine. Windows' `ExtTextOutW` draws
 nothing for it - and for U+0009, U+000A, U+001C-U+001F, U+0085, U+2029 -
 in every font, also where the font has a glyph (U+2029 in Tahoma), and
-still advances; every other missing character (U+0001, U+000B, U+000C,
-U+007F, U+0378, U+E000) is drawn as glyph 0, which is a box in
-Microsoft's fonts too. Wine draws glyph 0 for all of them
+the extent of "Pan\r" still grows; other unmapped characters (U+0001,
+U+000B, U+000C, U+007F, U+0378, U+E000) are drawn as glyph 0, which is
+a box in Microsoft's fonts too. Measured into a 32-bit DIB with seven
+fonts; U+000D is mapped to a glyph in Segoe UI and still drawn blank. Wine draws glyph 0 for all of them
 (`cache_glyph_bitmap` in the DIB driver, `get_glyph_bitmap` in the null
 driver).
 
@@ -42,9 +43,9 @@ Windows 10 offline VM, seven fonts, x64 and x86).
 | Level | Result |
 | --- | --- |
 | L0 | pending |
-| L1 | Passed 2026-12-07: Windows 10 19045.6466 offline VM, x86_64 and i686, 18 tests, 0 failures, 0 todo, 0 skipped (run twice, same result) |
+| L1 | v1 passed 2026-12-07: Windows 10 19045.6466 offline VM, x86_64 and i686, 18 tests, 0 failures, 0 todo, 0 skipped (run twice). v2 (37 checks): pending |
 | L2 | pending |
-| Cross review | pending |
+| Cross review | v1: Codex 2026-12-07, no P1, three P2 fixed in v2 (`docs/wine-repro/gdi32-control-char-glyphs/cross-review-2026-12-07.md`); v2: pending |
 | L4 | pending (Inventor 2027, DirectX 11 and 12) |
 
 ## Open
@@ -65,3 +66,4 @@ drawing the default glyph for other missing characters. Test:
 ## History
 
 - v1 2026-12-07: first version.
+- v2 2026-12-07: blank result cached under the character, not a fallback index; the test checks the calls it relies on; header scoped to the measured fonts and DIB path (cross review P2/P3).
