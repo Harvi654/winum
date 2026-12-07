@@ -50,6 +50,31 @@ Build (Arch: `pacman -S mingw-w64-gcc`):
 Run both in the offline Windows 10 VM (`> windows-x64.txt`) and under
 winum in a clean prefix (`> wine-x64.txt`); only the text comes back.
 
-## Results
+## Results 1 (2026-12-07, program a131c2c)
 
-(waiting)
+Windows 10 offline VM, x64 and x86 identical; Wine = winum-11.23-1 in a
+clean prefix (Segoe UI, Microsoft Sans Serif, Arial and Courier New are
+substituted by Liberation Sans there; Tahoma and MS Shell Dlg (2) are
+Wine's own Tahoma).
+
+- Windows: U+000D is not in any of the fonts except Segoe UI
+  (`GGI_MARK_NONEXISTING_GLYPHS` gives 0xffff in Tahoma, MS Shell Dlg,
+  Microsoft Sans Serif, Arial, Courier New; Segoe UI maps it to glyph
+  2). The extent of "Pan\r" is larger than that of "Pan" (Tahoma 34 vs
+  21, Arial 33 vs 23), yet `ExtTextOutW`, single- and multi-line
+  `DrawTextW` and `TabbedTextOutW` draw exactly the same pixels for
+  "Pan\r" as for "Pan" in every font (`same=yes`).
+- Wine: U+000D is missing as well, the extents grow the same way, but
+  `ExtTextOutW`, single-line `DrawTextW` and `TabbedTextOutW` draw a
+  box after "Pan" in every font (`same=no`); multi-line `DrawTextW`
+  treats the CR as a line end and matches.
+- Also different: Wine's Tahoma has no U+200B, U+200E, U+FEFF (Windows'
+  Tahoma maps them to zero-width glyphs) and maps U+007F to a glyph
+  (Windows: missing).
+
+So Windows' fonts do not have a blank glyph for CR. Either GDI does not
+draw control characters (but still advances), or the `.notdef` glyph of
+Microsoft's fonts is blank while Wine's Tahoma and Liberation Sans
+draw a box. Round 2 of the program draws glyph 0 directly
+(`ETO_GLYPH_INDEX`) and missing characters that are not control
+characters (U+0378, U+E000) to tell the two apart.

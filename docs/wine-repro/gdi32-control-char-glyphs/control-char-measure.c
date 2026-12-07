@@ -113,6 +113,27 @@ int main(void)
                     name, chars[c], r1, g1, r2, g2, ok, abc.abcA, abc.abcB, abc.abcC, sz.cx);
         }
 
+        /* Is glyph 0 (the font's .notdef) drawn with ink, and are missing
+         * characters that are not control characters drawn? */
+        {
+            static const WCHAR probes[] = {0x0d, 0x0378, 0xe000, 0x0001};
+            WORD g0 = 0, gi = 0;
+            unsigned int k, n;
+            clear(dc);
+            ExtTextOutW(dc, 4, 4, ETO_GLYPH_INDEX, NULL, (const WCHAR *)&g0, 1, NULL);
+            GdiFlush();
+            printf("font[%s].glyph0_ink=%u\n", name, ink());
+            for (k = 0; k < sizeof(probes) / sizeof(probes[0]); k++)
+            {
+                GetGlyphIndicesW(dc, &probes[k], 1, &gi, GGI_MARK_NONEXISTING_GLYPHS);
+                clear(dc);
+                ExtTextOutW(dc, 4, 4, 0, NULL, &probes[k], 1, NULL);
+                GdiFlush();
+                n = ink();
+                printf("font[%s].alone.U+%04X glyph_marked=0x%04x ExtTextOutW_ink=%u\n", name, probes[k], gi, n);
+            }
+        }
+
         GetTextExtentPoint32W(dc, L"Pan", 3, &sz);
         printf("font[%s].extent.Pan=%ld\n", name, sz.cx);
         GetTextExtentPoint32W(dc, L"Pan\r", 4, &sz);
