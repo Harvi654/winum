@@ -55,7 +55,8 @@ See the [AutoCAD results][autocad], [MEASURE commands][measure], and
 | v2 local | 2026-12-07, local Wine 11.23 + series + v2 | 36 checks, 0 failures, x86-64 and i686. The DBCT program's two-RTS0 results now match Windows byte for byte; every single-RTS0 result is identical to v1. |
 | v2 L0/L2 | 2026-12-07, [run 47784985905][pair2] (`test-run` commit `f688b14`) | Passed. Full series + v2 applied with `--fuzz=0` and built for both architectures. Baseline = the same patch reduced to its test hunk. All 20 d3dcompiler_43/_47 units finished; `d3dcompiler_47` `blob` 10 failures to 0 on each architecture (10 more checks counted), every other unit 0 to 0, no new failure or skip. |
 | v2 L1 | 2026-12-07, offline Windows 10 19045.6466, d3dcompiler_47 | Passed: x86-64 and i686 each ran 36 checks with zero failures, todos, flaky results or skips. |
-| v2 cross review | - | Pending: v2 was written by Claude and needs a review by another assistant. |
+| v2 cross review | 2026-12-07, Codex, commits `2cd32d0`, `723a3b0`, `f688b14` | No blocking defect. Two P2 gaps in the measurement (directory vs physical order of several RTS0; input buffer integrity) and one P3 wording point; see [cross-review-v2-2026-12-07.md][review2]. |
+| v2 L4 | 2026-12-07, Build Wine [run 47797126467][trial2] (`f688b14`, winum-11.23-1 series + v2) | Pending: trial build for the maintainer's AutoCAD and Inventor L4. |
 
 ## Open points
 
@@ -73,11 +74,13 @@ The candidate is the pilot of [Deep Behavioral Conformance
 Testing](../dbct.md). Its record, with the impact analysis, the
 test-to-branch map, the new measurements and the remaining unknowns, is
 [dbct.md][dbct]. Round 2 found one defect (several RTS0 sections), fixed in v2. The
-candidate stays outside `patches/series` until v2 has L0/L2, L1 and an
-independent cross review; the cross review above covers v1 (revision
-`63a68a8`) only. v1 and v2 return the same for every input with one
-RTS0 section, which is what AutoCAD's fxc shaders contain, so whether
-L4 is repeated for v2 is the maintainer's decision.
+The cross review above covers v1 (revision `63a68a8`) only; v2 has L0/L2,
+L1 and Codex's cross review ([cross-review-v2-2026-12-07.md][review2]).
+v1 and v2 return the same for every input with one RTS0 section, which
+is what AutoCAD's fxc shaders contain. The maintainer asked for a trial
+build of v2 for L4 in AutoCAD and Inventor (run 47797126467); the
+candidate stays outside `patches/series` until the maintainer decides
+on promotion.
 
 ## WineHQ bug report draft
 
@@ -100,3 +103,5 @@ returned containers. It uses no AutoCAD data.
 [pair]: https://github.com/Harvi654/winum/actions/runs/47739276007
 [pair2]: https://github.com/Harvi654/winum/actions/runs/47784985905
 [dbct]: ../wine-repro/d3dcompiler-blob-part-root-signature/dbct.md
+[review2]: ../wine-repro/d3dcompiler-blob-part-root-signature/cross-review-v2-2026-12-07.md
+[trial2]: https://github.com/Harvi654/winum/actions/runs/47797126467

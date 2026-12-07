@@ -19,17 +19,24 @@ unchanged by this round.
   results unchanged from v1). Run 47784985905 passed L0/L2 for v2.
 - **v2 L1 (2026-12-07):** passed on Windows 10 19045.6466, 36 checks
   on x86-64 and i686, zero failures, todos or skips.
-- **Next step:** independent cross review of patch v2 and of
-  `measure-ext.c` / `make-dxil-fixtures.sh` by an assistant that did
-  not write them; then the maintainer decides on L4 for v2 and on
-  promotion. Separate later topics: D5 strip flag, D2-D4 container
-  validation and the over-read.
+- **v2 cross review (2026-12-07, Codex):** no blocking defect; two P2
+  measurement gaps and one P3 wording point
+  ([cross-review-v2-2026-12-07.md](cross-review-v2-2026-12-07.md)).
+- **v2 L4 trial build:** Build Wine run 47797126467 on
+  `test-run/d3dcompiler-blob-part-root-signature` (`f688b14`,
+  winum-11.23-1 series + v2), for the maintainer's L4 in AutoCAD and
+  Inventor.
+- **Next step:** the maintainer's L4 with that build (record the
+  graphics setup); `measure-ext.c` revision 3 (directory-only swap,
+  input integrity) with a new Windows run and its own review; then the
+  maintainer decides on promotion. Separate later topics: D5 strip
+  flag, D2-D4 container validation and the over-read.
 - **Not to repeat:** round 1 (`measure.c`) and L1 on Windows 10
   19045.6466; L0/L2 run 47739276007; the maintainer's AutoCAD L4.
-- **Review status:** `measure-ext.c`, `make-dxil-fixtures.sh` and
-  patch v2 are Claude's code and need an independent review
-  before the patch is promoted. Claude's cross review of 2026-12-07
-  covers revision `63a68a8` only.
+- **Review status:** patch v2, `measure-ext.c` (revision 2) and
+  `make-dxil-fixtures.sh` were reviewed by Codex (2026-12-07). Claude's
+  cross review of 2026-12-07 covers v1 (revision `63a68a8`). Any
+  revision 3 of `measure-ext.c` needs its own review.
 
 ## Evidence already in place
 
@@ -285,12 +292,14 @@ same bytes.
 
 ### Comparison: Windows against Wine with the candidate
 
-Of 218 lines, these differ; everything else is identical, including
-every returned byte (checksums included) where both succeed.
+Of 218 lines, these differ; everything else is identical. Where both
+succeed, outputs of up to 256 bytes are compared byte for byte
+(checksums included); larger outputs (DXIL) by size, FNV-1a and their
+section list only.
 
 | # | Cases | Windows (VERIFIED) | Candidate | Baseline | Class |
 | --- | --- | --- | --- | --- | --- |
-| D1 | two_rts0 (both orders), dup_rts0 (same payload twice) | `S_OK`: one-section DXBC with the **first** RTS0 in directory order | `E_FAIL` | `E_FAIL` | **Defect in the patch**: the "exactly one section" rule (B2) is wrong for part 11 |
+| D1 | two_rts0 (both orders), dup_rts0 (same payload twice) | `S_OK`: one-section DXBC with the **first** RTS0 (directory and physical order were swapped together, so which order decides is not measured) | `E_FAIL` | `E_FAIL` | **Defect in the patch**: the "exactly one section" rule (B2) is wrong for part 11 |
 | D2 | dup_rts0 alias (two entries, one section) | `D3DERR_INVALIDCALL` | `E_FAIL` | `E_FAIL` | pre-existing container validation |
 | D3 | bounds: size ≠ header total (extra bytes, 32-87 bytes), header total ±4 or 0, version 2, magic, offset at end / last dword / 0 / unaligned, section size +4 or huge, count 2; count_huge, count_max, count_fits, count_overrun | `D3DERR_INVALIDCALL`, cleanly | `E_FAIL`; header total ±4 / 0 → `S_OK`; count_overrun → access violation | same | pre-existing container validation (Wine's existing `todo_wine` for the 32-byte header is the same split); the over-read is a vkd3d-shader robustness defect |
 | D4 | part 13 on a zero-checksum input | `E_FAIL` (container checked before the part range) | `D3DERR_INVALIDCALL` | same | pre-existing check order |
@@ -356,7 +365,12 @@ kept as the question list of round 2.
 
 Still UNKNOWN after round 2: whether Windows also takes the first of
 several sections for other parts (only part 11 was measured with
-duplicates); Windows 11; d3dcompiler_43.
+duplicates); Windows 11; d3dcompiler_43. Raised by the v2 cross review
+([cross-review-v2-2026-12-07.md](cross-review-v2-2026-12-07.md)):
+whether "first" means first in the directory or first in the file (v2
+takes directory order; `two_rts0` swapped both at once), and whether
+either API modifies the caller's input buffer (not compared before and
+after). Both are for `measure-ext.c` revision 3.
 
 ## Limitations
 
