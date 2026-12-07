@@ -9,11 +9,17 @@ An x86-64 run on that build reported four failures (HRESULT and missing
 output for each of the two inputs with RTS0) and zero skips. The plain
 shader, flags and output signature controls passed.
 
-The series currently adds the test. L1 requires the same test to pass
-on the maintainer's offline VM with both architectures. Once the L1
-output is back, use the existing DXBC serializer in the Wine fix and
-run L0 and paired L2 on a `test-run/` branch. The pair must run the same
-d3dcompiler tests with the same base series and vary the fix alone.
+L1 passed on Windows 10 build 19045.6466 on 2026-12-07. Each
+architecture ran 24 checks with zero failures, todos or skips. The
+candidate now selects RTS0 in d3dcompiler_47 and uses the existing
+DXBC serializer. Production behavior in older DLL versions is outside
+the measurement.
+
+The `test-run/d3dcompiler-blob-part-root-signature` branch runs L0 and
+paired L2 with the same base series and d3dcompiler_43/_47 tests on
+both builds. Only the implementation differs. After the run, check
+the report and record its outcome on the [patch page][patch]. The
+Claude cross review and AutoCAD smoke test are pending.
 
 Build the Windows L1 executables from the repository root with both
 MinGW compilers available.
@@ -39,3 +45,4 @@ zero failures, todos and skips. If a binary prints no summary, report
 which architecture was affected.
 
 [measure]: ../../../docs/wine-repro/d3dcompiler-blob-part-root-signature/README.md
+[patch]: ../../../docs/patches/d3dcompiler-blob-part-root-signature.md

@@ -1,14 +1,60 @@
 From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
-Subject: [PATCH] d3dcompiler/tests: Test root signature blob extraction.
+Subject: [PATCH] d3dcompiler: Extract root signature blob parts.
 
 AI-assisted (Codex), original code; LGPL-2.1-or-later. Not submitted upstream.
 
-On Windows 10 build 19045.6466, d3dcompiler_47 returns a standalone DXBC
-containing RTS0. Missing RTS0 gives E_FAIL and nonzero flags give
-D3DERR_INVALIDCALL. The winum 11.23-1 implementation does not recognize
-the part. The test targets d3dcompiler_47, which was measured on both
-architectures. The offline VM did not have d3dcompiler_43.
+Windows 10 build 19045.6466 returns a one-section DXBC containing RTS0
+from d3dcompiler_47, for either a shader containing the section or a
+standalone root signature. A shader without RTS0 returns E_FAIL.
+Nonzero flags return D3DERR_INVALIDCALL. The exact-byte test passed
+on x86-64 and i686.
 
+Wine 11.23 does not select RTS0 for D3D_BLOB_ROOT_SIGNATURE. AutoCAD
+then builds root signatures that do not match its shaders. Select
+exactly one RTS0 section and use the existing DXBC serializer. Limit
+the change to version 47, which was measured, and keep the existing
+argument validation and handling for all other parts.
+
+2026-12-07 v1: Add the implementation after the measured test passed
+on Windows on both architectures.
+
+diff --git a/dlls/d3dcompiler_43/blob.c b/dlls/d3dcompiler_43/blob.c
+--- a/dlls/d3dcompiler_43/blob.c
++++ b/dlls/d3dcompiler_43/blob.c
+@@ -184,6 +184,12 @@
+             if (tag == TAG_PCSG) add = TRUE;
+             break;
+
++#if D3D_COMPILER_VERSION >= 47
++        case D3D_BLOB_ROOT_SIGNATURE:
++            if (tag == TAG_RTS0) add = TRUE;
++            break;
++#endif
++
+         case D3D_BLOB_ALL_SIGNATURE_BLOB:
+             if (tag == TAG_ISGN || tag == TAG_OSGN || tag == TAG_OSG5 || tag == TAG_PCSG) add = TRUE;
+             break;
+@@ -263,6 +269,9 @@
+         case D3D_BLOB_INPUT_SIGNATURE_BLOB:
+         case D3D_BLOB_OUTPUT_SIGNATURE_BLOB:
+         case D3D_BLOB_PATCH_CONSTANT_SIGNATURE_BLOB:
++#if D3D_COMPILER_VERSION >= 47
++        case D3D_BLOB_ROOT_SIGNATURE:
++#endif
+         case D3D_BLOB_DEBUG_INFO:
+         case D3D_BLOB_LEGACY_SHADER:
+         case D3D_BLOB_XNA_PREPASS_SHADER:
+diff --git a/dlls/d3dcompiler_43/d3dcompiler_private.h b/dlls/d3dcompiler_43/d3dcompiler_private.h
+--- a/dlls/d3dcompiler_43/d3dcompiler_private.h
++++ b/dlls/d3dcompiler_43/d3dcompiler_private.h
+@@ -526,6 +526,7 @@
+ #define TAG_OSG5 MAKE_TAG('O', 'S', 'G', '5')
+ #define TAG_PCSG MAKE_TAG('P', 'C', 'S', 'G')
+ #define TAG_RDEF MAKE_TAG('R', 'D', 'E', 'F')
++#define TAG_RTS0 MAKE_TAG('R', 'T', 'S', '0')
+ #define TAG_SDBG MAKE_TAG('S', 'D', 'B', 'G')
+ #define TAG_STAT MAKE_TAG('S', 'T', 'A', 'T')
+ #define TAG_XNAP MAKE_TAG('X', 'N', 'A', 'P')
 diff --git a/dlls/d3dcompiler_43/tests/blob.c b/dlls/d3dcompiler_43/tests/blob.c
 --- a/dlls/d3dcompiler_43/tests/blob.c
 +++ b/dlls/d3dcompiler_43/tests/blob.c
