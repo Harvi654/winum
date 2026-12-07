@@ -59,5 +59,7 @@ units (group g2 holds win32u and gdi32).
 ## Status (2026-12-07)
 
 v1 written; syntax-checked; applies with `--fuzz=0` on Wine 11.23 with
-the series' win32u/gdi32 patches. Pending: L0, L2 (CI), L1 (VM), cross
-review (Codex), L4 (Inventor Application Options, DirectX 11 and 12).
+the series' win32u/gdi32 patches. L1 passed on Windows 10 19045.6466
+(x86_64 and i686, 18 tests, 0 failures, 0 skipped). Pending: L0 and
+L2 (CI, `test-run/win32u-blank-separator-chars`), cross review (Codex),
+L4 (Inventor Application Options, DirectX 11 and 12).

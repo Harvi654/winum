@@ -42,7 +42,7 @@ Windows 10 offline VM, seven fonts, x64 and x86).
 | Level | Result |
 | --- | --- |
 | L0 | pending |
-| L1 | pending |
+| L1 | Passed 2026-12-07: Windows 10 19045.6466 offline VM, x86_64 and i686, 18 tests, 0 failures, 0 todo, 0 skipped (run twice, same result) |
 | L2 | pending |
 | Cross review | pending |
 | L4 | pending (Inventor 2027, DirectX 11 and 12) |
