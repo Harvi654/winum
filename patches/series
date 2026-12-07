@@ -134,3 +134,4 @@ win32u-font-smoothing.patch
 msxml3-selection-removeall.patch
 
 server-restore-ancestor-visibility.patch
+d3dcompiler-blob-part-root-signature.patch

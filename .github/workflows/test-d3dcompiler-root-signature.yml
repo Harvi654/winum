@@ -1,0 +1,102 @@
+name: Compare d3dcompiler root signature candidate
+
+on:
+  push:
+    branches: ['test-run/d3dcompiler-blob-part-root-signature']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  suites:
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [baseline, candidate]
+    runs-on: ubuntu-24.04
+    container: archlinux:base-devel
+    timeout-minutes: 180
+    env:
+      VARIANT: ${{ matrix.variant }}
+      TESTS: d3dcompiler_43 d3dcompiler_47
+      GROUP: d3dcompiler-root-signature
+      MAKE_L1: '0'
+      WORK: /tmp/winum-d3dcompiler
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Dependencies from the official Arch repositories
+        run: |
+          pacman-key --init
+          pacman -Syu --noconfirm --needed git python curl xz mingw-w64-gcc xorg-server-xvfb xorg-xauth \
+            alsa-lib libpulse gnutls krb5 dbus fontconfig freetype2 ttf-dejavu \
+            libx11 libxext libxi libxrandr libxrender libxcursor libxcomposite libxxf86vm libxkbcommon \
+            wayland mesa libglvnd vulkan-icd-loader vulkan-headers \
+            gst-plugins-base-libs sdl2 libcups libgphoto2 sane libpcap v4l-utils pcsclite unixodbc ocl-icd opencl-headers giflib
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+      - name: Build Wine from its verified source and run both DLL suites
+        run: |
+          set -o pipefail
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          patch_name=d3dcompiler-blob-part-root-signature.patch
+          patch_path="patches/$patch_name"
+          if [[ "$VARIANT" == baseline ]]; then
+            git show da94bb64d7e2edc2f2bae5b0c10edaa52e9b42b0:"patches/candidates/d3dcompiler-blob-part-root-signature/$patch_name" > "$WORK-baseline.patch"
+            cmp <(sed -n '/^diff --git a\/dlls\/d3dcompiler_43\/tests\/blob\.c/,$p' "$patch_path") \
+                <(sed -n '/^diff --git a\/dlls\/d3dcompiler_43\/tests\/blob\.c/,$p' "$WORK-baseline.patch")
+            cp "$WORK-baseline.patch" "$patch_path"
+          fi
+          bash scripts/test-series.sh series out
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: d3dcompiler-root-signature-${{ matrix.variant }}
+          path: out/results-series-d3dcompiler-root-signature.json
+          if-no-files-found: error
+
+  compare:
+    needs: suites
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: d3dcompiler-root-signature-*
+          path: results
+      - name: Verify the full test coverage and failure delta
+        shell: bash
+        run: |
+          set -o pipefail
+          python3 - <<'PY' | tee "$GITHUB_STEP_SUMMARY"
+          import json
+          from pathlib import Path
+
+          def load(variant):
+              path = Path("results") / f"d3dcompiler-root-signature-{variant}" / "results-series-d3dcompiler-root-signature.json"
+              return json.loads(path.read_text())
+
+          baseline, candidate = load("baseline"), load("candidate")
+          dlls = ("d3dcompiler_43", "d3dcompiler_47")
+          arches = ("x86_64", "i386")
+          units = ("asm", "blob", "hlsl_d3d11", "hlsl_d3d9", "reflection")
+          required = {f"{dll}.{arch}.{unit}" for dll in dlls for arch in arches for unit in units}
+          assert required <= baseline.keys() == candidate.keys(), (baseline.keys(), candidate.keys())
+
+          root_tests = {f"d3dcompiler_47.{arch}.blob" for arch in arches}
+          for unit, before in sorted(baseline.items()):
+              after = candidate[unit]
+              assert before["finished"] and after["finished"], (unit, before, after)
+              assert after["skipped"] <= before["skipped"], (unit, before, after)
+              assert all(count <= before["fail_at"].get(line, 0)
+                         for line, count in after["fail_at"].items()), (unit, before, after)
+              if unit in root_tests:
+                  assert before["failures"] - after["failures"] == 4, (unit, before, after)
+                  assert after["tests"] - before["tests"] == 4, (unit, before, after)
+              else:
+                  assert after["failures"] <= before["failures"], (unit, before, after)
+              print(f"{unit}: failures {before['failures']} -> {after['failures']}")
+          print(f"Compared {len(required)} required units across both architectures. No new failures.")
+          PY

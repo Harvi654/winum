@@ -16,7 +16,7 @@ on:
         required: false
         default: ''
   push:
-    branches: ['test-run/**']
+    branches: ['test-run/**', '!test-run/d3dcompiler-blob-part-root-signature']
 
 permissions:
   contents: read
