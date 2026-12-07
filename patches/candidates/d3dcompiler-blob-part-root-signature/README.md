@@ -3,7 +3,8 @@
 The test targets Wine 11.23 and runs in the d3dcompiler_47 blob unit.
 Its inputs and expected bytes come from the offline Windows 10
 19045.6466 run described in the [measurement notes][measure]. The
-offline VM did not have d3dcompiler_43. The new checks use strict
+`D3D_COMPILER_VERSION >= 47` guard limits the new checks to the
+d3dcompiler_47 build. The new checks use strict
 `ok()` so the missing extraction fails on the winum-11.23-1 baseline.
 An x86-64 run on that build reported four failures (HRESULT and missing
 output for each of the two inputs with RTS0) and zero skips. The plain
@@ -12,8 +13,8 @@ shader, flags and output signature controls passed.
 L1 passed on Windows 10 build 19045.6466 on 2026-12-07. Each
 architecture ran 24 checks with zero failures, todos or skips. The
 candidate now selects RTS0 in d3dcompiler_47 and uses the existing
-DXBC serializer. Production behavior in older DLL versions is outside
-the measurement.
+DXBC serializer. d3dcompiler_43 intentionally retains its vanilla Wine
+behavior.
 
 The `test-run/d3dcompiler-blob-part-root-signature` branch runs L0 and
 paired L2 with the same base series and d3dcompiler_43/_47 tests on

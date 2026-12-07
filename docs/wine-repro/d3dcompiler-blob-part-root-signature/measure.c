@@ -164,7 +164,7 @@ int main(void)
 {
     struct fixture fixtures[] = {{"shader_rts0", NULL}, {"shader_plain", NULL}, {"root_only", NULL}};
     size_t count = sizeof(fixtures) / sizeof(*fixtures), i;
-    HMODULE compiler47, compiler43;
+    HMODULE compiler47;
     compile_fn compile;
     int incomplete = 0;
 
@@ -187,14 +187,6 @@ int main(void)
     fixtures[1].blob = make_fixture(compile, fixtures[1].name, NULL, "main", "ps_5_1", 0);
     fixtures[2].blob = make_fixture(compile, fixtures[2].name, NULL, "ROOT_SIG", "rootsig_1_0", 1);
     measure_dll(compiler47, "d3dcompiler_47.dll", fixtures, count);
-    compiler43 = LoadLibraryExA("d3dcompiler_43.dll", NULL, LOAD_LIBRARY_SEARCH_SYSTEM32);
-    if (compiler43)
-    {
-        measure_dll(compiler43, "d3dcompiler_43.dll", fixtures, count);
-        FreeLibrary(compiler43);
-    }
-    else
-        printf("MEASURE dll=d3dcompiler_43.dll load=failed error=%lu\n", GetLastError());
 
     for (i = 0; i < count; ++i)
     {

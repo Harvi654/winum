@@ -24,8 +24,11 @@ Version 47 selects the RTS0 section and writes it into a standalone
 DXBC through the existing serializer. This preserves the container
 and checksum that the measured caller expects. The usual argument
 validation still rejects nonzero flags. When the input contains no
-RTS0 section, there is nothing to extract. The version guard limits
-the change to the DLL measured in the offline VM.
+RTS0 section, there is nothing to extract. Root signatures arrived with
+Direct3D 12 and d3dcompiler_47. The implementation and the new checks
+in the shared test source are gated by `D3D_COMPILER_VERSION >= 47`.
+d3dcompiler_43 was not measured and intentionally retains its vanilla
+Wine behavior.
 
 ## Reproducing and measuring
 
@@ -49,8 +52,6 @@ See the [AutoCAD results][autocad], [MEASURE commands][measure], and
 
 ## Open points
 
-Microsoft's d3dcompiler_43 was unavailable on both architectures in
-the offline VM. The candidate leaves older compiler versions alone.
 Claude's cross review is pending. The AutoCAD smoke test will check
 orbit, ViewCube, F12, LINE and save/reopen and record the full graphics
 setup.
