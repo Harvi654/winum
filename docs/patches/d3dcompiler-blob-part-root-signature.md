@@ -56,7 +56,7 @@ See the [AutoCAD results][autocad], [MEASURE commands][measure], and
 | v2 L0/L2 | 2026-12-07, [run 47784985905][pair2] (`test-run` commit `f688b14`) | Passed. Full series + v2 applied with `--fuzz=0` and built for both architectures. Baseline = the same patch reduced to its test hunk. All 20 d3dcompiler_43/_47 units finished; `d3dcompiler_47` `blob` 10 failures to 0 on each architecture (10 more checks counted), every other unit 0 to 0, no new failure or skip. |
 | v2 L1 | 2026-12-07, offline Windows 10 19045.6466, d3dcompiler_47 | Passed: x86-64 and i686 each ran 36 checks with zero failures, todos, flaky results or skips. |
 | v2 cross review | 2026-12-07, Codex, commits `2cd32d0`, `723a3b0`, `f688b14` | No blocking defect. Two P2 gaps in the measurement (directory vs physical order of several RTS0; input buffer integrity) and one P3 wording point; see [cross-review-v2-2026-12-07.md][review2]. |
-| v2 L4 | 2026-12-07, Build Wine [run 47797126467][trial2] (`f688b14`, winum-11.23-1 series + v2) | Pending: trial build for the maintainer's AutoCAD and Inventor L4. |
+| v2 L4 | 2026-12-07, Build Wine [run 47797126467][trial2] (`f688b14`, winum-11.23-1 series + v2) | Build passed; artifact `winum-11.23-2-binary` (zip SHA-256 `bc3f0eb8...`), `winum-11.23-2-x86_64.tar.xz` SHA-256 `067d2317b5f24aeb1703d0c2d67a35aa47fdf192b58e0b4adddb015f93173e9a`; the build log lists the patch in the applied series. L4 in AutoCAD and Inventor pending (maintainer). |
 
 ## Open points
 
