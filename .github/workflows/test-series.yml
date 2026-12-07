@@ -16,7 +16,7 @@ on:
         required: false
         default: ''
   push:
-    branches: ['test-run/**']
+    branches: ['test-run/**', '!test-run/winum-11.23-2-trial']
 
 permissions:
   contents: read
