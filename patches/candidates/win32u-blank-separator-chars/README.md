@@ -73,6 +73,8 @@ paired workflow did not require every suite and architecture. v2 fixes
 all three and the P3 wording. Its review verified locally on x86-64:
 full `gdi32` `font` unit 10 -> 0 failures (75,620 checks per side).
 v2 needs L1 and paired L2 again and a new cross review of the changes.
+L1 for v2 passed on Windows 10 19045.6466 (x86_64 and i686, 37 tests,
+0 failures, 0 skipped).
 
 The v1 paired runs (47902792427, its duplicates 47903603434 and
 47904129837, and the generic 47902741120 started after the Actions

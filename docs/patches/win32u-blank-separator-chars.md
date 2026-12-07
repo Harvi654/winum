@@ -43,7 +43,7 @@ Windows 10 offline VM, seven fonts, x64 and x86).
 | Level | Result |
 | --- | --- |
 | L0 | pending |
-| L1 | v1 passed 2026-12-07: Windows 10 19045.6466 offline VM, x86_64 and i686, 18 tests, 0 failures, 0 todo, 0 skipped (run twice). v2 (37 checks): pending |
+| L1 | v1 passed 2026-12-07: Windows 10 19045.6466 offline VM, x86_64 and i686, 18 tests, 0 failures, 0 todo, 0 skipped (run twice). v2 passed 2026-12-07: same VM, x86_64 and i686, 37 tests, 0 failures, 0 todo, 0 skipped |
 | L2 | pending |
 | Cross review | v1: Codex 2026-12-07, no P1, three P2 fixed in v2 (`docs/wine-repro/gdi32-control-char-glyphs/cross-review-2026-12-07.md`); v2: pending |
 | L4 | pending (Inventor 2027, DirectX 11 and 12) |
