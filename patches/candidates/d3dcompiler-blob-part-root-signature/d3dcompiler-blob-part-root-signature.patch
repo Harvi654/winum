@@ -1,25 +1,26 @@
 From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
 Subject: [PATCH] d3dcompiler: Extract root signature blob parts.
 
-AI-assisted (Codex), original code; LGPL-2.1-or-later. Not submitted upstream.
+AI-assisted (Codex; v2 by Claude), original code; LGPL-2.1-or-later. Not submitted upstream.
 
 Windows 10 build 19045.6466 returns a one-section DXBC containing RTS0
 from d3dcompiler_47, for either a shader containing the section or a
-standalone root signature. A shader without RTS0 returns E_FAIL.
-Nonzero flags return D3DERR_INVALIDCALL. The exact-byte test passed
-on x86-64 and i686.
+standalone root signature. When a container holds several RTS0
+sections, it returns the first one in directory order. A shader
+without RTS0 returns E_FAIL. Nonzero flags return D3DERR_INVALIDCALL.
 
 Wine 11.23 does not select RTS0 for D3D_BLOB_ROOT_SIGNATURE. AutoCAD
-then builds root signatures that do not match its shaders. Select
-exactly one RTS0 section and use the existing DXBC serializer. Limit
-the change to version 47, which was measured, and keep the existing
+then builds root signatures that do not match its shaders. Select the
+first RTS0 section and use the existing DXBC serializer. Limit the
+change to version 47, which was measured, and keep the existing
 argument validation and handling for all other parts.
 
 2026-12-07 v1: Add the implementation after the measured test passed
 on Windows on both architectures.
 
-2026-12-07 v2 (test first): add three inputs with two RTS0 sections;
-Windows 10 returns the first section (DBCT round 2). They fail on v1.
+2026-12-07 v2: Return the first of several RTS0 sections instead of
+failing, as Windows 10 does (measured in the DBCT round on both
+architectures); add three two-section inputs to the test.
 
 diff --git a/dlls/d3dcompiler_43/blob.c b/dlls/d3dcompiler_43/blob.c
 --- a/dlls/d3dcompiler_43/blob.c
@@ -37,16 +38,21 @@ diff --git a/dlls/d3dcompiler_43/blob.c b/dlls/d3dcompiler_43/blob.c
          case D3D_BLOB_ALL_SIGNATURE_BLOB:
              if (tag == TAG_ISGN || tag == TAG_OSGN || tag == TAG_OSG5 || tag == TAG_PCSG) add = TRUE;
              break;
-@@ -263,6 +269,9 @@
-         case D3D_BLOB_INPUT_SIGNATURE_BLOB:
-         case D3D_BLOB_OUTPUT_SIGNATURE_BLOB:
-         case D3D_BLOB_PATCH_CONSTANT_SIGNATURE_BLOB:
+@@ -271,6 +277,14 @@
+                 section_count = 0;
+             break;
+ 
 +#if D3D_COMPILER_VERSION >= 47
 +        case D3D_BLOB_ROOT_SIGNATURE:
++            /* Several sections: Windows returns the first one. */
++            if (section_count > 1)
++                section_count = 1;
++            break;
 +#endif
-         case D3D_BLOB_DEBUG_INFO:
-         case D3D_BLOB_LEGACY_SHADER:
-         case D3D_BLOB_XNA_PREPASS_SHADER:
++
+         case D3D_BLOB_INPUT_AND_OUTPUT_SIGNATURE_BLOB:
+             if (section_count != 2)
+                 section_count = 0;
 diff --git a/dlls/d3dcompiler_43/d3dcompiler_private.h b/dlls/d3dcompiler_43/d3dcompiler_private.h
 --- a/dlls/d3dcompiler_43/d3dcompiler_private.h
 +++ b/dlls/d3dcompiler_43/d3dcompiler_private.h
