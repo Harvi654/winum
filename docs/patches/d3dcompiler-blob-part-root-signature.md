@@ -41,9 +41,9 @@ See the [AutoCAD results][autocad], [MEASURE commands][measure], and
 | Level | Date and build | Result |
 | --- | --- | --- |
 | Test first | 2026-12-07, unpatched winum-11.23-1 x86-64 | Four expected assertion failures for the two inputs containing RTS0. Output signature, missing section, and flags controls passed. |
-| L0 | Wine 11.23 full series | Full two-architecture build pending. |
+| L0 | 2026-12-07, Wine 11.23 full series | All patches applied with zero fuzz. The two-architecture build is in the [paired CI run][pair]. |
 | L1 | 2026-12-07, offline Windows 10 19045.6466, d3dcompiler_47 | x86-64 and i686 each ran 24 checks with zero failures, todos, flaky results or skips. |
-| L2 | Wine 11.23 full series with and without the fix | Paired d3dcompiler run pending. |
+| L2 | 2026-12-07, Wine 11.23 full series with and without the fix | The [paired CI run][pair] covers both compiler DLLs and architectures. Results pending. |
 | L4 | AutoCAD 2027.1.1 | Maintainer smoke test pending with the patched builtin, pinned vkd3d-proton, DirectX 12 and the same native concrt140 setup as round 2g. |
 
 ## Open points
@@ -72,3 +72,4 @@ returned containers. It uses no AutoCAD data.
 [autocad]: https://github.com/Harvi654/Autodesk-AutoCAD-on-Linux/blob/topic/d3dcompiler-blob-part-root-signature/docs/graphics-dxvk-vkd3d.md#results
 [measure]: ../wine-repro/d3dcompiler-blob-part-root-signature/README.md
 [candidate]: ../../patches/candidates/d3dcompiler-blob-part-root-signature/README.md
+[pair]: https://github.com/Harvi654/winum/actions/runs/47739276007
