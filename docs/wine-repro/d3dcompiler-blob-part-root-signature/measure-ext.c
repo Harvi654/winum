@@ -905,6 +905,43 @@ static void case_count_max(void)
     root_of_container("fxc_root10.count_ffffffff", c);
 }
 
+/* A directory whose entries all point at a one-byte section inside the
+ * header (offset 16: tag = last checksum word, size = the version field,
+ * 1), so each entry is acceptable on its own, and a count one larger than
+ * the entries that fit: reading the last entry reads past the input. */
+static void case_count_overrun(void)
+{
+    unsigned char data[48];
+    unsigned int i;
+
+    memset(data, 0, sizeof(data));
+    memcpy(data, "DXBC", 4);
+    put_u32(data + 20, 1);
+    put_u32(data + 24, sizeof(data));
+    put_u32(data + 28, 5);
+    for (i = 0; i < 4; ++i)
+        put_u32(data + 32 + 4 * i, 16);
+    set_checksum(data, sizeof(data));
+    root_of("directory_overrun", data, sizeof(data));
+}
+
+/* The same layout with a count that fits: four one-byte sections. */
+static void case_count_fits(void)
+{
+    unsigned char data[48];
+    unsigned int i;
+
+    memset(data, 0, sizeof(data));
+    memcpy(data, "DXBC", 4);
+    put_u32(data + 20, 1);
+    put_u32(data + 24, sizeof(data));
+    put_u32(data + 28, 4);
+    for (i = 0; i < 4; ++i)
+        put_u32(data + 32 + 4 * i, 16);
+    set_checksum(data, sizeof(data));
+    root_of("directory_in_header", data, sizeof(data));
+}
+
 /* Argument checks and their order, for the root signature part. */
 static void case_precedence(void)
 {
@@ -1148,6 +1185,8 @@ static const struct test_case cases[] =
     {"bounds", case_bounds},
     {"count_huge", case_count_huge},
     {"count_max", case_count_max},
+    {"count_fits", case_count_fits},
+    {"count_overrun", case_count_overrun},
     {"precedence", case_precedence},
     {"null_out_ok", case_null_out_ok},
     {"null_out_missing", case_null_out_missing},
@@ -1169,7 +1208,7 @@ static const struct test_case cases[] =
 
 static LONG WINAPI on_exception(EXCEPTION_POINTERS *info)
 {
-    printf("MEASURE case=%s exception=0x%08lx\n", current_case, (unsigned long)info->ExceptionRecord->ExceptionCode);
+    printf("\nMEASURE case=%s exception=0x%08lx\n", current_case, (unsigned long)info->ExceptionRecord->ExceptionCode);
     fflush(stdout);
     TerminateProcess(GetCurrentProcess(), info->ExceptionRecord->ExceptionCode);
     return EXCEPTION_EXECUTE_HANDLER;
@@ -1278,7 +1317,7 @@ int main(int argc, char **argv)
             printf("%s\n", cases[i].id);
         return 0;
     }
-    printf("MEASURE program=d3dcompiler-blob-part-root-signature-ext revision=1 pointer_bits=%u dxil=%d\n",
+    printf("MEASURE program=d3dcompiler-blob-part-root-signature-ext revision=2 pointer_bits=%u dxil=%d\n",
             (unsigned int)(8 * sizeof(void *)),
 #ifdef HAVE_DXIL_FIXTURES
             1

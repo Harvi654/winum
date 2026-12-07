@@ -49,7 +49,7 @@ See the [AutoCAD results][autocad], [MEASURE commands][measure], and
 | L1 | 2026-12-07, offline Windows 10 19045.6466, d3dcompiler_47 | x86-64 and i686 each ran 24 checks with zero failures, todos, flaky results or skips. |
 | L2 | 2026-12-07, Wine 11.23 full series with and without the fix, [paired CI run][pair] | Passed. Both variants ran the same test sources; only the implementation differed. All 20 units (`asm`, `blob`, `hlsl_d3d11`, `hlsl_d3d9`, `reflection` of d3dcompiler_43 and d3dcompiler_47, x86-64 and i386) finished on both sides. `d3dcompiler_47` `blob`: 4 failures to 0 on each architecture (4 more checks counted); every other unit 0 to 0. No new failure line, no new skip (checked by the run's compare step). |
 | L4 | 2026-12-07, AutoCAD 2027.1.1, DirectX 12 | Passed (maintainer's report): the patched builtin d3dcompiler_47 works correctly in AutoCAD. The setup line of the run is to be added to the [AutoCAD results][autocad]. |
-| DBCT | 2026-12-07, round 2 | Extended MEASURE prepared and built for both architectures; Windows 10 measurements pending. See [dbct.md][dbct]. |
+| DBCT | 2026-12-07, round 2 | Extended MEASURE (26 cases) built for both architectures and run on local Wine 11.23 baseline and candidate: only part-11 results differ; two mutants the existing test misses are told apart; a pre-existing vkd3d-shader over-read found. Windows 10 measurements pending. See [dbct.md][dbct]. |
 
 ## Open points
 
