@@ -1,22 +1,26 @@
 From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
 Subject: [PATCH] d3dcompiler: Extract root signature blob parts.
 
-AI-assisted (Codex), original code; LGPL-2.1-or-later. Not submitted upstream.
+AI-assisted (Codex; v2 by Claude), original code; LGPL-2.1-or-later. Not submitted upstream.
 
 Windows 10 build 19045.6466 returns a one-section DXBC containing RTS0
 from d3dcompiler_47, for either a shader containing the section or a
-standalone root signature. A shader without RTS0 returns E_FAIL.
-Nonzero flags return D3DERR_INVALIDCALL. The exact-byte test passed
-on x86-64 and i686.
+standalone root signature. When a container holds several RTS0
+sections, it returns the first one in directory order. A shader
+without RTS0 returns E_FAIL. Nonzero flags return D3DERR_INVALIDCALL.
 
 Wine 11.23 does not select RTS0 for D3D_BLOB_ROOT_SIGNATURE. AutoCAD
-then builds root signatures that do not match its shaders. Select
-exactly one RTS0 section and use the existing DXBC serializer. Limit
-the change to version 47, which was measured, and keep the existing
+then builds root signatures that do not match its shaders. Select the
+first RTS0 section and use the existing DXBC serializer. Limit the
+change to version 47, which was measured, and keep the existing
 argument validation and handling for all other parts.
 
 2026-12-07 v1: Add the implementation after the measured test passed
 on Windows on both architectures.
+
+2026-12-07 v2: Return the first of several RTS0 sections instead of
+failing, as Windows 10 does (measured in the DBCT round on both
+architectures); add three two-section inputs to the test.
 
 diff --git a/dlls/d3dcompiler_43/blob.c b/dlls/d3dcompiler_43/blob.c
 --- a/dlls/d3dcompiler_43/blob.c
@@ -24,7 +28,7 @@ diff --git a/dlls/d3dcompiler_43/blob.c b/dlls/d3dcompiler_43/blob.c
 @@ -184,6 +184,12 @@
              if (tag == TAG_PCSG) add = TRUE;
              break;
-
+ 
 +#if D3D_COMPILER_VERSION >= 47
 +        case D3D_BLOB_ROOT_SIGNATURE:
 +            if (tag == TAG_RTS0) add = TRUE;
@@ -34,16 +38,21 @@ diff --git a/dlls/d3dcompiler_43/blob.c b/dlls/d3dcompiler_43/blob.c
          case D3D_BLOB_ALL_SIGNATURE_BLOB:
              if (tag == TAG_ISGN || tag == TAG_OSGN || tag == TAG_OSG5 || tag == TAG_PCSG) add = TRUE;
              break;
-@@ -263,6 +269,9 @@
-         case D3D_BLOB_INPUT_SIGNATURE_BLOB:
-         case D3D_BLOB_OUTPUT_SIGNATURE_BLOB:
-         case D3D_BLOB_PATCH_CONSTANT_SIGNATURE_BLOB:
+@@ -271,6 +277,14 @@
+                 section_count = 0;
+             break;
+ 
 +#if D3D_COMPILER_VERSION >= 47
 +        case D3D_BLOB_ROOT_SIGNATURE:
++            /* Several sections: Windows returns the first one. */
++            if (section_count > 1)
++                section_count = 1;
++            break;
 +#endif
-         case D3D_BLOB_DEBUG_INFO:
-         case D3D_BLOB_LEGACY_SHADER:
-         case D3D_BLOB_XNA_PREPASS_SHADER:
++
+         case D3D_BLOB_INPUT_AND_OUTPUT_SIGNATURE_BLOB:
+             if (section_count != 2)
+                 section_count = 0;
 diff --git a/dlls/d3dcompiler_43/d3dcompiler_private.h b/dlls/d3dcompiler_43/d3dcompiler_private.h
 --- a/dlls/d3dcompiler_43/d3dcompiler_private.h
 +++ b/dlls/d3dcompiler_43/d3dcompiler_private.h
@@ -58,10 +67,10 @@ diff --git a/dlls/d3dcompiler_43/d3dcompiler_private.h b/dlls/d3dcompiler_43/d3d
 diff --git a/dlls/d3dcompiler_43/tests/blob.c b/dlls/d3dcompiler_43/tests/blob.c
 --- a/dlls/d3dcompiler_43/tests/blob.c
 +++ b/dlls/d3dcompiler_43/tests/blob.c
-@@ -910,12 +910,147 @@
+@@ -910,12 +910,181 @@
  #endif
  #endif
-
+ 
 +#if D3D_COMPILER_VERSION >= 47
 +static void test_get_root_signature_blob_part(void)
 +{
@@ -135,6 +144,35 @@ diff --git a/dlls/d3dcompiler_43/tests/blob.c b/dlls/d3dcompiler_43/tests/blob.c
 +        0x00000000, 0x00000030, 0x00000000, 0x00000002, 0x00000000, 0x00000024, 0x00000000,
 +        0x00000000, 0x00000000,
 +    };
++    /* Two RTS0 sections (1.1 then 1.0, 1.0 then 1.1, 1.1 twice) taken from
++     * the fixtures above; Windows returns the first one. */
++    static const DWORD root_11_10[] =
++    {
++        0x43425844, 0xd269004a, 0x185849b7, 0x75f5ca44, 0xfac4ea2e, 0x00000001, 0x00000094,
++        0x00000002, 0x00000028, 0x00000060, 0x30535452, 0x00000030, 0x00000002, 0x00000001,
++        0x00000018, 0x00000000, 0x00000030, 0x00000000, 0x00000002, 0x00000000, 0x00000024,
++        0x00000000, 0x00000000, 0x00000000, 0x30535452, 0x0000002c, 0x00000001, 0x00000001,
++        0x00000018, 0x00000000, 0x0000002c, 0x00000000, 0x00000002, 0x00000000, 0x00000024,
++        0x00000000, 0x00000000,
++    };
++    static const DWORD root_10_11[] =
++    {
++        0x43425844, 0x28838a5c, 0x74729a04, 0x6fbd9660, 0xc1ca0a32, 0x00000001, 0x00000094,
++        0x00000002, 0x00000028, 0x0000005c, 0x30535452, 0x0000002c, 0x00000001, 0x00000001,
++        0x00000018, 0x00000000, 0x0000002c, 0x00000000, 0x00000002, 0x00000000, 0x00000024,
++        0x00000000, 0x00000000, 0x30535452, 0x00000030, 0x00000002, 0x00000001, 0x00000018,
++        0x00000000, 0x00000030, 0x00000000, 0x00000002, 0x00000000, 0x00000024, 0x00000000,
++        0x00000000, 0x00000000,
++    };
++    static const DWORD root_11_11[] =
++    {
++        0x43425844, 0x8c9127e6, 0xd384a5eb, 0xf2e9c56b, 0x431b0e20, 0x00000001, 0x00000098,
++        0x00000002, 0x00000028, 0x00000060, 0x30535452, 0x00000030, 0x00000002, 0x00000001,
++        0x00000018, 0x00000000, 0x00000030, 0x00000000, 0x00000002, 0x00000000, 0x00000024,
++        0x00000000, 0x00000000, 0x00000000, 0x30535452, 0x00000030, 0x00000002, 0x00000001,
++        0x00000018, 0x00000000, 0x00000030, 0x00000000, 0x00000002, 0x00000000, 0x00000024,
++        0x00000000, 0x00000000, 0x00000000,
++    };
 +    static const DWORD output_signature[] =
 +    {
 +        0x43425844, 0xedf9567d, 0x1277a9ef, 0xa46c5e68, 0x51a30934, 0x00000001, 0x00000058,
@@ -159,6 +197,11 @@ diff --git a/dlls/d3dcompiler_43/tests/blob.c b/dlls/d3dcompiler_43/tests/blob.c
 +            S_OK, shader_root_part, sizeof(shader_root_part)},
 +        {shader_plain, sizeof(shader_plain), D3D_BLOB_ROOT_SIGNATURE, 0, E_FAIL},
 +        {root_only, sizeof(root_only), D3D_BLOB_ROOT_SIGNATURE, 0, S_OK, root_only, sizeof(root_only)},
++        {root_11_10, sizeof(root_11_10), D3D_BLOB_ROOT_SIGNATURE, 0,
++            S_OK, shader_root_part, sizeof(shader_root_part)},
++        {root_10_11, sizeof(root_10_11), D3D_BLOB_ROOT_SIGNATURE, 0, S_OK, root_only, sizeof(root_only)},
++        {root_11_11, sizeof(root_11_11), D3D_BLOB_ROOT_SIGNATURE, 0,
++            S_OK, shader_root_part, sizeof(shader_root_part)},
 +        {shader_rts0, sizeof(shader_rts0), D3D_BLOB_ROOT_SIGNATURE, 1, D3DERR_INVALIDCALL},
 +        {shader_plain, sizeof(shader_plain), D3D_BLOB_ROOT_SIGNATURE, 1, D3DERR_INVALIDCALL},
 +        {root_only, sizeof(root_only), D3D_BLOB_ROOT_SIGNATURE, 1, D3DERR_INVALIDCALL},

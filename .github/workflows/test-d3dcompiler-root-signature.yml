@@ -45,9 +45,11 @@ jobs:
           patch_name=d3dcompiler-blob-part-root-signature.patch
           patch_path="patches/$patch_name"
           if [[ "$VARIANT" == baseline ]]; then
-            git show da94bb64d7e2edc2f2bae5b0c10edaa52e9b42b0:"patches/candidates/d3dcompiler-blob-part-root-signature/$patch_name" > "$WORK-baseline.patch"
-            cmp <(sed -n '/^diff --git a\/dlls\/d3dcompiler_43\/tests\/blob\.c/,$p' "$patch_path") \
-                <(sed -n '/^diff --git a\/dlls\/d3dcompiler_43\/tests\/blob\.c/,$p' "$WORK-baseline.patch")
+            # The same patch with only its test hunk: same test, no implementation.
+            awk '/^diff --git / { emit = $3 == "a/dlls/d3dcompiler_43/tests/blob.c" } !/^diff --git / && !seen { print; next } { seen = 1 } emit' \
+              "$patch_path" > "$WORK-baseline.patch"
+            grep -q '^+++ b/dlls/d3dcompiler_43/tests/blob.c' "$WORK-baseline.patch"
+            if grep -q '^+++ b/dlls/d3dcompiler_43/blob.c' "$WORK-baseline.patch"; then exit 1; fi
             cp "$WORK-baseline.patch" "$patch_path"
           fi
           bash scripts/test-series.sh series out
@@ -93,8 +95,8 @@ jobs:
               assert all(count <= before["fail_at"].get(line, 0)
                          for line, count in after["fail_at"].items()), (unit, before, after)
               if unit in root_tests:
-                  assert before["failures"] - after["failures"] == 4, (unit, before, after)
-                  assert after["tests"] - before["tests"] == 4, (unit, before, after)
+                  assert before["failures"] - after["failures"] == 10, (unit, before, after)
+                  assert after["tests"] - before["tests"] == 10, (unit, before, after)
               else:
                   assert after["failures"] <= before["failures"], (unit, before, after)
               print(f"{unit}: failures {before['failures']} -> {after['failures']}")
