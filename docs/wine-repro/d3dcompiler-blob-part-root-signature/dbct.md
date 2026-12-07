@@ -13,9 +13,10 @@ unchanged by this round.
 
 - **State (2026-12-07):** round 2 MEASURE program written
   (`measure-ext.c`, `dxil-fixtures.h`, `make-dxil-fixtures.sh`), builds
-  with `-Wall -Wextra -Werror` for x86-64 and i686, and was run under
-  local Wine 11.23 builds with and without the candidate (results
-  below, Wine only). **Windows 10 measurements: not run yet.**
+  with `-Wall -Wextra -Werror` for x86-64 and i686. DXIL fixtures and
+  the local Wine runs (with and without the candidate) are in progress;
+  `dxil-fixtures.h` is still a placeholder. **Windows 10 measurements:
+  not run yet.**
 - **Next step:** the maintainer runs both executables in the offline
   Windows 10 VM (commands in [README.md](README.md#round-2-dbct)) and
   returns the filtered lines. Then: fill the Windows column of the
