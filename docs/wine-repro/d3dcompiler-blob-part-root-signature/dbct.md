@@ -17,10 +17,13 @@ unchanged by this round.
   first: 6 failures on v1; v2: 36/36 locally on both architectures;
   two-RTS0 DBCT results now byte-identical to Windows; single-RTS0
   results unchanged from v1). Run 47784985905 passed L0/L2 for v2.
-- **Next step:** v2 L1 on Windows 10 (36 checks per architecture,
-  candidate README), independent cross
-  review of v2 and of `measure-ext.c`. Separate later topics: D5 strip
-  flag, D2-D4 container validation and the over-read.
+- **v2 L1 (2026-12-07):** passed on Windows 10 19045.6466, 36 checks
+  on x86-64 and i686, zero failures, todos or skips.
+- **Next step:** independent cross review of patch v2 and of
+  `measure-ext.c` / `make-dxil-fixtures.sh` by an assistant that did
+  not write them; then the maintainer decides on L4 for v2 and on
+  promotion. Separate later topics: D5 strip flag, D2-D4 container
+  validation and the over-read.
 - **Not to repeat:** round 1 (`measure.c`) and L1 on Windows 10
   19045.6466; L0/L2 run 47739276007; the maintainer's AutoCAD L4.
 - **Review status:** `measure-ext.c`, `make-dxil-fixtures.sh` and

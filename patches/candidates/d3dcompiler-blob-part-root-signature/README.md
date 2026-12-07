@@ -63,5 +63,6 @@ when a container holds several; v1 returned `E_FAIL`. v2 adds three
 two-section inputs to the test (built from the measured fixtures; they
 fail on v1) and keeps the first section for this part only. Local Wine
 11.23 with v2: 36 checks, 0 failures on x86-64 and i686. The paired run
-for v2 is on `test-run/d3dcompiler-blob-part-root-signature`; L1 on
-Windows and an independent cross review are pending.
+for v2 (run 47784985905) passed L0/L2, and L1 passed on Windows 10
+19045.6466 (36 checks per architecture, zero failures). An independent
+cross review is pending.
