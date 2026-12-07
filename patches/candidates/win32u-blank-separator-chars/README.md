@@ -94,7 +94,21 @@ suite from the Wine source it built (every `START_TEST` in
 `dlls/<dll>/tests/*.c`) and requires exactly those units on both
 architectures on both sides. The patch page wording is scoped to the
 seven fonts. L1 for v3 passed on Windows 10 19045.6466 (x86_64 and
-i686, 39 tests, 0 failures, 0 skipped). v3 paired run: 47917877985.
+i686, 39 tests, 0 failures, 0 skipped). v3 paired run: 47917877985 failed in its own compare step: the list of
+declared units missed `START_TEST ( scroll )` and `START_TEST( d3dkmt )`
+(spaces); with the pattern fixed (`181d23e`), run 47932440112 passed:
+L0 on both architectures, 142 units compared, no new failures,
+`gdi32.font` 10 -> 0 failures on each architecture.
+
+## Status (2026-12-08)
+
+v3: L0 and paired L2 passed (run 47932440112), L1 passed on Windows 10
+19045.6466 (x86_64 and i686, 39 tests, 0 failures, 0 skipped), cross
+review of v3 with no open P1 or P2. Pending: L4 in Inventor 2027
+(Application Options and other dialogs, DirectX 11 and 12) and AutoCAD
+2027, with the trial build of `test-run/winum-11.23-2-trial` (Build Wine
+run 47949344802: the winum-11.23-1 series plus d3dcompiler v2 and this
+patch). The status of 2026-12-07 is kept below.
 
 ## Status (2026-12-07)
 

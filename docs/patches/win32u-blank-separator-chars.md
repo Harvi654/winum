@@ -43,11 +43,11 @@ Windows 10 offline VM, seven fonts, x64 and x86).
 
 | Level | Result |
 | --- | --- |
-| L0 | pending |
+| L0 | v3 passed 2026-12-08: the winum-11.23-1 series plus v3 builds with `--fuzz=0` for x86_64 and i386, [run 47932440112][l2v3] (`181d23e`) |
 | L1 | v1 passed 2026-12-07: Windows 10 19045.6466 offline VM, x86_64 and i686, 18 tests, 0 failures, 0 todo, 0 skipped (run twice). v2 passed 2026-12-07: same VM, x86_64 and i686, 37 tests, 0 failures, 0 todo, 0 skipped. v3 passed 2026-12-07: same VM, x86_64 and i686, 39 tests, 0 failures, 0 todo, 0 skipped |
-| L2 | pending |
-| Cross review | v1: Codex 2026-12-07, no P1, three P2 fixed in v2 (`docs/wine-repro/gdi32-control-char-glyphs/cross-review-2026-12-07.md`); v2: Codex 2026-12-07, no P1, the cache fix confirmed, two P2 partly open (SelectObject checks, unit-level CI coverage) and one P3, fixed in v3; v3: pending |
-| L4 | pending (Inventor 2027, DirectX 11 and 12) |
+| L2 | v3 passed 2026-12-08, [run 47932440112][l2v3]: win32u, gdi32, user32 and comctl32 paired against the same series with only the gdi32 test hunk; 71 declared units on x86_64 and i386 present on both sides, 142 units compared, no new failures; `gdi32.font` 10 -> 0 failures on each architecture, every other unit unchanged |
+| Cross review | v1: Codex 2026-12-07, no P1, three P2 fixed in v2 (`docs/wine-repro/gdi32-control-char-glyphs/cross-review-2026-12-07.md`); v2: Codex 2026-12-07, no P1, the cache fix confirmed, two P2 partly open (SelectObject checks, unit-level CI coverage) and one P3, fixed in v3; v3: Codex 2026-12-07, both P2 resolved, no new P1 or P2 |
+| L4 | pending: trial build [run 47949344802][trial] (`test-run/winum-11.23-2-trial`, the winum-11.23-1 series plus d3dcompiler-blob-part-root-signature v2 and this patch v3), Inventor 2027 (DirectX 11 and 12) and AutoCAD 2027 |
 
 ## Open
 
@@ -70,3 +70,6 @@ drawing the default glyph for other missing characters. Test:
 - v1 2026-12-07: first version.
 - v3 2026-12-07: the test checks both SelectObject calls (39 checks); wording scoped to the seven fonts (cross review of v2).
 - v2 2026-12-07: blank result cached under the character, not a fallback index; the test checks the calls it relies on; header scoped to the measured fonts and DIB path (cross review P2/P3).
+
+[l2v3]: https://github.com/Harvi654/winum/actions/runs/47932440112
+[trial]: https://github.com/Harvi654/winum/actions/runs/47949344802
