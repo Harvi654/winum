@@ -21,6 +21,11 @@ both builds. Only the implementation differs. After the run, check
 the report and record its outcome on the [patch page][patch]. The
 Claude cross review and AutoCAD smoke test are pending.
 
+To build a candidate runtime locally, check out
+`test-run/d3dcompiler-blob-part-root-signature` in a separate worktree,
+then run `bash scripts/build-wine.sh` there with the normal Wine build
+dependencies. That worktree has the candidate in its test series.
+
 Build the Windows L1 executables from the repository root with both
 MinGW compilers available.
 

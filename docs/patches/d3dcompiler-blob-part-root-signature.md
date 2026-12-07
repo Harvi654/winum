@@ -42,6 +42,7 @@ See the [AutoCAD results][autocad], [MEASURE commands][measure], and
 | --- | --- | --- |
 | Test first | 2026-12-07, unpatched winum-11.23-1 x86-64 | Four expected assertion failures for the two inputs containing RTS0. Output signature, missing section, and flags controls passed. |
 | L0 | 2026-12-07, Wine 11.23 full series | All patches applied with zero fuzz. The two-architecture build is in the [paired CI run][pair]. |
+| DLL smoke | 2026-12-07, targeted Wine 11.23 build | Built the patched DLL for both architectures. With it loaded as builtin on x86-64, all 24 checks passed. The local i686 runner crashed on both runtimes before it could report checks. |
 | L1 | 2026-12-07, offline Windows 10 19045.6466, d3dcompiler_47 | x86-64 and i686 each ran 24 checks with zero failures, todos, flaky results or skips. |
 | L2 | 2026-12-07, Wine 11.23 full series with and without the fix | The [paired CI run][pair] covers both compiler DLLs and architectures. Results pending. |
 | L4 | AutoCAD 2027.1.1 | Maintainer smoke test pending with the patched builtin, pinned vkd3d-proton, DirectX 12 and the same native concrt140 setup as round 2g. |
