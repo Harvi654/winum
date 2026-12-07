@@ -65,7 +65,7 @@ jobs:
           src="$WORK/wine-$WINE_VERSION"
           for dll in $TESTS; do
             for f in "$src"/dlls/"$dll"/tests/*.c; do
-              sed -nE "s/^START_TEST\(([A-Za-z0-9_]+)\).*/$dll.\1/p" "$f"
+              sed -nE "s/^[[:space:]]*START_TEST[[:space:]]*\([[:space:]]*([A-Za-z0-9_]+)[[:space:]]*\).*/$dll.\1/p" "$f"
             done
           done | sort -u > out/expected-units.txt
           test -s out/expected-units.txt
