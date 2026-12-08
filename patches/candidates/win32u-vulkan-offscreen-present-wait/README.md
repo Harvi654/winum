@@ -63,8 +63,22 @@ vkd3d-proton windows were waited for on the client's present fence
 window on present ids (365 presents, 16-18 ms, all VK_SUCCESS). No
 failed or timed-out wait.
 
-Still to check with v2: `present-lag-vk child`, `present-lag child`,
-AutoCAD with DirectX 11 (DXVK), Inventor with DirectX 11 and 12.
+Further v2 checks (2026-12-08, maintainer, same trial build, RX 9060 XT,
+KDE Plasma 6 Wayland):
+
+| Run | Result | `+vkwait` |
+| --- | --- | --- |
+| `present-lag-vk child` (prefix `acad-gfx`) | every colour at once | 66 id waits, all VK_SUCCESS |
+| `present-lag child` (DXVK) | every colour at once | 75 id waits, all VK_SUCCESS |
+| AutoCAD, DirectX 11 (DXVK, `d3d12,d3d12core=` for the run) | wheel zoom smooth; no ViewCube or orbit, as without the patch (`acvmtools.crx` imports `d3d12.dll`, AutoCAD repository `docs/graphics-dxvk-vkd3d.md`) | 1785 id waits, all VK_SUCCESS |
+| Inventor 2027 on a copy of its prefix, Graphics Driver DirectX 11 | part, assembly, drawing, sketch, save/reopen work | 6961 id waits, 16-19 ms (one refresh), all VK_SUCCESS |
+| same, DirectX 12 | works | 20090 fence waits, under 2 ms, all VK_SUCCESS |
+
+The id waits block DXVK's presenter thread for one refresh per present.
+The maintainer felt DirectX 11 in Inventor slightly slower than
+DirectX 12 in sketch dimensions, but noticed no difference against the
+same trial without this patch (A/B on the same prefix, subjective):
+kept as is.
 
 ## Open points
 
