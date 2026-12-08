@@ -93,7 +93,9 @@ Built by "Build MEASURE bundle" with
 | 2026-12-08 | same | `child auto` | 30 of 30 on the screen; the first screen read after `Present()` already showed the new colour 30 times; 19.7-33.8 ms, mean 27.1 ms ([result](results/windows10-x86_64-child-auto.txt)) |
 | 2026-12-08 | same | `top auto` | 30 of 30; new colour at the first read 29 times, once the old one; 18.5-34.9 ms, mean 27.5 ms ([result](results/windows10-x86_64-top-auto.txt)) |
 
-| 2026-12-08 | same, `present-lag-vk` (`present-lag-vk-x86_64.exe` SHA-256 `8f039ee2...`), AMD Radeon RX 9060 XT, FIFO, 2 images | `child`, wheel | each colour at once (visual) |
+| 2026-12-08 | Wine trial 11.23-2, prefix `acad-gfx`, RADV (no fix) | `present-lag-vk child`, wheel | one colour behind: the screen shows the colour of the previous notch (visual, maintainer: "red, roll, green, roll, blue, roll, red, roll, red, roll, green") |
+| 2026-12-08 | same | `present-lag-vk top` | each colour at once |
+| 2026-12-08 | Windows 10 19045.6466, `present-lag-vk` (`present-lag-vk-x86_64.exe` SHA-256 `8f039ee2...`), AMD Radeon RX 9060 XT, FIFO, 2 images | `child`, wheel | each colour at once (visual) |
 | 2026-12-08 | same | `child auto` (544x361) | 30 of 30, new colour at the first screen read 30 times, 19.0-35.0 ms, mean 26.7 ms ([result](results/windows10-x86_64-vk-child-auto.txt)) |
 | 2026-12-08 | same | `top auto` (624x441) | 30 of 30, new colour at the first read 29 times, once the old one, 19.5-34.5 ms ([result](results/windows10-x86_64-vk-top-auto.txt)) |
 
