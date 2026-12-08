@@ -1,13 +1,13 @@
 # win32u-vulkan-offscreen-present-wait.patch
 
-<!-- winum-test: l1 -->
+<!-- The l1 marker is restored when the v6 test has passed L1 on both architectures (v5 cross review, P3). -->
 
 *Status page. Levels as in winum's AGENTS.md. "Not recorded" means no result was written down, not that the check failed.*
 *Candidate, not in `patches/series`: work in progress in
 [`patches/candidates/win32u-vulkan-offscreen-present-wait/`](../../patches/candidates/win32u-vulkan-offscreen-present-wait/README.md).
-The `l1` marker above holds once the L1 of the v5 test (below) has passed.*
+The `l1` marker is withheld until the L1 of the v6 test (below) has passed on both architectures.*
 
-- **DLLs:** `win32u`, `winevulkan` (and the `vulkan_funcs` table between them in `include/wine/vulkan_driver.h`)
+- **DLLs:** `win32u`, `winevulkan` (and the `vulkan_funcs` table between them in `include/wine/vulkan_driver.h`), one flag in `winex11.drv`
 - **Origin:** AutoCAD 2027 (Autodesk-AutoCAD-on-Linux) and Inventor 2027
 - **Companion:** `gpu/vkd3d-proton/swapchain-present-id-uncapped.patch` (winum's vkd3d-proton build) for AutoCAD with DirectX 12
 
@@ -31,20 +31,26 @@ offscreen surface whose present carries a present id (the client's, or
 one win32u adds), a present worker waits until the host reports the id
 presented and then calls `client_surface_present` once more - the normal
 present path with the geometry and clipping of that moment, so it copies
-the waited frame or a newer one. The worker is a Wine thread that
-winevulkan creates (debug callbacks and tracing need a thread context),
-one per process; it waits at most 2 ms at a time on one swap chain and
-then turns to the next, gives a request up after 100 ms, and skips
-hidden or minimized windows, so one window cannot delay the others
-(maintainer, 2026-12-08). CPU Vulkan devices (lavapipe) keep vanilla's
+the waited frame or a newer one; under the same lock it checks that the
+window is shown and the request still the newest. The worker is a Wine
+thread that winevulkan creates (debug callbacks and tracing need a
+thread context), one per process, started before the first device that
+uses it and ended with the last one or when it is the process' last
+thread. Each host wait has a 2 ms timeout, after which the worker turns
+to the next pending swap chain; a request is dropped before its next
+wait 100 ms after its present; hidden or minimized windows are skipped,
+so one window cannot delay the others (maintainer, 2026-12-08). Only
+winex11 offers the repeat; CPU Vulkan devices (lavapipe) keep vanilla's
 behaviour. Details: the patch header.
 
 ## Wine test
 
 `test_win32_surface_child_present` in `dlls/vulkan-1/tests/vulkan.c`:
-calibrates on a top-level window (skips if the screen cannot be read),
-then presents four colours to a child window's FIFO swap chain and
-checks each on the screen without dispatching messages.
+calibrates on a top-level window (skips if the screen cannot be read,
+fails if the present fails), then presents four colours to a child
+window's FIFO swap chain and checks each on the screen without
+dispatching messages. It stops at the first failed present and leaves
+objects alone that a timed-out fence wait may still use (v6).
 
 ## Validation
 
@@ -54,8 +60,8 @@ real GPU and AMD's driver. That Windows is not a fixed offline snapshot;
 its build and driver versions are recorded with each result.
 
 **What each level covers here.** The paired L2 runs on Mesa's software
-Vulkan (lavapipe) under Xvfb. CPU devices stay on vanilla's path in v5
-(no ids, no waits, no repeated copy), so L2 shows only that nothing
+Vulkan (lavapipe) under Xvfb. CPU devices stay on vanilla's path since v5
+(no ids, no waits, no repeated copy, no worker), so L2 shows only that nothing
 regresses; it does not exercise the fix. The fix itself is covered by
 L1 (the test on Windows) and by the maintainer's tests on the GPU
 (`present-lag`, `present-lag-vk`, AutoCAD, Inventor).
@@ -65,10 +71,10 @@ L1 (the test on Windows) and by the maintainer's tests on the GPU
 | L0 | v5 on the 11.23-2 trial series, both architectures, `--fuzz=0` ([run 48116755443](https://github.com/Harvi654/winum/actions/runs/48116755443)) | 2026-12-08 |
 | L1 | test of v1/v2 passed (run 48040347259, Windows 10 19045.6466, RX 9060 XT, AMD Software 26.11.2); the test changed in v3 and v5; L1 of the v5 test pending (executables: [run 48116731393](https://github.com/Harvi654/winum/actions/runs/48116731393)) | 2026-12-08 |
 | L2 | v5 paired on lavapipe ([run 48116748935](https://github.com/Harvi654/winum/actions/runs/48116748935)): no new failure in vulkan-1, win32u, dxgi, d3d12, both architectures (CPU devices on vanilla's path: no regression shown, the fix not exercised). v3 and v4 had each added a child-colour failure | 2026-12-08 |
-| L3 | reproducers `present-lag`, `present-lag-vk` ([docs/wine-repro/winex11-vulkan-offscreen-present](../wine-repro/winex11-vulkan-offscreen-present/README.md)) | |
+| L3 | reproducers `present-lag`, `present-lag-vk` ([docs/wine-repro/winex11-vulkan-offscreen-present](../wine-repro/winex11-vulkan-offscreen-present/README.md)); v6 worker lifetime and teardown on lavapipe with a fake wait ([docs/wine-repro/win32u-vulkan-present-worker](../wine-repro/win32u-vulkan-present-worker/README.md)): no use after free in 3 x 1500 destroy cycles with the v5 P1 transition hit 355-385 times per run, worker ends with its last device and as the last thread, ExitProcess with a destroy in DllMain ends with code 7 also when the worker held its lock | 2026-12-08 |
 | L4 | pending (v5); v4 trial: AutoCAD DX12 zoom completes, Inventor DX11/DX12 responsive | |
 | L5 | not started | |
-| Cross review | v2 and v4 by Codex; v5 pending | |
+| Cross review | v2, v4 and v5 by Codex (v5: two P1, answered in v6); v6 pending | 2026-12-08 |
 
 L4 of the vkd3d-proton companion: AutoCAD and Inventor with DirectX 12
 on winum's vkd3d-proton build that carries it.
@@ -81,6 +87,16 @@ on winum's vkd3d-proton build that carries it.
   other pending swap chains' 2 ms turns.
 - No verified cause for the lavapipe late frame with present ids
   enabled (v3/v4 L2); v5 avoids the path instead of explaining it.
+- If the application's last thread ends with `ExitThread` while a
+  device is alive, the worker ends the process within a second, with
+  exit code 0.
+- ExitProcess can end the worker during its copy, holding the surfaces
+  lock, as it can any thread that presents in vanilla Wine.
+- A destroy in a DllMain waits for the worker if the worker is, at that
+  moment, in a host debug callback into the application for that swap
+  chain.
+- The robust lock is used on Linux only; elsewhere a worker ended
+  holding the lock is not recovered.
 
 ## Notes for a Wine bug report
 
@@ -90,4 +106,5 @@ in Wine only with the next present. `present-lag-vk` reproduces it.
 
 ## History
 
-v1-v4 and their reviews: the candidate README. v5: 2026-12-08.
+v1-v4 and their reviews: the candidate README. v5: 2026-12-08. v6:
+2026-12-08, after the cross review of v5.

@@ -11,6 +11,60 @@ previous frame is shown until the next present. Investigation,
 reproducers and results:
 [`docs/wine-repro/winex11-vulkan-offscreen-present/`](../../../docs/wine-repro/winex11-vulkan-offscreen-present/README.md).
 
+## What it does (v6)
+
+v6 keeps v5's design (one Wine worker thread per process, the repeat
+through the driver's normal present, CPU devices on vanilla's path) and
+answers the cross review of v5
+([`cross-review-v5-2026-12-08.md`](cross-review-v5-2026-12-08.md)):
+
+- **P1, destroy and requeue.** Destroying a swap chain now marks it
+  retired under the worker's lock before it drains, like retiring did.
+  The worker puts a timed-out request back only under that lock and only
+  if the swap chain is not retired (nor its device being destroyed), and
+  the drain rescans the queue each time it wakes, so a destroyed swap
+  chain can be neither in use nor queued.
+- **P1, worker lifetime.** winevulkan reserves the worker before it
+  creates a device that may use it; win32u says whether a thread must be
+  created. The host features are enabled only if the worker exists or is
+  being started. The worker ends when no device uses it any more (a
+  later device starts a new one) and when it is the last thread of the
+  process (checked every second while idle), so it never keeps a process
+  alive. Its lock is a robust mutex (Linux): if ExitProcess ends the
+  worker while it holds the lock, the next locker - for example a Vulkan
+  destroy in a DllMain - takes it over and forgets the worker; a destroy
+  waiting for the worker checks every 50 ms that its thread exists.
+  Reproducers: [`docs/wine-repro/win32u-vulkan-present-worker/`](../../../docs/wine-repro/win32u-vulkan-present-worker/README.md).
+- **P2, eligibility.** Replay needs a new flag of the user driver
+  (`offscreen_present_again` in `vulkan_driver_funcs`, set by winex11
+  only), host `presentId` and `presentWait`, a non-CPU device and the
+  worker. Client `VkPresentId2KHR` ids are waited for only if the client
+  enabled `presentWait2`. Without replay the present keeps vanilla's
+  result handling and allocations; with replay a failed allocation only
+  turns the repeat off for that present.
+- **P2, stale checks.** The repeat is `client_surface_present_again`
+  (new, window.c): under the surfaces lock it checks that the surface is
+  attached and offscreen, the window visible and its top-level window
+  not minimized, and that the request is still the newest of its swap
+  chain and the swap chain not retired (atomic reads, no second lock),
+  then makes the driver's normal present. The worker's lock is never
+  held across GDI.
+- **P3, timing.** A request is dropped before its next wait once 100 ms
+  have passed since its present; a wait that started in time and
+  succeeds still copies. 2 ms is the timeout of each host wait; neither
+  number bounds the time in the queue or the copy (patch header).
+- **Test.** After a fence wait times out, the sequence stops and the
+  fence, command buffer and swap chain are neither reused nor destroyed;
+  resets are checked; a failed calibration present is a failure, not a
+  skip. The test changed, so L1 needs the v6 executables.
+
+Residuals, written in the patch header: an application ending its last
+thread with `ExitThread` while a device is alive gets exit code 0 from
+the worker; ExitProcess can end the worker inside the copy holding the
+surfaces lock, the same exposure as any presenting thread in vanilla
+Wine; a destroy from a DllMain waits for the worker if the worker is in
+a host debug callback into the application on that swap chain.
+
 ## What it does (v5)
 
 The copy of an offscreen surface at present time stays as in Wine, and

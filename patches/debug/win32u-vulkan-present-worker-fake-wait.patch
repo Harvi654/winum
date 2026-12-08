@@ -1,0 +1,122 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] win32u: Fake present waits for testing the present worker (debug, never in a normal build).
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted
+upstream. Diagnostic for win32u-vulkan-offscreen-present-wait v6, applied
+on top of it: with WINE_LOCAL_HACK_CPU set, a CPU device (lavapipe) uses
+the present worker although its host has no present wait; the feature
+and id injection into the host is skipped, and a fake wait sleeps 1.5 ms
+and returns VK_TIMEOUT two times in three. Freed swap chains are filled
+with 0xcc so a later use crashes. ERR lines count how often a destroy
+waited for the worker on its swap chain, how often a wait timed out on a
+retired swap chain while others were queued (the v5 review's P1
+transition), and when the lock was taken over from an ended worker.
+WINE_LOCAL_HACK_HOLD makes the worker hold its lock 20 ms per request,
+so ExitProcess ends it while it holds the lock. Used with
+docs/wine-repro/win32u-vulkan-present-worker/.
+
+diff --git a/dlls/win32u/vulkan.c b/dlls/win32u/vulkan.c
+index 0e8df1e6db..b251d6d4cb 100644
+--- a/dlls/win32u/vulkan.c
++++ b/dlls/win32u/vulkan.c
+@@ -270,6 +270,7 @@ static int present_worker_check_lock( int ret )
+     {
+         /* only the worker can have died holding it, when the process exits */
+         pthread_mutex_consistent( &present_worker_lock );
++        ERR( "hack EOWNERDEAD\n" );
+         present_worker_lost();
+         ret = 0;
+     }
+@@ -338,6 +339,7 @@ static void drain_present_requests( struct vulkan_device *device, struct swapcha
+ 
+         if (!present_worker_swapchain || !is_present_request_for( present_worker_swapchain, device, swapchain )) break;
+         if (present_worker_tid == GetCurrentThreadId()) break; /* from a host callback on the worker itself */
++        if (swapchain) { static unsigned int n; if (++n) ERR( "hack drain waited for active swapchain %u times\n", n ); }
+         if (present_worker_wait( 50 ) == ETIMEDOUT && present_worker_state == PRESENT_WORKER_RUNNING && !present_worker_alive())
+             present_worker_lost();
+     }
+@@ -437,6 +439,9 @@ static void present_worker_run(void)
+         if (res == VK_TIMEOUT && list_empty( &swapchain->request_entry ) && !swapchain->retired &&
+             swapchain->device->present_replay)
+             list_add_tail( &present_requests, &swapchain->request_entry );
++        else if (res == VK_TIMEOUT && swapchain->retired && !list_empty( &present_requests ))
++        { static unsigned int n; if (++n) ERR( "hack timed out on retired swapchain with others queued %u times\n", n ); }
++        if (getenv( "WINE_LOCAL_HACK_HOLD" )) usleep( 20000 );
+         present_worker_swapchain = NULL;
+         pthread_cond_broadcast( &present_worker_cond );
+     }
+@@ -995,11 +1000,12 @@ static BOOL physical_device_present_replay( struct vulkan_physical_device *physi
+ 
+     /* the driver copies offscreen surfaces in client_surface_present, which can be called again */
+     if (!driver_funcs->offscreen_present_again) return FALSE;
++    if (getenv( "WINE_LOCAL_HACK_CPU" )) return TRUE;
+     if (!physical_device->extensions.has_VK_KHR_present_id || !physical_device->extensions.has_VK_KHR_present_wait) return FALSE;
+ 
+     /* CPU implementations (lavapipe) keep the plain behaviour: their X11 presentation does not report present ids the same way */
+     instance->p_vkGetPhysicalDeviceProperties( physical_device->host.physical_device, &properties );
+-    if (properties.deviceType == VK_PHYSICAL_DEVICE_TYPE_CPU) return FALSE;
++    if (properties.deviceType == VK_PHYSICAL_DEVICE_TYPE_CPU && !getenv( "WINE_LOCAL_HACK_CPU" )) return FALSE;
+ 
+     /* the KHR entry point is valid whenever the instance extension is enabled, the core one needs Vulkan 1.1 */
+     if (instance->extensions.has_VK_KHR_get_physical_device_properties2 && instance->p_vkGetPhysicalDeviceFeatures2KHR)
+@@ -1044,6 +1050,16 @@ static UINT win32u_present_worker( enum vulkan_present_worker_op op, struct vulk
+ }
+ 
+ 
++static unsigned int hack_waits, hack_timeouts;
++static VkResult hack_wait( VkDevice d, VkSwapchainKHR s, uint64_t id, uint64_t t )
++{
++    usleep( 1500 );
++    hack_waits++;
++    if (rand() % 3) { hack_timeouts++; return VK_TIMEOUT; }
++    if (!(hack_waits % 50)) ERR( "hack waits %u timeouts %u\n", hack_waits, hack_timeouts );
++    return VK_SUCCESS;
++}
++
+ static VkResult convert_device_create_info( struct vulkan_physical_device *physical_device, VkDeviceCreateInfo *info,
+                                             struct mempool *pool, struct vulkan_device *device )
+ {
+@@ -1109,6 +1125,7 @@ static VkResult convert_device_create_info( struct vulkan_physical_device *physi
+                 VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PRESENT_WAIT_2_FEATURES_KHR );
+ 
+         device->present_replay = TRUE; /* win32u_vkCreateDevice detaches it if the creation fails */
++        if (getenv( "WINE_LOCAL_HACK_CPU" )) goto hack_skip;
+         device->client_present_id = (device->extensions.has_VK_KHR_present_id && id && id->presentId) ||
+                                     (device->extensions.has_VK_KHR_present_id2 && id2 && id2->presentId2);
+         device->client_present_wait2 = device->extensions.has_VK_KHR_present_wait2 && wait2 && wait2->presentWait2;
+@@ -1132,6 +1149,7 @@ static VkResult convert_device_create_info( struct vulkan_physical_device *physi
+         device->extensions.has_VK_KHR_present_id = 1;
+         device->extensions.has_VK_KHR_present_wait = 1;
+     }
++hack_skip:
+ 
+     /* win32u uses VkSwapchainPresentScalingCreateInfoEXT if available. */
+     if (device->extensions.has_VK_KHR_swapchain && instance->extensions.has_VK_EXT_surface_maintenance1 &&
+@@ -1219,6 +1237,7 @@ static VkResult win32u_vkCreateDevice( VkPhysicalDevice client_physical_device,
+ #undef USE_VK_FUNC
+ 
+     for (i = 0; i < create_info->queueCreateInfoCount; i++) init_device_queues( device, create_info->pQueueCreateInfos + i, client_device );
++    if (getenv( "WINE_LOCAL_HACK_CPU" ) && !device->p_vkWaitForPresentKHR) device->p_vkWaitForPresentKHR = hack_wait;
+ 
+     TRACE( "Created device %p, host_device %p.\n", device, device->host.device );
+     for (struct vulkan_queue *queue = device->queues; queue < device->queues + device->queue_count; queue++)
+@@ -2411,6 +2430,7 @@ static void win32u_vkDestroySwapchainKHR( VkDevice client_device, VkSwapchainKHR
+     device->p_vkDestroySwapchainKHR( device->host.device, swapchain->obj.host.swapchain, NULL );
+     instance->p_remove_object( instance, &swapchain->obj.obj );
+ 
++    memset( swapchain, 0xcc, sizeof(*swapchain) );
+     free( swapchain );
+ }
+ 
+@@ -2515,8 +2535,11 @@ static void get_present_waits( struct vulkan_device *device, VkPresentInfoKHR *p
+         }
+         wine_present_id->swapchainCount = present_info->swapchainCount;
+         wine_present_id->pPresentIds = wine_ids;
++        if (!getenv( "WINE_LOCAL_HACK_CPU" ))
++        {
+         wine_present_id->pNext = present_info->pNext;
+         present_info->pNext = wine_present_id;
++        }
+         present_id = wine_present_id;
+     }
+ 
