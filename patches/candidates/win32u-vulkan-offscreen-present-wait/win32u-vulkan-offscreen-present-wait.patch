@@ -35,6 +35,16 @@ reads each back from the screen, polling up to one second without
 dispatching messages; it skips where the screen cannot be read (the
 first colour, presented twice, never appears there).
 
+v2 (2026-12-08): v1 fixed plain Vulkan, DXVK and AutoCAD with DirectX 11,
+but not AutoCAD with DirectX 12: vkd3d-proton enabled presentId itself
+and passes an id only while no earlier id is pending, so the last
+present after a wheel notch had none and was not waited for (debug
+trace: res 1000, no id). For an offscreen present without an id, v2
+waits on its present fence (VK_EXT_swapchain_maintenance1, which
+vkd3d-proton passes on every present; win32u adds one when the client
+passes none), at most 100 ms. The host's swapchainMaintenance1 feature
+is enabled where supported.
+
 diff --git a/dlls/vulkan-1/tests/Makefile.in b/dlls/vulkan-1/tests/Makefile.in
 index 34c7c860b0..a39478d8a9 100644
 --- a/dlls/vulkan-1/tests/Makefile.in
@@ -318,19 +328,21 @@ index 79a85086e9..d75eb60724 100644
      for_each_device_instance(ARRAY_SIZE(test_timeline_semaphore_extensions), test_timeline_semaphore_extensions, test_timeline_semaphore, NULL);
  }
 diff --git a/dlls/win32u/vulkan.c b/dlls/win32u/vulkan.c
-index 045a53acef..6f15082a60 100644
+index 045a53acef..994da94a65 100644
 --- a/dlls/win32u/vulkan.c
 +++ b/dlls/win32u/vulkan.c
-@@ -155,6 +155,8 @@ struct swapchain
+@@ -155,6 +155,10 @@ struct swapchain
      struct vulkan_swapchain obj;
      struct surface *surface;
      VkExtent2D extents;
 +    uint64_t present_id;    /* last present id win32u passed for the client */
 +    BOOL present_wait2;     /* created with VK_SWAPCHAIN_CREATE_PRESENT_WAIT_2_BIT_KHR */
++    VkFence present_fence;  /* host fence for presents without a present id */
++    BOOL fence_pending;     /* present_fence was not seen signaled after its last use */
  };
  
  static struct swapchain *swapchain_from_handle( VkSwapchainKHR handle )
-@@ -716,6 +718,49 @@ static VkResult convert_device_create_info( struct vulkan_physical_device *physi
+@@ -716,11 +720,80 @@ static VkResult convert_device_create_info( struct vulkan_physical_device *physi
          device->extensions.has_VK_EXT_external_memory_host = 1;
      }
  
@@ -380,7 +392,38 @@ index 045a53acef..6f15082a60 100644
      /* win32u uses VkSwapchainPresentScalingCreateInfoEXT if available. */
      if (device->extensions.has_VK_KHR_swapchain && instance->extensions.has_VK_EXT_surface_maintenance1 &&
          physical_device->extensions.has_VK_EXT_swapchain_maintenance1)
-@@ -1943,6 +1988,7 @@ static VkResult win32u_vkCreateSwapchainKHR( VkDevice client_device, const VkSwa
+         device->extensions.has_VK_EXT_swapchain_maintenance1 = 1;
+ 
++    /* win32u waits on present fences for offscreen presents that carry no present id, see win32u_vkQueuePresentKHR. */
++    if (device->extensions.has_VK_EXT_swapchain_maintenance1 || device->extensions.has_VK_KHR_swapchain_maintenance1)
++    {
++        VkPhysicalDeviceSwapchainMaintenance1FeaturesKHR host_maintenance1 =
++                {.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SWAPCHAIN_MAINTENANCE_1_FEATURES_KHR};
++        VkPhysicalDeviceFeatures2 features = {.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2, .pNext = &host_maintenance1};
++
++        if (instance->p_vkGetPhysicalDeviceFeatures2KHR)
++            instance->p_vkGetPhysicalDeviceFeatures2KHR( physical_device->host.physical_device, &features );
++        if (host_maintenance1.swapchainMaintenance1)
++        {
++            VkPhysicalDeviceSwapchainMaintenance1FeaturesKHR *maintenance1 = (VkPhysicalDeviceSwapchainMaintenance1FeaturesKHR *)
++                    find_next_struct( info->pNext, VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SWAPCHAIN_MAINTENANCE_1_FEATURES_KHR );
++
++            if (!maintenance1)
++            {
++                if (!(maintenance1 = mem_alloc( pool, sizeof(*maintenance1) ))) return VK_ERROR_OUT_OF_HOST_MEMORY;
++                *maintenance1 = host_maintenance1;
++                maintenance1->pNext = (void *)info->pNext;
++                info->pNext = maintenance1;
++            }
++            maintenance1->swapchainMaintenance1 = VK_TRUE;
++            device->present_fence = TRUE;
++        }
++    }
++
+     if (!(extensions = mem_alloc( pool, sizeof(device->extensions) * 8 * sizeof(*extensions) ))) return VK_ERROR_OUT_OF_HOST_MEMORY;
+ #define USE_VK_EXT(x) if (device->extensions.has_ ## x) extensions[count++] = #x;
+     ALL_VK_DEVICE_EXTS
+@@ -1943,6 +2016,7 @@ static VkResult win32u_vkCreateSwapchainKHR( VkDevice client_device, const VkSwa
      vulkan_object_init( &swapchain->obj.obj, host_swapchain );
      swapchain->surface = surface;
      swapchain->extents = create_info->imageExtent;
@@ -388,7 +431,15 @@ index 045a53acef..6f15082a60 100644
      instance->p_insert_object( instance, &swapchain->obj.obj );
  
      *ret = swapchain->obj.client.swapchain;
-@@ -2019,12 +2065,40 @@ static VkResult win32u_vkAcquireNextImageKHR( VkDevice client_device, VkSwapchai
+@@ -1960,6 +2034,7 @@ static void win32u_vkDestroySwapchainKHR( VkDevice client_device, VkSwapchainKHR
+     if (!swapchain) return;
+ 
+     device->p_vkDestroySwapchainKHR( device->host.device, swapchain->obj.host.swapchain, NULL );
++    if (swapchain->present_fence) device->p_vkDestroyFence( device->host.device, swapchain->present_fence, NULL );
+     instance->p_remove_object( instance, &swapchain->obj.obj );
+ 
+     free( swapchain );
+@@ -2019,12 +2094,76 @@ static VkResult win32u_vkAcquireNextImageKHR( VkDevice client_device, VkSwapchai
      return res;
  }
  
@@ -416,6 +467,38 @@ index 045a53acef..6f15082a60 100644
 +    if (res) WARN( "Waiting for present %s of swapchain %p returned %d\n", wine_dbgstr_longlong( present_id ), swapchain, res );
 +}
 +
++/* For a present without a present id (clients using ids need not give one to every present), wait for its
++ * present fence, which the presentation engine signals once it has finished with the presented image. */
++static void wait_for_offscreen_present_fence( struct vulkan_device *device, struct swapchain *swapchain, VkFence fence )
++{
++    static const uint64_t timeout = 100000000; /* 100 ms */
++    VkResult res;
++
++    res = device->p_vkWaitForFences( device->host.device, 1, &fence, VK_TRUE, timeout );
++    if (fence == swapchain->present_fence) swapchain->fence_pending = (res != VK_SUCCESS);
++    if (res) WARN( "Waiting for the present fence of swapchain %p returned %d\n", swapchain, res );
++}
++
++/* returns a host fence win32u can pass for this present of the swapchain, or VK_NULL_HANDLE */
++static VkFence get_present_fence( struct vulkan_device *device, struct swapchain *swapchain )
++{
++    VkFenceCreateInfo create_info = {.sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO};
++
++    if (!swapchain->present_fence)
++    {
++        if (device->p_vkCreateFence( device->host.device, &create_info, NULL, &swapchain->present_fence ))
++            swapchain->present_fence = VK_NULL_HANDLE;
++        return swapchain->present_fence;
++    }
++    if (swapchain->fence_pending)
++    {
++        if (device->p_vkGetFenceStatus( device->host.device, swapchain->present_fence ) != VK_SUCCESS) return VK_NULL_HANDLE;
++        swapchain->fence_pending = FALSE;
++    }
++    if (device->p_vkResetFences( device->host.device, 1, &swapchain->present_fence )) return VK_NULL_HANDLE;
++    return swapchain->present_fence;
++}
++
  static VkResult win32u_vkQueuePresentKHR( VkQueue client_queue, const VkPresentInfoKHR *client_present_info )
  {
      VkPresentInfoKHR *present_info = (VkPresentInfoKHR *)client_present_info; /* cast away const, it has been copied in the thunks */
@@ -423,26 +506,32 @@ index 045a53acef..6f15082a60 100644
      VkSwapchainKHR swapchains_buffer[16], *swapchains = swapchains_buffer;
 +    uint64_t present_ids_buffer[16], *present_ids = present_ids_buffer;
 +    VkPresentIdKHR wine_present_id = {.sType = VK_STRUCTURE_TYPE_PRESENT_ID_KHR};
++    VkSwapchainPresentFenceInfoKHR wine_present_fences = {.sType = VK_STRUCTURE_TYPE_SWAPCHAIN_PRESENT_FENCE_INFO_KHR};
++    VkFence fences_buffer[16], *fences = fences_buffer;
++    const VkSwapchainPresentFenceInfoKHR *present_fences;
++    BOOL add_fences = FALSE;
      struct vulkan_device *device = queue->device;
 +    const VkPresentId2KHR *present_id2;
 +    const VkPresentIdKHR *present_id;
      const VkSwapchainKHR *client_swapchains;
      VkResult res;
  
-@@ -2033,6 +2107,12 @@ static VkResult win32u_vkQueuePresentKHR( VkQueue client_queue, const VkPresentI
+@@ -2033,6 +2172,14 @@ static VkResult win32u_vkQueuePresentKHR( VkQueue client_queue, const VkPresentI
      if (present_info->swapchainCount > ARRAY_SIZE(swapchains_buffer) &&
          !(swapchains = malloc( present_info->swapchainCount * sizeof(*swapchains) )))
          return VK_ERROR_OUT_OF_HOST_MEMORY;
 +    if (present_info->swapchainCount > ARRAY_SIZE(present_ids_buffer) &&
-+        !(present_ids = calloc( present_info->swapchainCount, sizeof(*present_ids) )))
++        (!(present_ids = calloc( present_info->swapchainCount, sizeof(*present_ids) )) ||
++         !(fences = calloc( present_info->swapchainCount, sizeof(*fences) ))))
 +    {
++        free( present_ids == present_ids_buffer ? NULL : present_ids );
 +        if (swapchains != swapchains_buffer) free( swapchains );
 +        return VK_ERROR_OUT_OF_HOST_MEMORY;
 +    }
  
      for (uint32_t i = 0; i < present_info->waitSemaphoreCount; i++)
      {
-@@ -2057,6 +2137,30 @@ static VkResult win32u_vkQueuePresentKHR( VkQueue client_queue, const VkPresentI
+@@ -2057,6 +2204,53 @@ static VkResult win32u_vkQueuePresentKHR( VkQueue client_queue, const VkPresentI
          client_surface_update( surface->client );
      }
  
@@ -470,36 +559,65 @@ index 045a53acef..6f15082a60 100644
 +        present_info->pNext = &wine_present_id;
 +    }
 +
++    /* present fences for offscreen presents without an id: the client's own, or ones win32u adds */
++    present_fences = find_next_struct( present_info->pNext, VK_STRUCTURE_TYPE_SWAPCHAIN_PRESENT_FENCE_INFO_KHR );
++    for (uint32_t i = 0; i < present_info->swapchainCount; i++)
++    {
++        struct swapchain *swapchain = swapchain_from_handle( client_swapchains[i] );
++
++        fences[i] = VK_NULL_HANDLE;
++        if (present_ids[i] || !InterlockedCompareExchange( &swapchain->surface->client->offscreen, 0, 0 )) continue;
++        if (present_fences)
++        {
++            if (present_fences->pFences && i < present_fences->swapchainCount) fences[i] = present_fences->pFences[i];
++        }
++        else if (device->present_fence && (fences[i] = get_present_fence( device, swapchain )))
++            add_fences = TRUE;
++    }
++    if (add_fences)
++    {
++        wine_present_fences.swapchainCount = present_info->swapchainCount;
++        wine_present_fences.pFences = fences;
++        wine_present_fences.pNext = present_info->pNext;
++        present_info->pNext = &wine_present_fences;
++    }
++
      res = device->p_vkQueuePresentKHR( queue->host.queue, present_info );
  
      for (uint32_t i = 0; i < present_info->swapchainCount; i++)
-@@ -2066,6 +2170,8 @@ static VkResult win32u_vkQueuePresentKHR( VkQueue client_queue, const VkPresentI
+@@ -2066,6 +2260,12 @@ static VkResult win32u_vkQueuePresentKHR( VkQueue client_queue, const VkPresentI
          struct surface *surface = swapchain->surface;
          RECT client_rect;
  
 +        if (swapchain_res >= VK_SUCCESS && InterlockedCompareExchange( &surface->client->offscreen, 0, 0 ))
-+            wait_for_offscreen_present( device, swapchain, present_ids[i], !!present_id2 );
++        {
++            if (present_ids[i]) wait_for_offscreen_present( device, swapchain, present_ids[i], !!present_id2 );
++            else if (fences[i]) wait_for_offscreen_present_fence( device, swapchain, fences[i] );
++        }
++        else if (fences[i] == swapchain->present_fence && fences[i]) swapchain->fence_pending = TRUE;
          client_surface_present( surface->client );
  
          if (swapchain_res < VK_SUCCESS) continue;
-@@ -2086,6 +2192,7 @@ static VkResult win32u_vkQueuePresentKHR( VkQueue client_queue, const VkPresentI
+@@ -2086,6 +2286,8 @@ static VkResult win32u_vkQueuePresentKHR( VkQueue client_queue, const VkPresentI
          }
      }
  
++    if (fences != fences_buffer) free( fences );
 +    if (present_ids != present_ids_buffer) free( present_ids );
      if (swapchains != swapchains_buffer) free( swapchains );
  
      if (TRACE_ON( fps ))
 diff --git a/include/wine/vulkan_driver.h b/include/wine/vulkan_driver.h
-index d2209a3ef5..d29ff9bceb 100644
+index d2209a3ef5..df30a18919 100644
 --- a/include/wine/vulkan_driver.h
 +++ b/include/wine/vulkan_driver.h
-@@ -212,6 +212,8 @@ struct vulkan_device
+@@ -212,6 +212,9 @@ struct vulkan_device
      ALL_VK_DEVICE_FUNCS
  #undef USE_VK_FUNC
  
 +    BOOL present_wait;      /* host presentId and presentWait are enabled */
 +    BOOL client_present_id; /* the client enabled presentId or presentId2 itself */
++    BOOL present_fence;     /* host swapchainMaintenance1 is enabled (present fences) */
      uint64_t queue_count;
      struct vulkan_queue queues[];
  };
