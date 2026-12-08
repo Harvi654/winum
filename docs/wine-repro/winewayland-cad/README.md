@@ -1,0 +1,69 @@
+# Wine's Wayland driver (winewayland) for AutoCAD and Inventor
+
+Status: investigation started 2026-12-09 (the maintainer's decision: work
+on Wayland support instead of more rounds of the X11 present fix). No
+patch yet.
+
+## Why
+
+Under the X11 driver (XWayland), Vulkan in a child window - the drawing
+area of AutoCAD and Inventor - is rendered off screen and copied to the
+window after the host present; the copy can take the previous frame, so
+AutoCAD's wheel zoom stops until the next mouse move with DXVK and
+vkd3d-proton
+([`winex11-vulkan-offscreen-present`](../winex11-vulkan-offscreen-present/README.md),
+candidate `patches/candidates/win32u-vulkan-offscreen-present-wait/`,
+v1-v7, not in the series). winewayland gives the child window's Vulkan
+surface to the compositor as a `wl_subsurface` (desync,
+`dlls/winewayland.drv/wayland_surface.c`), so no copy is made. That
+blocks DXVK and vkd3d-proton as the default GPU setup; making winewayland
+work for the CAD programs fixes it and is where Linux desktops are going.
+
+Like the X11 driver, the Wayland driver has no Windows counterpart:
+patches for it are validated with reproducers and a written reason
+(`l3-only`, AGENTS.md), plus L4 in both programs.
+
+## Earlier results (Inventor)
+
+In the Inventor repository, `docs/arch-hyprland.md`, "Native Wayland
+summary": 2026-10-26, 2026-11-07, and 2026-12-03 with winum-11.23-1 -
+the Home page (WebView2) is not drawn, dialogs are abnormal, dimension
+values could not be typed. The same night, neutron-wine 11.10-231
+(<https://github.com/Nico-LaFoucate/neutron-wine>, Wine 11.10 with
+Wine-Staging and wine-tkg, LGPL-2.1-or-later, 86 Wayland driver patches)
+drew dialogs much better and took dimension values; Home still not
+drawn. Only 12 of its Wayland patches applied to vanilla 11.23. Also
+`docs/wine-repro/winewayland-cross-process-gdi/` (Inventor repository,
+Wine bug 58921) and `docs/wine-repro/winewayland-inventor/` here.
+
+## AutoCAD 2027.1.1 on winewayland (2026-12-09)
+
+Maintainer, KDE Plasma 6 Wayland, RX 9060 XT; copy `/mnt/nvme/acad-wl`
+of the AutoCAD test prefix with `HKCU\Software\Wine\Drivers`
+`Graphics=wayland`; DirectX 12 through vkd3d-proton 3.0.1-winum-1.
+
+| # | Symptom | Wine | First guess |
+| --- | --- | --- | --- |
+| - | wheel zoom completes by itself (the X11 problem does not occur) | 11.23-1 | Vulkan subsurface, no copy |
+| - | assert `index < root_signature->parameter_count` at the start of an orbit | 11.23-1 | not Wayland: 11.23-1 lacks `d3dcompiler-blob-part-root-signature` (in 11.23-2) |
+| 1 | crash: `wl_subsurface#47: error 0: no parent`, then `wayland_read_events_thread Failed to read events from the compositor, terminating process` | 11.23-1 | a subsurface whose parent surface is gone |
+| 2 | after Open, the previous drawing stays drawn over the new one; minimizing does not help | 11.23-1 | stacking or hiding of the old Vulkan subsurface |
+| 3 | Start page (embedded browser) not drawn, grey | 11.23-1 | same class as Inventor's Home page (cross-process or offscreen rendering of an embedded browser) |
+| 4 | command line disappears when the mouse moves over it | 11.23-1 | layered (translucent) window over the drawing area |
+| 5 | the dynamic input box (size and coordinates while drawing a circle) flickers | 11.23-1 | tooltip or layered window over the Vulkan subsurface |
+| 6 | orbit (Shift + wheel button) shows no intermediate frames: the view jumps once after the buttons are released; ViewCube edge clicks change the view in one jump after about 1 s | 11.23-2 trial | frames of the Vulkan subsurface not shown while dragging; to be measured (frame callbacks, FIFO, event handling during a button grab) |
+| 7 | `Wayland compositor doesn't support optional zwlr_data_control_manager_v1 (clipboard functionality will be limited)` | 11.23-1 | KWin lacks the protocol; copy and paste to be checked |
+| 8 | `wayland_pointer_update_cursor_buffer Failed to get icon info for cursor=...` | 11.23-1 | cursor shapes; visible effect to be checked |
+
+## Next steps
+
+1. Run AutoCAD on the same copy with neutron-wine 11.10-231 and note
+   which of 1-8 it changes, as a guide to the driver areas (no code is
+   taken from it; a fix is our own patch with a test, crediting
+   neutron-wine where it showed the way).
+2. Issue 1 first (it ends the process): find which window's subsurface
+   loses its parent (`WINEDEBUG=+waylanddrv` around the action that
+   triggers it).
+3. Issue 6 next (it is the reason for this work): measure presents and
+   frame callbacks of the drawing area's subsurface during an orbit.
+4. Inventor on its own Wayland copy with 11.23-2, DirectX 11 and 12.
