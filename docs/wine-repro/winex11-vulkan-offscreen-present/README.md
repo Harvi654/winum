@@ -70,6 +70,7 @@ Built by "Build MEASURE bundle" with
 | 2026-12-08 | Wine trial 11.23-2 (`test-run/winum-11.23-2-trial`), prefix `acad-gfx`, DXVK 2.7.1, KDE Plasma 6 Wayland, RX 9060 XT, RADV | `child`, wheel and Space | one colour behind until the next event (visual, maintainer) |
 | 2026-12-08 | same | `top` | each colour at once |
 | 2026-12-08 | same, `WINEDLLOVERRIDES=dxgi,d3d11=b` (wined3d) | `child` | each colour at once |
+| 2026-12-08 | same, DXVK, build `83db62c` | `child auto`, `top auto` | not measurable: the screen read returns 000000 for every pixel (XWayland root window), 30 of 30 "did not" in both modes; the visual runs above are the Wine result |
 
 Windows 10 on the maintainer's own hardware (dual boot, not the offline
 measurement VM) is the comparison still to be run, with the visual and
