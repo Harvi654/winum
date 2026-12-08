@@ -72,6 +72,14 @@ Built by "Build MEASURE bundle" with
 | 2026-12-08 | same, `WINEDLLOVERRIDES=dxgi,d3d11=b` (wined3d) | `child` | each colour at once |
 | 2026-12-08 | same, DXVK, build `83db62c` | `child auto`, `top auto` | not measurable: the screen read returns 000000 for every pixel (XWayland root window), 30 of 30 "did not" in both modes; the visual runs above are the Wine result |
 
-Windows 10 on the maintainer's own hardware (dual boot, not the offline
-measurement VM) is the comparison still to be run, with the visual and
-the `auto` runs.
+| 2026-12-08 | Windows 10 19045.6466 x86_64, the maintainer's own hardware (dual boot, RX 9060 XT, AMD's driver, DWM), build `83db62c` | `child`, `top`, wheel | each colour at once in both (visual, maintainer) |
+| 2026-12-08 | same | `child auto` | 30 of 30 on the screen; the first screen read after `Present()` already showed the new colour 30 times; 19.7-33.8 ms, mean 27.1 ms ([result](results/windows10-x86_64-child-auto.txt)) |
+| 2026-12-08 | same | `top auto` | 30 of 30; new colour at the first read 29 times, once the old one; 18.5-34.9 ms, mean 27.5 ms ([result](results/windows10-x86_64-top-auto.txt)) |
+
+The Windows run is a behaviour check on real hardware, not a measurement
+in the offline VM (the VM has no GPU). The times include the screen read
+itself: `GetPixel` on the screen DC under DWM takes about one or two
+frames, so "first read already new" means the frame was on the screen
+within that read. What matters for Wine: on Windows a presented frame
+reaches the screen by itself within about two frames, for a child
+window as for a top-level one, without any further event.

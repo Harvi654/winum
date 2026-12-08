@@ -1,0 +1,64 @@
+mode top, swap chain on the top-level window; wheel or Space: next colour, Esc: quit
+frame 0 red (start) presented hr 0 t 1173.956 s
+start pixel 1a1acc (expected 1a1acc)
+frame 1 green (auto) presented hr 0 t 1174.743 s
+  pixel right after Present 1ab21a (new), new colour after 33.1 ms
+frame 2 blue (auto) presented hr 0 t 1175.166 s
+  pixel right after Present e5331a (new), new colour after 27.7 ms
+frame 3 red (auto) presented hr 0 t 1175.590 s
+  pixel right after Present 1a1acc (new), new colour after 20.3 ms
+frame 4 green (auto) presented hr 0 t 1175.998 s
+  pixel right after Present 1ab21a (new), new colour after 28.8 ms
+frame 5 blue (auto) presented hr 0 t 1176.420 s
+  pixel right after Present e5331a (new), new colour after 24.6 ms
+frame 6 red (auto) presented hr 0 t 1176.841 s
+  pixel right after Present 1a1acc (new), new colour after 21.1 ms
+frame 7 green (auto) presented hr 0 t 1177.251 s
+  pixel right after Present 1ab21a (new), new colour after 28.7 ms
+frame 8 blue (auto) presented hr 0 t 1177.673 s
+  pixel right after Present e5331a (new), new colour after 23.4 ms
+frame 9 red (auto) presented hr 0 t 1178.096 s
+  pixel right after Present 1a1acc (new), new colour after 34.5 ms
+frame 10 green (auto) presented hr 0 t 1178.522 s
+  pixel right after Present 1ab21a (new), new colour after 24.8 ms
+frame 11 blue (auto) presented hr 0 t 1178.947 s
+  pixel right after Present e5331a (new), new colour after 32.6 ms
+frame 12 red (auto) presented hr 0 t 1179.373 s
+  pixel right after Present 1a1acc (new), new colour after 24.2 ms
+frame 13 green (auto) presented hr 0 t 1179.800 s
+  pixel right after Present 1ab21a (new), new colour after 31.1 ms
+frame 14 blue (auto) presented hr 0 t 1180.223 s
+  pixel right after Present e5331a (new), new colour after 25.5 ms
+frame 15 red (auto) presented hr 0 t 1180.647 s
+  pixel right after Present e5331a (old), new colour after 18.5 ms
+frame 16 green (auto) presented hr 0 t 1181.056 s
+  pixel right after Present 1ab21a (new), new colour after 25.7 ms
+frame 17 blue (auto) presented hr 0 t 1181.482 s
+  pixel right after Present e5331a (new), new colour after 34.0 ms
+frame 18 red (auto) presented hr 0 t 1181.908 s
+  pixel right after Present 1a1acc (new), new colour after 24.6 ms
+frame 19 green (auto) presented hr 0 t 1182.336 s
+  pixel right after Present 1ab21a (new), new colour after 31.0 ms
+frame 20 blue (auto) presented hr 0 t 1182.762 s
+  pixel right after Present e5331a (new), new colour after 22.4 ms
+frame 21 red (auto) presented hr 0 t 1183.187 s
+  pixel right after Present 1a1acc (new), new colour after 31.7 ms
+frame 22 green (auto) presented hr 0 t 1183.610 s
+  pixel right after Present 1ab21a (new), new colour after 26.0 ms
+frame 23 blue (auto) presented hr 0 t 1184.035 s
+  pixel right after Present e5331a (new), new colour after 33.0 ms
+frame 24 red (auto) presented hr 0 t 1184.462 s
+  pixel right after Present 1a1acc (new), new colour after 24.5 ms
+frame 25 green (auto) presented hr 0 t 1184.888 s
+  pixel right after Present 1ab21a (new), new colour after 31.4 ms
+frame 26 blue (auto) presented hr 0 t 1185.310 s
+  pixel right after Present e5331a (new), new colour after 26.6 ms
+frame 27 red (auto) presented hr 0 t 1185.736 s
+  pixel right after Present 1a1acc (new), new colour after 34.9 ms
+frame 28 green (auto) presented hr 0 t 1186.159 s
+  pixel right after Present 1ab21a (new), new colour after 28.7 ms
+frame 29 blue (auto) presented hr 0 t 1186.583 s
+  pixel right after Present e5331a (new), new colour after 21.2 ms
+frame 30 red (auto) presented hr 0 t 1186.991 s
+  pixel right after Present 1a1acc (new), new colour after 30.2 ms
+summary: 30 presents, 30 reached the screen within 1000 ms (0 after more than 100 ms), 0 did not
