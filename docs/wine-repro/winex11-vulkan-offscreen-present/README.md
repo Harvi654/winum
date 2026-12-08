@@ -1,6 +1,6 @@
 # winex11: Vulkan presentation of child windows reaches the screen one frame late
 
-Status: investigation (2026-12-08). Not a patch yet.
+Status: investigation (2026-12-08), hypothesis confirmed with the reproducer under Wine. Not a patch yet.
 
 ## Problem as the user saw it
 
@@ -52,5 +52,25 @@ Expected under Wine with DXVK if the hypothesis holds: `child` shows the
 previous colour until the next event, `top` does not; with wined3d,
 neither does.
 
+`present-lag.exe child auto` (or `top auto`) measures instead of
+waiting for input: 30 presents, 250 ms apart; after each it reads the
+pixel at the centre of the swap chain window from the screen
+(`GetDC(NULL)`, `GetPixel`) every millisecond for up to one second and
+prints the colour right after `Present()` returned and the time until
+the new colour was on the screen. Under Wine on XWayland the screen read
+may not see the window at all; the visual check is the Wine result.
+
 Built by "Build MEASURE bundle" with
 `docs/wine-repro/winex11-vulkan-offscreen-present/measure.list`.
+
+## Results
+
+| Date | System | Run | Result |
+| --- | --- | --- | --- |
+| 2026-12-08 | Wine trial 11.23-2 (`test-run/winum-11.23-2-trial`), prefix `acad-gfx`, DXVK 2.7.1, KDE Plasma 6 Wayland, RX 9060 XT, RADV | `child`, wheel and Space | one colour behind until the next event (visual, maintainer) |
+| 2026-12-08 | same | `top` | each colour at once |
+| 2026-12-08 | same, `WINEDLLOVERRIDES=dxgi,d3d11=b` (wined3d) | `child` | each colour at once |
+
+Windows 10 on the maintainer's own hardware (dual boot, not the offline
+measurement VM) is the comparison still to be run, with the visual and
+the `auto` runs.
