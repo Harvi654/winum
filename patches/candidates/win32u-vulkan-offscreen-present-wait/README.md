@@ -35,6 +35,24 @@ destruction (the worker is joined first). The vkd3d-proton change stays
 needed for AutoCAD's DirectX 12. The test is the one of v3. Touches
 win32u, winex11 and `include/wine/gdi_driver.h`.
 
+### L2 of v3 and v4 on software Vulkan (2026-12-08)
+
+Paired runs on Arch's lavapipe (`vulkan-swrast` 26.3.1) under Xvfb,
+series plus candidate against series plus its test only:
+
+| Run | vulkan-1 (child-window test) | win32u, dxgi, d3d12 |
+| --- | --- | --- |
+| v3, 48066195479 | i386: one new failure (colour 3 shows colour 2); baseline 0 failures | no change |
+| v4, 48081689565 | i386: colour 1 shows colour 0; x86_64: colour 3 shows colour 2; baseline 0 failures on both | no change |
+
+Without the candidate the software path presents in time; with present
+ids enabled on the host it does not, and neither the synchronous wait
+(v3) nor the replay (v4) brings the frame. Codex's v4 review: Mesa's
+X11 software path without MIT-SHM can end the id wait by timeout. Not
+known which path the CI took. Any further version must not change the
+software path for the worse (for example: no host present ids where
+the device is a CPU implementation, or proof of what lavapipe does).
+
 ## Result of the third round and where the work stops (2026-12-08)
 
 v3 with winum's vkd3d-proton build carrying
