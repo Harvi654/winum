@@ -20,6 +20,39 @@ one win32u adds when the client uses none. The host device gets
 `VK_KHR_present_id` and `VK_KHR_present_wait` when the host supports
 them. Like the OpenGL path, which waits with `glXWaitForSbcOML`.
 
+## Result of the third round and where the work stops (2026-12-08)
+
+v3 with winum's vkd3d-proton build carrying
+`swapchain-present-id-uncapped.patch` (trial Build Wine run 48066129498,
+Build vkd3d-proton run 48065620603, `x64/d3d12.dll` SHA-256
+`c9b002cd...`), maintainer, RX 9060 XT, KDE Plasma 6 Wayland:
+
+| Run | Result |
+| --- | --- |
+| AutoCAD 2027.1.1, DirectX 12, copy `/mnt/nvme/acad-gfx-v3` with the new vkd3d-proton DLLs | wheel zoom, orbit and scroll correct; no failed wait; exits once with code 0, once with 96 (not tied to a symptom, open) |
+| `present-lag-vk child`, `present-lag child` (DXVK) | every colour at once, no failed wait |
+| Inventor 2027 on its prefix copy with the new vkd3d-proton DLLs, DirectX 11 and 12 | works, no failed wait, no stub, assert or device lost; bolts still drawn as one with DirectX 12 (#59, unrelated); **responsiveness felt slower with both drivers** (sketch dimensions, dragging), against the earlier impression with v2, where only DirectX 11 felt slower |
+
+So the fix is correct where measured, but it costs responsiveness: every
+present of an offscreen surface now waits until the presentation engine
+reports it presented (one refresh, 16-19 ms), in DXVK's and - with the
+vkd3d-proton patch, which gives every present an id - vkd3d-proton's
+presenter thread. For the maintainer, the feel of speed weighs more
+than the last frame of an idle zoom. Three rounds are used up (v1: DXVK
+fixed; v2: fence wait, not a valid guarantee; v3: valid but slower), so
+the work stops here as the rules say. Neither the Wine candidate nor the
+vkd3d-proton patch goes into a build.
+
+Best hypothesis for a later attempt: make the wait asynchronous. Keep
+the copy at present time as Wine does now, and hand the present id to a
+per-surface worker that waits for it and copies once more only if no
+newer present of that surface came meanwhile. Busy rendering then costs
+nothing extra, and the final frame before an idle moment still reaches
+the screen. To check first: whether vkWaitForPresentKHR may run on
+another thread while the client presents on the same swap chain
+(external synchronization in the specification), and whether a copy
+from a worker thread is safe in winex11.
+
 ## Status of v3 (2026-12-08)
 
 v3 answers the cross review of v2 (`cross-review-2026-12-08.md`): present

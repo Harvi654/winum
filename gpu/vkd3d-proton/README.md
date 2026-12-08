@@ -12,7 +12,10 @@ for patched DXVK/vkd3d-proton builds is decided.
   copying a child window to the screen (AutoCAD 2027's DirectX 12 wheel
   zoom); pacing is unchanged. Belongs with the Wine candidate
   `patches/candidates/win32u-vulkan-offscreen-present-wait/`; not
-  released yet.
+  released. Stopped 2026-12-08 together with that candidate (it fixes
+  AutoCAD's DirectX 12 zoom with it, but the waits on every present made
+  Inventor feel slower; see the candidate README), and it is not applied
+  to a release: before a release build, move it out of this folder.
 - `tests/`: synthetic ray tracing shaders and their DXIL. `v1`-`v5` are
   original (winum, LGPL-2.1-or-later); `matrix-payload.hlsl` is the fixture
   from Autodesk-Inventor-for-Linux PR #3 (krokosik). The `.dxil` files were
