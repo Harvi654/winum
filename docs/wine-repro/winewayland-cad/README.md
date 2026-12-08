@@ -55,6 +55,29 @@ of the AutoCAD test prefix with `HKCU\Software\Wine\Drivers`
 | 7 | `Wayland compositor doesn't support optional zwlr_data_control_manager_v1 (clipboard functionality will be limited)` | 11.23-1 | KWin lacks the protocol; copy and paste to be checked |
 | 8 | `wayland_pointer_update_cursor_buffer Failed to get icon info for cursor=...` | 11.23-1 | cursor shapes; visible effect to be checked |
 
+## Issue 6 measurements (2026-12-09, Wine 11.23-2 trial without the present fix, DirectX 12)
+
+- `+fps`: vkd3d-proton's queue presents 22-25 frames per second during
+  a 5 s orbit; AutoCAD renders while the buttons are held.
+- `WAYLAND_DEBUG=client` (7.9 MB, filtered summaries only): the toplevel
+  surface (`wl_surface#55`, Wine's GDI window surface) gets
+  `attach`/`damage_buffer`/`commit`, among them damage of the drawing
+  area (1920x850, 12 times; 1920x854 once). Vulkan surfaces show the
+  pattern Wine `set_input_region`+`commit`, then `attach`,
+  `damage_buffer` of the full buffer and `commit` - but only small ones
+  (`wl_surface#137`, 72x48 and 240x48; others 1280x128). No surface
+  receives buffers of the drawing area's size: during the orbit the
+  drawing's frames do not reach the compositor as a Vulkan subsurface.
+  The drawing area is updated only through the toplevel's GDI surface,
+  rarely.
+- Hypothesis: AutoCAD's DirectX 12 drawing area does not present to a
+  Vulkan surface of its window (for example a composition swap chain or
+  an offscreen path that ends in GDI), so under winewayland its frames
+  appear only when the toplevel's window surface is flushed. To check
+  with `+waylanddrv` (client surface creation, attach and detach for the
+  drawing window) and vkd3d-proton's swap chain creation (window or
+  composition).
+
 ## Next steps
 
 1. Run AutoCAD on the same copy with neutron-wine 11.10-231 and note
