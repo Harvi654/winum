@@ -35,6 +35,24 @@ destruction (the worker is joined first). The vkd3d-proton change stays
 needed for AutoCAD's DirectX 12. The test is the one of v3. Touches
 win32u, winex11 and `include/wine/gdi_driver.h`.
 
+### v4 trial on the maintainer's machine (2026-12-08)
+
+Trial Build Wine run 48081553698 (11.23-2 trial series plus v4), winum's
+vkd3d-proton build with `swapchain-present-id-uncapped.patch` in both
+prefix copies, no debug channels, RX 9060 XT, KDE Plasma 6 Wayland:
+
+| Run | Result |
+| --- | --- |
+| AutoCAD 2027.1.1, DirectX 12, `/mnt/nvme/acad-gfx-v3` | wheel zoom completes by itself, scroll and orbit correct, no crash |
+| Inventor 2027, `~/nvme/inv-win32u`, DirectX 11 and 12 | "great", responsive, no problem seen, no crash (maintainer) |
+
+So the asynchronous design gives both: the responsiveness of Wine
+without the candidate and the final frame of an idle zoom. It is not
+fit for the series as written (cross review of v4: P1 worker thread
+without a Wine thread context, P2 replay snapshot and generation, P2
+blit contract; L2 on lavapipe one new failure per architecture); v5
+has to answer those.
+
 ### L2 of v3 and v4 on software Vulkan (2026-12-08)
 
 Paired runs on Arch's lavapipe (`vulkan-swrast` 26.3.1) under Xvfb,
