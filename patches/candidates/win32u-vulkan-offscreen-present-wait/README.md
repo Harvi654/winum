@@ -86,7 +86,11 @@ winex11 and the vulkan-1 test build without warnings locally.
 | Check | Run | Result |
 | --- | --- | --- |
 | L3 exit code, `ExitProcess` with the worker inside the copy or holding its lock, stress (local, debug patch) | - | see [`docs/wine-repro/win32u-vulkan-present-worker/`](../../../docs/wine-repro/win32u-vulkan-present-worker/README.md): exit code 42 kept (5/5), no hang (22/22), no crash (3 x 1500 cycles) |
-<!-- v7 runs -->
+| L0 trial build (11.23-2 trial series, both architectures, `--fuzz=0`) | [48168446276](https://github.com/Harvi654/winum/actions/runs/48168446276) | success, artifacts `winum-11.23-2-binary`, `winum-11.23-2-source` |
+| L0 topic build (11.23-1 series plus this candidate) | [48168371754](https://github.com/Harvi654/winum/actions/runs/48168371754) | success |
+| L1 executables (v7 test) | [48168371520](https://github.com/Harvi654/winum/actions/runs/48168371520) | built, artifact `win32u-vulkan-present-wait-l1`; L1 on the dual boot pending |
+| L2 paired on lavapipe, three pairs (vulkan-1, win32u, dxgi, d3d12, both architectures) | [48168443128](https://github.com/Harvi654/winum/actions/runs/48168443128) | no unit worse in any pair: failures equal on both sides in all three pairs (dxgi 62 = 62 and the win32u d3dkmt todo lines, the same on both sides); vulkan-1 0 failures on both sides; one `flaky_wine` child check on the baseline side (pair 1, i386), none on the candidate side |
+| L2 of v6 with the same three-pair workflow | [48159468950](https://github.com/Harvi654/winum/actions/runs/48159468950) | no unit worse in two of three pairs; vulkan-1 0 failures on both sides; the candidate side had one `flaky_wine` child check in pair 2 (x86_64) and in pair 3 (both architectures), the baseline none - the CPU-device timing the `flaky_wine` marks |
 
 ## What it does (v6)
 
