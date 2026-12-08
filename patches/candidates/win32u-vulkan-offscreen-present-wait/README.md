@@ -65,6 +65,36 @@ surfaces lock, the same exposure as any presenting thread in vanilla
 Wine; a destroy from a DllMain waits for the worker if the worker is in
 a host debug callback into the application on that swap chain.
 
+### v6 status (2026-12-08)
+
+Applies with `--fuzz=0` on the winum-11.23-1 source (full series) and on
+the 11.23-2 trial series; win32u, winevulkan (both architectures),
+winex11, winewayland and the vulkan-1 test build without warnings
+locally.
+
+| Check | Run | Result |
+| --- | --- | --- |
+| Build Wine, trial series (11.23-1 + d3dcompiler-blob-part-root-signature + win32u-blank-separator-chars + v6), tag empty | [48139215832](https://github.com/Harvi654/winum/actions/runs/48139215832) | success, artifact `winum-11.23-2-binary` |
+| Build Wine, topic branch | [48139170832](https://github.com/Harvi654/winum/actions/runs/48139170832) | success |
+| L1 executables (v6 test) | [48139170901](https://github.com/Harvi654/winum/actions/runs/48139170901) | built, artifact `win32u-vulkan-present-wait-l1`; L1 on the dual boot pending |
+| Paired L2, lavapipe under Xvfb, attempt 1 | [48139217656](https://github.com/Harvi654/winum/actions/runs/48139217656) (attempt 1) | compare failed: `vulkan-1` i386 0 -> 1, `vulkan.c:878` "resized: Got unexpected vr -1000001004" (`VK_ERROR_OUT_OF_DATE_KHR` from `vkAcquireNextImage2KHR` after a window resize, an existing Wine test); x86_64 1 -> 0; other units equal |
+| Paired L2, attempt 2 (same commits) | [48139217656](https://github.com/Harvi654/winum/actions/runs/48139217656) (attempt 2) | compare failed: `vulkan-1` x86_64 0 -> 1, `vulkan.c:2175` "3: Got colour 0xe6331a, expected 0x1a1acc" (the new child test, the previous colour shown); i386 0 -> 0; other units equal |
+| L3 worker lifetime and teardown (local, debug patch) | - | see [`docs/wine-repro/win32u-vulkan-present-worker/`](../../../docs/wine-repro/win32u-vulkan-present-worker/README.md) |
+
+**The L2 is not clean.** On lavapipe v6 takes vanilla's path: no worker,
+no ids, the acquire path is not changed, the present path differs only
+by restoring an unchanged `pResults`. The two attempts failed in
+different units and architectures, and attempt 1's x86_64 baseline had
+the one failure its candidate did not. The child-colour failure is the
+race the test is about, which vanilla shows on lavapipe (the baseline is
+vanilla plus the test). So both look like timing on the shared runner,
+not v6, but that is an inference: the compare step prints only the
+candidate's new failure messages, and the result artifacts cannot be
+fetched from the authoring session, so the baseline's x86_64 failure of
+attempt 1 is not identified. Not re-run further. Proposed: let the
+compare step print the baseline's failure lines too, and run the pair
+two or three times before reading a single new failure.
+
 ## What it does (v5)
 
 The copy of an offscreen surface at present time stays as in Wine, and
