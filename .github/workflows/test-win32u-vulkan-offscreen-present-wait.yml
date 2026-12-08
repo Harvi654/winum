@@ -5,7 +5,11 @@ name: Compare win32u Vulkan present wait candidate
 # its vulkan-1 test hunks, so both run the identical test and only the
 # win32u change differs. vulkan-1, win32u and the Vulkan users dxgi and
 # d3d12 (Wine's vkd3d presents through win32u's Vulkan) are compared, on
-# Mesa's software Vulkan (lavapipe) under Xvfb.
+# Mesa's software Vulkan (lavapipe) under Xvfb. The pair runs three times
+# (maintainer, 2026-12-08: single runs showed one-off failures on either
+# side); a unit counts as regressed only if the candidate is worse than
+# its own baseline in at least two of the three pairs. Every failure line
+# of both sides is printed.
 
 on:
   push:
@@ -21,6 +25,7 @@ jobs:
       fail-fast: false
       matrix:
         variant: [baseline, candidate]
+        attempt: [1, 2, 3]
     runs-on: ubuntu-24.04
     container: archlinux:base-devel
     timeout-minutes: 300
@@ -74,7 +79,7 @@ jobs:
           wc -l out/expected-units.txt
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: win32u-vulkan-offscreen-present-wait-${{ matrix.variant }}
+          name: win32u-vulkan-offscreen-present-wait-${{ matrix.variant }}-${{ matrix.attempt }}
           path: |
             out/results-series-win32u-vulkan-offscreen-present-wait.json
             out/expected-units.txt
@@ -96,47 +101,65 @@ jobs:
           import json
           from pathlib import Path
 
-          def load(variant):
-              path = Path("results") / f"win32u-vulkan-offscreen-present-wait-{variant}" / "results-series-win32u-vulkan-offscreen-present-wait.json"
-              return json.loads(path.read_text())
-
-          baseline, candidate = load("baseline"), load("candidate")
-          assert baseline.keys() == candidate.keys(), (baseline.keys() ^ candidate.keys())
+          group = "win32u-vulkan-offscreen-present-wait"
+          attempts = (1, 2, 3)
           arches = ("x86_64", "i386")
-          # every unit the source declares ran on both architectures, on both sides
-          def expected(variant):
-              path = Path("results") / f"win32u-vulkan-offscreen-present-wait-{variant}" / "expected-units.txt"
-              return set(path.read_text().split())
-          declared = expected("baseline")
-          assert declared == expected("candidate"), declared ^ expected("candidate")
-          want = {f"{dll}.{arch}.{unit}" for arch in arches
-                  for dll, unit in (line.split(".", 1) for line in declared)}
-          for name, results in (("baseline", baseline), ("candidate", candidate)):
-              missing, extra = want - results.keys(), results.keys() - want
-              assert not missing, f"{name}: missing units {sorted(missing)}"
-              assert not extra, f"{name}: unexpected units {sorted(extra)}"
-          print(f"{len(declared)} declared units x {len(arches)} architectures present on both sides.")
-          # every requested suite ran units on both architectures, on both sides
-          for dll in ("vulkan-1", "win32u", "dxgi", "d3d12"):
-              for arch in arches:
-                  for name, results in (("baseline", baseline), ("candidate", candidate)):
-                      units = [u for u in results if u.startswith(f"{dll}.{arch}.")]
-                      assert units, f"{name}: no {dll} units on {arch}"
-          required = {f"{dll}.{arch}.{unit}" for arch in arches
-                      for dll, unit in (("vulkan-1", "vulkan"), ("dxgi", "dxgi"), ("d3d12", "d3d12"))}
-          missing = required - baseline.keys()
-          assert not missing, f"missing units: {sorted(missing)}"
-          problems = []
-          for unit, before in sorted(baseline.items()):
-              after = candidate[unit]
-              ok = (before["finished"] and after["finished"] and after["skipped"] <= before["skipped"]
-                    and all(count <= before["fail_at"].get(line, 0) for line, count in after["fail_at"].items())
-                    and after["failures"] <= before["failures"])
-              print(f"{unit}: failures {before['failures']} -> {after['failures']}, skipped {before['skipped']} -> {after['skipped']}"
-                    + ("" if ok else f"  NEW: {after['fail_msg']}"))
-              if not ok: problems.append(unit)
+
+          def folder(variant, attempt):
+              return Path("results") / f"{group}-{variant}-{attempt}"
+
+          def load(variant, attempt):
+              return json.loads((folder(variant, attempt) / f"results-series-{group}.json").read_text())
+
+          def expected(variant, attempt):
+              return set((folder(variant, attempt) / "expected-units.txt").read_text().split())
+
+          def failures(result):
+              return "; ".join(f"{line} x{count}: {result['fail_msg'].get(line, '')}"
+                               for line, count in sorted(result["fail_at"].items())) or "-"
+
+          worse_in = {}
+          for attempt in attempts:
+              print(f"\n## Pair {attempt}\n")
+              baseline, candidate = load("baseline", attempt), load("candidate", attempt)
+              assert baseline.keys() == candidate.keys(), (attempt, baseline.keys() ^ candidate.keys())
+              # every unit the source declares ran on both architectures, on both sides
+              declared = expected("baseline", attempt)
+              assert declared == expected("candidate", attempt), declared ^ expected("candidate", attempt)
+              want = {f"{dll}.{arch}.{unit}" for arch in arches
+                      for dll, unit in (line.split(".", 1) for line in declared)}
+              for name, results in (("baseline", baseline), ("candidate", candidate)):
+                  missing, extra = want - results.keys(), results.keys() - want
+                  assert not missing, f"pair {attempt} {name}: missing units {sorted(missing)}"
+                  assert not extra, f"pair {attempt} {name}: unexpected units {sorted(extra)}"
+              # every requested suite ran units on both architectures, on both sides
+              for dll in ("vulkan-1", "win32u", "dxgi", "d3d12"):
+                  for arch in arches:
+                      for name, results in (("baseline", baseline), ("candidate", candidate)):
+                          assert [u for u in results if u.startswith(f"{dll}.{arch}.")], f"pair {attempt} {name}: no {dll} units on {arch}"
+              required = {f"{dll}.{arch}.{unit}" for arch in arches
+                          for dll, unit in (("vulkan-1", "vulkan"), ("dxgi", "dxgi"), ("d3d12", "d3d12"))}
+              missing = required - baseline.keys()
+              assert not missing, f"pair {attempt}: missing units {sorted(missing)}"
+              for unit, before in sorted(baseline.items()):
+                  after = candidate[unit]
+                  ok = (before["finished"] and after["finished"] and after["skipped"] <= before["skipped"]
+                        and all(count <= before["fail_at"].get(line, 0) for line, count in after["fail_at"].items())
+                        and after["failures"] <= before["failures"])
+                  print(f"- {unit}: failures {before['failures']} -> {after['failures']}, flaky {before['flaky']} -> {after['flaky']}, "
+                        f"skipped {before['skipped']} -> {after['skipped']}" + ("" if ok else "  **WORSE**"))
+                  if before["fail_at"] or after["fail_at"]:
+                      print(f"  - baseline: {failures(before)}")
+                      print(f"  - candidate: {failures(after)}")
+                  if not ok:
+                      worse_in.setdefault(unit, []).append(attempt)
+
+          print("\n## Verdict\n")
+          regressed = {unit: pairs for unit, pairs in worse_in.items() if len(pairs) >= 2}
+          for unit, pairs in sorted(worse_in.items()):
+              print(f"- {unit}: candidate worse in pair(s) {pairs}" + ("  REGRESSION" if unit in regressed else "  (one pair only)"))
           # The new test may pass on both sides here: whether software Vulkan under Xvfb
           # shows the race is not known, so only "no new failures" is required.
-          assert not problems, problems
-          print(f"Compared {len(baseline)} units. No new failures.")
+          assert not regressed, regressed
+          print(f"No unit worse in two or more of {len(attempts)} pairs.")
           PY
