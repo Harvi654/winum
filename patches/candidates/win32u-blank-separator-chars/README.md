@@ -104,11 +104,12 @@ L0 on both architectures, 142 units compared, no new failures,
 
 v3: L0 and paired L2 passed (run 47932440112), L1 passed on Windows 10
 19045.6466 (x86_64 and i686, 39 tests, 0 failures, 0 skipped), cross
-review of v3 with no open P1 or P2. Pending: L4 in Inventor 2027
-(Application Options and other dialogs, DirectX 11 and 12) and AutoCAD
-2027, with the trial build of `test-run/winum-11.23-2-trial` (Build Wine
-run 47949344802: the winum-11.23-1 series plus d3dcompiler v2 and this
-patch). The status of 2026-12-07 is kept below.
+review of v3 with no open P1 or P2, and L4 passed in Inventor 2027
+(DirectX 11) and AutoCAD 2027.1.1 (DirectX 12) with the trial build of
+`test-run/winum-11.23-2-trial` (Build Wine run 47949344802: the
+winum-11.23-1 series plus d3dcompiler v2 and this patch). Ready for
+`patches/series`; the maintainer decides when the next release is made.
+The status of 2026-12-07 is kept below.
 
 ## Status (2026-12-07)
 
