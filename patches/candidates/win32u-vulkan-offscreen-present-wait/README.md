@@ -53,7 +53,28 @@ move brings 30-50 more. `warn+vulkan` shows no failed wait. Next: the
 debug trace `patches/debug/win32u-vkwait-trace.patch` (trial run
 47983949772) shows per present whether and how long win32u waited.
 
+## Trial results of v2 (2026-12-08, maintainer, trial build run 48042000063 with the debug trace)
+
+AutoCAD 2027.1.1, DirectX 12 through vkd3d-proton 3.0.1-winum-1
+(`GRAPHICSCONFIG`: DirectX 12): wheel zoom and orbit as they should be,
+save and reopen work. `+vkwait`: the drawing window and the other
+vkd3d-proton windows were waited for on the client's present fence
+(4133 presents, 4130 at 0 ms, 3 at 1-2 ms, all VK_SUCCESS); the DXVK
+window on present ids (365 presents, 16-18 ms, all VK_SUCCESS). No
+failed or timed-out wait.
+
+Still to check with v2: `present-lag-vk child`, `present-lag child`,
+AutoCAD with DirectX 11 (DXVK), Inventor with DirectX 11 and 12.
+
 ## Open points
+
+- The fence waits of vkd3d-proton's presents end at once (under 1 ms),
+  while the present id waits take a refresh. The fence is signaled when
+  the presentation engine is done with the image, not necessarily when
+  the frame is on the screen; that it fixes AutoCAD here may rest on how
+  Mesa's X11 presentation orders the copy. To be examined in the cross
+  review and with repeated runs (L3), and compared with Mesa's
+  documented behaviour of present fences.
 
 - Clients that enabled `presentId` themselves but pass no id for a
   present are not waited for (win32u cannot add ids without breaking
