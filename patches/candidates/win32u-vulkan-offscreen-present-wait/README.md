@@ -20,6 +20,22 @@ one win32u adds when the client uses none. The host device gets
 `VK_KHR_present_id` and `VK_KHR_present_wait` when the host supports
 them. Like the OpenGL path, which waits with `glXWaitForSbcOML`.
 
+## Status of v3 (2026-12-08)
+
+v3 answers the cross review of v2 (`cross-review-2026-12-08.md`): present
+id waits only (the fence path is removed: a signaled present fence does
+not order the copy after the X presentation), no waits on retired swap
+chains, the wait chosen per swap chain, ids added only for offscreen
+surfaces, per-swap-chain results, and a reworked test (top-level
+calibration, full capability checks, bounded waits, queried image
+count). The AutoCAD DirectX 12 case is covered by winum's vkd3d-proton
+build instead (`gpu/vkd3d-proton/swapchain-present-id-uncapped.patch`,
+the maintainer's choice for the last round): vkd3d-proton presents its
+uncapped swap chains without ids, and with the patch every present
+carries one. This is the third round; if it does not hold, the state is
+recorded and the work stops. The test changed, so L1 runs again; L2 and
+the v3 trial follow.
+
 ## Status (2026-12-08)
 
 - v1 written against Wine 11.23; applies with `--fuzz=0`. Trial build
