@@ -1,0 +1,30 @@
+vulkan.c:182: Vulkan version 1.4.357.
+vulkan.c:192: Device 'AMD Radeon RX 9060 XT', 0x1002:0x7590, driver version 2.0.416 (0x8001a0), api version 1.4.359.
+vulkan.c:251: Device 'AMD Radeon RX 9060 XT', device UUID: {00000000-0012-0000-0000-000000000000}, driver UUID: {2d444d41-4957-2d4e-4452-560000000000}, device LUID: 00000000:000113e6.
+vulkan.c:251: Device 'AMD Radeon RX 9060 XT', device UUID: {00000000-0012-0000-0000-000000000000}, driver UUID: {2d444d41-4957-2d4e-4452-560000000000}, device LUID: 00000000:000113e6.
+vulkan.c:286: Device 'AMD Radeon RX 9060 XT', queue family 0: flags 0xf count 8.
+vulkan.c:286: Device 'AMD Radeon RX 9060 XT', queue family 1: flags 0xe count 8.
+vulkan.c:286: Device 'AMD Radeon RX 9060 XT', queue family 2: flags 0xc count 1.
+vulkan.c:286: Device 'AMD Radeon RX 9060 XT', queue family 3: flags 0x40 count 1.
+vulkan.c:286: Device 'AMD Radeon RX 9060 XT', queue family 4: flags 0x20 count 1.
+vulkan.c:327: Group[0] count 1, subset allocation 0
+vulkan.c:192: Device 'AMD Radeon RX 9060 XT', 0x1002:0x7590, driver version 2.0.416 (0x8001a0), api version 1.4.359.
+vulkan.c:630: Test failed: null: Got formats[0].format 0x2b
+vulkan.c:947: Test failed: null: Got unexpected vr -13.
+vulkan.c:630: Test failed: created: Got formats[0].format 0x25
+vulkan.c:634: Test failed: created: Got formats[1].format 0x2c
+vulkan.c:809: Test failed: destroyed: Got unexpected vr 1000001003.
+vulkan.c:864: Test failed: destroyed: Got unexpected vr 1000001003.
+vulkan.c:884: Test failed: destroyed: Got unexpected vr 1000001003.
+vulkan.c:630: Test failed: destroyed: Got formats[0].format 0x2b
+vulkan.c:1016: Test failed: destroyed: Got unexpected vr -13.
+vulkan.c:630: Test failed: resized: Got formats[0].format 0x25
+vulkan.c:634: Test failed: resized: Got formats[1].format 0x2c
+vulkan.c:630: Test failed: hidden: Got formats[0].format 0x25
+vulkan.c:634: Test failed: hidden: Got formats[1].format 0x2c
+vulkan.c:630: Test failed: minimized: Got formats[0].format 0x25
+vulkan.c:634: Test failed: minimized: Got formats[1].format 0x2c
+vulkan.c:512: Tests skipped: Failed to create device with VK_EXT_present_timing, VkResult -7.
+071c:vulkan: 10 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+15c0:vulkan: 9 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+3bf8:vulkan: 630 tests executed (0 marked as todo, 0 as flaky, 15 failures), 1 skipped.

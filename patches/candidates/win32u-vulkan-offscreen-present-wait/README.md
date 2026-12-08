@@ -38,7 +38,21 @@ them. Like the OpenGL path, which waits with `glXWaitForSbcOML`.
   offline VM", to be recorded on the patch page with this date. The
   Windows build is not a fixed offline snapshot; its version and driver
   are recorded with the result.
-- Missing: L1 run, L2 (`vulkan-1`, `win32u`, `d3d11`/`dxgi` neighbours),
+- L1 passed 2026-12-08 (dual boot, the maintainer's decision above):
+  Windows 10 19045.6466, AMD Radeon RX 9060 XT, AMD Software 26.11.2
+  (Vulkan driver 2.0.416, loader 1.4.357), x86_64 and i686 builds of
+  "Build win32u Vulkan present wait L1" run 48040347259
+  (`vulkan-1-x86_64.exe` SHA-256 `1f6cb2f2...17b41`, `vulkan-1-i686.exe`
+  `f76d11b8...de5f`; the test is the same in v1 and v2).
+  `test_win32_surface_child_present` passed on both architectures: no
+  failure and no skip from it, so the three colours were read back from
+  the screen. The 15 failures per architecture are all in Wine's
+  existing tests (`test_win32_surface_hwnd`, lines 630/634,
+  `test_win32_surface_swapchain_hwnd`, 809/864/884, `test_win32_surface`,
+  947/1016: surface format order and results that differ on AMD's
+  driver) and the one skip is `test_present_timing`; none comes from this
+  patch. Results: [`l1/`](l1/).
+- Missing: L2 (`vulkan-1`, `win32u`, `d3d11`/`dxgi` neighbours),
   cross review, L4 in AutoCAD (DirectX 11 with DXVK and DirectX 12 with
   vkd3d-proton) and Inventor.
 
