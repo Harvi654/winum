@@ -1,0 +1,73 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] win32u: Trace the offscreen present wait (debug, never in a normal build).
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted
+upstream. Diagnostic for win32u-vulkan-offscreen-present-wait v1:
+WINEDEBUG=+vkwait logs, per present of each swap chain, the window, the
+present id, which wait was used (1000 = no id, 1001 = no wait2, 1002 = no
+present wait), its result and how long it took.
+
+diff --git a/dlls/win32u/vulkan.c b/dlls/win32u/vulkan.c
+index 6f15082a60..22a68f245e 100644
+--- a/dlls/win32u/vulkan.c
++++ b/dlls/win32u/vulkan.c
+@@ -26,6 +26,7 @@
+ 
+ #include <dlfcn.h>
+ #include <pthread.h>
++#include <time.h>
+ #include <unistd.h>
+ 
+ #include "ntstatus.h"
+@@ -43,6 +44,7 @@ static void *vulkan_handle;
+ static struct vulkan_funcs vulkan_funcs;
+ 
+ WINE_DECLARE_DEBUG_CHANNEL(fps);
++WINE_DECLARE_DEBUG_CHANNEL(vkwait);
+ 
+ static const struct vulkan_driver_funcs *driver_funcs;
+ 
+@@ -2072,21 +2074,29 @@ static VkResult win32u_vkAcquireNextImageKHR( VkDevice client_device, VkSwapchai
+ static void wait_for_offscreen_present( struct vulkan_device *device, struct swapchain *swapchain, uint64_t present_id, BOOL id2 )
+ {
+     static const uint64_t timeout = 100000000; /* 100 ms */
+-    VkResult res;
++    struct timespec t0, t1;
++    VkResult res = 1000;
+ 
+-    if (!present_id) return;
++    clock_gettime( CLOCK_MONOTONIC, &t0 );
++    if (!present_id) goto done;
+     if (id2)
+     {
+         VkPresentWait2InfoKHR info = {.sType = VK_STRUCTURE_TYPE_PRESENT_WAIT_2_INFO_KHR, .presentId = present_id, .timeout = timeout};
+-        if (!swapchain->present_wait2 || !device->p_vkWaitForPresent2KHR) return;
++        if (!swapchain->present_wait2 || !device->p_vkWaitForPresent2KHR) { res = 1001; goto done; }
+         res = device->p_vkWaitForPresent2KHR( device->host.device, swapchain->obj.host.swapchain, &info );
+     }
+     else
+     {
+-        if (!device->present_wait || !device->p_vkWaitForPresentKHR) return;
++        if (!device->present_wait || !device->p_vkWaitForPresentKHR) { res = 1002; goto done; }
+         res = device->p_vkWaitForPresentKHR( device->host.device, swapchain->obj.host.swapchain, present_id, timeout );
+     }
+     if (res) WARN( "Waiting for present %s of swapchain %p returned %d\n", wine_dbgstr_longlong( present_id ), swapchain, res );
++done:
++    clock_gettime( CLOCK_MONOTONIC, &t1 );
++    TRACE_(vkwait)( "hwnd %p swapchain %p id %s id2 %d wait2 %d present_wait %d client_id %d res %d waited %ld us\n",
++                    swapchain->surface->hwnd, swapchain, wine_dbgstr_longlong( present_id ), id2, swapchain->present_wait2,
++                    device->present_wait, device->client_present_id, res,
++                    (long)((t1.tv_sec - t0.tv_sec) * 1000000 + (t1.tv_nsec - t0.tv_nsec) / 1000) );
+ }
+ 
+ static VkResult win32u_vkQueuePresentKHR( VkQueue client_queue, const VkPresentInfoKHR *client_present_info )
+@@ -2172,6 +2182,9 @@ static VkResult win32u_vkQueuePresentKHR( VkQueue client_queue, const VkPresentI
+ 
+         if (swapchain_res >= VK_SUCCESS && InterlockedCompareExchange( &surface->client->offscreen, 0, 0 ))
+             wait_for_offscreen_present( device, swapchain, present_ids[i], !!present_id2 );
++        else
++            TRACE_(vkwait)( "hwnd %p swapchain %p not waited: res %d offscreen %d\n", surface->hwnd, swapchain,
++                            swapchain_res, (int)InterlockedCompareExchange( &surface->client->offscreen, 0, 0 ) );
+         client_surface_present( surface->client );
+ 
+         if (swapchain_res < VK_SUCCESS) continue;

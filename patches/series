@@ -137,3 +137,4 @@ server-restore-ancestor-visibility.patch
 d3dcompiler-blob-part-root-signature.patch
 win32u-blank-separator-chars.patch
 win32u-vulkan-offscreen-present-wait.patch
+win32u-vkwait-trace.patch
