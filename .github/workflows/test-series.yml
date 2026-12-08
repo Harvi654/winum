@@ -16,7 +16,7 @@ on:
         required: false
         default: ''
   push:
-    branches: ['test-run/**', '!test-run/winum-11.23-2-trial']
+    branches: ['test-run/**', '!test-run/winum-11.23-2-trial', '!test-run/winum-11.23-2-vkwait-trial']
 
 permissions:
   contents: read
