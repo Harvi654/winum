@@ -1,2 +1,3 @@
 # Original list, AI-assisted (Claude), LGPL-2.1-or-later.
 present-lag | docs/wine-repro/winex11-vulkan-offscreen-present/present-lag.c | -ld3d11 -ldxgi -lgdi32 -luser32 -ldxguid -luuid
+present-lag-vk | docs/wine-repro/winex11-vulkan-offscreen-present/present-lag-vk.c | -I/tmp/vkinc -lgdi32 -luser32

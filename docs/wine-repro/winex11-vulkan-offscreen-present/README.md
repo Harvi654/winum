@@ -41,6 +41,15 @@ An upstream change already added the `XFlush` after the copy
 "one frame behind" symptom; the flush sends the copy sooner but does not
 wait for the presented image.
 
+## Upstream
+
+Checked 2026-12-08 against the Wine mirror on GitHub: no commit after
+wine-11.23 up to master of 2026-12-07 (`9375e13e1e`, including
+wine-12.0-rc1) changes `dlls/win32u/vulkan.c`'s present path,
+`dlls/winex11.drv/init.c`, `dlls/winex11.drv/vulkan.c` or
+`dlls/win32u/window.c`'s client surface code; the only commit touching
+these files adds a D3DKMTEscape call.
+
 ## Reproducer
 
 `present-lag.c`: a D3D11 flip-model swap chain on a child window
@@ -59,6 +68,14 @@ pixel at the centre of the swap chain window from the screen
 prints the colour right after `Present()` returned and the time until
 the new colour was on the screen. Under Wine on XWayland the screen read
 may not see the window at all; the visual check is the Wine result.
+
+`present-lag-vk.c` is the same test with Vulkan itself (FIFO swap
+chain, `vkCmdClearColorImage`, `vulkan-1.dll` loaded at run time), the
+path the Wine fix will change. Its `auto` mode polls the screen without
+dispatching any message in between, so a frame that needs another event
+to reach the screen shows as "did not". On Windows it gives the
+reference for a Wine test in `dlls/vulkan-1/tests`; under Wine with a
+readable screen (Xvfb in CI) it shows the bug as a number.
 
 Built by "Build MEASURE bundle" with
 `docs/wine-repro/winex11-vulkan-offscreen-present/measure.list`.

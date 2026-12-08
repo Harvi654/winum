@@ -31,8 +31,13 @@ jobs:
     runs-on: ubuntu-24.04
     container: archlinux:base-devel
     steps:
-      - name: MinGW (official Arch repositories)
-        run: pacman -Syu --noconfirm --needed git mingw-w64-gcc
+      - name: MinGW and the Vulkan headers (official Arch repositories)
+        run: |
+          pacman -Syu --noconfirm --needed git mingw-w64-gcc vulkan-headers
+          # only the Vulkan headers, apart from the host's other headers, for
+          # programs that load vulkan-1.dll at run time (-I/tmp/vkinc)
+          mkdir -p /tmp/vkinc
+          cp -r /usr/include/vulkan /usr/include/vk_video /tmp/vkinc/
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Build
         env:
