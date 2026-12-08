@@ -1,0 +1,140 @@
+name: Compare win32u Vulkan present wait candidate
+
+# L0 and paired L2 for win32u-vulkan-offscreen-present-wait: both variants
+# build the full series; the baseline carries the same patch reduced to
+# its vulkan-1 test hunks, so both run the identical test and only the
+# win32u change differs. vulkan-1, win32u and the Vulkan users dxgi and
+# d3d12 (Wine's vkd3d presents through win32u's Vulkan) are compared, on
+# Mesa's software Vulkan (lavapipe) under Xvfb.
+
+on:
+  push:
+    branches: ['test-run/win32u-vulkan-offscreen-present-wait']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  suites:
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [baseline, candidate]
+    runs-on: ubuntu-24.04
+    container: archlinux:base-devel
+    timeout-minutes: 300
+    env:
+      VARIANT: ${{ matrix.variant }}
+      TESTS: vulkan-1 win32u dxgi d3d12
+      GROUP: win32u-vulkan-offscreen-present-wait
+      MAKE_L1: '0'
+      WORK: /tmp/winum-vulkan-present-wait
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Dependencies from the official Arch repositories
+        run: |
+          pacman-key --init
+          pacman -Syu --noconfirm --needed git python curl xz mingw-w64-gcc xorg-server-xvfb xorg-xauth \
+            alsa-lib libpulse gnutls krb5 dbus fontconfig freetype2 ttf-dejavu \
+            libx11 libxext libxi libxrandr libxrender libxcursor libxcomposite libxxf86vm libxkbcommon \
+            wayland mesa libglvnd vulkan-icd-loader vulkan-headers vulkan-swrast vulkan-tools \
+            gst-plugins-base-libs sdl2 libcups libgphoto2 sane libpcap v4l-utils pcsclite unixodbc ocl-icd opencl-headers giflib
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+      - name: Build Wine from its verified source and run the suites
+        run: |
+          set -o pipefail
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          patch_path=patches/win32u-vulkan-offscreen-present-wait.patch
+          vulkaninfo --summary 2>/dev/null | grep -E 'deviceName|driverName' || true
+          if [[ "$VARIANT" == baseline ]]; then
+            # The same patch with only its test hunks: same test, no implementation.
+            awk '/^diff --git / { emit = index($3, "a/dlls/vulkan-1/tests/") == 1 } !/^diff --git / && !seen { print; next } { seen = 1 } emit' \
+              "$patch_path" > "$WORK-baseline.patch"
+            grep -q '^+++ b/dlls/vulkan-1/tests/vulkan.c' "$WORK-baseline.patch"
+            if grep -q -E '^\+\+\+ b/(dlls/win32u|include)/' "$WORK-baseline.patch"; then exit 1; fi
+            cp "$WORK-baseline.patch" "$patch_path"
+          fi
+          bash scripts/test-series.sh series out
+      - name: List the units the built source declares
+        run: |
+          set -o pipefail
+          source wine/version.env
+          src="$WORK/wine-$WINE_VERSION"
+          for dll in $TESTS; do
+            for f in "$src"/dlls/"$dll"/tests/*.c; do
+              sed -nE "s/^[[:space:]]*START_TEST[[:space:]]*\([[:space:]]*([A-Za-z0-9_]+)[[:space:]]*\).*/$dll.\1/p" "$f"
+            done
+          done | sort -u > out/expected-units.txt
+          test -s out/expected-units.txt
+          wc -l out/expected-units.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: win32u-vulkan-offscreen-present-wait-${{ matrix.variant }}
+          path: |
+            out/results-series-win32u-vulkan-offscreen-present-wait.json
+            out/expected-units.txt
+          if-no-files-found: error
+
+  compare:
+    needs: suites
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: win32u-vulkan-offscreen-present-wait-*
+          path: results
+      - name: Verify coverage and the failure delta
+        shell: bash
+        run: |
+          set -o pipefail
+          python3 - <<'PY' | tee "$GITHUB_STEP_SUMMARY"
+          import json
+          from pathlib import Path
+
+          def load(variant):
+              path = Path("results") / f"win32u-vulkan-offscreen-present-wait-{variant}" / "results-series-win32u-vulkan-offscreen-present-wait.json"
+              return json.loads(path.read_text())
+
+          baseline, candidate = load("baseline"), load("candidate")
+          assert baseline.keys() == candidate.keys(), (baseline.keys() ^ candidate.keys())
+          arches = ("x86_64", "i386")
+          # every unit the source declares ran on both architectures, on both sides
+          def expected(variant):
+              path = Path("results") / f"win32u-vulkan-offscreen-present-wait-{variant}" / "expected-units.txt"
+              return set(path.read_text().split())
+          declared = expected("baseline")
+          assert declared == expected("candidate"), declared ^ expected("candidate")
+          want = {f"{dll}.{arch}.{unit}" for arch in arches
+                  for dll, unit in (line.split(".", 1) for line in declared)}
+          for name, results in (("baseline", baseline), ("candidate", candidate)):
+              missing, extra = want - results.keys(), results.keys() - want
+              assert not missing, f"{name}: missing units {sorted(missing)}"
+              assert not extra, f"{name}: unexpected units {sorted(extra)}"
+          print(f"{len(declared)} declared units x {len(arches)} architectures present on both sides.")
+          # every requested suite ran units on both architectures, on both sides
+          for dll in ("vulkan-1", "win32u", "dxgi", "d3d12"):
+              for arch in arches:
+                  for name, results in (("baseline", baseline), ("candidate", candidate)):
+                      units = [u for u in results if u.startswith(f"{dll}.{arch}.")]
+                      assert units, f"{name}: no {dll} units on {arch}"
+          required = {f"{dll}.{arch}.{unit}" for arch in arches
+                      for dll, unit in (("vulkan-1", "vulkan"), ("dxgi", "dxgi"), ("d3d12", "d3d12"))}
+          missing = required - baseline.keys()
+          assert not missing, f"missing units: {sorted(missing)}"
+          for unit, before in sorted(baseline.items()):
+              after = candidate[unit]
+              assert before["finished"] and after["finished"], (unit, before, after)
+              assert after["skipped"] <= before["skipped"], (unit, before, after)
+              assert all(count <= before["fail_at"].get(line, 0)
+                         for line, count in after["fail_at"].items()), (unit, before, after)
+              # The new test may pass on both sides here: whether software Vulkan under Xvfb
+              # shows the race is not known, so only "no new failures" is required.
+              assert after["failures"] <= before["failures"], (unit, before, after)
+              print(f"{unit}: failures {before['failures']} -> {after['failures']}, skipped {before['skipped']} -> {after['skipped']}")
+          print(f"Compared {len(baseline)} units. No new failures.")
+          PY
