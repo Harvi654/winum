@@ -126,15 +126,17 @@ jobs:
                       for dll, unit in (("vulkan-1", "vulkan"), ("dxgi", "dxgi"), ("d3d12", "d3d12"))}
           missing = required - baseline.keys()
           assert not missing, f"missing units: {sorted(missing)}"
+          problems = []
           for unit, before in sorted(baseline.items()):
               after = candidate[unit]
-              assert before["finished"] and after["finished"], (unit, before, after)
-              assert after["skipped"] <= before["skipped"], (unit, before, after)
-              assert all(count <= before["fail_at"].get(line, 0)
-                         for line, count in after["fail_at"].items()), (unit, before, after)
-              # The new test may pass on both sides here: whether software Vulkan under Xvfb
-              # shows the race is not known, so only "no new failures" is required.
-              assert after["failures"] <= before["failures"], (unit, before, after)
-              print(f"{unit}: failures {before['failures']} -> {after['failures']}, skipped {before['skipped']} -> {after['skipped']}")
+              ok = (before["finished"] and after["finished"] and after["skipped"] <= before["skipped"]
+                    and all(count <= before["fail_at"].get(line, 0) for line, count in after["fail_at"].items())
+                    and after["failures"] <= before["failures"])
+              print(f"{unit}: failures {before['failures']} -> {after['failures']}, skipped {before['skipped']} -> {after['skipped']}"
+                    + ("" if ok else f"  NEW: {after['fail_msg']}"))
+              if not ok: problems.append(unit)
+          # The new test may pass on both sides here: whether software Vulkan under Xvfb
+          # shows the race is not known, so only "no new failures" is required.
+          assert not problems, problems
           print(f"Compared {len(baseline)} units. No new failures.")
           PY
