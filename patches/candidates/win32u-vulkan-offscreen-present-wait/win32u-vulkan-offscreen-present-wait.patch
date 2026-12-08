@@ -1,5 +1,5 @@
 From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
-Subject: [PATCH] win32u, winex11: Repeat the copy of an offscreen Vulkan surface once its presentation completed.
+Subject: [PATCH] win32u, winevulkan: Present an offscreen Vulkan surface again once its presentation completed.
 
 AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted
 upstream.
@@ -23,25 +23,47 @@ showed the previous frame until the next mouse move. The OpenGL path
 already waits for the swap (glXWaitForSbcOML) before the same copy.
 
 Enable VK_KHR_present_id and VK_KHR_present_wait on the host device when
-the host supports both. The copy at present time stays as it was, and
-the present is not delayed. For an offscreen surface whose present has
-a usable id - the client's own (VkPresentIdKHR, or VkPresentId2KHR on a
-swap chain created with VK_SWAPCHAIN_CREATE_PRESENT_WAIT_2_BIT_KHR), or
-one win32u adds when the client enabled neither presentId nor
-presentId2 - a worker thread per swap chain waits (at most 100 ms) until
-the presentation engine reports the id and then repeats the copy, unless
-a newer present of the swap chain came meanwhile. Vulkan allows the wait
-on another thread while the swap chain is used, except for its
-destruction, which joins the worker first; retired swap chains
-(oldSwapchain) are not waited for. The worker is a host thread, so the
-copy is repeated by a new user driver entry, present_again, which
-winex11 implements with XCopyArea and the clip rectangles of the last
-copy, without calling into win32u; copies that scale are not repeated.
-A present without a usable id is copied as before: clients that enable
-present ids themselves decide which presents carry one (winum's
-vkd3d-proton build attaches one to every present,
-gpu/vkd3d-proton/swapchain-present-id-uncapped.patch). Without host
-support nothing changes.
+the host supports both and the device is not a CPU implementation. The
+copy at present time stays as it was, and the present is not delayed.
+For an offscreen surface whose present has a usable id - the client's
+own (VkPresentIdKHR, or VkPresentId2KHR on a swap chain created with
+VK_SWAPCHAIN_CREATE_PRESENT_WAIT_2_BIT_KHR), or one win32u adds when the
+client enabled neither presentId nor presentId2 - the process' present
+worker waits until the presentation engine reports the id and then calls
+client_surface_present once more. That repeat is the normal present
+path: under the surfaces lock, with the window geometry, clipping and
+offscreen state of that moment, so a detached, moved, resized,
+reparented or no longer offscreen surface is handled as in any other
+present, and it copies what the offscreen window holds at that moment,
+the waited frame or a newer one, never an older one. A newer request of
+the same swap chain replaces a pending one; a newer present without an
+id does not cancel it. Retired swap chains (oldSwapchain) are not waited
+for, and retiring or destroying a swap chain or its device first waits
+until the worker no longer uses it.
+
+The worker is a Wine thread, so that Vulkan debug callbacks the host
+may report during the wait, and Wine's own tracing, have a valid thread
+context. win32u cannot create one from its Unix side (and under WoW64
+the thread must start in 32-bit code), so winevulkan creates it with
+CreateThread after the first device that uses it and the thread enters
+win32u through a new Unix call; that is why the change spans win32u,
+winevulkan and the vulkan_funcs table between them.
+
+One worker serves every swap chain of the process. AutoCAD has 6-10
+swap chain windows at once, and a swap chain whose window is hidden or
+minimized may not be presented until the wait times out; one blocking
+wait would delay every other window behind it. So the worker waits at
+most 2 ms at a time on one swap chain and then turns to the next
+pending one, gives a request up after 100 ms in all, and no request is
+made (or kept) for a window that is not visible or whose top-level
+window is minimized.
+
+CPU implementations (Mesa's lavapipe) keep vanilla's behaviour: no ids
+or waits added and no repeated copy. In the paired L2 runs of v3 and v4
+on lavapipe under Xvfb, the child window test passed without the patch
+and showed one frame late with present ids enabled; why is not
+established. Without host support for present ids and waits nothing
+changes either.
 
 The test first presents a colour on a top-level window and skips if the
 screen cannot be read back; then it presents four colours to a child
@@ -65,6 +87,20 @@ v4 (2026-12-08): v3 was correct but waited in the present call, one
 refresh per present, and the maintainer found Inventor slower with
 both DirectX 11 and 12. The wait moves to a worker per swap chain that
 repeats the copy afterwards; the present returns as without the patch.
+v5 (2026-12-08), after the cross review of v4 (Codex,
+patches/candidates/win32u-vulkan-offscreen-present-wait/cross-review-v4-2026-12-08.md):
+the worker is a Wine thread created by winevulkan instead of a host
+thread (P1), one for the process, serving swap chains in turn with 2 ms
+waits (the maintainer's decision). The repeat is client_surface_present
+instead of a recorded XCopyArea, so winex11's present_again, its
+snapshot and its XSync are gone and the copy uses the live geometry and
+Wine's blit path (P2); a present without an id no longer cancels a
+pending repeat. The feature probe handles core-only, KHR-only, both
+and neither entry points (P2); ids are added only while the worker
+runs, and CPU devices stay on vanilla's path (the lavapipe failures of
+the v3 and v4 L2). Retiring a swap chain moved to the host call. The
+test now releases what it created on every failure path and stops at
+failed setup steps.
 
 diff --git a/dlls/vulkan-1/tests/Makefile.in b/dlls/vulkan-1/tests/Makefile.in
 index 34c7c860b0..a39478d8a9 100644
@@ -78,7 +114,7 @@ index 34c7c860b0..a39478d8a9 100644
  SOURCES = \
  	vulkan.c
 diff --git a/dlls/vulkan-1/tests/vulkan.c b/dlls/vulkan-1/tests/vulkan.c
-index 79a85086e9..82fa3cc8fd 100644
+index 79a85086e9..d392dd3a7e 100644
 --- a/dlls/vulkan-1/tests/vulkan.c
 +++ b/dlls/vulkan-1/tests/vulkan.c
 @@ -16,6 +16,8 @@
@@ -90,7 +126,7 @@ index 79a85086e9..82fa3cc8fd 100644
  #include "windows.h"
  #include "wine/vulkan.h"
  #include "wine/test.h"
-@@ -1785,6 +1787,334 @@ done:
+@@ -1785,6 +1787,377 @@ done:
      vkDestroyDevice(vk_device, NULL);
  }
  
@@ -147,7 +183,16 @@ index 79a85086e9..82fa3cc8fd 100644
 +    while (PeekMessageA(&msg, NULL, 0, 0, PM_REMOVE)) DispatchMessageA(&msg);
 +}
 +
-+/* creates a FIFO swapchain on hwnd that can be cleared and presented, or returns FALSE (with a skip) */
++static void destroy_present_target(VkInstance instance, VkDevice device, struct present_target *target)
++{
++    if (target->swapchain) vkDestroySwapchainKHR(device, target->swapchain, NULL);
++    if (target->surface) vkDestroySurfaceKHR(instance, target->surface, NULL);
++    free(target->images);
++    memset(target, 0, sizeof(*target));
++}
++
++/* creates a FIFO swapchain on hwnd that can be cleared and presented, or returns FALSE (with a skip or failure)
++ * and releases what it created */
 +static BOOL create_present_target(VkInstance instance, VkPhysicalDevice physical_device, VkDevice device,
 +        uint32_t queue_family_index, HWND hwnd, struct present_target *target)
 +{
@@ -167,18 +212,28 @@ index 79a85086e9..82fa3cc8fd 100644
 +    surface_info.hwnd = hwnd;
 +    vr = vkCreateWin32SurfaceKHR(instance, &surface_info, NULL, &target->surface);
 +    ok(vr == VK_SUCCESS, "Got unexpected vr %d.\n", vr);
-+    if (vr != VK_SUCCESS) return FALSE;
++    if (vr != VK_SUCCESS)
++    {
++        target->surface = VK_NULL_HANDLE;
++        return FALSE;
++    }
 +
-+    vkGetPhysicalDeviceSurfaceSupportKHR(physical_device, queue_family_index, target->surface, &supported);
++    vr = vkGetPhysicalDeviceSurfaceSupportKHR(physical_device, queue_family_index, target->surface, &supported);
++    ok(vr == VK_SUCCESS, "Got unexpected vr %d.\n", vr);
++    if (vr != VK_SUCCESS) goto failed;
 +    vr = vkGetPhysicalDeviceSurfaceCapabilitiesKHR(physical_device, target->surface, &capabilities);
 +    ok(vr == VK_SUCCESS, "Got unexpected vr %d.\n", vr);
++    if (vr != VK_SUCCESS) goto failed;
 +    count = 0;
 +    vr = vkGetPhysicalDeviceSurfaceFormatsKHR(physical_device, target->surface, &count, NULL);
-+    ok(vr == VK_SUCCESS, "Got unexpected vr %d.\n", vr);
++    ok(vr == VK_SUCCESS && count, "Got unexpected vr %d, count %u.\n", vr, count);
++    if (vr != VK_SUCCESS || !count) goto failed;
 +    formats = calloc(count, sizeof(*formats));
++    ok(!!formats, "Failed to allocate %u formats.\n", count);
++    if (!formats) goto failed;
 +    vr = vkGetPhysicalDeviceSurfaceFormatsKHR(physical_device, target->surface, &count, formats);
 +    ok(vr == VK_SUCCESS, "Got unexpected vr %d.\n", vr);
-+    for (i = 0; i < count; ++i)
++    for (i = 0; vr == VK_SUCCESS && i < count; ++i)
 +        if (formats[i].format == VK_FORMAT_B8G8R8A8_UNORM && formats[i].colorSpace == VK_COLOR_SPACE_SRGB_NONLINEAR_KHR)
 +            format_found = TRUE;
 +    free(formats);
@@ -191,9 +246,7 @@ index 79a85086e9..82fa3cc8fd 100644
 +        skip("Cannot clear and present to window %p: supported %u, format %u, usage %#x, transforms %#x, alpha %#x.\n",
 +                hwnd, supported, format_found, capabilities.supportedUsageFlags, capabilities.supportedTransforms,
 +                capabilities.supportedCompositeAlpha);
-+        vkDestroySurfaceKHR(instance, target->surface, NULL);
-+        target->surface = VK_NULL_HANDLE;
-+        return FALSE;
++        goto failed;
 +    }
 +
 +    GetClientRect(hwnd, &rect);
@@ -219,23 +272,25 @@ index 79a85086e9..82fa3cc8fd 100644
 +    swapchain_info.clipped = VK_TRUE;
 +    vr = vkCreateSwapchainKHR(device, &swapchain_info, NULL, &target->swapchain);
 +    ok(vr == VK_SUCCESS, "Got unexpected vr %d.\n", vr);
-+    if (vr != VK_SUCCESS) return FALSE;
++    if (vr != VK_SUCCESS)
++    {
++        target->swapchain = VK_NULL_HANDLE;
++        goto failed;
++    }
 +
 +    vr = vkGetSwapchainImagesKHR(device, target->swapchain, &target->image_count, NULL);
 +    ok(vr == VK_SUCCESS && target->image_count, "Got unexpected vr %d, count %u.\n", vr, target->image_count);
-+    if (vr != VK_SUCCESS || !target->image_count) return FALSE;
++    if (vr != VK_SUCCESS || !target->image_count) goto failed;
 +    target->images = calloc(target->image_count, sizeof(*target->images));
++    ok(!!target->images, "Failed to allocate %u images.\n", target->image_count);
++    if (!target->images) goto failed;
 +    vr = vkGetSwapchainImagesKHR(device, target->swapchain, &target->image_count, target->images);
 +    ok(vr == VK_SUCCESS, "Got unexpected vr %d.\n", vr);
-+    return vr == VK_SUCCESS;
-+}
++    if (vr == VK_SUCCESS) return TRUE;
 +
-+static void destroy_present_target(VkInstance instance, VkDevice device, struct present_target *target)
-+{
-+    if (target->swapchain) vkDestroySwapchainKHR(device, target->swapchain, NULL);
-+    if (target->surface) vkDestroySurfaceKHR(instance, target->surface, NULL);
-+    free(target->images);
-+    memset(target, 0, sizeof(*target));
++failed:
++    destroy_present_target(instance, device, target);
++    return FALSE;
 +}
 +
 +/* clears the next image of the target's swapchain to colour and presents it; FALSE if that failed */
@@ -267,7 +322,9 @@ index 79a85086e9..82fa3cc8fd 100644
 +    barrier.subresourceRange = range;
 +
 +    vkResetCommandBuffer(cmd, 0);
-+    vkBeginCommandBuffer(cmd, &begin_info);
++    vr = vkBeginCommandBuffer(cmd, &begin_info);
++    ok(vr == VK_SUCCESS, "Got unexpected vr %d.\n", vr);
++    if (vr != VK_SUCCESS) return FALSE;
 +    barrier.oldLayout = VK_IMAGE_LAYOUT_UNDEFINED;
 +    barrier.newLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
 +    barrier.srcAccessMask = 0;
@@ -284,6 +341,7 @@ index 79a85086e9..82fa3cc8fd 100644
 +            0, 0, NULL, 0, NULL, 1, &barrier);
 +    vr = vkEndCommandBuffer(cmd);
 +    ok(vr == VK_SUCCESS, "Got unexpected vr %d.\n", vr);
++    if (vr != VK_SUCCESS) return FALSE;
 +
 +    submit_info.commandBufferCount = 1;
 +    submit_info.pCommandBuffers = &cmd;
@@ -325,16 +383,16 @@ index 79a85086e9..82fa3cc8fd 100644
 +    VkFenceCreateInfo fence_info = {.sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO};
 +    struct present_target top_target, child_target;
 +    DPI_AWARENESS_CONTEXT old_context = NULL;
-+    VkCommandBuffer command_buffer;
++    VkCommandBuffer command_buffer = VK_NULL_HANDLE;
++    VkCommandPool command_pool = VK_NULL_HANDLE;
++    HWND calibration, parent = NULL, child = NULL;
 +    uint32_t queue_family_index, i;
-+    VkCommandPool command_pool;
-+    HWND calibration, parent, child;
++    VkFence fence = VK_NULL_HANDLE;
 +    COLORREF colour, expect;
++    HDC screen = NULL;
 +    VkDevice device;
-+    VkFence fence;
 +    VkQueue queue;
 +    RECT rect;
-+    HDC screen;
 +    VkResult vr;
 +
 +    pSetThreadDpiAwarenessContext = (void *)GetProcAddress(GetModuleHandleA("user32.dll"), "SetThreadDpiAwarenessContext");
@@ -344,17 +402,24 @@ index 79a85086e9..82fa3cc8fd 100644
 +    /* a top-level window at the place of the child window: shows whether presented colours can be read from the screen */
 +    calibration = CreateWindowA("static", "", WS_POPUP | WS_VISIBLE, 120, 120, 360, 260, NULL, NULL, NULL, NULL);
 +    ok(!!calibration, "CreateWindowA failed, error %lu.\n", GetLastError());
++    if (!calibration) goto done;
 +    parent = CreateWindowA("static", "parent", WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN, 100, 100, 400, 300,
 +            NULL, NULL, NULL, NULL);
 +    ok(!!parent, "CreateWindowA failed, error %lu.\n", GetLastError());
++    if (!parent) goto done;
 +    GetClientRect(parent, &rect);
 +    child = CreateWindowA("static", "", WS_CHILD | WS_VISIBLE, 20, 20, rect.right - 40, rect.bottom - 40,
 +            parent, NULL, NULL, NULL);
 +    ok(!!child, "CreateWindowA failed, error %lu.\n", GetLastError());
++    if (!child) goto done;
 +    SetForegroundWindow(calibration);
 +    flush_events();
 +
-+    find_queue_family(physical_device, VK_QUEUE_GRAPHICS_BIT, &queue_family_index);
++    if (!find_queue_family(physical_device, VK_QUEUE_GRAPHICS_BIT, &queue_family_index))
++    {
++        skip("No graphics queue found.\n");
++        goto done;
++    }
 +    vr = create_device(physical_device, ARRAY_SIZE(device_extensions), device_extensions, NULL, &device);
 +    ok(vr == VK_SUCCESS, "Got unexpected vr %d.\n", vr);
 +    if (vr != VK_SUCCESS) goto done;
@@ -363,14 +428,27 @@ index 79a85086e9..82fa3cc8fd 100644
 +    pool_info.flags = VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT;
 +    vr = vkCreateCommandPool(device, &pool_info, NULL, &command_pool);
 +    ok(vr == VK_SUCCESS, "Got unexpected vr %d.\n", vr);
++    if (vr != VK_SUCCESS)
++    {
++        command_pool = VK_NULL_HANDLE;
++        goto cleanup;
++    }
 +    allocate_info.commandPool = command_pool;
 +    allocate_info.level = VK_COMMAND_BUFFER_LEVEL_PRIMARY;
 +    allocate_info.commandBufferCount = 1;
 +    vr = vkAllocateCommandBuffers(device, &allocate_info, &command_buffer);
 +    ok(vr == VK_SUCCESS, "Got unexpected vr %d.\n", vr);
++    if (vr != VK_SUCCESS) goto cleanup;
 +    vr = vkCreateFence(device, &fence_info, NULL, &fence);
 +    ok(vr == VK_SUCCESS, "Got unexpected vr %d.\n", vr);
++    if (vr != VK_SUCCESS)
++    {
++        fence = VK_NULL_HANDLE;
++        goto cleanup;
++    }
 +    screen = GetDC(NULL);
++    ok(!!screen, "GetDC failed.\n");
++    if (!screen) goto cleanup;
 +
 +    /* calibration on the top-level window, which is presented on screen directly */
 +    if (!create_present_target(instance, physical_device, device, queue_family_index, calibration, &top_target))
@@ -411,21 +489,22 @@ index 79a85086e9..82fa3cc8fd 100644
 +    destroy_present_target(instance, device, &child_target);
 +
 +cleanup:
-+    ReleaseDC(NULL, screen);
-+    vkDestroyFence(device, fence, NULL);
-+    vkDestroyCommandPool(device, command_pool, NULL);
++    if (screen) ReleaseDC(NULL, screen);
++    vkDeviceWaitIdle(device);
++    if (fence) vkDestroyFence(device, fence, NULL);
++    if (command_pool) vkDestroyCommandPool(device, command_pool, NULL);
 +    vkDestroyDevice(device, NULL);
 +done:
 +    if (calibration) DestroyWindow(calibration);
-+    DestroyWindow(child);
-+    DestroyWindow(parent);
++    if (child) DestroyWindow(child);
++    if (parent) DestroyWindow(parent);
 +    if (pSetThreadDpiAwarenessContext) pSetThreadDpiAwarenessContext(old_context);
 +}
 +
  static void for_each_device_instance(uint32_t extension_count, const char * const *enabled_extensions,
          void (*test_func_instance)(VkInstance, VkPhysicalDevice), void (*test_func)(VkPhysicalDevice))
  {
-@@ -1853,6 +2183,7 @@ START_TEST(vulkan)
+@@ -1853,6 +2226,7 @@ START_TEST(vulkan)
      for_each_device(test_unsupported_device_extensions);
      for_each_device(test_private_data);
      for_each_device_instance(ARRAY_SIZE(test_win32_surface_extensions), test_win32_surface_extensions, test_win32_surface, NULL);
@@ -434,52 +513,211 @@ index 79a85086e9..82fa3cc8fd 100644
      for_each_device_instance(ARRAY_SIZE(test_timeline_semaphore_extensions), test_timeline_semaphore_extensions, test_timeline_semaphore, NULL);
  }
 diff --git a/dlls/win32u/vulkan.c b/dlls/win32u/vulkan.c
-index 045a53acef..0a07134f07 100644
+index 045a53acef..2ad5de3414 100644
 --- a/dlls/win32u/vulkan.c
 +++ b/dlls/win32u/vulkan.c
-@@ -155,6 +155,25 @@ struct swapchain
+@@ -155,6 +155,16 @@ struct swapchain
      struct vulkan_swapchain obj;
      struct surface *surface;
      VkExtent2D extents;
 +    uint64_t present_id;    /* last present id win32u passed for the client */
 +    BOOL present_wait2;     /* created with VK_SWAPCHAIN_CREATE_PRESENT_WAIT_2_BIT_KHR */
 +    LONG retired;           /* passed as oldSwapchain: present waits are no longer valid on it */
-+
-+    /* worker repeating offscreen copies once the host presentation completed, see present_worker */
 +    struct vulkan_device *device;
-+    pthread_mutex_t lock;
-+    pthread_cond_t cond;
-+    pthread_t worker;
-+    BOOL worker_started;
-+    BOOL worker_stop;
-+    BOOL worker_busy;       /* the worker is waiting on the host swapchain */
-+    uint64_t present_count; /* presents of this swapchain so far */
-+    struct present_wait_request
-+    {
-+        uint64_t id;        /* present id to wait for, 0 for no request */
-+        BOOL id2;
-+        uint64_t count;     /* present_count of that present */
-+    } request;
++
++    /* repeat of the offscreen copy once presented, see present_worker; protected by present_worker_lock */
++    struct list request_entry;  /* in present_requests while a request is pending */
++    uint64_t request_id;        /* present id to wait for */
++    BOOL request_id2;           /* the id is a VkPresentId2KHR one */
++    ULONG request_deadline;     /* tick count when the worker gives up on the request */
  };
  
  static struct swapchain *swapchain_from_handle( VkSwapchainKHR handle )
-@@ -716,6 +735,52 @@ static VkResult convert_device_create_info( struct vulkan_physical_device *physi
+@@ -163,6 +173,155 @@ static struct swapchain *swapchain_from_handle( VkSwapchainKHR handle )
+     return CONTAINING_RECORD( obj, struct swapchain, obj );
+ }
+ 
++/* An offscreen surface is copied to its window right after the host present returns (client_surface_present),
++ * but the host presents asynchronously, so the copy can take the previous frame; the new one would reach the
++ * screen only with the next present, which an application drawing only on input may not make for a while.
++ * The OpenGL path waits for the swap (glXWaitForSbcOML) before its copy; waiting in the present call costs a
++ * refresh per present, so instead the present returns as before and the process' present worker waits for
++ * the present id and then presents the surface once more.
++ *
++ * The worker is a Wine thread, created by winevulkan, so host callbacks (debug utils/report) and the copy
++ * itself have a valid thread context. The repeat is client_surface_present, under the surfaces lock, with the
++ * geometry, clipping and offscreen state of that moment; it copies what the offscreen window holds then, which
++ * is the waited frame or a newer one, so it cannot bring back an older frame. One worker serves every
++ * swapchain of the process: it waits at most 2 ms at a time on one swapchain and then turns to the next
++ * pending one, so a swapchain that is not presented in time (hidden windows can wait until the timeout) does
++ * not delay the others; a request is given up after 100 ms, and none is made for hidden or minimized windows.
++ * A newer request of a swapchain replaces its pending one. */
++static pthread_mutex_t present_worker_lock = PTHREAD_MUTEX_INITIALIZER;
++static pthread_cond_t present_worker_cond = PTHREAD_COND_INITIALIZER;
++static struct list present_requests = LIST_INIT( present_requests ); /* swapchains with a pending request */
++static struct swapchain *present_worker_swapchain; /* the swapchain the worker is using */
++static HANDLE present_worker_thread;
++static DWORD present_worker_tid;
++static LONG present_worker_running;
++
++static BOOL is_present_window_shown( HWND hwnd )
++{
++    return is_window_visible( hwnd ) && !is_iconic( NtUserGetAncestor( hwnd, GA_ROOT ) );
++}
++
++static BOOL present_worker_alive(void)
++{
++    LARGE_INTEGER timeout = {{0}};
++    return NtWaitForSingleObject( present_worker_thread, FALSE, &timeout ) == STATUS_TIMEOUT;
++}
++
++/* drops the pending request of the swapchain and waits until the worker no longer uses it; called with present_worker_lock held */
++static void drain_present_requests( struct vulkan_device *device, struct swapchain *swapchain )
++{
++    struct swapchain *pending, *next;
++
++    LIST_FOR_EACH_ENTRY_SAFE( pending, next, &present_requests, struct swapchain, request_entry )
++    {
++        if (swapchain ? pending != swapchain : pending->device != device) continue;
++        list_remove( &pending->request_entry );
++        list_init( &pending->request_entry );
++    }
++
++    if (present_worker_tid == GetCurrentThreadId()) return; /* from a host callback on the worker itself */
++    while (present_worker_swapchain && (swapchain ? present_worker_swapchain == swapchain : present_worker_swapchain->device == device))
++    {
++        struct timespec abstime;
++
++        /* the worker's thread is ended without notice when the process exits */
++        clock_gettime( CLOCK_REALTIME, &abstime );
++        abstime.tv_nsec += 50000000;
++        if (abstime.tv_nsec >= 1000000000)
++        {
++            abstime.tv_nsec -= 1000000000;
++            abstime.tv_sec++;
++        }
++        if (pthread_cond_timedwait( &present_worker_cond, &present_worker_lock, &abstime ) && !present_worker_alive()) break;
++    }
++}
++
++static void win32u_present_worker(void)
++{
++    static const uint64_t step = 2000000; /* 2 ms */
++    struct swapchain *swapchain;
++    uint64_t id;
++    ULONG deadline;
++    BOOL id2, superseded;
++    VkResult res;
++
++    pthread_mutex_lock( &present_worker_lock );
++    /* the handle tells drain_present_requests whether the thread still exists */
++    if (present_worker_running || NtDuplicateObject( NtCurrentProcess(), NtCurrentThread(), NtCurrentProcess(),
++                                                     &present_worker_thread, 0, 0, DUPLICATE_SAME_ACCESS ))
++    {
++        pthread_mutex_unlock( &present_worker_lock );
++        return;
++    }
++    present_worker_tid = GetCurrentThreadId();
++    InterlockedExchange( &present_worker_running, TRUE );
++    TRACE( "present worker running\n" );
++
++    for (;;)
++    {
++        struct vulkan_device *device;
++
++        while (list_empty( &present_requests )) pthread_cond_wait( &present_worker_cond, &present_worker_lock );
++        swapchain = LIST_ENTRY( list_head( &present_requests ), struct swapchain, request_entry );
++        list_remove( &swapchain->request_entry );
++        list_init( &swapchain->request_entry );
++        id = swapchain->request_id;
++        id2 = swapchain->request_id2;
++        deadline = swapchain->request_deadline;
++        device = swapchain->device;
++        present_worker_swapchain = swapchain;
++        pthread_mutex_unlock( &present_worker_lock );
++
++        if (!is_present_window_shown( swapchain->surface->hwnd )) res = VK_NOT_READY;
++        else if (id2)
++        {
++            VkPresentWait2InfoKHR info = {.sType = VK_STRUCTURE_TYPE_PRESENT_WAIT_2_INFO_KHR, .presentId = id, .timeout = step};
++            res = device->p_vkWaitForPresent2KHR( device->host.device, swapchain->obj.host.swapchain, &info );
++        }
++        else res = device->p_vkWaitForPresentKHR( device->host.device, swapchain->obj.host.swapchain, id, step );
++
++        pthread_mutex_lock( &present_worker_lock );
++        /* a newer request of the swapchain replaces this one */
++        superseded = !list_empty( &swapchain->request_entry ) || swapchain->retired;
++        if (superseded) TRACE( "swapchain %p, present id %s superseded\n", swapchain, wine_dbgstr_longlong(id) );
++        else if (res == VK_TIMEOUT && (LONG)(deadline - NtGetTickCount()) > 0)
++        {
++            list_add_tail( &present_requests, &swapchain->request_entry ); /* try again after the other pending ones */
++            superseded = TRUE;
++        }
++        else if (res == VK_TIMEOUT) WARN( "swapchain %p, present id %s not presented in time\n", swapchain, wine_dbgstr_longlong(id) );
++        else if (res < VK_SUCCESS && res != VK_NOT_READY) WARN( "swapchain %p, present id %s, wait failed, res %d\n", swapchain, wine_dbgstr_longlong(id), res );
++        pthread_mutex_unlock( &present_worker_lock );
++
++        if (!superseded && (res == VK_SUCCESS || res == VK_SUBOPTIMAL_KHR))
++        {
++            TRACE( "swapchain %p, present id %s presented, copying again\n", swapchain, wine_dbgstr_longlong(id) );
++            client_surface_present( swapchain->surface->client );
++        }
++
++        pthread_mutex_lock( &present_worker_lock );
++        present_worker_swapchain = NULL;
++        pthread_cond_broadcast( &present_worker_cond );
++    }
++}
++
++/* asks the worker to present an offscreen surface again once its present id has been presented */
++static void queue_present_request( struct swapchain *swapchain, uint64_t id, BOOL id2 )
++{
++    if (!is_present_window_shown( swapchain->surface->hwnd )) return;
++
++    pthread_mutex_lock( &present_worker_lock );
++    if (!swapchain->retired)
++    {
++        swapchain->request_id = id;
++        swapchain->request_id2 = id2;
++        swapchain->request_deadline = NtGetTickCount() + 100;
++        if (list_empty( &swapchain->request_entry )) list_add_tail( &present_requests, &swapchain->request_entry );
++        pthread_cond_broadcast( &present_worker_cond );
++    }
++    pthread_mutex_unlock( &present_worker_lock );
++}
++
+ struct semaphore
+ {
+     struct vulkan_semaphore obj;
+@@ -669,6 +828,7 @@ static VkResult convert_device_create_info( struct vulkan_physical_device *physi
+                                             struct mempool *pool, struct vulkan_device *device )
+ {
+     struct vulkan_instance *instance = physical_device->instance;
++    VkPhysicalDeviceProperties properties = {0};
+     const char **extensions;
+     uint32_t count = 0;
+ 
+@@ -716,6 +876,57 @@ static VkResult convert_device_create_info( struct vulkan_physical_device *physi
          device->extensions.has_VK_EXT_external_memory_host = 1;
      }
  
-+    /* win32u waits for the presentation of offscreen surfaces before copying them, see win32u_vkQueuePresentKHR. */
-+    if (device->extensions.has_VK_KHR_swapchain && physical_device->extensions.has_VK_KHR_present_id &&
-+        physical_device->extensions.has_VK_KHR_present_wait)
++    /* Offscreen copies are repeated once the host presented them, see win32u_vkQueuePresentKHR. CPU implementations
++     * (lavapipe) keep the plain behaviour: their X11 presentation does not report present ids the same way. */
++    instance->p_vkGetPhysicalDeviceProperties( physical_device->host.physical_device, &properties );
++    device->present_replay = device->extensions.has_VK_KHR_swapchain && properties.deviceType != VK_PHYSICAL_DEVICE_TYPE_CPU;
++
++    if (device->present_replay && physical_device->extensions.has_VK_KHR_present_id && physical_device->extensions.has_VK_KHR_present_wait)
 +    {
 +        VkPhysicalDevicePresentWaitFeaturesKHR host_wait = {.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PRESENT_WAIT_FEATURES_KHR};
 +        VkPhysicalDevicePresentIdFeaturesKHR host_id = {.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PRESENT_ID_FEATURES_KHR, .pNext = &host_wait};
 +        VkPhysicalDeviceFeatures2 features = {.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2, .pNext = &host_id};
 +
-+        if (instance->p_vkGetPhysicalDeviceFeatures2KHR)
-+            if (instance->p_vkGetPhysicalDeviceFeatures2)
-+            instance->p_vkGetPhysicalDeviceFeatures2( physical_device->host.physical_device, &features );
-+        else if (instance->p_vkGetPhysicalDeviceFeatures2KHR)
++        /* the KHR entry point is valid whenever the instance extension is enabled, the core one needs Vulkan 1.1 */
++        if (instance->extensions.has_VK_KHR_get_physical_device_properties2 && instance->p_vkGetPhysicalDeviceFeatures2KHR)
 +            instance->p_vkGetPhysicalDeviceFeatures2KHR( physical_device->host.physical_device, &features );
++        else if (properties.apiVersion >= VK_API_VERSION_1_1 && instance->p_vkGetPhysicalDeviceFeatures2)
++            instance->p_vkGetPhysicalDeviceFeatures2( physical_device->host.physical_device, &features );
++
 +        if (host_id.presentId && host_wait.presentWait)
 +        {
 +            VkPhysicalDevicePresentIdFeaturesKHR *id = (VkPhysicalDevicePresentIdFeaturesKHR *)find_next_struct( info->pNext,
@@ -505,6 +743,7 @@ index 045a53acef..0a07134f07 100644
 +                wait->pNext = (void *)info->pNext;
 +                info->pNext = wait;
 +            }
++            /* only ever enabled, so the features the client requested stay as they are */
 +            id->presentId = VK_TRUE;
 +            wait->presentWait = VK_TRUE;
 +            device->extensions.has_VK_KHR_present_id = 1;
@@ -516,30 +755,39 @@ index 045a53acef..0a07134f07 100644
      /* win32u uses VkSwapchainPresentScalingCreateInfoEXT if available. */
      if (device->extensions.has_VK_KHR_swapchain && instance->extensions.has_VK_EXT_surface_maintenance1 &&
          physical_device->extensions.has_VK_EXT_swapchain_maintenance1)
-@@ -1905,7 +1970,16 @@ static VkResult win32u_vkCreateSwapchainKHR( VkDevice client_device, const VkSwa
-     }
+@@ -826,6 +1037,11 @@ static void win32u_vkDestroyDevice( VkDevice client_device, const VkAllocationCa
  
-     if (surface) create_info_host.surface = surface->obj.host.surface;
--    if (old_swapchain) create_info_host.oldSwapchain = old_swapchain->obj.host.swapchain;
+     if (!device) return;
+ 
++    /* swapchains must be destroyed before their device, but make sure the worker is done with them */
++    pthread_mutex_lock( &present_worker_lock );
++    drain_present_requests( device, NULL );
++    pthread_mutex_unlock( &present_worker_lock );
++
+     device->p_vkDestroyDevice( device->host.device, NULL /* pAllocator */ );
+     for (i = 0; i < device->queue_count; i++)
+         instance->p_remove_object( instance, &device->queues[i].obj );
+@@ -1934,6 +2150,15 @@ static VkResult win32u_vkCreateSwapchainKHR( VkDevice client_device, const VkSwa
+ 
+     if (!(swapchain = calloc( 1, sizeof(*swapchain) ))) return VK_ERROR_OUT_OF_HOST_MEMORY;
+ 
 +    if (old_swapchain)
 +    {
-+        create_info_host.oldSwapchain = old_swapchain->obj.host.swapchain;
-+        /* the old swapchain is retired once passed here, even if the creation fails: no more waits on it */
-+        pthread_mutex_lock( &old_swapchain->lock );
++        /* the host retires the old swapchain even if the creation fails: no more waits on it, none in flight */
++        pthread_mutex_lock( &present_worker_lock );
 +        InterlockedExchange( &old_swapchain->retired, TRUE );
-+        old_swapchain->request.id = 0;
-+        while (old_swapchain->worker_busy) pthread_cond_wait( &old_swapchain->cond, &old_swapchain->lock );
-+        pthread_mutex_unlock( &old_swapchain->lock );
++        drain_present_requests( device, old_swapchain );
++        pthread_mutex_unlock( &present_worker_lock );
 +    }
- 
-     /* Windows allows client rect to be empty, but host Vulkan often doesn't, adjust extents back to the host capabilities */
-     res = instance->p_vkGetPhysicalDeviceSurfaceCapabilitiesKHR( physical_device->host.physical_device, surface->obj.host.surface, &capabilities );
-@@ -1941,8 +2015,12 @@ static VkResult win32u_vkCreateSwapchainKHR( VkDevice client_device, const VkSwa
++
+     if ((res = device->p_vkCreateSwapchainKHR( device->host.device, &create_info_host, NULL, &host_swapchain )))
+     {
+         free( swapchain );
+@@ -1941,8 +2166,11 @@ static VkResult win32u_vkCreateSwapchainKHR( VkDevice client_device, const VkSwa
      }
  
      vulkan_object_init( &swapchain->obj.obj, host_swapchain );
-+    pthread_mutex_init( &swapchain->lock, NULL );
-+    pthread_cond_init( &swapchain->cond, NULL );
++    list_init( &swapchain->request_entry );
 +    swapchain->device = device;
      swapchain->surface = surface;
      swapchain->extents = create_info->imageExtent;
@@ -547,108 +795,26 @@ index 045a53acef..0a07134f07 100644
      instance->p_insert_object( instance, &swapchain->obj.obj );
  
      *ret = swapchain->obj.client.swapchain;
-@@ -1959,9 +2037,20 @@ static void win32u_vkDestroySwapchainKHR( VkDevice client_device, VkSwapchainKHR
+@@ -1959,6 +2187,10 @@ static void win32u_vkDestroySwapchainKHR( VkDevice client_device, VkSwapchainKHR
      if (allocator) FIXME( "Support for allocation callbacks not implemented yet\n" );
      if (!swapchain) return;
  
-+    if (swapchain->worker_started)
-+    {
-+        pthread_mutex_lock( &swapchain->lock );
-+        swapchain->worker_stop = TRUE;
-+        pthread_cond_broadcast( &swapchain->cond );
-+        pthread_mutex_unlock( &swapchain->lock );
-+        pthread_join( swapchain->worker, NULL );
-+    }
++    pthread_mutex_lock( &present_worker_lock );
++    drain_present_requests( device, swapchain );
++    pthread_mutex_unlock( &present_worker_lock );
 +
      device->p_vkDestroySwapchainKHR( device->host.device, swapchain->obj.host.swapchain, NULL );
      instance->p_remove_object( instance, &swapchain->obj.obj );
  
-+    pthread_cond_destroy( &swapchain->cond );
-+    pthread_mutex_destroy( &swapchain->lock );
-     free( swapchain );
- }
- 
-@@ -2019,20 +2108,135 @@ static VkResult win32u_vkAcquireNextImageKHR( VkDevice client_device, VkSwapchai
+@@ -2019,20 +2251,64 @@ static VkResult win32u_vkAcquireNextImageKHR( VkDevice client_device, VkSwapchai
      return res;
  }
  
-+/* An offscreen surface is copied to its window right after the host present returns (client_surface_present),
-+ * but the host presents asynchronously, so the copy can take the previous frame; the new one would reach the
-+ * screen only with the next present, which an application drawing only on input may not make for a while.
-+ * Without delaying the present, a worker thread per swapchain waits until the presentation engine reports the
-+ * present id and then repeats the copy, unless a newer present of the swapchain came meanwhile. The OpenGL
-+ * path instead waits for the swap (glXWaitForSbcOML) before its copy.
-+ *
-+ * The worker is a host thread: it calls only the host Vulkan driver and the user driver's present_again. */
 +struct present_wait
 +{
 +    uint64_t id;    /* present id to wait for, 0 for none */
 +    BOOL id2;       /* the id is a VkPresentId2KHR one, waited for with vkWaitForPresent2KHR */
 +};
-+
-+static void *present_worker( void *arg )
-+{
-+    static const uint64_t timeout = 100000000; /* 100 ms: retiring or destroying the swapchain waits for it */
-+    struct swapchain *swapchain = arg;
-+    struct vulkan_device *device = swapchain->device;
-+    struct client_surface *client = swapchain->surface->client;
-+    struct present_wait_request request;
-+    BOOL latest;
-+    VkResult res;
-+
-+    pthread_mutex_lock( &swapchain->lock );
-+    for (;;)
-+    {
-+        while (!swapchain->worker_stop && !swapchain->request.id) pthread_cond_wait( &swapchain->cond, &swapchain->lock );
-+        if (swapchain->worker_stop) break;
-+        request = swapchain->request;
-+        swapchain->request.id = 0;
-+        swapchain->worker_busy = TRUE;
-+        pthread_mutex_unlock( &swapchain->lock );
-+
-+        if (request.id2)
-+        {
-+            VkPresentWait2InfoKHR info = {.sType = VK_STRUCTURE_TYPE_PRESENT_WAIT_2_INFO_KHR, .presentId = request.id, .timeout = timeout};
-+            res = device->p_vkWaitForPresent2KHR( device->host.device, swapchain->obj.host.swapchain, &info );
-+        }
-+        else res = device->p_vkWaitForPresentKHR( device->host.device, swapchain->obj.host.swapchain, request.id, timeout );
-+
-+        pthread_mutex_lock( &swapchain->lock );
-+        swapchain->worker_busy = FALSE;
-+        pthread_cond_broadcast( &swapchain->cond );
-+        latest = swapchain->present_count == request.count && !swapchain->retired && !swapchain->worker_stop;
-+        pthread_mutex_unlock( &swapchain->lock );
-+
-+        if ((res == VK_SUCCESS || res == VK_SUBOPTIMAL_KHR) && latest) client->funcs->present_again( client );
-+
-+        pthread_mutex_lock( &swapchain->lock );
-+    }
-+    pthread_mutex_unlock( &swapchain->lock );
-+    return NULL;
-+}
-+
-+/* counts a present of the swapchain and, for an offscreen one with a usable id, asks the worker to repeat its copy */
-+static void queue_present_again( struct swapchain *swapchain, const struct present_wait *wait, BOOL offscreen )
-+{
-+    struct client_surface *client = swapchain->surface->client;
-+
-+    pthread_mutex_lock( &swapchain->lock );
-+    swapchain->present_count++;
-+    if (wait->id && offscreen && client->funcs->present_again && !swapchain->retired)
-+    {
-+        if (!swapchain->worker_started &&
-+            !pthread_create( &swapchain->worker, NULL, present_worker, swapchain ))
-+            swapchain->worker_started = TRUE;
-+        if (swapchain->worker_started)
-+        {
-+            swapchain->request.id = wait->id;
-+            swapchain->request.id2 = wait->id2;
-+            swapchain->request.count = swapchain->present_count;
-+            pthread_cond_broadcast( &swapchain->cond );
-+        }
-+    }
-+    pthread_mutex_unlock( &swapchain->lock );
-+}
 +
 +/* the id this present of the swapchain can be waited for with, if any */
 +static struct present_wait get_present_wait( struct vulkan_device *device, struct swapchain *swapchain, uint32_t index,
@@ -656,6 +822,7 @@ index 045a53acef..0a07134f07 100644
 +{
 +    struct present_wait wait = {0};
 +
++    if (!device->present_replay || !InterlockedCompareExchange( &present_worker_running, 0, 0 )) return wait;
 +    if (InterlockedCompareExchange( &swapchain->retired, 0, 0 )) return wait;
 +    if (present_id2 && present_id2->pPresentIds && index < present_id2->swapchainCount && present_id2->pPresentIds[index])
 +    {
@@ -705,14 +872,15 @@ index 045a53acef..0a07134f07 100644
  
      for (uint32_t i = 0; i < present_info->waitSemaphoreCount; i++)
      {
-@@ -2057,22 +2261,61 @@ static VkResult win32u_vkQueuePresentKHR( VkQueue client_queue, const VkPresentI
+@@ -2057,22 +2333,62 @@ static VkResult win32u_vkQueuePresentKHR( VkQueue client_queue, const VkPresentI
          client_surface_update( surface->client );
      }
  
 +    /* present ids to wait for: the client's own, or ones win32u adds to offscreen surfaces if the client uses none */
 +    present_id2 = find_next_struct( present_info->pNext, VK_STRUCTURE_TYPE_PRESENT_ID_2_KHR );
 +    present_id = find_next_struct( present_info->pNext, VK_STRUCTURE_TYPE_PRESENT_ID_KHR );
-+    add_ids = device->present_wait && device->p_vkWaitForPresentKHR && !device->client_present_id && !present_id2 && !present_id;
++    add_ids = device->present_replay && device->present_wait && device->p_vkWaitForPresentKHR && !device->client_present_id &&
++              !present_id2 && !present_id && InterlockedCompareExchange( &present_worker_running, 0, 0 );
 +    for (uint32_t i = 0; i < present_info->swapchainCount; i++)
 +    {
 +        struct swapchain *swapchain = swapchain_from_handle( client_swapchains[i] );
@@ -757,8 +925,8 @@ index 045a53acef..0a07134f07 100644
          RECT client_rect;
  
          client_surface_present( surface->client );
-+        if (swapchain_res >= VK_SUCCESS)
-+            queue_present_again( swapchain, &waits[i], InterlockedCompareExchange( &surface->client->offscreen, 0, 0 ) );
++        if (swapchain_res >= VK_SUCCESS && waits[i].id && InterlockedCompareExchange( &surface->client->offscreen, 0, 0 ))
++            queue_present_request( swapchain, waits[i].id, waits[i].id2 );
  
          if (swapchain_res < VK_SUCCESS) continue;
          if (!get_surface_rect( surface->hwnd, &client_rect, FALSE ))
@@ -769,7 +937,7 @@ index 045a53acef..0a07134f07 100644
              if (res >= VK_SUCCESS) res = VK_ERROR_OUT_OF_DATE_KHR;
          }
          else if (swapchain_res)
-@@ -2081,11 +2324,15 @@ static VkResult win32u_vkQueuePresentKHR( VkQueue client_queue, const VkPresentI
+@@ -2081,11 +2397,15 @@ static VkResult win32u_vkQueuePresentKHR( VkQueue client_queue, const VkPresentI
          {
              WARN( "Swapchain size %dx%d does not match client rect %s, returning VK_SUBOPTIMAL_KHR\n",
                    swapchain->extents.width, swapchain->extents.height, wine_dbgstr_rect( &client_rect ) );
@@ -786,189 +954,232 @@ index 045a53acef..0a07134f07 100644
      if (swapchains != swapchains_buffer) free( swapchains );
  
      if (TRACE_ON( fps ))
-diff --git a/dlls/winex11.drv/init.c b/dlls/winex11.drv/init.c
-index 603920228e..77e264b7ca 100644
---- a/dlls/winex11.drv/init.c
-+++ b/dlls/winex11.drv/init.c
-@@ -269,6 +269,8 @@ static void x11drv_client_surface_destroy( struct client_surface *client )
-     if (surface->window) destroy_client_window( hwnd, surface->window );
-     if (surface->hdc_dst) NtGdiDeleteObjectApp( surface->hdc_dst );
-     if (surface->hdc_src) NtGdiDeleteObjectApp( surface->hdc_src );
-+    free( surface->again_clip );
-+    pthread_mutex_destroy( &surface->again_lock );
+@@ -3054,6 +3374,7 @@ static struct vulkan_funcs vulkan_funcs =
+     .p_vkQueueSubmit2KHR = win32u_vkQueueSubmit2KHR,
+     .p_vkUnmapMemory = win32u_vkUnmapMemory,
+     .p_vkUnmapMemory2KHR = win32u_vkUnmapMemory2KHR,
++    .p_present_worker = win32u_present_worker,
+ };
+ 
+ static VkResult nulldrv_vulkan_surface_create( struct client_surface *client, const struct vulkan_instance *instance, VkSurfaceKHR *surface )
+diff --git a/dlls/winevulkan/loader.c b/dlls/winevulkan/loader.c
+index 864328e3f4..632ccc3918 100644
+--- a/dlls/winevulkan/loader.c
++++ b/dlls/winevulkan/loader.c
+@@ -614,6 +614,33 @@ VkResult WINAPI vkEnumerateInstanceVersion(uint32_t *version)
+     return params.result;
  }
  
- static void x11drv_client_surface_detach( struct client_surface *client )
-@@ -378,6 +380,9 @@ static void x11drv_client_surface_update( struct client_surface *client )
-     client_surface_update_offscreen( hwnd, surface );
- }
- 
-+static void record_present( struct x11drv_client_surface *surface, Window window, const RECT *rect_dst,
-+                            const RECT *rect_src, HRGN region );
++/* win32u repeats the copy of offscreen surfaces once presented, from a Wine thread of its own, see
++ * win32u_vkQueuePresentKHR; one for the process, it runs until the process exits */
++static DWORD WINAPI present_worker_thread(void *module)
++{
++    SetThreadDescription(GetCurrentThread(), L"wine_vulkan_present");
++    UNIX_CALL(present_worker, NULL);
++    FreeLibraryAndExitThread(module, 0);
++}
 +
- static void X11DRV_client_surface_present( struct client_surface *client, HDC hdc )
++static BOOL WINAPI start_present_worker(INIT_ONCE *once, void *param, void **context)
++{
++    HMODULE module;
++    HANDLE thread;
++
++    /* the thread keeps a reference to winevulkan */
++    if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS, (const WCHAR *)present_worker_thread, &module))
++        return TRUE;
++    if (!(thread = CreateThread(NULL, 0, present_worker_thread, module, 0, NULL)))
++    {
++        WARN("Failed to create the present worker, error %lu\n", GetLastError());
++        FreeLibrary(module);
++        return TRUE;
++    }
++    CloseHandle(thread);
++    return TRUE;
++}
++
+ VkResult WINAPI vkCreateDevice(VkPhysicalDevice physical_device, const VkDeviceCreateInfo *create_info,
+                                const VkAllocationCallbacks *allocator, VkDevice *ret)
  {
-     struct x11drv_client_surface *surface = impl_from_client_surface( client );
-@@ -405,9 +410,100 @@ static void X11DRV_client_surface_present( struct client_surface *client, HDC hd
-                      surface->hdc_src, 0, 0, rect_src.right - rect_src.left, rect_src.bottom - rect_src.top, SRCCOPY, 0 );
-     XFlush( gdi_display );
- 
-+    record_present( surface, window, &rect_dst, &rect_src, region );
-     if (region) NtGdiDeleteObjectApp( region );
+@@ -651,6 +678,14 @@ VkResult WINAPI vkCreateDevice(VkPhysicalDevice physical_device, const VkDeviceC
+         free(device);
+         *ret = NULL;
+     }
++    else
++    {
++        static INIT_ONCE present_worker_once = INIT_ONCE_STATIC_INIT;
++        struct needs_present_worker_params worker_params = {.device = device};
++
++        if (UNIX_CALL(needs_present_worker, &worker_params))
++            InitOnceExecuteOnce(&present_worker_once, start_present_worker, NULL, NULL);
++    }
+     return params.result;
  }
  
-+/* remember the copy just made, so that present_again can repeat it without win32u */
-+static void record_present( struct x11drv_client_surface *surface, Window window, const RECT *rect_dst,
-+                            const RECT *rect_src, HRGN region )
+diff --git a/dlls/winevulkan/loader_thunks.h b/dlls/winevulkan/loader_thunks.h
+index cc58fdbd6f..e9b4e05de9 100644
+--- a/dlls/winevulkan/loader_thunks.h
++++ b/dlls/winevulkan/loader_thunks.h
+@@ -22,6 +22,8 @@ enum unix_call
+     unix_init,
+     unix_is_available_instance_function,
+     unix_is_available_device_function,
++    unix_needs_present_worker,
++    unix_present_worker,
+     unix_vkAcquireNextImage2KHR,
+     unix_vkAcquireNextImageKHR,
+     unix_vkAcquirePerformanceConfigurationINTEL,
+diff --git a/dlls/winevulkan/make_vulkan b/dlls/winevulkan/make_vulkan
+index 95657298da..15f34c5a3b 100755
+--- a/dlls/winevulkan/make_vulkan
++++ b/dlls/winevulkan/make_vulkan
+@@ -2453,6 +2453,8 @@ class Generator(object):
+         f.write("    init_vulkan,\n")
+         f.write("    vk_is_available_instance_function,\n")
+         f.write("    vk_is_available_device_function,\n")
++        f.write("    vk_needs_present_worker,\n")
++        f.write("    vk_present_worker,\n")
+         for func in Type.all(Function, Function.needs_thunk):
+             f.write(f"    {func.unixlib_entry(64)},\n")
+         f.write("};\n")
+@@ -2468,6 +2470,8 @@ class Generator(object):
+         f.write("    wow64_init_vulkan,\n")
+         f.write("    vk_is_available_instance_function32,\n")
+         f.write("    vk_is_available_device_function32,\n")
++        f.write("    vk_needs_present_worker32,\n")
++        f.write("    vk_present_worker,\n")
+         for func in Type.all(Function, Function.needs_thunk):
+             f.write(f"    {func.unixlib_entry(32)},\n")
+         f.write("};\n")
+@@ -2568,6 +2572,8 @@ class Generator(object):
+         f.write("    unix_init,\n")
+         f.write("    unix_is_available_instance_function,\n")
+         f.write("    unix_is_available_device_function,\n")
++        f.write("    unix_needs_present_worker,\n")
++        f.write("    unix_present_worker,\n")
+         for func in Type.all(Function, Function.needs_thunk):
+             f.write(f"    unix_{func.name},\n")
+         f.write("    unix_count,\n")
+diff --git a/dlls/winevulkan/vulkan.c b/dlls/winevulkan/vulkan.c
+index 2dac08a3a8..259f3f8f67 100644
+--- a/dlls/winevulkan/vulkan.c
++++ b/dlls/winevulkan/vulkan.c
+@@ -998,8 +998,21 @@ NTSTATUS vk_is_available_device_function(void *arg)
+     return is_available_device_function(params->device, params->name);
+ }
+ 
++NTSTATUS vk_needs_present_worker(void *arg)
 +{
-+    XRectangle *clip = NULL;
-+    int clip_count = 0;
-+    BOOL valid;
-+
-+    valid = rect_dst->right - rect_dst->left == rect_src->right - rect_src->left &&
-+            rect_dst->bottom - rect_dst->top == rect_src->bottom - rect_src->top;
-+    if (valid && region)
-+    {
-+        DWORD size = NtGdiGetRegionData( region, 0, NULL );
-+        RGNDATA *data;
-+
-+        if (size && (data = malloc( size )) && NtGdiGetRegionData( region, size, data ))
-+        {
-+            const RECT *rects = (const RECT *)data->Buffer;
-+
-+            if ((clip = malloc( max( 1, data->rdh.nCount ) * sizeof(*clip) )))
-+            {
-+                for (clip_count = 0; clip_count < data->rdh.nCount; clip_count++)
-+                {
-+                    clip[clip_count].x = rects[clip_count].left;
-+                    clip[clip_count].y = rects[clip_count].top;
-+                    clip[clip_count].width = rects[clip_count].right - rects[clip_count].left;
-+                    clip[clip_count].height = rects[clip_count].bottom - rects[clip_count].top;
-+                }
-+            }
-+            else valid = FALSE;
-+            free( data );
-+        }
-+        else valid = FALSE;
-+    }
-+
-+    pthread_mutex_lock( &surface->again_lock );
-+    free( surface->again_clip );
-+    surface->again_valid = valid;
-+    surface->again_dst = window;
-+    surface->again_rect = *rect_dst;
-+    surface->again_clip = clip;
-+    surface->again_clip_count = clip_count;
-+    pthread_mutex_unlock( &surface->again_lock );
++    struct needs_present_worker_params *params = arg;
++    return vulkan_device_from_handle(params->device)->present_replay;
 +}
 +
-+static int ignore_present_again_error( Display *display, XErrorEvent *event, void *arg )
+ #endif /* _WIN64 */
+ 
++/* runs on the thread loader.c creates for it, see win32u_vkQueuePresentKHR */
++NTSTATUS vk_present_worker(void *arg)
 +{
-+    return 1;
++    vk_funcs->p_present_worker();
++    return STATUS_SUCCESS;
 +}
 +
-+static void x11drv_client_surface_present_again( struct client_surface *client )
-+{
-+    struct x11drv_client_surface *surface = impl_from_client_surface( client );
-+    XRectangle *clip = NULL;
-+    int clip_count;
-+    Window dst;
-+    RECT rect;
-+    GC gc;
-+
-+    pthread_mutex_lock( &surface->again_lock );
-+    if (!surface->again_valid || !surface->window)
-+    {
-+        pthread_mutex_unlock( &surface->again_lock );
-+        return;
-+    }
-+    dst = surface->again_dst;
-+    rect = surface->again_rect;
-+    clip_count = surface->again_clip_count;
-+    if (surface->again_clip && (clip = malloc( max( 1, clip_count ) * sizeof(*clip) )))
-+        memcpy( clip, surface->again_clip, clip_count * sizeof(*clip) );
-+    else if (surface->again_clip)
-+    {
-+        pthread_mutex_unlock( &surface->again_lock );
-+        return;
-+    }
-+    pthread_mutex_unlock( &surface->again_lock );
-+
-+    /* the windows may be gone meanwhile; X errors are ignored, as nothing can be done about them here */
-+    X11DRV_expect_error( gdi_display, ignore_present_again_error, NULL );
-+    gc = XCreateGC( gdi_display, dst, 0, NULL );
-+    XSetSubwindowMode( gdi_display, gc, IncludeInferiors );
-+    if (clip) XSetClipRectangles( gdi_display, gc, rect.left, rect.top, clip, clip_count, Unsorted );
-+    XCopyArea( gdi_display, surface->window, dst, gc, 0, 0, rect.right - rect.left, rect.bottom - rect.top,
-+               rect.left, rect.top );
-+    XFreeGC( gdi_display, gc );
-+    XSync( gdi_display, False );
-+    X11DRV_check_error();
-+    free( clip );
-+}
-+
- static const struct client_surface_funcs x11drv_client_surface_funcs =
+ NTSTATUS wow64_init_vulkan(void *arg)
  {
-     .size = sizeof(struct x11drv_client_surface),
-@@ -415,6 +511,7 @@ static const struct client_surface_funcs x11drv_client_surface_funcs =
-     .detach = x11drv_client_surface_detach,
-     .update = x11drv_client_surface_update,
-     .present = X11DRV_client_surface_present,
-+    .present_again = x11drv_client_surface_present_again,
- };
- 
- static int visual_class_alloc( int class )
-@@ -442,6 +539,7 @@ struct client_surface *X11DRV_CreateClientSurface( HWND hwnd, int format, BOOL r
-     if (!colormap) return NULL;
- 
-     if (!(surface = client_surface_create( &x11drv_client_surface_funcs, hwnd, format, raw ))) goto failed;
-+    pthread_mutex_init( &surface->again_lock, NULL );
-     surface->colormap = colormap;
-     rect = raw ? surface->client.monitor_rect : surface->client.virtual_rect;
-     if (!(surface->window = create_client_window( hwnd, rect, &visual, colormap ))) goto failed;
-diff --git a/dlls/winex11.drv/x11drv.h b/dlls/winex11.drv/x11drv.h
-index b1d058f6c9..18f97deb7d 100644
---- a/dlls/winex11.drv/x11drv.h
-+++ b/dlls/winex11.drv/x11drv.h
-@@ -374,6 +374,14 @@ struct x11drv_client_surface
- 
-     HDC hdc_src;
-     HDC hdc_dst;
+     struct
+@@ -1034,3 +1047,12 @@ NTSTATUS vk_is_available_device_function32(void *arg)
+     } *params = arg;
+     return is_available_device_function(UlongToPtr(params->device), UlongToPtr(params->name));
+ }
 +
-+    /* the last offscreen copy, for present_again from a host thread */
-+    pthread_mutex_t again_lock;
-+    BOOL again_valid;      /* the last copy was 1:1 and can be repeated with XCopyArea */
-+    Window again_dst;
-+    RECT again_rect;       /* destination rect in again_dst, same size as the source */
-+    XRectangle *again_clip; /* clip rectangles relative to again_rect, NULL for none */
-+    int again_clip_count;
++NTSTATUS vk_needs_present_worker32(void *arg)
++{
++    struct
++    {
++        UINT32 device;
++    } *params = arg;
++    return vulkan_device_from_handle(UlongToPtr(params->device))->present_replay;
++}
+diff --git a/dlls/winevulkan/vulkan_loader.h b/dlls/winevulkan/vulkan_loader.h
+index 9b0580673e..0610d96412 100644
+--- a/dlls/winevulkan/vulkan_loader.h
++++ b/dlls/winevulkan/vulkan_loader.h
+@@ -143,6 +143,11 @@ struct is_available_device_function_params
+     const char *name;
  };
  
- extern struct x11drv_client_surface *impl_from_client_surface( struct client_surface *client );
-diff --git a/include/wine/gdi_driver.h b/include/wine/gdi_driver.h
-index efc43dbe08..9a372768de 100644
---- a/include/wine/gdi_driver.h
-+++ b/include/wine/gdi_driver.h
-@@ -265,6 +265,9 @@ struct client_surface_funcs
-     void (*present)( struct client_surface *surface, HDC hdc );
-     /* try to set the client surface color space directly for vulkan pass-through */
-     BOOL (*set_color_space)( struct client_surface *surface, VkColorSpaceKHR color_space );
-+    /* repeat the last offscreen present once the host presentation has completed; called from a host
-+     * thread without a Windows thread context, so it must not call into win32u or ntdll */
-+    void (*present_again)( struct client_surface *surface );
- };
++struct needs_present_worker_params
++{
++    VkDevice device;
++};
++
+ #define UNIX_CALL(code, params) WINE_UNIX_CALL(unix_ ## code, params)
+ #define UNIX_CALL_CHECKED(code, params)                           \
+     do {                                                          \
+diff --git a/dlls/winevulkan/vulkan_private.h b/dlls/winevulkan/vulkan_private.h
+index bc8fe305a8..788008b9e0 100644
+--- a/dlls/winevulkan/vulkan_private.h
++++ b/dlls/winevulkan/vulkan_private.h
+@@ -60,6 +60,9 @@ NTSTATUS vk_is_available_instance_function(void *arg);
+ NTSTATUS vk_is_available_device_function(void *arg);
+ NTSTATUS vk_is_available_instance_function32(void *arg);
+ NTSTATUS vk_is_available_device_function32(void *arg);
++NTSTATUS vk_needs_present_worker(void *arg);
++NTSTATUS vk_needs_present_worker32(void *arg);
++NTSTATUS vk_present_worker(void *arg);
  
- struct client_surface
+ struct conversion_context
+ {
+diff --git a/dlls/winevulkan/vulkan_thunks.c b/dlls/winevulkan/vulkan_thunks.c
+index d82aba0317..eaca96fd2a 100644
+--- a/dlls/winevulkan/vulkan_thunks.c
++++ b/dlls/winevulkan/vulkan_thunks.c
+@@ -72577,6 +72577,8 @@ const unixlib_entry_t __wine_unix_call_funcs[] =
+     init_vulkan,
+     vk_is_available_instance_function,
+     vk_is_available_device_function,
++    vk_needs_present_worker,
++    vk_present_worker,
+     thunk64_vkAcquireNextImage2KHR,
+     thunk64_vkAcquireNextImageKHR,
+     thunk64_vkAcquirePerformanceConfigurationINTEL,
+@@ -73334,6 +73336,8 @@ const unixlib_entry_t __wine_unix_call_funcs[] =
+     wow64_init_vulkan,
+     vk_is_available_instance_function32,
+     vk_is_available_device_function32,
++    vk_needs_present_worker32,
++    vk_present_worker,
+     thunk32_vkAcquireNextImage2KHR,
+     thunk32_vkAcquireNextImageKHR,
+     thunk32_vkAcquirePerformanceConfigurationINTEL,
 diff --git a/include/wine/vulkan_driver.h b/include/wine/vulkan_driver.h
-index d2209a3ef5..d29ff9bceb 100644
+index d2209a3ef5..72baebe1b3 100644
 --- a/include/wine/vulkan_driver.h
 +++ b/include/wine/vulkan_driver.h
-@@ -212,6 +212,8 @@ struct vulkan_device
+@@ -89,7 +89,7 @@ struct VkDevice_T
+ #include "wine/list.h"
+ 
+ /* Wine internal vulkan driver version, needs to be bumped upon vulkan_funcs changes. */
+-#define WINE_VULKAN_DRIVER_VERSION 48
++#define WINE_VULKAN_DRIVER_VERSION 49
+ 
+ struct vulkan_object
+ {
+@@ -212,6 +212,9 @@ struct vulkan_device
      ALL_VK_DEVICE_FUNCS
  #undef USE_VK_FUNC
  
-+    BOOL present_wait;      /* host presentId and presentWait are enabled */
++    BOOL present_replay;    /* offscreen copies are repeated once presented, see win32u_vkQueuePresentKHR */
++    BOOL present_wait;      /* win32u enabled host presentId and presentWait */
 +    BOOL client_present_id; /* the client enabled presentId or presentId2 itself */
      uint64_t queue_count;
      struct vulkan_queue queues[];
  };
+@@ -352,6 +355,9 @@ struct vulkan_funcs
+     PFN_vkQueueSubmit2KHR p_vkQueueSubmit2KHR;
+     PFN_vkUnmapMemory p_vkUnmapMemory;
+     PFN_vkUnmapMemory2KHR p_vkUnmapMemory2KHR;
++
++    /* runs the process' present worker, called from a Wine thread winevulkan creates; does not return */
++    void (*p_present_worker)(void);
+ };
+ 
+ /* interface between win32u and the user drivers */

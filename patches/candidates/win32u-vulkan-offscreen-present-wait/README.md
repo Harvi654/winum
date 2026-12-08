@@ -11,14 +11,56 @@ previous frame is shown until the next present. Investigation,
 reproducers and results:
 [`docs/wine-repro/winex11-vulkan-offscreen-present/`](../../../docs/wine-repro/winex11-vulkan-offscreen-present/README.md).
 
-## What it does
+## What it does (v5)
 
-In `win32u_vkQueuePresentKHR`, before `client_surface_present` copies an
-offscreen surface, wait (at most 100 ms) for that present id with
-`vkWaitForPresentKHR` / `vkWaitForPresent2KHR` - the client's own id, or
-one win32u adds when the client uses none. The host device gets
-`VK_KHR_present_id` and `VK_KHR_present_wait` when the host supports
-them. Like the OpenGL path, which waits with `glXWaitForSbcOML`.
+The copy of an offscreen surface at present time stays as in Wine, and
+the present is not delayed. For an offscreen present with a present id
+(the client's own, or one win32u adds when the client uses none), the
+process' present worker waits until the host reports the id presented
+and then calls `client_surface_present` once more: the normal present
+path, with the geometry and clipping of that moment, copying the waited
+frame or a newer one. The host device gets `VK_KHR_present_id` and
+`VK_KHR_present_wait` when it supports both and is not a CPU device.
+
+- The worker is a Wine thread: winevulkan creates it (`CreateThread`)
+  after the first device that uses it, and it enters win32u through a
+  new Unix call (native and WoW64). Vulkan debug callbacks during the
+  wait and Wine's tracing thus run with a valid thread context (v4
+  review, P1). That is why the change touches win32u, winevulkan and
+  `include/wine/vulkan_driver.h` (driver version 48 to 49); winex11 is
+  no longer changed.
+- One worker per process, serving the swap chains in turn: at most 2 ms
+  of waiting on one swap chain, then the next pending one; 100 ms in all
+  per request; no requests for hidden windows or windows whose top-level
+  window is minimized (maintainer, 2026-12-08: AutoCAD has 6-10 swap
+  chain windows, and hidden ones can wait until the timeout).
+- A newer request of a swap chain replaces its pending one; a present
+  without an id does not cancel it. Retiring (at the host call) or
+  destroying a swap chain or its device first drains the worker.
+- CPU devices (lavapipe) keep vanilla's path: no ids, no waits, no
+  repeated copy.
+- The test is the one of v3 with the error handling the v4 review asked
+  for (failed setup steps stop, partly created targets are released),
+  so it needs a fresh L1.
+
+**What L2 shows.** The paired L2 runs on lavapipe under Xvfb, where v5
+keeps vanilla's path. It shows that nothing regresses there; it does
+not exercise the fix. The fix itself is covered by L1 (the test on the
+maintainer's Windows 10 dual boot) and the maintainer's tests on the
+GPU. The vkd3d-proton patch
+(`gpu/vkd3d-proton/swapchain-present-id-uncapped.patch`) stays the
+companion for AutoCAD's DirectX 12; its L4 is AutoCAD and Inventor with
+DirectX 12 on that vkd3d-proton build.
+
+### v5 status (2026-12-08)
+
+Written 2026-12-08. Applies with `--fuzz=0` on the winum-11.23-1 source
+(full series) and on the 11.23-2 trial series; win32u, winevulkan (both
+architectures) and the vulkan-1 test build without warnings (local
+build from the winum-11.23-1 source release, as dl.winehq.org was not
+reachable from the authoring session; CI builds from the verified
+official tarball). Trial build, paired L2, L1 and L4: pending, see
+below as they come in. Cross review of v5 (Codex): pending.
 
 ## v4: the wait moves to a worker (2026-12-08, the maintainer's decision)
 
