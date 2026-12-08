@@ -50,7 +50,9 @@ calibrates on a top-level window (skips if the screen cannot be read,
 fails if the present fails), then presents four colours to a child
 window's FIFO swap chain and checks each on the screen without
 dispatching messages. It stops at the first failed present and leaves
-objects alone that a timed-out fence wait may still use (v6).
+objects alone that a timed-out fence wait may still use (v6). On CPU
+devices the child colour check is `flaky_wine` (maintainer, 2026-12-08):
+they keep Wine's plain path, where the race the test describes remains.
 
 ## Validation
 

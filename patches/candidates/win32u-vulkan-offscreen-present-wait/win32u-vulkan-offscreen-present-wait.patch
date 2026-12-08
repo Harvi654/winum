@@ -94,7 +94,8 @@ The test first presents a colour on a top-level window and skips if the
 screen cannot be read back (a failed present there is a failure, not a
 skip); then it presents four colours to a child window's FIFO swap chain
 and checks each on the screen, polling up to one second without
-dispatching messages. It stops at the first failed present, and if a
+dispatching messages; on CPU devices, which keep Wine's plain path,
+that check is flaky_wine. It stops at the first failed present, and if a
 fence wait timed out it leaves the fence, command buffer and swap chain
 alone rather than reuse or destroy them while they may be in use.
 
@@ -144,6 +145,9 @@ requests are dropped before the next wait (P3). The test stops after a
 failed present, does not reuse or destroy busy objects, checks the
 resets and fails instead of skipping on a failed calibration present
 (P2).
+v6, test revision (2026-12-08, the maintainer's decision): the child
+colour check is flaky_wine on CPU devices, where the race it describes
+remains in Wine (the v6 paired L2 showed it on both sides).
 
 diff --git a/dlls/vulkan-1/tests/Makefile.in b/dlls/vulkan-1/tests/Makefile.in
 index 34c7c860b0..a39478d8a9 100644
@@ -157,7 +161,7 @@ index 34c7c860b0..a39478d8a9 100644
  SOURCES = \
  	vulkan.c
 diff --git a/dlls/vulkan-1/tests/vulkan.c b/dlls/vulkan-1/tests/vulkan.c
-index 79a85086e9..d5ae19760a 100644
+index 79a85086e9..7e39902611 100644
 --- a/dlls/vulkan-1/tests/vulkan.c
 +++ b/dlls/vulkan-1/tests/vulkan.c
 @@ -16,6 +16,8 @@
@@ -169,7 +173,7 @@ index 79a85086e9..d5ae19760a 100644
  #include "windows.h"
  #include "wine/vulkan.h"
  #include "wine/test.h"
-@@ -1785,6 +1787,416 @@ done:
+@@ -1785,6 +1787,422 @@ done:
      vkDestroyDevice(vk_device, NULL);
  }
  
@@ -449,6 +453,7 @@ index 79a85086e9..d5ae19760a 100644
 +    VkCommandPoolCreateInfo pool_info = {.sType = VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO};
 +    VkFenceCreateInfo fence_info = {.sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO};
 +    struct present_target top_target, child_target;
++    VkPhysicalDeviceProperties properties;
 +    DPI_AWARENESS_CONTEXT old_context = NULL;
 +    VkCommandBuffer command_buffer = VK_NULL_HANDLE;
 +    VkCommandPool command_pool = VK_NULL_HANDLE;
@@ -463,6 +468,7 @@ index 79a85086e9..d5ae19760a 100644
 +    RECT rect;
 +    VkResult vr;
 +
++    vkGetPhysicalDeviceProperties(physical_device, &properties);
 +    pSetThreadDpiAwarenessContext = (void *)GetProcAddress(GetModuleHandleA("user32.dll"), "SetThreadDpiAwarenessContext");
 +    if (pSetThreadDpiAwarenessContext)
 +        old_context = pSetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
@@ -558,6 +564,10 @@ index 79a85086e9..d5ae19760a 100644
 +            break;
 +        }
 +        colour = wait_screen_colour(screen, window_centre(child), expect, 1000);
++        /* Wine copies an offscreen child surface right after the host present, which can still show the
++         * previous frame. Wine repeats the copy once the host reports the present done, but not for CPU
++         * devices (lavapipe), which keep the plain path, so there it depends on timing. */
++        flaky_wine_if(properties.deviceType == VK_PHYSICAL_DEVICE_TYPE_CPU)
 +        ok(colour_close(colour, expect), "Got colour %#lx, expected %#lx.\n", colour, expect);
 +        winetest_pop_context();
 +    }
@@ -586,7 +596,7 @@ index 79a85086e9..d5ae19760a 100644
  static void for_each_device_instance(uint32_t extension_count, const char * const *enabled_extensions,
          void (*test_func_instance)(VkInstance, VkPhysicalDevice), void (*test_func)(VkPhysicalDevice))
  {
-@@ -1853,6 +2265,7 @@ START_TEST(vulkan)
+@@ -1853,6 +2271,7 @@ START_TEST(vulkan)
      for_each_device(test_unsupported_device_extensions);
      for_each_device(test_private_data);
      for_each_device_instance(ARRAY_SIZE(test_win32_surface_extensions), test_win32_surface_extensions, test_win32_surface, NULL);

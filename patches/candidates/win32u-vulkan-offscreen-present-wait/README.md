@@ -57,6 +57,13 @@ answers the cross review of v5
   fence, command buffer and swap chain are neither reused nor destroyed;
   resets are checked; a failed calibration present is a failure, not a
   skip. The test changed, so L1 needs the v6 executables.
+- **Test revision (maintainer, 2026-12-08, after the v6 L2).** The
+  child colour check is `flaky_wine` when the device type is
+  `VK_PHYSICAL_DEVICE_TYPE_CPU`: CPU devices keep Wine's plain path, so
+  the race the test describes is still there and can fail on both sides
+  of the pair. On Windows `flaky_wine` changes nothing; on a GPU under
+  Wine the check stays strict. L1 needs the executables of this
+  revision.
 
 Residuals, written in the patch header: an application ending its last
 thread with `ExitThread` while a device is alive gets exit code 0 from
