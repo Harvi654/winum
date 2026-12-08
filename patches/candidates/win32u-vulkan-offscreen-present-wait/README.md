@@ -22,12 +22,18 @@ them. Like the OpenGL path, which waits with `glXWaitForSbcOML`.
 
 ## Status (2026-12-08)
 
-- v1 written against Wine 11.23; applies with `--fuzz=0`; not built yet.
-- Missing before it can go further: the Vulkan measurement on Windows
-  (`present-lag-vk`), then the Wine test in `dlls/vulkan-1/tests` from
-  those values (test first), L0, L1 (Windows with a Vulkan driver: the
-  offline VM has none - the maintainer decides between the dual boot
-  and `l3-only`), L2 (`vulkan-1`, `win32u`, `d3d11`/`dxgi` neighbours),
+- v1 written against Wine 11.23; applies with `--fuzz=0`. Trial build
+  (without the test): `test-run/winum-11.23-2-vkwait-trial`, Build Wine
+  run 47975681334.
+- Windows reference measured with `present-lag-vk` (Windows 10 19045,
+  AMD's Vulkan driver): a child window's frame is on the screen at the
+  first read after vkQueuePresentKHR, 30 of 30.
+- Test `test_win32_surface_child_present` in `dlls/vulkan-1/tests`
+  (three colours, read back from the screen without dispatching
+  messages; skips where the screen cannot be read). Its Windows build:
+  "Build win32u Vulkan present wait L1".
+- Missing: L1 (Windows with a Vulkan driver: the offline VM has none -
+  the maintainer decides between the dual boot and `l3-only`), L2 (`vulkan-1`, `win32u`, `d3d11`/`dxgi` neighbours),
   cross review, L4 in AutoCAD (DirectX 11 with DXVK and DirectX 12 with
   vkd3d-proton) and Inventor.
 

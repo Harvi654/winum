@@ -4,12 +4,13 @@ Subject: [PATCH] win32u: Wait for the presentation of offscreen Vulkan surfaces 
 AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted
 upstream.
 
-Windows 10 19045 (the maintainer's own hardware, 2026-12-08): a D3D11
-flip-model swap chain on a child window, presented once, is on the
-screen within the first screen read after Present returns (30 of 30,
-19.7-33.8 ms including the read), the same as on a top-level window,
-without any further window message. The Vulkan measurement on a child
-window (present-lag-vk) is still to be made; the test comes with it.
+Windows 10 19045 (the maintainer's own hardware, AMD Radeon RX 9060 XT
+with AMD's Vulkan driver, 2026-12-08): a FIFO Vulkan swap chain on a
+child window, cleared and presented once, is on the screen at the first
+screen read after vkQueuePresentKHR returns (30 of 30, 19.0-35.0 ms
+including the read), the same as on a top-level window and without any
+message dispatched to the window. A D3D11 flip-model swap chain behaves
+the same (30 of 30, 19.7-33.8 ms).
 
 Wine renders Vulkan into child windows (and windows needing DPI scaling
 or clipping of children) off screen, and win32u_vkQueuePresentKHR copies
@@ -29,6 +30,293 @@ VK_SWAPCHAIN_CREATE_PRESENT_WAIT_2_BIT_KHR), or one win32u adds when the
 client enabled neither presentId nor presentId2. Surfaces that are not
 offscreen are not waited for. Without host support nothing changes.
 
+The test presents three colours to a child window's swap chain and
+reads each back from the screen, polling up to one second without
+dispatching messages; it skips where the screen cannot be read (the
+first colour, presented twice, never appears there).
+
+diff --git a/dlls/vulkan-1/tests/Makefile.in b/dlls/vulkan-1/tests/Makefile.in
+index 34c7c860b0..a39478d8a9 100644
+--- a/dlls/vulkan-1/tests/Makefile.in
++++ b/dlls/vulkan-1/tests/Makefile.in
+@@ -1,5 +1,5 @@
+ TESTDLL = vulkan-1.dll
+-IMPORTS = vulkan-1 user32
++IMPORTS = vulkan-1 user32 gdi32
+ 
+ SOURCES = \
+ 	vulkan.c
+diff --git a/dlls/vulkan-1/tests/vulkan.c b/dlls/vulkan-1/tests/vulkan.c
+index 79a85086e9..d75eb60724 100644
+--- a/dlls/vulkan-1/tests/vulkan.c
++++ b/dlls/vulkan-1/tests/vulkan.c
+@@ -16,6 +16,8 @@
+  * Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA 02110-1301, USA
+  */
+ 
++#include <stdlib.h>
++
+ #include "windows.h"
+ #include "wine/vulkan.h"
+ #include "wine/test.h"
+@@ -1785,6 +1787,249 @@ done:
+     vkDestroyDevice(vk_device, NULL);
+ }
+ 
++static void present_clear_colour(VkDevice device, VkQueue queue, VkCommandBuffer cmd, VkSwapchainKHR swapchain,
++        const VkImage *images, VkFence fence, const float *colour)
++{
++    VkCommandBufferBeginInfo begin_info = {.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO};
++    VkImageMemoryBarrier barrier = {.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER};
++    VkPresentInfoKHR present_info = {.sType = VK_STRUCTURE_TYPE_PRESENT_INFO_KHR};
++    VkSubmitInfo submit_info = {.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO};
++    VkImageSubresourceRange range = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1};
++    VkClearColorValue clear;
++    uint32_t image_index = 0xdeadbeef;
++    VkResult vr;
++
++    vr = vkAcquireNextImageKHR(device, swapchain, -1, VK_NULL_HANDLE, fence, &image_index);
++    ok(vr == VK_SUCCESS, "Got unexpected vr %d.\n", vr);
++    vr = vkWaitForFences(device, 1, &fence, VK_FALSE, -1);
++    ok(vr == VK_SUCCESS, "Got unexpected vr %d.\n", vr);
++    vr = vkResetFences(device, 1, &fence);
++    ok(vr == VK_SUCCESS, "Got unexpected vr %d.\n", vr);
++
++    barrier.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
++    barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
++    barrier.image = images[image_index];
++    barrier.subresourceRange = range;
++
++    vr = vkResetCommandBuffer(cmd, 0);
++    ok(vr == VK_SUCCESS, "Got unexpected vr %d.\n", vr);
++    vr = vkBeginCommandBuffer(cmd, &begin_info);
++    ok(vr == VK_SUCCESS, "Got unexpected vr %d.\n", vr);
++    barrier.oldLayout = VK_IMAGE_LAYOUT_UNDEFINED;
++    barrier.newLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
++    barrier.srcAccessMask = 0;
++    barrier.dstAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
++    vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT,
++            0, 0, NULL, 0, NULL, 1, &barrier);
++    memcpy(clear.float32, colour, sizeof(clear.float32));
++    vkCmdClearColorImage(cmd, images[image_index], VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &clear, 1, &range);
++    barrier.oldLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
++    barrier.newLayout = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;
++    barrier.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
++    barrier.dstAccessMask = 0;
++    vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT,
++            0, 0, NULL, 0, NULL, 1, &barrier);
++    vr = vkEndCommandBuffer(cmd);
++    ok(vr == VK_SUCCESS, "Got unexpected vr %d.\n", vr);
++
++    submit_info.commandBufferCount = 1;
++    submit_info.pCommandBuffers = &cmd;
++    vr = vkQueueSubmit(queue, 1, &submit_info, fence);
++    ok(vr == VK_SUCCESS, "Got unexpected vr %d.\n", vr);
++    vr = vkWaitForFences(device, 1, &fence, VK_FALSE, -1);
++    ok(vr == VK_SUCCESS, "Got unexpected vr %d.\n", vr);
++    vr = vkResetFences(device, 1, &fence);
++    ok(vr == VK_SUCCESS, "Got unexpected vr %d.\n", vr);
++
++    present_info.swapchainCount = 1;
++    present_info.pSwapchains = &swapchain;
++    present_info.pImageIndices = &image_index;
++    vr = vkQueuePresentKHR(queue, &present_info);
++    ok(vr == VK_SUCCESS, "Got unexpected vr %d.\n", vr);
++}
++
++static BOOL colour_close(COLORREF a, COLORREF b)
++{
++    return abs(GetRValue(a) - GetRValue(b)) <= 8 && abs(GetGValue(a) - GetGValue(b)) <= 8
++            && abs(GetBValue(a) - GetBValue(b)) <= 8;
++}
++
++/* polls the screen without dispatching any message, up to timeout ms */
++static COLORREF wait_screen_colour(HDC screen, POINT pt, COLORREF expect, DWORD timeout)
++{
++    DWORD start = GetTickCount();
++    COLORREF colour;
++
++    do
++    {
++        colour = GetPixel(screen, pt.x, pt.y);
++        if (colour_close(colour, expect)) break;
++        Sleep(1);
++    } while (GetTickCount() - start < timeout);
++
++    return colour;
++}
++
++static void flush_events(void)
++{
++    MSG msg;
++    while (PeekMessageA(&msg, NULL, 0, 0, PM_REMOVE)) DispatchMessageA(&msg);
++}
++
++static void test_win32_surface_child_present(VkInstance instance, VkPhysicalDevice physical_device)
++{
++    static const char *const device_extensions[] = {"VK_KHR_swapchain"};
++    static const float colours[4][4] =
++    {
++        {0.8f, 0.1f, 0.1f, 1.0f},
++        {0.1f, 0.7f, 0.1f, 1.0f},
++        {0.1f, 0.2f, 0.9f, 1.0f},
++        {0.8f, 0.1f, 0.1f, 1.0f},
++    };
++
++    DPI_AWARENESS_CONTEXT (WINAPI *pSetThreadDpiAwarenessContext)(DPI_AWARENESS_CONTEXT);
++    VkSwapchainCreateInfoKHR swapchain_info = {.sType = VK_STRUCTURE_TYPE_SWAPCHAIN_CREATE_INFO_KHR};
++    VkCommandBufferAllocateInfo allocate_info = {.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO};
++    VkWin32SurfaceCreateInfoKHR surface_info = {.sType = VK_STRUCTURE_TYPE_WIN32_SURFACE_CREATE_INFO_KHR};
++    VkCommandPoolCreateInfo pool_info = {.sType = VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO};
++    VkFenceCreateInfo fence_info = {.sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO};
++    DPI_AWARENESS_CONTEXT old_context = NULL;
++    VkSurfaceCapabilitiesKHR capabilities;
++    VkSurfaceFormatKHR *formats;
++    uint32_t queue_family_index, count, i;
++    VkCommandBuffer command_buffer;
++    VkCommandPool command_pool;
++    VkSwapchainKHR swapchain;
++    VkBool32 supported = VK_FALSE;
++    VkImage images[8];
++    COLORREF colour, expect;
++    VkSurfaceKHR surface;
++    VkDevice device;
++    VkFence fence;
++    VkQueue queue;
++    HWND parent, child;
++    BOOL format_found;
++    HDC screen;
++    POINT pt;
++    RECT rect;
++    VkResult vr;
++
++    pSetThreadDpiAwarenessContext = (void *)GetProcAddress(GetModuleHandleA("user32.dll"), "SetThreadDpiAwarenessContext");
++    if (pSetThreadDpiAwarenessContext)
++        old_context = pSetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
++
++    parent = CreateWindowA("static", "parent", WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN | WS_VISIBLE,
++            100, 100, 400, 300, NULL, NULL, NULL, NULL);
++    ok(!!parent, "CreateWindowA failed, error %lu.\n", GetLastError());
++    GetClientRect(parent, &rect);
++    child = CreateWindowA("static", "", WS_CHILD | WS_VISIBLE,
++            20, 20, rect.right - 40, rect.bottom - 40, parent, NULL, NULL, NULL);
++    ok(!!child, "CreateWindowA failed, error %lu.\n", GetLastError());
++    SetForegroundWindow(parent);
++    flush_events();
++
++    surface_info.hinstance = GetModuleHandleA(NULL);
++    surface_info.hwnd = child;
++    vr = vkCreateWin32SurfaceKHR(instance, &surface_info, NULL, &surface);
++    ok(vr == VK_SUCCESS, "Got unexpected vr %d.\n", vr);
++
++    find_queue_family(physical_device, VK_QUEUE_GRAPHICS_BIT, &queue_family_index);
++    vkGetPhysicalDeviceSurfaceSupportKHR(physical_device, queue_family_index, surface, &supported);
++    vr = vkGetPhysicalDeviceSurfaceCapabilitiesKHR(physical_device, surface, &capabilities);
++    ok(vr == VK_SUCCESS, "Got unexpected vr %d.\n", vr);
++    vr = vkGetPhysicalDeviceSurfaceFormatsKHR(physical_device, surface, &count, NULL);
++    ok(vr == VK_SUCCESS, "Got unexpected vr %d.\n", vr);
++    formats = calloc(count, sizeof(*formats));
++    vr = vkGetPhysicalDeviceSurfaceFormatsKHR(physical_device, surface, &count, formats);
++    ok(vr == VK_SUCCESS, "Got unexpected vr %d.\n", vr);
++    for (i = 0, format_found = FALSE; i < count; ++i)
++        if (formats[i].format == VK_FORMAT_B8G8R8A8_UNORM) format_found = TRUE;
++    free(formats);
++
++    if (!supported || !format_found || !(capabilities.supportedUsageFlags & VK_IMAGE_USAGE_TRANSFER_DST_BIT))
++    {
++        skip("Cannot clear and present to the child window: supported %u, format %u, usage %#x.\n",
++                supported, format_found, capabilities.supportedUsageFlags);
++        vkDestroySurfaceKHR(instance, surface, NULL);
++        goto done;
++    }
++
++    vr = create_device(physical_device, ARRAY_SIZE(device_extensions), device_extensions, NULL, &device);
++    ok(vr == VK_SUCCESS, "Got unexpected vr %d.\n", vr);
++    vkGetDeviceQueue(device, queue_family_index, 0, &queue);
++    pool_info.queueFamilyIndex = queue_family_index;
++    pool_info.flags = VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT;
++    vr = vkCreateCommandPool(device, &pool_info, NULL, &command_pool);
++    ok(vr == VK_SUCCESS, "Got unexpected vr %d.\n", vr);
++    allocate_info.commandPool = command_pool;
++    allocate_info.level = VK_COMMAND_BUFFER_LEVEL_PRIMARY;
++    allocate_info.commandBufferCount = 1;
++    vr = vkAllocateCommandBuffers(device, &allocate_info, &command_buffer);
++    ok(vr == VK_SUCCESS, "Got unexpected vr %d.\n", vr);
++    vr = vkCreateFence(device, &fence_info, NULL, &fence);
++    ok(vr == VK_SUCCESS, "Got unexpected vr %d.\n", vr);
++
++    GetClientRect(child, &rect);
++    swapchain_info.surface = surface;
++    swapchain_info.minImageCount = max(2, capabilities.minImageCount);
++    if (capabilities.maxImageCount) swapchain_info.minImageCount = min(swapchain_info.minImageCount, capabilities.maxImageCount);
++    swapchain_info.imageFormat = VK_FORMAT_B8G8R8A8_UNORM;
++    swapchain_info.imageColorSpace = VK_COLOR_SPACE_SRGB_NONLINEAR_KHR;
++    swapchain_info.imageExtent.width = max(rect.right, capabilities.minImageExtent.width);
++    swapchain_info.imageExtent.height = max(rect.bottom, capabilities.minImageExtent.height);
++    swapchain_info.imageArrayLayers = 1;
++    swapchain_info.imageUsage = VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT;
++    swapchain_info.imageSharingMode = VK_SHARING_MODE_EXCLUSIVE;
++    swapchain_info.preTransform = VK_SURFACE_TRANSFORM_IDENTITY_BIT_KHR;
++    swapchain_info.compositeAlpha = VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR;
++    swapchain_info.presentMode = VK_PRESENT_MODE_FIFO_KHR;
++    swapchain_info.clipped = VK_TRUE;
++    vr = vkCreateSwapchainKHR(device, &swapchain_info, NULL, &swapchain);
++    ok(vr == VK_SUCCESS, "Got unexpected vr %d.\n", vr);
++    count = ARRAY_SIZE(images);
++    vr = vkGetSwapchainImagesKHR(device, swapchain, &count, images);
++    ok(vr == VK_SUCCESS, "Got unexpected vr %d.\n", vr);
++
++    screen = GetDC(NULL);
++    pt.x = rect.right / 2;
++    pt.y = rect.bottom / 2;
++    ClientToScreen(child, &pt);
++
++    /* the first colour, presented twice: if the screen still does not show it, its contents cannot be read here */
++    present_clear_colour(device, queue, command_buffer, swapchain, images, fence, colours[0]);
++    present_clear_colour(device, queue, command_buffer, swapchain, images, fence, colours[0]);
++    expect = RGB(204, 26, 26);
++    colour = wait_screen_colour(screen, pt, expect, 1000);
++    if (!colour_close(colour, expect))
++        skip("Cannot read the presented colour from the screen, got %#lx.\n", colour);
++    else
++    {
++        for (i = 1; i < ARRAY_SIZE(colours); ++i)
++        {
++            /* Windows shows each frame within the first screen read after present returns,
++             * without any message dispatched to the window. */
++            expect = RGB((int)(colours[i][0] * 255.0f + 0.5f), (int)(colours[i][1] * 255.0f + 0.5f),
++                    (int)(colours[i][2] * 255.0f + 0.5f));
++            present_clear_colour(device, queue, command_buffer, swapchain, images, fence, colours[i]);
++            colour = wait_screen_colour(screen, pt, expect, 1000);
++            ok(colour_close(colour, expect), "%u: got colour %#lx, expected %#lx.\n", i, colour, expect);
++        }
++    }
++    ReleaseDC(NULL, screen);
++
++    vkDeviceWaitIdle(device);
++    vkDestroySwapchainKHR(device, swapchain, NULL);
++    vkDestroyFence(device, fence, NULL);
++    vkDestroyCommandPool(device, command_pool, NULL);
++    vkDestroyDevice(device, NULL);
++    vkDestroySurfaceKHR(instance, surface, NULL);
++
++done:
++    DestroyWindow(child);
++    DestroyWindow(parent);
++    if (pSetThreadDpiAwarenessContext) pSetThreadDpiAwarenessContext(old_context);
++}
++
+ static void for_each_device_instance(uint32_t extension_count, const char * const *enabled_extensions,
+         void (*test_func_instance)(VkInstance, VkPhysicalDevice), void (*test_func)(VkPhysicalDevice))
+ {
+@@ -1853,6 +2098,7 @@ START_TEST(vulkan)
+     for_each_device(test_unsupported_device_extensions);
+     for_each_device(test_private_data);
+     for_each_device_instance(ARRAY_SIZE(test_win32_surface_extensions), test_win32_surface_extensions, test_win32_surface, NULL);
++    for_each_device_instance(ARRAY_SIZE(test_win32_surface_extensions), test_win32_surface_extensions, test_win32_surface_child_present, NULL);
+     for_each_device_instance(ARRAY_SIZE(test_external_memory_extensions), test_external_memory_extensions, test_external_memory, NULL);
+     for_each_device_instance(ARRAY_SIZE(test_timeline_semaphore_extensions), test_timeline_semaphore_extensions, test_timeline_semaphore, NULL);
+ }
 diff --git a/dlls/win32u/vulkan.c b/dlls/win32u/vulkan.c
 index 045a53acef..6f15082a60 100644
 --- a/dlls/win32u/vulkan.c
