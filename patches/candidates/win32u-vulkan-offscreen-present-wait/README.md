@@ -37,6 +37,22 @@ them. Like the OpenGL path, which waits with `glXWaitForSbcOML`.
   cross review, L4 in AutoCAD (DirectX 11 with DXVK and DirectX 12 with
   vkd3d-proton) and Inventor.
 
+## Trial results of v1 (2026-12-08, maintainer, trial build run 47975681334)
+
+| Run | Without v1 | With v1 |
+| --- | --- | --- |
+| `present-lag-vk child` (Vulkan, ids added by win32u) | one colour behind, irregularly | 37 presents, every colour at once |
+| `present-lag child` (D3D11 through DXVK 2.7.1, DXVK's own `VkPresentIdKHR`) | one colour behind | 57 presents, every colour at once |
+| AutoCAD 2027.1.1, DirectX 11 through DXVK | wheel zoom stops until the next mouse move | smooth |
+| AutoCAD 2027.1.1, DirectX 12 through vkd3d-proton 3.0.1-winum-1 | stops | still stops, also with `VKD3D_DISABLE_EXTENSIONS=VK_KHR_present_wait2,VK_KHR_present_id2` |
+
+Traces (`+x11drv`, `+fps`): every swap chain window is offscreen. With
+DirectX 12 each wheel notch gives two presents of the drawing window
+(`0xa015a`), copied at once, and the view stays old until the next mouse
+move brings 30-50 more. `warn+vulkan` shows no failed wait. Next: the
+debug trace `patches/debug/win32u-vkwait-trace.patch` (trial run
+47983949772) shows per present whether and how long win32u waited.
+
 ## Open points
 
 - Clients that enabled `presentId` themselves but pass no id for a
