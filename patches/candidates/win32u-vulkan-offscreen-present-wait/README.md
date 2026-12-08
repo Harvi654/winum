@@ -20,6 +20,21 @@ one win32u adds when the client uses none. The host device gets
 `VK_KHR_present_id` and `VK_KHR_present_wait` when the host supports
 them. Like the OpenGL path, which waits with `glXWaitForSbcOML`.
 
+## v4: the wait moves to a worker (2026-12-08, the maintainer's decision)
+
+After the third round the maintainer decided to try the asynchronous
+design (best hypothesis below): responsiveness and the zoom both matter
+for the feel. v4 keeps the copy at present time and does not delay the
+present. A worker thread per swap chain waits for the present id and
+repeats the copy through a new user driver entry, `present_again`
+(winex11: XCopyArea with the clip rectangles of the last copy, no win32u
+calls, as the worker has no Windows thread context), unless a newer
+present came meanwhile. The Vulkan specification allows
+vkWaitForPresentKHR on a swap chain other threads use, except for its
+destruction (the worker is joined first). The vkd3d-proton change stays
+needed for AutoCAD's DirectX 12. The test is the one of v3. Touches
+win32u, winex11 and `include/wine/gdi_driver.h`.
+
 ## Result of the third round and where the work stops (2026-12-08)
 
 v3 with winum's vkd3d-proton build carrying
