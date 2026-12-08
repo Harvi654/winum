@@ -62,9 +62,9 @@ L1 (the test on Windows) and by the maintainer's tests on the GPU
 
 | Level | Result | Date |
 | --- | --- | --- |
-| L0 | pending (v5) | |
-| L1 | test of v1/v2 passed (run 48040347259, Windows 10 19045.6466, RX 9060 XT, AMD Software 26.11.2); the test changed in v3 and v5, L1 of the v5 test pending | 2026-12-08 |
-| L2 | pending (v5); v3 and v4 each added a child-colour failure on lavapipe | |
+| L0 | v5 on the 11.23-2 trial series, both architectures, `--fuzz=0` ([run 48116755443](https://github.com/Harvi654/winum/actions/runs/48116755443)) | 2026-12-08 |
+| L1 | test of v1/v2 passed (run 48040347259, Windows 10 19045.6466, RX 9060 XT, AMD Software 26.11.2); the test changed in v3 and v5; L1 of the v5 test pending (executables: [run 48116731393](https://github.com/Harvi654/winum/actions/runs/48116731393)) | 2026-12-08 |
+| L2 | v5 paired on lavapipe ([run 48116748935](https://github.com/Harvi654/winum/actions/runs/48116748935)): no new failure in vulkan-1, win32u, dxgi, d3d12, both architectures (CPU devices on vanilla's path: no regression shown, the fix not exercised). v3 and v4 had each added a child-colour failure | 2026-12-08 |
 | L3 | reproducers `present-lag`, `present-lag-vk` ([docs/wine-repro/winex11-vulkan-offscreen-present](../wine-repro/winex11-vulkan-offscreen-present/README.md)) | |
 | L4 | pending (v5); v4 trial: AutoCAD DX12 zoom completes, Inventor DX11/DX12 responsive | |
 | L5 | not started | |

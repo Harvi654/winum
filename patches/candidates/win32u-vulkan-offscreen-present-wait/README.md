@@ -56,11 +56,26 @@ DirectX 12 on that vkd3d-proton build.
 
 Written 2026-12-08. Applies with `--fuzz=0` on the winum-11.23-1 source
 (full series) and on the 11.23-2 trial series; win32u, winevulkan (both
-architectures) and the vulkan-1 test build without warnings (local
-build from the winum-11.23-1 source release, as dl.winehq.org was not
-reachable from the authoring session; CI builds from the verified
-official tarball). Trial build, paired L2, L1 and L4: pending, see
-below as they come in. Cross review of v5 (Codex): pending.
+architectures) and the vulkan-1 test build without warnings locally
+(from the winum-11.23-1 source release; dl.winehq.org was not reachable
+from the authoring session, CI builds from the verified tarball).
+
+| Check | Run | Result |
+| --- | --- | --- |
+| Build Wine, trial series (11.23-1 + d3dcompiler-blob-part-root-signature + win32u-blank-separator-chars + v5), tag empty | [48116755443](https://github.com/Harvi654/winum/actions/runs/48116755443) | success, artifact `winum-11.23-2-binary` |
+| Build Wine, topic branch | [48116731139](https://github.com/Harvi654/winum/actions/runs/48116731139) | success |
+| Paired L2, lavapipe (Arch, LLVM 23.1.5) under Xvfb, vulkan-1, win32u, dxgi, d3d12, both architectures | [48116748935](https://github.com/Harvi654/winum/actions/runs/48116748935) | no new failure in 10 units; `vulkan-1` x86_64 failures 1 -> 0 (baseline 1, candidate 0), i386 0 -> 0; skips equal (x86_64 1, i386 2) |
+| L1 executables (v5 test) | [48116731393](https://github.com/Harvi654/winum/actions/runs/48116731393) | built, artifact `win32u-vulkan-present-wait-l1`; L1 on the dual boot pending |
+| Local smoke test (Ubuntu, Mesa 25.2 lavapipe, Xvfb, CPU gate lifted for the run only) | - | the worker thread starts (`wine_vulkan_present`, a Wine thread), enters win32u and reports running; that Mesa offered no `vkWaitForPresentKHR`, so no request ran. Wine's own vulkan-1 tests hang there with and without v5 (local setup, not CI's) |
+
+On lavapipe v5 takes vanilla's path, so the L2 shows no regression, not
+the fix. The one baseline failure on x86_64 is in the vulkan-1 unit;
+its text is in the run's result artifacts (not visible in the job log).
+The baseline has the v5 test without the implementation, and a vanilla
+run can show the race the test is about, so this fits, but it is not
+evidence for v5. Pending: L1 on the dual boot, the maintainer's L4
+(AutoCAD DX12 with the vkd3d-proton companion and DX11, Inventor DX11
+and DX12, `present-lag` and `present-lag-vk`), and Codex's cross review.
 
 ## v4: the wait moves to a worker (2026-12-08, the maintainer's decision)
 
