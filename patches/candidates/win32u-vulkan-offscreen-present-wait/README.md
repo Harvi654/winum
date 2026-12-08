@@ -32,8 +32,13 @@ them. Like the OpenGL path, which waits with `glXWaitForSbcOML`.
   (three colours, read back from the screen without dispatching
   messages; skips where the screen cannot be read). Its Windows build:
   "Build win32u Vulkan present wait L1".
-- Missing: L1 (Windows with a Vulkan driver: the offline VM has none -
-  the maintainer decides between the dual boot and `l3-only`), L2 (`vulkan-1`, `win32u`, `d3d11`/`dxgi` neighbours),
+- L1 (maintainer's decision, 2026-12-08): the offline VM has no Vulkan
+  driver, so this patch's L1 runs on the maintainer's Windows 10 dual
+  boot (real GPU and AMD's Vulkan driver) - an exception to "L1 in the
+  offline VM", to be recorded on the patch page with this date. The
+  Windows build is not a fixed offline snapshot; its version and driver
+  are recorded with the result.
+- Missing: L1 run, L2 (`vulkan-1`, `win32u`, `d3d11`/`dxgi` neighbours),
   cross review, L4 in AutoCAD (DirectX 11 with DXVK and DirectX 12 with
   vkd3d-proton) and Inventor.
 
