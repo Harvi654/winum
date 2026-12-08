@@ -1,0 +1,66 @@
+device AMD Radeon RX 9060 XT, queue family 0
+swap chain 624x441, 2 images, FIFO
+mode top, swap chain on the top-level window; wheel or Space: next colour, Esc: quit
+frame 0 red (start) presented image 0 vr 0 t 2059.882 s
+start pixel 1a1acc (expected 1a1acc)
+frame 1 green (auto) presented image 1 vr 0 t 2060.673 s
+  pixel right after present 1ab21a (new), new colour after 31.8 ms
+frame 2 blue (auto) presented image 0 vr 0 t 2061.102 s
+  pixel right after present e5331a (new), new colour after 20.2 ms
+frame 3 red (auto) presented image 1 vr 0 t 2061.510 s
+  pixel right after present 1a1acc (new), new colour after 29.2 ms
+frame 4 green (auto) presented image 0 vr 0 t 2061.932 s
+  pixel right after present 1ab21a (new), new colour after 23.5 ms
+frame 5 blue (auto) presented image 1 vr 0 t 2062.353 s
+  pixel right after present e5331a (new), new colour after 20.5 ms
+frame 6 red (auto) presented image 0 vr 0 t 2062.773 s
+  pixel right after present 1a1acc (new), new colour after 33.6 ms
+frame 7 green (auto) presented image 1 vr 0 t 2063.194 s
+  pixel right after present 1ab21a (new), new colour after 30.2 ms
+frame 8 blue (auto) presented image 0 vr 0 t 2063.614 s
+  pixel right after present e5331a (new), new colour after 26.7 ms
+frame 9 red (auto) presented image 1 vr 0 t 2064.036 s
+  pixel right after present 1a1acc (new), new colour after 22.6 ms
+frame 10 green (auto) presented image 0 vr 0 t 2064.457 s
+  pixel right after present 1ab21a (new), new colour after 34.5 ms
+frame 11 blue (auto) presented image 1 vr 0 t 2064.876 s
+  pixel right after present e5331a (new), new colour after 32.7 ms
+frame 12 red (auto) presented image 0 vr 0 t 2065.295 s
+  pixel right after present 1a1acc (new), new colour after 30.9 ms
+frame 13 green (auto) presented image 1 vr 0 t 2065.718 s
+  pixel right after present 1ab21a (new), new colour after 24.6 ms
+frame 14 blue (auto) presented image 0 vr 0 t 2066.138 s
+  pixel right after present e5331a (new), new colour after 21.5 ms
+frame 15 red (auto) presented image 1 vr 0 t 2066.560 s
+  pixel right after present 1a1acc (new), new colour after 34.3 ms
+frame 16 green (auto) presented image 0 vr 0 t 2066.981 s
+  pixel right after present 1ab21a (new), new colour after 30.1 ms
+frame 17 blue (auto) presented image 1 vr 0 t 2067.402 s
+  pixel right after present e5331a (new), new colour after 26.4 ms
+frame 18 red (auto) presented image 0 vr 0 t 2067.824 s
+  pixel right after present 1a1acc (new), new colour after 21.1 ms
+frame 19 green (auto) presented image 1 vr 0 t 2068.247 s
+  pixel right after present 1ab21a (new), new colour after 33.0 ms
+frame 20 blue (auto) presented image 0 vr 0 t 2068.666 s
+  pixel right after present e5331a (new), new colour after 30.7 ms
+frame 21 red (auto) presented image 1 vr 0 t 2069.086 s
+  pixel right after present 1a1acc (new), new colour after 27.6 ms
+frame 22 green (auto) presented image 0 vr 0 t 2069.508 s
+  pixel right after present 1ab21a (new), new colour after 22.9 ms
+frame 23 blue (auto) presented image 1 vr 0 t 2069.926 s
+  pixel right after present e5331a (new), new colour after 21.9 ms
+frame 24 red (auto) presented image 0 vr 0 t 2070.348 s
+  pixel right after present 1a1acc (new), new colour after 33.2 ms
+frame 25 green (auto) presented image 1 vr 0 t 2070.766 s
+  pixel right after present 1ab21a (new), new colour after 32.3 ms
+frame 26 blue (auto) presented image 0 vr 0 t 2071.186 s
+  pixel right after present e5331a (new), new colour after 30.0 ms
+frame 27 red (auto) presented image 1 vr 0 t 2071.607 s
+  pixel right after present 1a1acc (new), new colour after 26.1 ms
+frame 28 green (auto) presented image 0 vr 0 t 2072.028 s
+  pixel right after present 1ab21a (new), new colour after 21.1 ms
+frame 29 blue (auto) presented image 1 vr 0 t 2072.448 s
+  pixel right after present 1ab21a (old), new colour after 19.5 ms
+frame 30 red (auto) presented image 0 vr 0 t 2072.853 s
+  pixel right after present 1a1acc (new), new colour after 31.8 ms
+summary: 30 presents, 30 reached the screen within 1000 ms (0 after more than 100 ms), 0 did not
