@@ -1,0 +1,49 @@
+vkd3d: Attach a present ID to uncapped presents too, without pacing on it.
+
+For vkd3d-proton 3.0.1. AI-assisted (Claude), original code;
+LGPL-2.1-or-later like the file it changes. Not submitted upstream.
+
+vkd3d-proton attaches a present ID only to capped (FIFO) presents, so
+that uncapped ones do not pace on IDs that, on Xwayland with MAILBOX,
+complete only when the image reaches the screen. AutoCAD 2027 presents
+its drawing area uncapped, so none of its presents carried an ID (winum
+debug trace, 2026-12-08). Wine renders child windows off screen and
+copies them to the screen after the host present; with the winum Wine
+candidate win32u-vulkan-offscreen-present-wait it waits for the present
+ID first, and a present without one is copied before the host has
+presented it, so the last frame of a wheel zoom stayed off screen until
+the next mouse move.
+
+Attach the next monotonic ID to every present while present wait is
+available, but use it for pacing only where vkd3d-proton did so far:
+present_id_valid and the present timing request stay tied to capped
+presents, so the frame latency handling of uncapped swapchains does not
+change. A present with an ID that nobody waits for costs nothing.
+
+diff --git a/libs/vkd3d/swapchain.c b/libs/vkd3d/swapchain.c
+index 8dd2cc1..49e9af1 100644
+--- a/libs/vkd3d/swapchain.c
++++ b/libs/vkd3d/swapchain.c
+@@ -3106,8 +3106,11 @@ static void dxgi_vk_swap_chain_present_iteration(struct dxgi_vk_swap_chain *chai
+     /* Only bother with present-wait path for capped swapchains like FIFO and FIFO Relaxed.
+      * Uncapped swapchains will pump their frame latency handles through the fallback path of blit command being done.
+      * Especially on Xwayland, the present ID is updated when images actually hit on-screen due to MAILBOX behavior.
+-     * This would unnecessarily stall our progress. */
+-    if (chain->present.wait && !chain->present.present_id_valid && pacing_should_wait)
++     * This would unnecessarily stall our progress.
++     * winum: uncapped presents still carry a present ID, but it is not used for pacing (present_id_valid stays
++     * false). Wine copies child-window (offscreen) swapchains to the screen only after the presentation of an ID
++     * it can wait for; without one, the last frame before the application goes idle can stay off screen. */
++    if (chain->present.wait && !chain->present.present_id_valid)
+     {
+         /* Ensure present ID is increasing monotonically. */
+         chain->present.present_id = max(chain->present.present_id + 1, present_count);
+@@ -3129,7 +3132,7 @@ static void dxgi_vk_swap_chain_present_iteration(struct dxgi_vk_swap_chain *chai
+             vk_prepend_struct(&present_info, &present_id);
+         }
+ 
+-        use_present_id = true;
++        use_present_id = pacing_should_wait;
+     }
+     else
+         use_present_id = false;

@@ -7,6 +7,12 @@ for patched DXVK/vkd3d-proton builds is decided.
 
 - `dxil-spirv-ray-payload-long-vector.patch`: long vectors in ray
   payloads become arrays (see the patch header).
+- `swapchain-present-id-uncapped.patch` (candidate, 2026-12-08): uncapped
+  presents carry a present ID too, so that Wine can wait for them before
+  copying a child window to the screen (AutoCAD 2027's DirectX 12 wheel
+  zoom); pacing is unchanged. Belongs with the Wine candidate
+  `patches/candidates/win32u-vulkan-offscreen-present-wait/`; not
+  released yet.
 - `tests/`: synthetic ray tracing shaders and their DXIL. `v1`-`v5` are
   original (winum, LGPL-2.1-or-later); `matrix-payload.hlsl` is the fixture
   from Autodesk-Inventor-for-Linux PR #3 (krokosik). The `.dxil` files were
