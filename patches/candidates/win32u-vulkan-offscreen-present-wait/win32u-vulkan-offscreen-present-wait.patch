@@ -38,10 +38,13 @@ more with client_surface_present_again. That is the driver's normal
 present, under the surfaces lock, with the window geometry, clipping and
 offscreen state of that moment, and under the same lock it checks that
 the surface is still attached and offscreen, the window visible and not
-minimized, and the request still the newest of its swap chain; so a
-detached, moved, resized, reparented or hidden surface is handled as in
-any other present, and the copy takes what the offscreen window holds at
-that moment, the waited frame or a newer one, never an older one. A
+minimized, and the request still the newest of its swap chain. What is
+guaranteed is narrower than "never an older frame": while the window's
+geometry and drawable stay the same, the copy shows the waited frame or
+a newer one. The request serial is per swap chain, not a generation of
+the window or its drawable, so a resize, reparent or offscreen change
+during the wait is not detected; the copy then is a normal present with
+the geometry of that moment, as the next present would make anyway. A
 newer request of the same swap chain replaces a pending one; a newer
 present without an id does not cancel it. Retired swap chains
 (oldSwapchain) are not waited for. Retiring or destroying a swap chain,
@@ -50,9 +53,11 @@ then waits until the worker neither uses it nor has it queued; the
 worker puts a timed-out request back only under that lock and only if
 the swap chain is not retired.
 
-The worker is a Wine thread, so that Vulkan debug callbacks the host
-may report during the wait, and Wine's own tracing, have a valid thread
-context. win32u cannot create one from its Unix side (and under WoW64
+The worker is a Wine thread, so that host callbacks during the wait and
+Wine's own tracing have a valid thread context. It runs no application
+code: a Vulkan debug message reported on it is dropped (with a WARN),
+so it never needs the loader lock or anything else an application may
+hold while it destroys a swap chain. win32u cannot create one from its Unix side (and under WoW64
 the thread must start in 32-bit code), so winevulkan reserves the worker
 before creating a device that may use it, creates the thread with
 CreateThread when win32u asks for one, and the thread enters win32u
@@ -62,13 +67,33 @@ only if the thread exists or was created. The worker has a defined end:
 it returns, and its thread exits, when no device uses it any more (a
 later device starts a new one), and when it finds itself the last
 thread of the process, checked every second while idle, so an
-application that ends its last thread with ExitThread still ends (the
-process exit code is then the worker's 0). ExitProcess ends the worker
-without notice before process detach: its lock is a robust mutex, so a
-Vulkan destroy in a DllMain that finds it held by the ended worker takes
-it over and forgets the worker, and a destroy that waits for the worker
-checks every 50 ms that its thread still exists. The worker holds the
-surfaces lock only during the copy, as any thread presenting does.
+application that ends its last thread with ExitThread still ends. The
+process then gets the exit code of the thread that ended before the
+worker: while a worker exists, winevulkan's thread detach records the
+ending thread, and the worker exits with that thread's code.
+
+Process exit follows Wine's convention for DLLs: ExitProcess ends the
+other threads, the worker included, before process detach, and a thread
+ended inside a lock does not release it. So once process detach has
+begun (RtlDllShutdownInProgress), winevulkan's vkDestroySwapchainKHR,
+vkDestroySurfaceKHR, vkDestroyDevice and vkDestroyInstance return
+without destroying anything, as a DLL leaves its objects to the
+process' end when reserved != NULL; winevulkan's own DLL_PROCESS_DETACH
+does nothing either. The locks the worker can hold when it is ended:
+- the worker lock: at exit only the destroys above take it, and they
+  return first; it is a robust mutex besides;
+- the surfaces lock (during the copy): win32u code at exit that takes
+  it (DestroyWindow, a driver's surface release) gets EOWNERDEAD and
+  takes it over; it is now a robust mutex, which on Linux is what
+  pthread offers for this;
+- the user lock, a DC lock and the X display lock (also during the
+  copy): any thread presenting, in vanilla Wine too, can be ended
+  holding them; the worker adds no new kind of wait for them.
+Replay is enabled only where both locks are robust (Linux); elsewhere,
+or if a robust mutex cannot be set up, there is no worker and the
+present is vanilla's. If a thread is ever found to have died holding
+the worker lock, replay is disabled for the process and the queue
+dropped without walking it.
 
 One worker serves every swap chain of the process. AutoCAD has 6-10
 swap chain windows at once, and a swap chain whose window is hidden or
@@ -76,11 +101,12 @@ minimized may not be presented until the wait times out; one blocking
 wait would delay every other window behind it. So the worker waits at
 most 2 ms at a time on one swap chain and then turns to the next
 pending one. A request is dropped before its next wait once 100 ms have
-passed since its present; a wait that started in time and succeeds
-still copies. No request is made or waited for, and no copy made, for a
+passed since it was queued (after the copy at present time); a wait
+that started in time and succeeds still copies. No request is made or waited for, and no copy made, for a
 window that is not visible or whose top-level window is minimized. The
-2 ms is the timeout of each host wait and the 100 ms a retry budget;
-neither bounds the time a request waits in the queue or the copy.
+2 ms is the timeout of each host wait and the 100 ms a retry budget
+from when the request was queued; neither bounds the copy itself, and a
+copy for one swap chain delays the service of the others.
 
 CPU implementations (Mesa's lavapipe) keep vanilla's behaviour: no ids
 or waits added, no repeated copy, no worker and the present's own result
@@ -97,7 +123,8 @@ and checks each on the screen, polling up to one second without
 dispatching messages; on CPU devices, which keep Wine's plain path,
 that check is flaky_wine. It stops at the first failed present, and if a
 fence wait timed out it leaves the fence, command buffer and swap chain
-alone rather than reuse or destroy them while they may be in use.
+alone rather than reuse or destroy them while they may be in use, and
+then leaves its instance alive too.
 
 v2 (2026-12-08): presents without an id waited on their present fence.
 v3 (2026-12-08), after the cross review of v2 (Codex,
@@ -148,6 +175,23 @@ resets and fails instead of skipping on a failed calibration present
 v6, test revision (2026-12-08, the maintainer's decision): the child
 colour check is flaky_wine on CPU devices, where the race it describes
 remains in Wine (the v6 paired L2 showed it on both sides).
+v7 (2026-12-08), after the cross review of v6 (Codex,
+patches/candidates/win32u-vulkan-offscreen-present-wait/cross-review-v6-2026-12-08.md),
+the third and last round of the v5 design:
+- Process exit (P1): winevulkan destroys nothing once process detach
+  has begun, so no destroy waits on a lock an ended thread may hold; the
+  surfaces lock is robust; replay only where both locks are robust.
+- Exit code (P2): the worker exits with the code of the thread that
+  ended before it.
+- Loader lock (P2): debug messages on the worker are dropped, so it
+  runs no application code.
+- Robust recovery (P2): mutex setup and lock errors are handled;
+  EOWNERDEAD disables replay and drops the queue without walking it;
+  no replay without robust mutexes.
+- Generation (P2): the guarantee is narrowed to an unchanged geometry
+  and drawable, see above.
+- Test (P2): a leaked device keeps its instance alive.
+- Retry budget wording (P3).
 
 diff --git a/dlls/vulkan-1/tests/Makefile.in b/dlls/vulkan-1/tests/Makefile.in
 index 34c7c860b0..a39478d8a9 100644
@@ -161,7 +205,7 @@ index 34c7c860b0..a39478d8a9 100644
  SOURCES = \
  	vulkan.c
 diff --git a/dlls/vulkan-1/tests/vulkan.c b/dlls/vulkan-1/tests/vulkan.c
-index 79a85086e9..7e39902611 100644
+index 79a85086e9..2fcb5d6ab8 100644
 --- a/dlls/vulkan-1/tests/vulkan.c
 +++ b/dlls/vulkan-1/tests/vulkan.c
 @@ -16,6 +16,8 @@
@@ -173,7 +217,7 @@ index 79a85086e9..7e39902611 100644
  #include "windows.h"
  #include "wine/vulkan.h"
  #include "wine/test.h"
-@@ -1785,6 +1787,422 @@ done:
+@@ -1785,6 +1787,426 @@ done:
      vkDestroyDevice(vk_device, NULL);
  }
  
@@ -343,6 +387,9 @@ index 79a85086e9..7e39902611 100644
 +/* clears the next image of the target's swapchain to colour and presents it; FALSE if that failed */
 +/* after a failed wait for the fence, the acquire or submit that signals it may still be pending; give it more time,
 + * returns TRUE if the fence and the command buffer are still in use and must not be destroyed or reused */
++/* set when a test had to leave a device alive because a fence was still in use; its instance is then leaked too */
++static BOOL leaked_device;
++
 +static BOOL fence_still_busy(VkDevice device, VkFence fence)
 +{
 +    return vkWaitForFences(device, 1, &fence, VK_FALSE, 5000000000ull) != VK_SUCCESS;
@@ -585,6 +632,7 @@ index 79a85086e9..7e39902611 100644
 +leak:
 +    /* an acquire or submit still uses the fence: destroying it, the command buffer or the swapchain is not allowed */
 +    trace("Fence still in use, not destroying the Vulkan objects.\n");
++    leaked_device = TRUE;
 +    if (screen) ReleaseDC(NULL, screen);
 +done:
 +    if (calibration) DestroyWindow(calibration);
@@ -596,7 +644,18 @@ index 79a85086e9..7e39902611 100644
  static void for_each_device_instance(uint32_t extension_count, const char * const *enabled_extensions,
          void (*test_func_instance)(VkInstance, VkPhysicalDevice), void (*test_func)(VkPhysicalDevice))
  {
-@@ -1853,6 +2271,7 @@ START_TEST(vulkan)
+@@ -1821,7 +2243,9 @@ static void for_each_device_instance(uint32_t extension_count, const char * cons
+ 
+     free(vk_physical_devices);
+ 
+-    vkDestroyInstance(vk_instance, NULL);
++    if (leaked_device) trace("A device was leaked, not destroying its instance.\n");
++    else vkDestroyInstance(vk_instance, NULL);
++    leaked_device = FALSE;
+ }
+ 
+ static void for_each_device(void (*test_func)(VkPhysicalDevice))
+@@ -1853,6 +2277,7 @@ START_TEST(vulkan)
      for_each_device(test_unsupported_device_extensions);
      for_each_device(test_private_data);
      for_each_device_instance(ARRAY_SIZE(test_win32_surface_extensions), test_win32_surface_extensions, test_win32_surface, NULL);
@@ -605,7 +664,7 @@ index 79a85086e9..7e39902611 100644
      for_each_device_instance(ARRAY_SIZE(test_timeline_semaphore_extensions), test_timeline_semaphore_extensions, test_timeline_semaphore, NULL);
  }
 diff --git a/dlls/win32u/vulkan.c b/dlls/win32u/vulkan.c
-index 045a53acef..0e8df1e6db 100644
+index 045a53acef..9d192f0feb 100644
 --- a/dlls/win32u/vulkan.c
 +++ b/dlls/win32u/vulkan.c
 @@ -25,6 +25,7 @@
@@ -634,7 +693,7 @@ index 045a53acef..0e8df1e6db 100644
  };
  
  static struct swapchain *swapchain_from_handle( VkSwapchainKHR handle )
-@@ -163,6 +175,313 @@ static struct swapchain *swapchain_from_handle( VkSwapchainKHR handle )
+@@ -163,6 +175,340 @@ static struct swapchain *swapchain_from_handle( VkSwapchainKHR handle )
      return CONTAINING_RECORD( obj, struct swapchain, obj );
  }
  
@@ -645,27 +704,35 @@ index 045a53acef..0e8df1e6db 100644
 + * refresh per present, so instead the present returns as before and the process' present worker waits for
 + * the present id and then copies the surface once more.
 + *
-+ * The worker is a Wine thread, created by winevulkan, so host callbacks (debug utils/report) and the copy
-+ * itself have a valid thread context. winevulkan reserves it before creating a device that may use it and
-+ * starts the thread if there is none; the thread ends when no device uses it any more, or when it is the
-+ * last thread of the process, so it never keeps the process alive.
++ * The worker is a Wine thread, created by winevulkan, so the copy and Wine's tracing have a valid thread
++ * context; winevulkan drops host debug callbacks on it, so it never runs application code and never needs
++ * the loader lock while it uses a swapchain. winevulkan reserves it before creating a device that may use
++ * it and starts the thread if there is none; the thread ends when no device uses it any more, or when it
++ * is the last thread of the process, so it never keeps the process alive.
 + *
 + * The copy is client_surface_present_again, under the surfaces lock, with the geometry, clipping and
 + * offscreen state of that moment, and only if the window is still shown and the request is still the
-+ * newest of its swapchain; it copies what the offscreen window holds then, which is the waited frame or a
-+ * newer one, so it cannot bring back an older frame.
++ * newest of its swapchain. It copies what the offscreen window holds then: with the window's geometry and
++ * drawable unchanged since the present, that is the waited frame or a newer one; a resize, reparent or
++ * offscreen change during the wait is not detected, the copy then takes the live contents as any present.
 + *
 + * One worker serves every swapchain of the process: each host wait has a 2 ms timeout, after which the
 + * request goes behind the other pending ones, so a swapchain that is not presented in time (hidden windows
-+ * can wait until the timeout) does not hold up the others. A request that is still pending 100 ms after its
-+ * present is dropped before the next wait; no request is made or served for hidden or minimized windows.
-+ * A newer request of a swapchain replaces its pending one.
++ * can wait until the timeout) does not hold up the others. A request has a retry budget of 100 ms from
++ * when it is queued: once spent, it is dropped before its next wait; no request is made or served for
++ * hidden or minimized windows. Neither number bounds the time in the queue or the copy. A newer request
++ * of a swapchain replaces its pending one.
 + *
 + * Retiring or destroying a swapchain, or destroying its device, marks it retired under present_worker_lock
 + * and then waits until the worker neither uses it nor has it queued; the worker queues a request again only
-+ * under that lock and only if the swapchain is not retired. The worker's thread is ended without notice when
-+ * the process exits: the lock is robust where the system allows it, so whoever takes it next forgets the
-+ * worker, and waits for the worker check that its thread still exists. */
++ * under that lock and only if the swapchain is not retired.
++ *
++ * When the process exits, its other threads, the worker included, are ended without notice, possibly
++ * holding present_worker_lock or the surfaces lock. winevulkan destroys no Vulkan object once process
++ * detach has begun, so the destroy paths below are not entered then. Both locks are robust mutexes (replay
++ * is offered only where they are): whoever takes one next after its owner died recovers it, and for
++ * present_worker_lock gives up replay for good. A wait for the worker checks every 50 ms that its thread
++ * still exists. */
 +
 +enum present_worker_state
 +{
@@ -684,6 +751,7 @@ index 045a53acef..0e8df1e6db 100644
 +static unsigned int present_worker_users; /* devices using the worker and device creations that reserved it */
 +static HANDLE present_worker_thread;
 +static DWORD present_worker_tid;
++static BOOL present_worker_disabled;    /* no replay: no robust lock, or a thread died holding it */
 +
 +static void present_worker_init_once(void)
 +{
@@ -691,10 +759,18 @@ index 045a53acef..0e8df1e6db 100644
 +
 +    pthread_mutexattr_init( &attr );
 +#ifdef __linux__
-+    pthread_mutexattr_setrobust( &attr, PTHREAD_MUTEX_ROBUST );
++    if (pthread_mutexattr_setrobust( &attr, PTHREAD_MUTEX_ROBUST ) || pthread_mutex_init( &present_worker_lock, &attr ))
++    {
++        ERR( "no robust mutex, offscreen copies are not repeated\n" );
++        present_worker_disabled = TRUE;
++        pthread_mutex_init( &present_worker_lock, NULL );
++    }
++#else
++    present_worker_disabled = TRUE; /* see the comment above: the exit protocol needs a robust lock */
++    pthread_mutex_init( &present_worker_lock, NULL );
 +#endif
-+    pthread_mutex_init( &present_worker_lock, &attr );
 +    pthread_mutexattr_destroy( &attr );
++    if (!client_surface_lock_is_robust()) present_worker_disabled = TRUE;
 +}
 +
 +/* called with present_worker_lock held */
@@ -711,16 +787,32 @@ index 045a53acef..0e8df1e6db 100644
 +    pthread_cond_broadcast( &present_worker_cond );
 +}
 +
-+/* the worker's thread has ended without leaving the worker: forget it and its requests; called with present_worker_lock held */
-+static void present_worker_lost(void)
++static BOOL present_worker_alive(void)
++{
++    LARGE_INTEGER timeout = {{0}};
++    return NtWaitForSingleObject( present_worker_thread, FALSE, &timeout ) == STATUS_TIMEOUT;
++}
++
++/* a thread ended holding present_worker_lock (lock_died), or the worker's thread ended without leaving the worker:
++ * the process exits or a thread was terminated; replay is given up for good. Called with present_worker_lock held. */
++static void present_worker_lost( BOOL lock_died )
 +{
 +    struct swapchain *swapchain, *next;
 +
-+    WARN( "present worker thread ended\n" );
-+    LIST_FOR_EACH_ENTRY_SAFE( swapchain, next, &present_requests, struct swapchain, request_entry )
++    WARN( "present worker given up, lock_died %u\n", lock_died );
++    present_worker_disabled = TRUE;
++    /* the dead thread may have been changing the queue: drop it as a whole, its entries are not used again */
++    if (lock_died) list_init( &present_requests );
++    else LIST_FOR_EACH_ENTRY_SAFE( swapchain, next, &present_requests, struct swapchain, request_entry )
 +    {
 +        list_remove( &swapchain->request_entry );
 +        list_init( &swapchain->request_entry );
++    }
++    /* a living worker leaves at its next look at the lock, clearing present_worker_swapchain itself */
++    if (present_worker_state == PRESENT_WORKER_RUNNING && present_worker_alive())
++    {
++        pthread_cond_broadcast( &present_worker_cond );
++        return;
 +    }
 +    present_worker_swapchain = NULL;
 +    present_worker_set_state( PRESENT_WORKER_NONE );
@@ -731,12 +823,12 @@ index 045a53acef..0e8df1e6db 100644
 +#ifdef __linux__
 +    if (ret == EOWNERDEAD)
 +    {
-+        /* only the worker can have died holding it, when the process exits */
-+        pthread_mutex_consistent( &present_worker_lock );
-+        present_worker_lost();
++        if (pthread_mutex_consistent( &present_worker_lock )) ERR( "cannot recover the present worker lock\n" );
++        present_worker_lost( TRUE );
 +        ret = 0;
 +    }
 +#endif
++    if (ret && ret != ETIMEDOUT) ERR( "present worker lock error %d\n", ret );
 +    return ret;
 +}
 +
@@ -767,12 +859,6 @@ index 045a53acef..0e8df1e6db 100644
 +    return present_worker_check_lock( pthread_cond_timedwait( &present_worker_cond, &present_worker_lock, &abstime ) );
 +}
 +
-+static BOOL present_worker_alive(void)
-+{
-+    LARGE_INTEGER timeout = {{0}};
-+    return NtWaitForSingleObject( present_worker_thread, FALSE, &timeout ) == STATUS_TIMEOUT;
-+}
-+
 +static BOOL is_present_window_shown( HWND hwnd )
 +{
 +    return is_window_visible( hwnd ) && !is_iconic( NtUserGetAncestor( hwnd, GA_ROOT ) );
@@ -800,9 +886,9 @@ index 045a53acef..0e8df1e6db 100644
 +        }
 +
 +        if (!present_worker_swapchain || !is_present_request_for( present_worker_swapchain, device, swapchain )) break;
-+        if (present_worker_tid == GetCurrentThreadId()) break; /* from a host callback on the worker itself */
++        if (present_worker_tid == GetCurrentThreadId()) break; /* cannot happen: the worker runs no client code */
 +        if (present_worker_wait( 50 ) == ETIMEDOUT && present_worker_state == PRESENT_WORKER_RUNNING && !present_worker_alive())
-+            present_worker_lost();
++            present_worker_lost( FALSE );
 +    }
 +}
 +
@@ -853,10 +939,9 @@ index 045a53acef..0e8df1e6db 100644
 +        if (list_empty( &present_requests ))
 +        {
 +            /* no device uses the worker any more, or the other threads of the process have ended */
-+            if (!present_worker_users || last_thread) break;
++            if (!present_worker_users || last_thread || present_worker_disabled) break;
 +            if (present_worker_wait( 1000 ) == ETIMEDOUT)
 +                NtQueryInformationThread( GetCurrentThread(), ThreadAmILastThread, &last_thread, sizeof(last_thread), NULL );
-+            if (present_worker_state != PRESENT_WORKER_RUNNING) break; /* lost, see present_worker_lost */
 +            continue;
 +        }
 +
@@ -895,16 +980,16 @@ index 045a53acef..0e8df1e6db 100644
 +            WARN( "swapchain %p, present id %s, wait failed, res %d\n", swapchain, wine_dbgstr_longlong(id), res );
 +
 +        present_worker_lock_acquire();
-+        if (present_worker_state != PRESENT_WORKER_RUNNING) break; /* lost, see present_worker_lost */
++        present_worker_swapchain = NULL;
++        pthread_cond_broadcast( &present_worker_cond );
++        if (present_worker_disabled) break; /* see present_worker_lost */
 +        /* try again after the other pending ones, unless the swapchain has a newer request or is retired */
 +        if (res == VK_TIMEOUT && list_empty( &swapchain->request_entry ) && !swapchain->retired &&
 +            swapchain->device->present_replay)
 +            list_add_tail( &present_requests, &swapchain->request_entry );
-+        present_worker_swapchain = NULL;
-+        pthread_cond_broadcast( &present_worker_cond );
 +    }
 +
-+    TRACE( "present worker ending, users %u\n", present_worker_users );
++    TRACE( "present worker ending, users %u, last thread %u\n", present_worker_users, (UINT)last_thread );
 +    if (present_worker_state == PRESENT_WORKER_RUNNING) present_worker_set_state( PRESENT_WORKER_NONE );
 +    present_worker_lock_release();
 +}
@@ -933,7 +1018,8 @@ index 045a53acef..0e8df1e6db 100644
 +    if (!is_present_window_shown( swapchain->surface->hwnd )) return;
 +
 +    present_worker_lock_acquire();
-+    if (present_worker_state == PRESENT_WORKER_RUNNING && !swapchain->retired && swapchain->device->present_replay)
++    if (present_worker_state == PRESENT_WORKER_RUNNING && !present_worker_disabled && !swapchain->retired &&
++        swapchain->device->present_replay)
 +    {
 +        swapchain->request_id = id;
 +        swapchain->request_id2 = id2;
@@ -948,7 +1034,7 @@ index 045a53acef..0e8df1e6db 100644
  struct semaphore
  {
      struct vulkan_semaphore obj;
-@@ -665,6 +984,66 @@ static void win32u_vkDestroyInstance( VkInstance client_instance, const VkAlloca
+@@ -665,6 +1011,71 @@ static void win32u_vkDestroyInstance( VkInstance client_instance, const VkAlloca
      free( instance );
  }
  
@@ -987,6 +1073,11 @@ index 045a53acef..0e8df1e6db 100644
 +    case VULKAN_PRESENT_WORKER_RESERVE:
 +        if (!physical_device_present_replay( physical_device )) break;
 +        present_worker_lock_acquire();
++        if (present_worker_disabled)
++        {
++            present_worker_lock_release();
++            break;
++        }
 +        present_worker_users++;
 +        ret = VULKAN_PRESENT_WORKER_RESERVED;
 +        if (present_worker_state == PRESENT_WORKER_NONE)
@@ -1015,7 +1106,7 @@ index 045a53acef..0e8df1e6db 100644
  static VkResult convert_device_create_info( struct vulkan_physical_device *physical_device, VkDeviceCreateInfo *info,
                                              struct mempool *pool, struct vulkan_device *device )
  {
-@@ -716,6 +1095,44 @@ static VkResult convert_device_create_info( struct vulkan_physical_device *physi
+@@ -716,6 +1127,44 @@ static VkResult convert_device_create_info( struct vulkan_physical_device *physi
          device->extensions.has_VK_EXT_external_memory_host = 1;
      }
  
@@ -1060,7 +1151,7 @@ index 045a53acef..0e8df1e6db 100644
      /* win32u uses VkSwapchainPresentScalingCreateInfoEXT if available. */
      if (device->extensions.has_VK_KHR_swapchain && instance->extensions.has_VK_EXT_surface_maintenance1 &&
          physical_device->extensions.has_VK_EXT_swapchain_maintenance1)
-@@ -812,6 +1229,7 @@ failed:
+@@ -812,6 +1261,7 @@ failed:
      if (res)
      {
          WARN( "Failed to create device, res %d\n", res );
@@ -1068,7 +1159,7 @@ index 045a53acef..0e8df1e6db 100644
          free( device );
      }
      mem_free( &pool );
-@@ -826,6 +1244,16 @@ static void win32u_vkDestroyDevice( VkDevice client_device, const VkAllocationCa
+@@ -826,6 +1276,16 @@ static void win32u_vkDestroyDevice( VkDevice client_device, const VkAllocationCa
  
      if (!device) return;
  
@@ -1085,7 +1176,7 @@ index 045a53acef..0e8df1e6db 100644
      device->p_vkDestroyDevice( device->host.device, NULL /* pAllocator */ );
      for (i = 0; i < device->queue_count; i++)
          instance->p_remove_object( instance, &device->queues[i].obj );
-@@ -1934,6 +2362,15 @@ static VkResult win32u_vkCreateSwapchainKHR( VkDevice client_device, const VkSwa
+@@ -1934,6 +2394,15 @@ static VkResult win32u_vkCreateSwapchainKHR( VkDevice client_device, const VkSwa
  
      if (!(swapchain = calloc( 1, sizeof(*swapchain) ))) return VK_ERROR_OUT_OF_HOST_MEMORY;
  
@@ -1101,7 +1192,7 @@ index 045a53acef..0e8df1e6db 100644
      if ((res = device->p_vkCreateSwapchainKHR( device->host.device, &create_info_host, NULL, &host_swapchain )))
      {
          free( swapchain );
-@@ -1941,8 +2378,11 @@ static VkResult win32u_vkCreateSwapchainKHR( VkDevice client_device, const VkSwa
+@@ -1941,8 +2410,11 @@ static VkResult win32u_vkCreateSwapchainKHR( VkDevice client_device, const VkSwa
      }
  
      vulkan_object_init( &swapchain->obj.obj, host_swapchain );
@@ -1113,7 +1204,7 @@ index 045a53acef..0e8df1e6db 100644
      instance->p_insert_object( instance, &swapchain->obj.obj );
  
      *ret = swapchain->obj.client.swapchain;
-@@ -1959,6 +2399,15 @@ static void win32u_vkDestroySwapchainKHR( VkDevice client_device, VkSwapchainKHR
+@@ -1959,6 +2431,15 @@ static void win32u_vkDestroySwapchainKHR( VkDevice client_device, VkSwapchainKHR
      if (allocator) FIXME( "Support for allocation callbacks not implemented yet\n" );
      if (!swapchain) return;
  
@@ -1129,7 +1220,7 @@ index 045a53acef..0e8df1e6db 100644
      device->p_vkDestroySwapchainKHR( device->host.device, swapchain->obj.host.swapchain, NULL );
      instance->p_remove_object( instance, &swapchain->obj.obj );
  
-@@ -2019,11 +2468,71 @@ static VkResult win32u_vkAcquireNextImageKHR( VkDevice client_device, VkSwapchai
+@@ -2019,11 +2500,71 @@ static VkResult win32u_vkAcquireNextImageKHR( VkDevice client_device, VkSwapchai
      return res;
  }
  
@@ -1201,7 +1292,7 @@ index 045a53acef..0e8df1e6db 100644
      struct vulkan_device *device = queue->device;
      const VkSwapchainKHR *client_swapchains;
      VkResult res;
-@@ -2034,6 +2543,17 @@ static VkResult win32u_vkQueuePresentKHR( VkQueue client_queue, const VkPresentI
+@@ -2034,6 +2575,17 @@ static VkResult win32u_vkQueuePresentKHR( VkQueue client_queue, const VkPresentI
          !(swapchains = malloc( present_info->swapchainCount * sizeof(*swapchains) )))
          return VK_ERROR_OUT_OF_HOST_MEMORY;
  
@@ -1219,7 +1310,7 @@ index 045a53acef..0e8df1e6db 100644
      for (uint32_t i = 0; i < present_info->waitSemaphoreCount; i++)
      {
          VkSemaphore *semaphores = (VkSemaphore *)present_info->pWaitSemaphores; /* cast away const, it has been copied in the thunks */
-@@ -2057,7 +2577,23 @@ static VkResult win32u_vkQueuePresentKHR( VkQueue client_queue, const VkPresentI
+@@ -2057,7 +2609,23 @@ static VkResult win32u_vkQueuePresentKHR( VkQueue client_queue, const VkPresentI
          client_surface_update( surface->client );
      }
  
@@ -1243,7 +1334,7 @@ index 045a53acef..0e8df1e6db 100644
  
      for (uint32_t i = 0; i < present_info->swapchainCount; i++)
      {
-@@ -2067,6 +2603,8 @@ static VkResult win32u_vkQueuePresentKHR( VkQueue client_queue, const VkPresentI
+@@ -2067,6 +2635,8 @@ static VkResult win32u_vkQueuePresentKHR( VkQueue client_queue, const VkPresentI
          RECT client_rect;
  
          client_surface_present( surface->client );
@@ -1252,7 +1343,7 @@ index 045a53acef..0e8df1e6db 100644
  
          if (swapchain_res < VK_SUCCESS) continue;
          if (!get_surface_rect( surface->hwnd, &client_rect, FALSE ))
-@@ -2085,7 +2623,9 @@ static VkResult win32u_vkQueuePresentKHR( VkQueue client_queue, const VkPresentI
+@@ -2085,7 +2655,9 @@ static VkResult win32u_vkQueuePresentKHR( VkQueue client_queue, const VkPresentI
              if (!res) res = VK_SUBOPTIMAL_KHR;
          }
      }
@@ -1262,7 +1353,7 @@ index 045a53acef..0e8df1e6db 100644
      if (swapchains != swapchains_buffer) free( swapchains );
  
      if (TRACE_ON( fps ))
-@@ -3054,6 +3594,7 @@ static struct vulkan_funcs vulkan_funcs =
+@@ -3054,6 +3626,7 @@ static struct vulkan_funcs vulkan_funcs =
      .p_vkQueueSubmit2KHR = win32u_vkQueueSubmit2KHR,
      .p_vkUnmapMemory = win32u_vkUnmapMemory,
      .p_vkUnmapMemory2KHR = win32u_vkUnmapMemory2KHR,
@@ -1271,22 +1362,117 @@ index 045a53acef..0e8df1e6db 100644
  
  static VkResult nulldrv_vulkan_surface_create( struct client_surface *client, const struct vulkan_instance *instance, VkSurfaceKHR *surface )
 diff --git a/dlls/win32u/win32u_private.h b/dlls/win32u/win32u_private.h
-index d2ddf12da1..9dfd6cb58b 100644
+index d2ddf12da1..2d9f5e0083 100644
 --- a/dlls/win32u/win32u_private.h
 +++ b/dlls/win32u/win32u_private.h
-@@ -350,6 +350,7 @@ extern HWND get_progman_window(void);
+@@ -350,6 +350,8 @@ extern HWND get_progman_window(void);
  extern HWND get_taskman_window(void);
  extern HWND get_client_surface_window( struct client_surface *surface );
  extern void client_surface_update( struct client_surface *surface );
++extern BOOL client_surface_lock_is_robust(void);
 +extern BOOL client_surface_present_again( struct client_surface *surface, BOOL (*is_current)( void *arg ), void *arg );
  extern BOOL client_surface_set_color_space( struct client_surface *surface, VkColorSpaceKHR color_space );
  extern BOOL client_surface_get_size( struct client_surface *surface, SIZE *virtual_size, SIZE *monitor_size );
  extern void use_window_client_surface( struct client_surface *surface, BOOL use );
 diff --git a/dlls/win32u/window.c b/dlls/win32u/window.c
-index b00ef70128..bb94bb4056 100644
+index b00ef70128..18b1437934 100644
 --- a/dlls/win32u/window.c
 +++ b/dlls/win32u/window.c
-@@ -441,6 +441,30 @@ void client_surface_present( struct client_surface *surface )
+@@ -24,6 +24,7 @@
+ #endif
+ 
+ #include <assert.h>
++#include <errno.h>
+ 
+ #include "ntstatus.h"
+ #include "ntgdi_private.h"
+@@ -289,7 +290,48 @@ void *free_user_handle( HANDLE handle, unsigned short type )
+     return ptr;
+ }
+ 
+-static pthread_mutex_t surfaces_lock = PTHREAD_MUTEX_INITIALIZER;
++static pthread_mutex_t surfaces_lock;
++static pthread_once_t surfaces_lock_once = PTHREAD_ONCE_INIT;
++static BOOL surfaces_lock_robust;
++
++/* robust where the system allows it: Vulkan's present worker copies under it and is ended without notice when
++ * the process exits (see present_worker_run in vulkan.c), so whoever takes the lock next recovers it */
++static void init_surfaces_lock(void)
++{
++    pthread_mutexattr_t attr;
++
++    pthread_mutexattr_init( &attr );
++#ifdef __linux__
++    surfaces_lock_robust = !pthread_mutexattr_setrobust( &attr, PTHREAD_MUTEX_ROBUST ) &&
++                           !pthread_mutex_init( &surfaces_lock, &attr );
++    if (!surfaces_lock_robust)
++#endif
++        pthread_mutex_init( &surfaces_lock, NULL );
++    pthread_mutexattr_destroy( &attr );
++}
++
++static void lock_surfaces(void)
++{
++    int ret;
++
++    pthread_once( &surfaces_lock_once, init_surfaces_lock );
++    ret = pthread_mutex_lock( &surfaces_lock );
++#ifdef __linux__
++    if (ret == EOWNERDEAD)
++    {
++        WARN( "a thread ended holding the surfaces lock\n" );
++        ret = pthread_mutex_consistent( &surfaces_lock );
++    }
++#endif
++    if (ret) ERR( "surfaces lock error %d\n", ret );
++}
++
++BOOL client_surface_lock_is_robust(void)
++{
++    pthread_once( &surfaces_lock_once, init_surfaces_lock );
++    return surfaces_lock_robust;
++}
++
+ static struct list client_surfaces = LIST_INIT( client_surfaces ); /* non-owning used client surfaces */
+ static struct list unused_surfaces = LIST_INIT( unused_surfaces ); /* owning unused client surfaces */
+ 
+@@ -320,7 +362,7 @@ void detach_client_surfaces( HWND hwnd )
+ {
+     struct client_surface *surface, *next;
+ 
+-    pthread_mutex_lock( &surfaces_lock );
++    lock_surfaces();
+ 
+     LIST_FOR_EACH_ENTRY_SAFE( surface, next, &client_surfaces, struct client_surface, entry )
+         if (surface->hwnd == hwnd) client_surface_detach_locked( surface );
+@@ -377,7 +419,7 @@ void update_client_surfaces( HWND hwnd )
+     struct client_surface *surface, *next;
+     UINT count = 0;
+ 
+-    pthread_mutex_lock( &surfaces_lock );
++    lock_surfaces();
+ 
+     LIST_FOR_EACH_ENTRY_SAFE( surface, next, &client_surfaces, struct client_surface, entry )
+     {
+@@ -420,7 +462,7 @@ void client_surface_add_ref( struct client_surface *surface )
+ 
+ void client_surface_release( struct client_surface *surface )
+ {
+-    pthread_mutex_lock( &surfaces_lock );
++    lock_surfaces();
+     client_surface_release_locked( surface );
+     pthread_mutex_unlock( &surfaces_lock );
+ }
+@@ -430,7 +472,7 @@ void client_surface_present( struct client_surface *surface )
+     HDC hdc = 0;
+     HWND hwnd;
+ 
+-    pthread_mutex_lock( &surfaces_lock );
++    lock_surfaces();
+     if ((hwnd = surface->hwnd))
+     {
+         client_surface_update_locked( surface );
+@@ -441,9 +483,33 @@ void client_surface_present( struct client_surface *surface )
      pthread_mutex_unlock( &surfaces_lock );
  }
  
@@ -1298,7 +1484,7 @@ index b00ef70128..bb94bb4056 100644
 +    HDC hdc;
 +    HWND hwnd;
 +
-+    pthread_mutex_lock( &surfaces_lock );
++    lock_surfaces();
 +    if ((hwnd = surface->hwnd))
 +    {
 +        client_surface_update_locked( surface );
@@ -1316,24 +1502,124 @@ index b00ef70128..bb94bb4056 100644
 +
  void client_surface_update( struct client_surface *surface )
  {
-     pthread_mutex_lock( &surfaces_lock );
+-    pthread_mutex_lock( &surfaces_lock );
++    lock_surfaces();
+     if (surface->hwnd) client_surface_update_locked( surface );
+     pthread_mutex_unlock( &surfaces_lock );
+ }
+@@ -452,7 +518,7 @@ BOOL client_surface_set_color_space( struct client_surface *surface, VkColorSpac
+ {
+     BOOL ret;
+ 
+-    pthread_mutex_lock( &surfaces_lock );
++    lock_surfaces();
+     if (!surface->hwnd || !surface->funcs->set_color_space) ret = FALSE;
+     else ret = surface->funcs->set_color_space( surface, color_space );
+     pthread_mutex_unlock( &surfaces_lock );
+@@ -464,7 +530,7 @@ BOOL client_surface_get_size( struct client_surface *surface, SIZE *virtual_size
+ {
+     BOOL updated;
+ 
+-    pthread_mutex_lock( &surfaces_lock );
++    lock_surfaces();
+ 
+     virtual_size->cx = max( 1, surface->virtual_rect.right - surface->virtual_rect.left );
+     virtual_size->cy = max( 1, surface->virtual_rect.bottom - surface->virtual_rect.top );
+@@ -489,7 +555,7 @@ void use_window_client_surface( struct client_surface *surface, BOOL use )
+ {
+     TRACE( "surface %s, use %u\n", debugstr_client_surface( surface ), use );
+ 
+-    pthread_mutex_lock( &surfaces_lock );
++    lock_surfaces();
+ 
+     if (!surface->hwnd)
+         WARN( "surface %s has been detached already, ignoring.\n", debugstr_client_surface( surface ) );
+@@ -513,7 +579,7 @@ struct client_surface *get_unused_client_surface( HWND hwnd, int format, BOOL ra
+ {
+     struct client_surface *surface;
+ 
+-    pthread_mutex_lock( &surfaces_lock );
++    lock_surfaces();
+ 
+     LIST_FOR_EACH_ENTRY( surface, &unused_surfaces, struct client_surface, entry )
+     {
+@@ -536,7 +602,7 @@ HWND get_client_surface_window( struct client_surface *surface )
+     HWND ret;
+ 
+     if (!surface) return FALSE;
+-    pthread_mutex_lock( &surfaces_lock );
++    lock_surfaces();
+     ret = surface->hwnd;
+     pthread_mutex_unlock( &surfaces_lock );
+ 
 diff --git a/dlls/winevulkan/loader.c b/dlls/winevulkan/loader.c
-index 864328e3f4..04cb6f65cd 100644
+index 864328e3f4..2d1606aa87 100644
 --- a/dlls/winevulkan/loader.c
 +++ b/dlls/winevulkan/loader.c
-@@ -614,10 +614,42 @@ VkResult WINAPI vkEnumerateInstanceVersion(uint32_t *version)
+@@ -430,10 +430,22 @@ VkResult WINAPI vkCreateInstance(const VkInstanceCreateInfo *create_info,
      return params.result;
  }
  
++/* Once process detach has begun the process is exiting (a DLL is told so by a non-NULL reserved), and its
++ * other threads, win32u's present worker included, have been ended, maybe holding locks the destroy paths
++ * take. As DLLs do in their process detach, Vulkan objects are then left to the process' end, not destroyed. */
++static BOOL process_exiting(void)
++{
++    if (!RtlDllShutdownInProgress()) return FALSE;
++    TRACE("process exiting, not destroying\n");
++    return TRUE;
++}
++
+ void WINAPI vkDestroyInstance(VkInstance instance, const VkAllocationCallbacks *pAllocator)
+ {
+     struct vkDestroyInstance_params params;
+ 
++    if (process_exiting()) return;
++
+     params.instance = instance;
+     params.pAllocator = pAllocator;
+     UNIX_CALL_CHECKED(vkDestroyInstance, &params);
+@@ -614,10 +626,70 @@ VkResult WINAPI vkEnumerateInstanceVersion(uint32_t *version)
+     return params.result;
+ }
+ 
++static LONG present_worker_threads;
++static HANDLE last_exiting_thread;
++
++/* the thread that ended last while a present worker existed, see present_worker_thread */
++static void record_exiting_thread(void)
++{
++    HANDLE thread, old;
++
++    if (!DuplicateHandle(GetCurrentProcess(), GetCurrentThread(), GetCurrentProcess(), &thread,
++                         THREAD_QUERY_LIMITED_INFORMATION, FALSE, 0))
++        return;
++    if ((old = InterlockedExchangePointer(&last_exiting_thread, thread))) CloseHandle(old);
++}
++
 +/* win32u repeats the copy of offscreen surfaces once presented, from a Wine thread of its own, see
 + * present_worker_run in win32u; it returns when no device uses it any more or the process has no other thread */
 +static DWORD WINAPI present_worker_thread(void *module)
 +{
 +    struct present_worker_params params = {.op = VULKAN_PRESENT_WORKER_RUN};
++    ULONG last = FALSE;
++    DWORD code = 0;
++    HANDLE thread;
 +
 +    SetThreadDescription(GetCurrentThread(), L"wine_vulkan_present");
++    InterlockedIncrement(&present_worker_threads);
 +    UNIX_CALL(present_worker, &params);
-+    FreeLibraryAndExitThread(module, 0);
++    InterlockedDecrement(&present_worker_threads);
++
++    /* If the worker is the last thread, its end ends the process, which then has to get the exit code of the
++     * thread that ended before it, as it would have without the worker. */
++    NtQueryInformationThread(GetCurrentThread(), ThreadAmILastThread, &last, sizeof(last), NULL);
++    if (last && (thread = InterlockedExchangePointer(&last_exiting_thread, NULL)))
++    {
++        if (!GetExitCodeThread(thread, &code) || code == STILL_ACTIVE) code = 0;
++        CloseHandle(thread);
++    }
++    FreeLibraryAndExitThread(module, code);
 +}
 +
 +static void start_present_worker(void)
@@ -1364,7 +1650,7 @@ index 864328e3f4..04cb6f65cd 100644
      struct vkCreateDevice_params params;
      uint32_t queue_count = 0, i;
      VkDevice device;
-@@ -645,12 +677,27 @@ VkResult WINAPI vkCreateDevice(VkPhysicalDevice physical_device, const VkDeviceC
+@@ -645,19 +717,58 @@ VkResult WINAPI vkCreateDevice(VkPhysicalDevice physical_device, const VkDeviceC
      params.pAllocator = allocator;
      params.pDevice = ret;
  
@@ -1392,6 +1678,81 @@ index 864328e3f4..04cb6f65cd 100644
      return params.result;
  }
  
++void WINAPI vkDestroySurfaceKHR(VkInstance instance, VkSurfaceKHR surface, const VkAllocationCallbacks *pAllocator)
++{
++    struct vkDestroySurfaceKHR_params params;
++
++    if (process_exiting()) return;
++    params.instance = instance;
++    params.surface = surface;
++    params.pAllocator = pAllocator;
++    UNIX_CALL_CHECKED(vkDestroySurfaceKHR, &params);
++}
++
++void WINAPI vkDestroySwapchainKHR(VkDevice device, VkSwapchainKHR swapchain, const VkAllocationCallbacks *pAllocator)
++{
++    struct vkDestroySwapchainKHR_params params;
++
++    if (process_exiting()) return;
++    params.device = device;
++    params.swapchain = swapchain;
++    params.pAllocator = pAllocator;
++    UNIX_CALL_CHECKED(vkDestroySwapchainKHR, &params);
++}
++
+ void WINAPI vkDestroyDevice(VkDevice device, const VkAllocationCallbacks *allocator)
+ {
+     struct vkDestroyDevice_params params;
+ 
++    if (process_exiting()) return;
++
+     params.device = device;
+     params.pAllocator = allocator;
+     UNIX_CALL_CHECKED(vkDestroyDevice, &params);
+@@ -771,7 +882,13 @@ BOOL WINAPI DllMain(HINSTANCE hinst, DWORD reason, void *reserved)
+     {
+         case DLL_PROCESS_ATTACH:
+             hinstance = hinst;
+-            DisableThreadLibraryCalls(hinst);
++            break;
++        case DLL_THREAD_DETACH:
++            if (ReadAcquire(&present_worker_threads)) record_exiting_thread();
++            break;
++        case DLL_PROCESS_DETACH:
++            /* Nothing to clean up, on process exit (reserved != NULL) nor on FreeLibrary: the objects belong to
++             * the application, and the present worker holds its own reference to this module. */
+             break;
+     }
+     return TRUE;
+diff --git a/dlls/winevulkan/loader_thunks.c b/dlls/winevulkan/loader_thunks.c
+index 0b3aefb045..07e7f1d273 100644
+--- a/dlls/winevulkan/loader_thunks.c
++++ b/dlls/winevulkan/loader_thunks.c
+@@ -4290,24 +4290,6 @@ void WINAPI vkDestroyShaderModule(VkDevice device, VkShaderModule shaderModule,
+     UNIX_CALL_CHECKED(vkDestroyShaderModule, &params);
+ }
+ 
+-void WINAPI vkDestroySurfaceKHR(VkInstance instance, VkSurfaceKHR surface, const VkAllocationCallbacks *pAllocator)
+-{
+-    struct vkDestroySurfaceKHR_params params;
+-    params.instance = instance;
+-    params.surface = surface;
+-    params.pAllocator = pAllocator;
+-    UNIX_CALL_CHECKED(vkDestroySurfaceKHR, &params);
+-}
+-
+-void WINAPI vkDestroySwapchainKHR(VkDevice device, VkSwapchainKHR swapchain, const VkAllocationCallbacks *pAllocator)
+-{
+-    struct vkDestroySwapchainKHR_params params;
+-    params.device = device;
+-    params.swapchain = swapchain;
+-    params.pAllocator = pAllocator;
+-    UNIX_CALL_CHECKED(vkDestroySwapchainKHR, &params);
+-}
+-
+ void WINAPI vkDestroyTensorARM(VkDevice device, VkTensorARM tensor, const VkAllocationCallbacks *pAllocator)
+ {
+     struct vkDestroyTensorARM_params params;
 diff --git a/dlls/winevulkan/loader_thunks.h b/dlls/winevulkan/loader_thunks.h
 index cc58fdbd6f..23c5c9223d 100644
 --- a/dlls/winevulkan/loader_thunks.h
@@ -1405,10 +1766,19 @@ index cc58fdbd6f..23c5c9223d 100644
      unix_vkAcquireNextImageKHR,
      unix_vkAcquirePerformanceConfigurationINTEL,
 diff --git a/dlls/winevulkan/make_vulkan b/dlls/winevulkan/make_vulkan
-index 95657298da..b8f214b81b 100755
+index 95657298da..bc0d0d383b 100755
 --- a/dlls/winevulkan/make_vulkan
 +++ b/dlls/winevulkan/make_vulkan
-@@ -2453,6 +2453,7 @@ class Generator(object):
+@@ -291,6 +291,8 @@ MANUAL_LOADER_THUNKS = {
+     "vkDestroyCommandPool",
+     "vkDestroyDevice",
+     "vkDestroyInstance",
++    "vkDestroySurfaceKHR",
++    "vkDestroySwapchainKHR",
+     "vkEnumerateDeviceExtensionProperties",
+     "vkEnumerateInstanceExtensionProperties",
+     "vkEnumerateInstanceVersion",
+@@ -2453,6 +2455,7 @@ class Generator(object):
          f.write("    init_vulkan,\n")
          f.write("    vk_is_available_instance_function,\n")
          f.write("    vk_is_available_device_function,\n")
@@ -1416,7 +1786,7 @@ index 95657298da..b8f214b81b 100755
          for func in Type.all(Function, Function.needs_thunk):
              f.write(f"    {func.unixlib_entry(64)},\n")
          f.write("};\n")
-@@ -2468,6 +2469,7 @@ class Generator(object):
+@@ -2468,6 +2471,7 @@ class Generator(object):
          f.write("    wow64_init_vulkan,\n")
          f.write("    vk_is_available_instance_function32,\n")
          f.write("    vk_is_available_device_function32,\n")
@@ -1424,7 +1794,7 @@ index 95657298da..b8f214b81b 100755
          for func in Type.all(Function, Function.needs_thunk):
              f.write(f"    {func.unixlib_entry(32)},\n")
          f.write("};\n")
-@@ -2568,6 +2570,7 @@ class Generator(object):
+@@ -2568,6 +2572,7 @@ class Generator(object):
          f.write("    unix_init,\n")
          f.write("    unix_is_available_instance_function,\n")
          f.write("    unix_is_available_device_function,\n")
@@ -1433,10 +1803,58 @@ index 95657298da..b8f214b81b 100755
              f.write(f"    unix_{func.name},\n")
          f.write("    unix_count,\n")
 diff --git a/dlls/winevulkan/vulkan.c b/dlls/winevulkan/vulkan.c
-index 2dac08a3a8..91f2610dd5 100644
+index 2dac08a3a8..46f56264c8 100644
 --- a/dlls/winevulkan/vulkan.c
 +++ b/dlls/winevulkan/vulkan.c
-@@ -998,6 +998,16 @@ NTSTATUS vk_is_available_device_function(void *arg)
+@@ -65,6 +65,31 @@ static void append_debug_utils_object(const VkDebugUtilsObjectNameInfoEXT *objec
+     dst->object_name_len = append_string(object->pObjectName, strings, strings_len);
+ }
+ 
++/* thread id of win32u's present worker while it runs, see present_worker_run in win32u */
++static LONG present_worker_tid;
++
++static UINT present_worker(enum vulkan_present_worker_op op, struct vulkan_physical_device *physical_device)
++{
++    LONG tid = GetCurrentThreadId();
++    UINT ret;
++
++    if (op != VULKAN_PRESENT_WORKER_RUN) return vk_funcs->p_present_worker(op, physical_device);
++    InterlockedExchange(&present_worker_tid, tid);
++    ret = vk_funcs->p_present_worker(op, physical_device);
++    InterlockedCompareExchange(&present_worker_tid, 0, tid);
++    return ret;
++}
++
++/* The present worker waits for presents on behalf of the application; a host callback during that wait is
++ * not passed to the application, so the worker never runs application code (and never needs the loader lock
++ * a thread destroying a swapchain may hold while it waits for the worker). */
++static BOOL is_present_worker_thread(void)
++{
++    if (GetCurrentThreadId() != InterlockedCompareExchange(&present_worker_tid, 0, 0)) return FALSE;
++    WARN("Dropping a debug message on the present worker thread.\n");
++    return TRUE;
++}
++
+ static VkBool32 debug_utils_callback_conversion(VkDebugUtilsMessageSeverityFlagBitsEXT severity,
+     VkDebugUtilsMessageTypeFlagsEXT message_types,
+     const VkDebugUtilsMessengerCallbackDataEXT *callback_data,
+@@ -85,6 +110,7 @@ static VkBool32 debug_utils_callback_conversion(VkDebugUtilsMessageSeverityFlagB
+ 
+     object = user_data;
+ 
++    if (is_present_worker_thread()) return VK_FALSE;
+     if (!object->instance->host.instance)
+     {
+         /* instance wasn't yet created, this is a message from the host loader */
+@@ -190,6 +216,7 @@ static VkBool32 debug_report_callback_conversion(VkDebugReportFlagsEXT flags, Vk
+ 
+     object = user_data;
+ 
++    if (is_present_worker_thread()) return VK_FALSE;
+     if (!object->instance->host.instance)
+     {
+         /* instance wasn't yet created, this is a message from the host loader */
+@@ -998,6 +1025,16 @@ NTSTATUS vk_is_available_device_function(void *arg)
      return is_available_device_function(params->device, params->name);
  }
  
@@ -1446,14 +1864,14 @@ index 2dac08a3a8..91f2610dd5 100644
 +    struct vulkan_physical_device *physical_device = NULL;
 +
 +    if (params->physical_device) physical_device = vulkan_physical_device_from_handle(params->physical_device);
-+    params->result = vk_funcs->p_present_worker(params->op, physical_device);
++    params->result = present_worker(params->op, physical_device);
 +    return STATUS_SUCCESS;
 +}
 +
  #endif /* _WIN64 */
  
  NTSTATUS wow64_init_vulkan(void *arg)
-@@ -1034,3 +1044,18 @@ NTSTATUS vk_is_available_device_function32(void *arg)
+@@ -1034,3 +1071,18 @@ NTSTATUS vk_is_available_device_function32(void *arg)
      } *params = arg;
      return is_available_device_function(UlongToPtr(params->device), UlongToPtr(params->name));
  }
@@ -1469,7 +1887,7 @@ index 2dac08a3a8..91f2610dd5 100644
 +    struct vulkan_physical_device *physical_device = NULL;
 +
 +    if (params->physical_device) physical_device = vulkan_physical_device_from_handle(UlongToPtr(params->physical_device));
-+    params->result = vk_funcs->p_present_worker(params->op, physical_device);
++    params->result = present_worker(params->op, physical_device);
 +    return STATUS_SUCCESS;
 +}
 diff --git a/dlls/winevulkan/vulkan_loader.h b/dlls/winevulkan/vulkan_loader.h

@@ -104,6 +104,7 @@ int main(int argc, char **argv)
         CloseHandle(CreateThread(NULL, 0, background, NULL, 0, NULL));
         Sleep(atoi(argv[2]));
         set_objects(d, bg_swapchain);
+        { void (*set_window)(HWND) = (void *)GetProcAddress(dl, "set_window"); if (set_window) set_window(child2); }
         printf("ExitProcess(7)\n"); fflush(stdout);
         ExitProcess(7);
     }
@@ -131,7 +132,7 @@ int main(int argc, char **argv)
     }
     d = make_device();
     present_some(d, 10, FALSE);
-    CloseHandle(CreateThread(NULL, 0, other, NULL, 0, NULL));
+    if (!getenv("NO_OTHER")) CloseHandle(CreateThread(NULL, 0, other, NULL, 0, NULL));
     printf("main thread exits with the device alive\n"); fflush(stdout);
     ExitThread(42);
 }

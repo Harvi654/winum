@@ -11,6 +11,83 @@ previous frame is shown until the next present. Investigation,
 reproducers and results:
 [`docs/wine-repro/winex11-vulkan-offscreen-present/`](../../../docs/wine-repro/winex11-vulkan-offscreen-present/README.md).
 
+## What it does (v7)
+
+v7 is the third and last round of the v5 design (AGENTS.md, three
+rounds). It keeps v6 and answers the cross review of v6
+([`cross-review-v6-2026-12-08.md`](cross-review-v6-2026-12-08.md)):
+
+- **P1, process exit.** Wine's `ExitProcess` ends the other threads,
+  the worker included, before process detach, and a thread ended inside
+  a lock leaves it locked. v7 follows the convention of a DLL whose
+  `DLL_PROCESS_DETACH` gets `reserved != NULL`: once process detach has
+  begun (`RtlDllShutdownInProgress`), winevulkan's `vkDestroySwapchainKHR`,
+  `vkDestroySurfaceKHR`, `vkDestroyDevice` and `vkDestroyInstance` return
+  without destroying anything (the first two are now hand-written loader
+  thunks, `make_vulkan` lists them), and winevulkan's own process detach
+  does nothing. So at exit no Vulkan path takes the worker lock or the
+  surfaces lock. Other code that takes the surfaces lock at exit
+  (`DestroyWindow`, a driver releasing a surface) finds it robust now:
+  `surfaces_lock` is a robust mutex on Linux, and the next locker after
+  an ended owner takes it over. Replay is offered only where both locks
+  are robust; elsewhere there is no worker. The user lock, DC locks and
+  the X display lock, which the worker also holds during the copy, are
+  the same exposure as any presenting thread in vanilla Wine (patch
+  header).
+- **P2, exit code.** While a worker exists, winevulkan's
+  `DLL_THREAD_DETACH` records the ending thread; when the worker finds
+  itself the process' last thread it exits with that thread's exit code,
+  so `ExitThread(42)` of the application's last thread ends the process
+  with 42, as without the worker. (A thread ended with `TerminateThread`
+  gets no thread detach; then the code is that of the thread recorded
+  before it, or 0.)
+- **P2, loader lock.** winevulkan drops Vulkan debug messages reported
+  on the worker thread (with a WARN), so the worker never runs
+  application code and never needs the loader lock or another lock the
+  destroying thread may hold.
+- **P2, robust recovery.** Setting up the robust mutex is checked (no
+  replay if it fails), lock errors are reported, and `EOWNERDEAD` on the
+  worker lock disables replay for the process and drops the queue by
+  re-initialising it, without walking a list the dead owner may have
+  been changing.
+- **P2, generation.** The guarantee is narrowed in the header: with the
+  window's geometry and drawable unchanged, the copy shows the waited
+  frame or a newer one; a resize, reparent or offscreen change during
+  the wait is not detected, and the copy then is a normal present with
+  the geometry of that moment.
+- **P2, test.** If a device had to be leaked (a fence still in use),
+  the test leaves its instance alive too. The test changed, so L1 needs
+  the v7 executables.
+- **P2, L2.** The paired workflow now runs the pair three times, prints
+  the failure lines of both sides, and fails only if the candidate is
+  worse in two of three pairs. The child colour check is `flaky_wine` on
+  CPU devices (test revision of v6).
+- **P3.** The 100 ms is described as a retry budget from when the
+  request is queued; the copy for one swap chain delays the others.
+
+**The "resized" failure** (`vulkan.c:878`, v6 L2 attempt 1, i386):
+`test_win32_surface` resizes a top-level window, creates a swap chain
+and expects `VK_SUCCESS` from `vkAcquireNextImage2KHR`; lavapipe
+returned `VK_ERROR_OUT_OF_DATE_KHR`. v7 cannot touch that path except
+through timing: in a process with only a CPU device there is no worker,
+no id and no replay, swap chain creation retires the old swap chain only
+when replay is on, the present passes the client's structures through,
+and acquire is not changed at all. A top-level window is not offscreen,
+so even on a GPU it gets no ids and no replay. The check is a race with
+the X server's resize (Mesa's X11 swap chain sees the new size or not)
+and is left as it is.
+
+### v7 status (2026-12-08)
+
+Applies with `--fuzz=0` on the winum-11.23-1 source (full series) and on
+the 11.23-2 trial series; win32u, winevulkan (both architectures),
+winex11 and the vulkan-1 test build without warnings locally.
+
+| Check | Run | Result |
+| --- | --- | --- |
+| L3 exit code, `ExitProcess` with the worker inside the copy or holding its lock, stress (local, debug patch) | - | see [`docs/wine-repro/win32u-vulkan-present-worker/`](../../../docs/wine-repro/win32u-vulkan-present-worker/README.md): exit code 42 kept (5/5), no hang (22/22), no crash (3 x 1500 cycles) |
+<!-- v7 runs -->
+
 ## What it does (v6)
 
 v6 keeps v5's design (one Wine worker thread per process, the repeat
