@@ -280,6 +280,12 @@ Windows: `raise` (sibling, then HWND_TOP) and `nested` (B a child of A).
 Open: the parent of AutoCAD's orbit window (`trace+win`,
 `NtUserCreateWindowEx`).
 
+`present-stack-vk manual raise` and `manual nested` under winewayland
+(winum 11.23-2 trial, KDE Plasma 6, exe SHA-256 `33a689b0...28864a9f`,
+run 48201092660, 2026-12-09): red only in both - B, raised to the top of
+the z-order or a child of A, never shows. Windows reference for both:
+open (expected: B visible).
+
 Fix direction (own code, `l3-only`: the Wayland driver has no Windows
 counterpart; Windows behaviour from `present-stack-vk auto`): place the
 client subsurfaces of one top-level window in the Win32 z-order of their
