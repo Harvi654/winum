@@ -393,7 +393,7 @@ Candidate v3 (`6e474cb`, trial build 48250110677), same setup as v2
   ten drags).
 - AutoCAD: orbit and zoom work; dynamic input can be turned off and on,
   the coordinate box does not flicker; switching drawings, save, open
-  and close work.
+  and close work; no `no parent`, protocol error or `wl_subsurface` line in the log.
 - Command line (issue 9, popup placement): at first it misbehaved; with
   the Save As dialog open its strip and history were drawn in the middle
   of the screen; after saving, typing worked and it stayed in place.
