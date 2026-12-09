@@ -155,6 +155,9 @@ done
 
 say "Test units under winewayland: $WAYLAND_UNITS"
 mkdir -p "$OUTDIR/logs"
+# the launcher writes the main process's ID into the log, so that its
+# summary is told from the child processes' summaries
+x86_64-w64-mingw32-gcc -O2 -Wall -o "$OUTDIR/unit-launch.exe" "$REPRO/unit-launch.c" || exit 1
 for du in $WAYLAND_UNITS; do
     d="${du%%:*}" u="${du##*:}"
     for arch in x86_64 i386; do
@@ -162,13 +165,15 @@ for du in $WAYLAND_UNITS; do
         [ -f "$exe" ] || continue
         log="$OUTDIR/logs/$d.$arch.$u.log"
         start_compositor "$d.$arch.$u"
-        timeout -k 10 "$UNIT_TIMEOUT" ./wine "$exe" "$u" > "$log" 2>&1 || echo "exit=$?" >> "$log"
+        winexe="Z:$(printf '%s' "$PWD/$exe" | tr / '\\')"
+        timeout -k 10 "$UNIT_TIMEOUT" ./wine "$OUTDIR/unit-launch.exe" "$winexe" "$u" > "$log" 2>&1 ||
+            echo "exit=$?" >> "$log"
         ./server/wineserver -k 2>/dev/null || true
         stop_compositor "$d.$arch.$u"
         [ "$COMP_ENDED" = 1 ] && echo "compositor=ended" >> "$log"
         # the unit's summary lines (child processes print their own) and the
         # end of its log (CI artifacts may not be reachable for the reader)
-        tr -d '\r' < "$log" | grep -aE "[0-9a-f]+:$u:[^ ]* [0-9]+ tests executed|unhandled exception|last test seen" |
+        tr -d '\r' < "$log" | grep -aE "winum-main-pid|[0-9a-f]+:$u:[^ ]* [0-9]+ tests executed|unhandled exception|last test seen" |
             tail -4 | cut -c1-200 | sed "s/^/$d.$arch.$u: /"
         echo "$d.$arch.$u: last lines:"
         tr -d '\r' < "$log" | tail -5 | cut -c1-200 | sed "s/^/$d.$arch.$u:   /"

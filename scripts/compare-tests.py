@@ -49,7 +49,7 @@ def summarize(logdir):
             if m and m.group(1) == unit:
                 r.update(finished=True, tests=int(m.group(2)), todo=int(m.group(3)),
                          flaky=int(m.group(4)), failures=int(m.group(5)), skipped=int(m.group(6)))
-                r["summaries"].append((int(m.group(2)), int(m.group(5))))
+                r["summaries"].append((int(m.group(2)), int(m.group(5)), line.split(':', 1)[0].lower()))
             m = FAIL.match(line)
             if m:
                 r["fail_at"][m.group(1)] += 1
@@ -58,6 +58,8 @@ def summarize(logdir):
                 r["exit"] = line[5:]
             if line.startswith('compositor=ended'):
                 r["compositor_ended"] = True
+            if line.startswith('winum-main-pid: '):
+                r["main_pid"] = line.split()[1].lower()
         r["fail_at"] = dict(r["fail_at"])
         # child processes print their own summary lines; the main process's
         # is the last one, with the most checks, and its failure count is the
@@ -65,11 +67,16 @@ def summarize(logdir):
         # summary does not match the exit status ended in a child's summary:
         # the main process did not finish.
         sums = r.pop("summaries")
-        if sums:
+        if "main_pid" in r:
+            # the runner's launcher named the main process: its summary, and
+            # only its summary, marks a finished unit
+            r["main_finished"] = any(pid == r["main_pid"] for _, _, pid in sums)
+        elif sums:
             last = sums[-1]
             ex = r["exit"] or "0"
             status = int(ex) if ex.isdigit() else -1
-            r["main_finished"] = (last[0] == max(t for t, _ in sums) and min(last[1], 255) == status)
+            # without the launcher's line: a heuristic, not proof of identity
+            r["main_finished"] = (last[0] == max(t for t, _, _ in sums) and min(last[1], 255) == status)
         else:
             r["main_finished"] = False
         out[f"{dll}.{arch}.{unit}"] = r
@@ -132,7 +139,11 @@ def compare(vpath, spath, require_complete=False, expect_units=(), advisory_unit
     # with --require-complete a unit counts as finished only when its main
     # process printed the summary (not only its child processes)
     def fin(r):
-        return r.get("main_finished", r["finished"]) if require_complete else r["finished"]
+        # the gate needs the launcher's main process ID; without it a unit
+        # does not count as finished
+        if require_complete:
+            return bool(r.get("main_pid") and r.get("main_finished"))
+        return r["finished"]
     if not vg or vg != sg:
         print("# L2: incomplete\n")
         print(f"Test groups differ: vanilla {sorted(vg)}, series {sorted(sg)}. No comparison made.")
@@ -189,8 +200,8 @@ def compare(vpath, spath, require_complete=False, expect_units=(), advisory_unit
             continue
         new_at = {k: n for k, n in b["fail_at"].items() if n > a["fail_at"].get(k, 0)}
         gone_at = {k: n for k, n in a["fail_at"].items() if n > b["fail_at"].get(k, 0)}
-        shift, moved_at, new_at, gone_at = split_moved(gone_at, new_at)
-        # locations listed as known to flip on both sides are reported, not counted
+        # locations listed as known to flip on both sides are reported, not
+        # counted, and kept out of the moved-line pairing
         fl = {k: n for k, n in new_at.items() if k in known_flaky}
         fl.update({k: -n for k, n in gone_at.items() if k in known_flaky})
         new_at = {k: n for k, n in new_at.items() if k not in known_flaky}
@@ -198,6 +209,13 @@ def compare(vpath, spath, require_complete=False, expect_units=(), advisory_unit
         if fl:
             flaky.append((key, ", ".join(f"{k} {'fails only with the series' if n > 0 else 'fails only in vanilla'}"
                                          for k, n in sorted(fl.items()))))
+        # a gate whose two sides run the same test sources compares exact
+        # locations: pairing a vanished failure with a new one as "moved"
+        # could hide a regression
+        if require_complete:
+            shift, moved_at = None, {}
+        else:
+            shift, moved_at, new_at, gone_at = split_moved(gone_at, new_at)
         if shift is not None:
             # a patch added lines to the test file: the same failures, moved
             moved.append((key, "same failures moved by %+d lines: " % shift +
