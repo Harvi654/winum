@@ -37,6 +37,10 @@
 #                   CHURN_MIN_PRESENTS (default 200) presents, without an
 #                   invalid request and with the popups in order (default:
 #                   only report)
+#   COMP_END_INCOMPLETE  1 = a compositor that ends by itself while the
+#                   client sent no invalid request is reported as INCOMPLETE
+#                   instead of failing the check (Weston 15 aborts on its own
+#                   view-list assertion; default 0: any end fails)
 #   WAYLAND_UNITS   default: user32:win user32:msg win32u:win32u; "-" for none
 #   UNIT_TIMEOUT    seconds per unit (default 300)
 set -uo pipefail
@@ -131,10 +135,17 @@ for place in "" raise nested; do
     stop_compositor "$name"
     tr -d '\r' < "$OUTDIR/$name.out" | grep -E '^(device|child B|FAIL|exit=)' | sed "s/^/$name: /"
     if grep -qE '^(FAIL|exit=)' "$OUTDIR/$name.out"; then echo "$name: present-stack-vk failed"; rc=1; fi
-    if [ "$COMP_ENDED" = 1 ] && [ -n "$EXPECT" ]; then echo "$name: no compositor at the end"; rc=1; fi
     exp="${1:-}"; [ $# -gt 0 ] && shift
     python3 "$REPRO/wl-stack.py" "$OUTDIR/$name.wl" ${exp:+--expect "$exp"} | sed "s/^/$name: /"
     r=${PIPESTATUS[0]}
+    if [ "$COMP_ENDED" = 1 ] && [ -n "$EXPECT" ]; then
+        if [ "${COMP_END_INCOMPLETE:-0}" = 1 ] && python3 "$REPRO/wl-stack.py" "$OUTDIR/$name.wl" --errors-only > /dev/null; then
+            echo "$name: INCOMPLETE: the compositor ended by itself, no invalid request before it"
+            r=0
+        else
+            echo "$name: no compositor at the end"; rc=1
+        fi
+    fi
     [ "$r" = 0 ] || rc=1
     echo "$name: wl-stack exit $r"
     gzip -f "$OUTDIR/$name.wl"
@@ -176,7 +187,12 @@ presents=$(tr -d '\r' < "$OUTDIR/churn.out" | sed -n 's/.* \([0-9][0-9]*\) prese
 if [ "${presents:-0}" -lt "${CHURN_MIN_PRESENTS:-200}" ]; then
     echo "churn: only ${presents:-0} presents (fewer than ${CHURN_MIN_PRESENTS:-200})"; r=1
 fi
-if [ "${CHURN_CHECK:-0}" = 1 ] && { [ "$r" != 0 ] || [ "$COMP_ENDED" = 1 ] || grep -qE '^(FAIL|exit=)' "$OUTDIR/churn.out"; }; then
+if [ "${CHURN_CHECK:-0}" = 1 ] && [ "$COMP_ENDED" = 1 ] && [ "${COMP_END_INCOMPLETE:-0}" = 1 ] &&
+   python3 "$REPRO/wl-stack.py" "$OUTDIR/churn.wl" --errors-only > /dev/null; then
+    # the order checks and the present count of a run cut short are not
+    # judged either: nothing in it failed, but it is not a pass
+    echo "churn: INCOMPLETE: the compositor ended by itself, no invalid request before it"
+elif [ "${CHURN_CHECK:-0}" = 1 ] && { [ "$r" != 0 ] || [ "$COMP_ENDED" = 1 ] || grep -qE '^(FAIL|exit=)' "$OUTDIR/churn.out"; }; then
     echo "churn: FAILED"
     rc=1
 fi

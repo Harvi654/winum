@@ -9,7 +9,8 @@
 #                                do not cover the same test groups, else 0.
 #                                A unit whose log has a "compositor=ended" line
 #                                (scripts/test-wayland-zorder.sh) on either side
-#                                is listed as incomplete and not compared.
+#                                is listed as incomplete and not compared, and so
+#                                is a unit that finishes only with the series.
 #                                VANILLA/SERIES: a results JSON file, or a
 #                                directory searched for results-*-<group>.json
 #                                (one per CI job), merged.
@@ -121,6 +122,12 @@ def compare(vpath, spath):
             continue
         if a["finished"] and not b["finished"]:
             regress.append((key, "does not finish with the series (exit %s)" % b["exit"]))
+            continue
+        if b["finished"] and not a["finished"]:
+            # vanilla stopped early (a timeout): the checks it never reached
+            # would show up as new failures, so the unit is re-run instead
+            incomplete.append((key, "vanilla does not finish (exit %s), the series does; "
+                               "not compared" % a["exit"]))
             continue
         new_at = {k: n for k, n in b["fail_at"].items() if n > a["fail_at"].get(k, 0)}
         gone_at = {k: n for k, n in a["fail_at"].items() if n > b["fail_at"].get(k, 0)}
