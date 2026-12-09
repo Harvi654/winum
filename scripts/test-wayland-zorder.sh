@@ -14,10 +14,18 @@
 #    shows A, B, B (README of that directory, "Deviation confirmed").
 # 2. The test units in WAYLAND_UNITS (dll:unit) under the Wayland driver,
 #    summarized like scripts/test-series.sh does, for a paired comparison.
+# 3. present-churn-vk.exe (same directory): a Vulkan child presenting from
+#    a second thread while windows are hidden, shown, raised, moved and an
+#    owner changes its surface role; wl-stack.py --errors-only looks for
+#    stacking requests from orphaned or non-sibling subsurfaces and protocol
+#    errors. Last, as such a request can end the compositor (Weston 13
+#    asserts in subsurface_set_position).
 #
 # Needs weston, vulkan-swrast (lavapipe), mingw-w64-gcc and vulkan-headers.
 # Environment (each on its own export line):
 #   EXPECT          "A B B" to check the three placements (default: only report)
+#   CHURN_CHECK     1 = present-churn-vk must end normally without an invalid
+#                   request (default: only report)
 #   WAYLAND_UNITS   default: user32:win user32:msg win32u:win32u
 #   UNIT_TIMEOUT    seconds per unit (default 300)
 set -uo pipefail
@@ -70,6 +78,7 @@ for place in "" raise nested; do
         > "$OUTDIR/$name.out" 2> "$OUTDIR/$name.wl" || echo "exit=$?" >> "$OUTDIR/$name.out"
     ./server/wineserver -w
     tr -d '\r' < "$OUTDIR/$name.out" | grep -E '^(device|child B|FAIL|exit=)' | sed "s/^/$name: /"
+    if grep -qE '^(FAIL|exit=)' "$OUTDIR/$name.out"; then echo "$name: present-stack-vk failed"; rc=1; fi
     exp="${1:-}"; [ $# -gt 0 ] && shift
     python3 "$REPRO/wl-stack.py" "$OUTDIR/$name.wl" ${exp:+--expect "$exp"} | sed "s/^/$name: /"
     r=${PIPESTATUS[0]}
@@ -92,4 +101,22 @@ for du in $WAYLAND_UNITS; do
     done
 done
 python3 "$HERE/scripts/compare-tests.py" summarize "$OUTDIR/logs" > "$OUTDIR/results-wayland.json"
+
+say "present-churn-vk under winewayland"
+x86_64-w64-mingw32-gcc -O2 -Wall -I"${VKINC:-/tmp/vkinc}" -o "$OUTDIR/present-churn-vk.exe" \
+    "$REPRO/present-churn-vk.c" -lgdi32 -luser32 || exit 1
+WAYLAND_DEBUG=1 timeout -k 5 90 ./wine "$OUTDIR/present-churn-vk.exe" 6 \
+    > "$OUTDIR/churn.out" 2> "$OUTDIR/churn.wl" || echo "exit=$?" >> "$OUTDIR/churn.out"
+./server/wineserver -k 2>/dev/null || true
+tr -d '\r' < "$OUTDIR/churn.out" | grep -E '^(churn|FAIL|exit=)' | sed "s/^/churn: /"
+grep -m2 -E 'Failed to read events' "$OUTDIR/churn.wl" | sed "s/^/churn: /"
+grep -m2 -E 'Assertion|error' "$OUTDIR/weston.log" | sed "s/^/churn: weston: /"
+python3 "$REPRO/wl-stack.py" "$OUTDIR/churn.wl" --errors-only | tail -3 | sed "s/^/churn: /"
+r=${PIPESTATUS[0]}
+echo "churn: wl-stack exit $r"
+if [ "${CHURN_CHECK:-0}" = 1 ] && { [ "$r" != 0 ] || grep -qE '^(FAIL|exit=)' "$OUTDIR/churn.out"; }; then
+    echo "churn: FAILED"
+    rc=1
+fi
+gzip -f "$OUTDIR/churn.wl"
 exit "$rc"
