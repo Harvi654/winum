@@ -1,0 +1,100 @@
+# L2 and L3 of the candidate winewayland-client-subsurface-zorder, paired:
+# baseline = the trial series without the candidate, candidate = with it.
+# Each variant builds Wine with its tests (scripts/test-series.sh), runs the
+# user32 and win32u suites under Xvfb (X11 driver, the usual L2), then the
+# same Wine under a headless Weston with lavapipe (Wayland driver):
+# present-stack-vk in its three placements, read back from WAYLAND_DEBUG by
+# wl-stack.py, and a few window test units (scripts/test-wayland-zorder.sh).
+# Publishes nothing.
+name: Compare the winewayland client subsurface z-order candidate
+on:
+  push:
+    branches: ['test-run/winum-11.23-2-wayland-zorder-trial']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: winewayland-client-subsurface-zorder-l2
+  cancel-in-progress: true
+jobs:
+  suites:
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [baseline, candidate]
+    runs-on: ubuntu-24.04
+    container: archlinux:base-devel
+    timeout-minutes: 340
+    env:
+      VARIANT: ${{ matrix.variant }}
+      TESTS: user32 win32u
+      GROUP: zorder
+      MAKE_L1: '0'
+      WORK: /tmp/zorder-tests
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Dependencies (official Arch repositories)
+        run: |
+          pacman-key --init
+          pacman -Syu --noconfirm --needed git python curl xz mingw-w64-gcc xorg-server-xvfb xorg-xauth \
+            alsa-lib libpulse gnutls krb5 dbus fontconfig freetype2 ttf-dejavu \
+            libx11 libxext libxi libxrandr libxrender libxcursor libxcomposite libxinerama libxxf86vm libxkbcommon \
+            wayland wayland-protocols mesa libglvnd vulkan-icd-loader vulkan-headers vulkan-swrast weston \
+            gst-plugins-base-libs sdl2 libcups libgphoto2 sane libpcap v4l-utils pcsclite unixodbc ocl-icd opencl-headers giflib
+          mkdir -p /tmp/vkinc
+          cp -r /usr/include/vulkan /usr/include/vk_video /tmp/vkinc/
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Build and run the user32 and win32u suites (X11)
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          if [[ "$VARIANT" == baseline ]]; then
+            sed -i '/^winewayland-client-subsurface-zorder\.patch$/d' patches/series
+          fi
+          grep -c . patches/series
+          bash scripts/test-series.sh series out
+      - name: Wayland driver (headless Weston, lavapipe)
+        if: always()
+        run: |
+          src=$(ls -d "$WORK"/wine-*/build)
+          if [[ "$VARIANT" == baseline ]]; then export EXPECT=""; else export EXPECT="A B B"; fi
+          bash scripts/test-wayland-zorder.sh "$src" out/wayland
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: zorder-l2-${{ matrix.variant }}
+          path: |
+            out/results-series-zorder.json
+            out/logs/
+            out/wayland/*.out
+            out/wayland/*.wl.gz
+            out/wayland/results-wayland.json
+            out/wayland/logs/
+            out/wayland/weston.log
+          if-no-files-found: warn
+  compare:
+    needs: suites
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: zorder-l2-*
+          path: results
+      - name: Compare (X11 suites, then the Wayland units)
+        run: |
+          set -o pipefail
+          mkdir -p x11/baseline x11/candidate wl/baseline wl/candidate
+          for v in baseline candidate; do
+            cp results/zorder-l2-$v/results-series-zorder.json x11/$v/ || true
+            cp results/zorder-l2-$v/wayland/results-wayland.json wl/$v/ || true
+          done
+          {
+            echo "## X11 (Xvfb): user32, win32u"
+            python3 scripts/compare-tests.py compare x11/baseline x11/candidate || true
+            echo
+            echo "## Wayland (headless Weston): window units"
+            python3 scripts/compare-tests.py compare wl/baseline wl/candidate || true
+          } | tee -a "$GITHUB_STEP_SUMMARY"
