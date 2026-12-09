@@ -382,6 +382,29 @@ The command line copy and the application menu in the middle are the
 placement of owned popups (issue 9), not the stacking of client
 subsurfaces; neutron-wine's placement work is the guide there.
 
+## L3/L4 of the z-order candidate v3 (2026-12-09)
+
+Candidate v3 (`6e474cb`, trial build 48250110677), same setup as v2
+(KDE Plasma 6 Wayland, `acad-wl`, AutoCAD 2027.1.1, DirectX 12).
+
+- Reproducers: `present-stack-vk manual` A, `raise` B, `nested` B (A
+  again after B is removed) - as on Windows; `present-drag-vk child
+  layered` keeps updating (6 to 93 `UpdateLayeredWindow` calls per drag,
+  ten drags).
+- AutoCAD: orbit and zoom work; dynamic input can be turned off and on,
+  the coordinate box does not flicker; switching drawings, save, open
+  and close work.
+- Command line (issue 9, popup placement): at first it misbehaved; with
+  the Save As dialog open its strip and history were drawn in the middle
+  of the screen; after saving, typing worked and it stayed in place.
+  When exactly it settles is not known.
+- Start page: grey again, as on the baseline (white in the v2 run); the
+  mouse cursor disappears over it, as seen before with WebView2 content.
+
+Same as v2 apart from the Start page colour, which is not attributed to
+v3 (WebView2 state varies between runs; see
+`docs/wine-repro/winewayland-webview2/` for that investigation).
+
 ## Next steps
 
 1. Run AutoCAD on the same copy with neutron-wine 11.10-231 and note
