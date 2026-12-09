@@ -351,6 +351,37 @@ Open: the same on KDE (`present-stack-vk manual ...`), `present-drag-vk`,
 and the L4 in AutoCAD and Inventor (`HANDOFF-zorder.md`, "Tests the
 maintainer runs").
 
+## L3/L4 of the z-order candidate v2 (2026-12-09)
+
+Candidate `patches/candidates/winewayland-client-subsurface-zorder/` v2
+(`topic/winewayland-client-subsurface-zorder` `6efac66`), trial build
+48222530332 (winum 11.23-2 + candidate), KDE Plasma 6 Wayland,
+`acad-wl`, AutoCAD 2027.1.1 on DirectX 12 (vkd3d-proton).
+
+Reproducers (L3): `present-stack-vk manual` A stays visible; `raise` and
+`nested` show B while it presents and A again after it is removed - all
+three as on Windows. `present-drag-vk child layered` keeps updating
+(110, 60, 52 `UpdateLayeredWindow` calls per drag).
+
+AutoCAD (L4):
+
+| # | Issue | With v2 |
+|---|---|---|
+| 1, 2 | crash / old drawing over the new one when opening another drawing | opens, switching between drawings works (protocol error grep: open) |
+| 3 | Start page | now all white (was grey); not compared with the baseline yet |
+| 4 | command line | hover OK; after clicking into it a translucent copy appears in the middle of the screen, and typing goes there too; after some step it stopped and typing worked normally; after closing all drawings and Open on the Start page the copy appeared in the middle again |
+| 5 | dynamic input box | no flicker (circle, line) |
+| 6 | orbit | works, zoom works |
+| 9 | popup placement | the application menu (A button) opens in the middle of the screen |
+| 10 (new) | Delete with a selected line | activates the command line, nothing is erased; erasing through the context menu works. Not yet checked on the baseline or X11 |
+
+The maintainer: drawing feels as fluent as on Windows. The Open dialog
+draws normally (its list was black under neutron-wine).
+
+The command line copy and the application menu in the middle are the
+placement of owned popups (issue 9), not the stacking of client
+subsurfaces; neutron-wine's placement work is the guide there.
+
 ## Next steps
 
 1. Run AutoCAD on the same copy with neutron-wine 11.10-231 and note
