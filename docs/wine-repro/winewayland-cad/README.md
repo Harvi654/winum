@@ -286,6 +286,16 @@ run 48201092660, 2026-12-09): red only in both - B, raised to the top of
 the z-order or a child of A, never shows. Windows reference for both:
 open (expected: B visible).
 
+AutoCAD's window tree (first orbit trace, `parents.awk`): each drawing
+view is an `ACADDM_CHILD_DXGI_FLIP_MODE_VIEW_CLASS` window (style
+`0x5e000000`) inside an MFC view (`Afx:...:28`, `0x56300000`), inside the
+MDI child (`Afx:...:b`), inside `mdiclient`, inside the main frame
+`AfxMDIFrame140u`; three such views in that run. The `#c0ba` windows
+(`0x6cf0000`, no parent, each with one `#c0bc` child) are hidden
+top-level windows. In that run no new view window appeared during the
+orbits; in the later run (without `trace+win`) the orbit window
+`0x30030a` did, so its parent is still open.
+
 Fix direction (own code, `l3-only`: the Wayland driver has no Windows
 counterpart; Windows behaviour from `present-stack-vk auto`): place the
 client subsurfaces of one top-level window in the Win32 z-order of their
