@@ -131,7 +131,7 @@ the wineserver's tree; the driver has no such generation to read.
 ## Answers to the third review (CI gate, patch unchanged)
 
 The gate's checks are tested without Wine by
-`scripts/selftest-zorder-gate.sh` (28 synthetic cases, run by the compare
+`scripts/selftest-zorder-gate.sh` (33 synthetic cases, run by the compare
 job before the comparison), including each case of the review.
 
 | Review point | Change |
@@ -139,6 +139,7 @@ job before the comparison), including each case of the review.
 | P2 KWin comparison passes with a candidate-only compositor loss, a baseline timeout, a missing candidate unit or two timeouts | `compare-tests.py` returns 2 (not a pass) for any incomplete pair; the Wayland comparison runs with `--require-complete --expect-units` (the six units and architectures), which also makes incomplete a unit that finishes only with the series, a unit neither side finishes and a unit missing on either side. The series' failures of an incomplete pair are listed as evidence. A regression still returns 1. |
 | P2 Weston discards failures seen before its abort | the verdict of each step is in `scripts/lib/zorder-verdict.sh`: a `FAIL` line, a wrong stack or popup order, an order check without a single pair, an invalid request or a protocol error fail the step even when the compositor ended later; only what the end left unobserved (B's frame, order rounds, presents, the exit status) becomes incomplete, and only with `COMP_END_INCOMPLETE=1` (Weston). |
 | P2 `set_position` on an orphaned subsurface not recognised | `wl-stack.py` marks the subsurfaces of a destroyed parent surface; a `set_position`, `place_above` or `place_below` on one is invalid (exit 3). The vanilla KWin trace is now flagged at the request, before the compositor's `no parent` error. |
+| Found while re-running the gate | the `user32` units `win` and `msg` never finish under vanilla winewayland: on both sides the main process ends with exit 1 before its summary (`msg`: libwayland rejects `wp_pointer_warp_v1.warp_pointer` with a null surface); only the summaries of their child processes were in the logs, which the comparison took for a finished unit. A unit now counts as finished only when the last summary has the most checks and its failure count is the exit status; with `--require-complete` the four `user32` units are advisory (compared where possible, listed when not comparable, never a pass by themselves) and the two `win32u` units hold the gate. The `user32` suites are fully compared under X11. The popup order lines are numbered so that a missing round is named (one of 12 was missing in two CI runs, none locally). |
 | P2 any positive number of order checks accepted | `--rounds N` (12 in the runner): fewer checks is exit 4 (incomplete when the compositor ended, a failure otherwise), more is a failure. |
 
 ## Answers to the second review (v3)
