@@ -265,6 +265,21 @@ drawing view window during the orbit (`WAYLAND_WindowPosChanged`
 B raised explicitly (`SetWindowPos(HWND_TOP)`) on Windows and Wayland.
 `HANDOFF-zorder.md` is on hold until this is settled.
 
+Window positions during the orbit (same log, `WAYLAND_WindowPosChanged`
+and `wayland_client_surface_update` between press and release): the
+orbit window `0x30030a` (1920x821 at (0,0) of its parent) gets
+`after 0x1` (HWND_BOTTOM) with flags `0x10`, then `0x1857` (shown);
+its client surface is updated 84 times; `0x50304`'s client surface 11
+times. Moved to the bottom of its siblings, the orbit window can only be
+visible on Windows if it is not a sibling of the drawing view but a child
+of a window under which it is drawn - e.g. a child of the view window.
+winewayland places a child's client subsurface above the top-level
+surface like any other, so it can end up under its own parent's client
+subsurface. `present-stack-vk` got two more placements to compare with
+Windows: `raise` (sibling, then HWND_TOP) and `nested` (B a child of A).
+Open: the parent of AutoCAD's orbit window (`trace+win`,
+`NtUserCreateWindowEx`).
+
 Fix direction (own code, `l3-only`: the Wayland driver has no Windows
 counterpart; Windows behaviour from `present-stack-vk auto`): place the
 client subsurfaces of one top-level window in the Win32 z-order of their

@@ -4,17 +4,23 @@
  * top in the Win32 z-order is also the one on screen.
  *
  * AutoCAD's orbit under winewayland (README "Issue 6", 2026-12-09):
- * during the orbit AutoCAD shows a new child window over the drawing view,
- * of the same size, with a new D3D12 swap chain, and presents the orbit
- * into it. winewayland places every client (Vulkan) subsurface right above
+ * during the orbit AutoCAD presents into a new child window of the drawing
+ * view's size (moved with HWND_BOTTOM, then shown) and the frames do not
+ * show. winewayland places every client (Vulkan) subsurface right above
  * the top-level surface (wl_subsurface_place_above(client, toplevel)),
- * which puts the newer child's subsurface under the older one: the orbit
- * is drawn but hidden under the last frame of the drawing view.
+ * whatever the windows' z-order or parent; the placements below compare
+ * that with Windows.
  *
  * Child A is created first and presents red once. Space or a left click
  * creates child B with the same rectangle (a new child is at the top of
  * the z-order) and presents green and blue in turn every 50 ms until the
  * next Space or click, which destroys B. On Windows B covers A.
+ *
+ * Second argument, how B is placed:
+ *   (none)  B is a sibling of A, as CreateWindow puts it (on Windows 10
+ *           a later child is created below the earlier one, 2026-12-09);
+ *   raise   B is a sibling of A, then SetWindowPos(B, HWND_TOP);
+ *   nested  B is a child of A, covering A's client area.
  *
  * "auto" as the first argument measures instead: B is created, presents
  * for 500 ms, then the pixel at the centre of the children is read from
@@ -26,7 +32,7 @@
  * follows present-lag-vk.c (docs/wine-repro/winex11-vulkan-offscreen-present/).
  * vulkan-1.dll is loaded at run time.
  *
- * Usage: present-stack-vk.exe [auto]
+ * Usage: present-stack-vk.exe [auto|manual] [raise|nested]
  */
 #define VK_USE_PLATFORM_WIN32_KHR
 #define VK_NO_PROTOTYPES
@@ -77,6 +83,7 @@ struct chain
 static struct chain a, b;
 static HWND top;
 static RECT child_rect;
+static enum { PLACE_SIBLING, PLACE_RAISE, PLACE_NESTED } place;
 
 static const float red[4] = {0.8f, 0.1f, 0.1f, 1.0f};
 static const float green[4] = {0.1f, 0.7f, 0.1f, 1.0f};
@@ -365,16 +372,26 @@ static void b_start(void)
     HWND hwnd;
 
     if (b.hwnd) return;
-    hwnd = CreateWindowA("present_stack_vk_child", "B", WS_CHILD | WS_VISIBLE | WS_CLIPSIBLINGS,
-                         child_rect.left, child_rect.top, child_rect.right - child_rect.left,
-                         child_rect.bottom - child_rect.top, top, NULL, GetModuleHandleA(NULL), NULL);
+    if (place == PLACE_NESTED)
+        hwnd = CreateWindowA("present_stack_vk_child", "B", WS_CHILD | WS_VISIBLE | WS_CLIPSIBLINGS,
+                             0, 0, child_rect.right - child_rect.left, child_rect.bottom - child_rect.top,
+                             a.hwnd, NULL, GetModuleHandleA(NULL), NULL);
+    else
+        hwnd = CreateWindowA("present_stack_vk_child", "B", WS_CHILD | WS_VISIBLE | WS_CLIPSIBLINGS,
+                             child_rect.left, child_rect.top, child_rect.right - child_rect.left,
+                             child_rect.bottom - child_rect.top, top, NULL, GetModuleHandleA(NULL), NULL);
     if (!hwnd || chain_create(&b, hwnd))
     {
         if (hwnd) DestroyWindow(hwnd);
         return;
     }
-    printf("child B %p created on top of child A %p; top of the z-order: %s\n", hwnd, a.hwnd,
-           GetWindow(top, GW_CHILD) == hwnd ? "B" : "A");
+    if (place == PLACE_RAISE) SetWindowPos(hwnd, HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+    if (place == PLACE_NESTED)
+        printf("child B %p created as a child of A %p\n", hwnd, a.hwnd);
+    else
+        printf("child B %p created as a sibling of A %p (%s); top of the z-order: %s\n", hwnd, a.hwnd,
+               place == PLACE_RAISE ? "raised with HWND_TOP" : "as created",
+               GetWindow(top, GW_CHILD) == hwnd ? "B" : "A");
     fflush(stdout);
     chain_present(&b, green);
     SetTimer(top, 1, 50, NULL);
@@ -473,6 +490,8 @@ int main(int argc, char **argv)
     MSG msg;
     int ret = 0;
 
+    if (argc > 2 && !strcmp(argv[2], "raise")) place = PLACE_RAISE;
+    if (argc > 2 && !strcmp(argv[2], "nested")) place = PLACE_NESTED;
     SetProcessDPIAware();
     memset(&wc, 0, sizeof(wc));
     wc.lpfnWndProc = top_proc;
@@ -491,7 +510,7 @@ int main(int argc, char **argv)
     if (!top) return fail("CreateWindow top", (int)GetLastError());
     GetClientRect(top, &child_rect);
     InflateRect(&child_rect, -40, -40);
-    child = CreateWindowA("present_stack_vk_child", "A", WS_CHILD | WS_VISIBLE | WS_CLIPSIBLINGS,
+    child = CreateWindowA("present_stack_vk_child", "A", WS_CHILD | WS_VISIBLE | WS_CLIPSIBLINGS | WS_CLIPCHILDREN,
                           child_rect.left, child_rect.top, child_rect.right - child_rect.left,
                           child_rect.bottom - child_rect.top, top, NULL, wc.hInstance, NULL);
     if (!child) return fail("CreateWindow child", (int)GetLastError());
