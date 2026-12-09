@@ -44,11 +44,13 @@ paints the windows: bottom sibling first, each window below its own
 children, the lowest directly above the toplevel window's surface. The
 subsurfaces of windows owned by the toplevel go above the topmost client
 subsurface. This is redone only when something that can change the order
-happened (a z-order change, a window shown or hidden, a client surface
-created or removed); on other presents it costs a lock and a compare.
-The window list is read from win32u before the driver's window-data lock
-is taken, and a list that is out of date when the lock is held is
-dropped.
+happened (a z-order change, a window shown or hidden, a client or popup
+subsurface created or removed); on other presents it costs a lock and a
+compare. Such a change is announced (a counter is raised) while the
+driver's window-data lock is held and after the change is made, and the
+window concerned is restacked once the lock is free. The window list is
+read from win32u before the lock is taken and used only if nothing was
+announced in between; otherwise it is read again.
 
 Two faults of vanilla Wine 11.23 that lie on the same paths are removed
 (v2, found with `present-churn-vk` after the cross review): the driver no
@@ -88,23 +90,27 @@ WINEDEBUG=+timestamp,trace+waylanddrv,trace+fps WAYLAND_DEBUG=1 wine acad.exe 2>
 
 | Level | Result | Date |
 | --- | --- | --- |
-| L0 | v1: trial series (winum-11.23-2 trial) + candidate, both architectures, `--fuzz=0`: [run 48206291192](https://github.com/Harvi654/winum/actions/runs/48206291192), passed; binary SHA-256 `0a444f79...ecd51c6183b`.  v2: passed 2026-12-09, [run 48222530332](https://github.com/Harvi654/winum/actions/runs/48222530332). | 2026-12-09 |
+| L0 | v1: trial series (winum-11.23-2 trial) + candidate, both architectures, `--fuzz=0`: [run 48206291192](https://github.com/Harvi654/winum/actions/runs/48206291192), passed; binary SHA-256 `0a444f79...ecd51c6183b`. v2: passed, [run 48222530332](https://github.com/Harvi654/winum/actions/runs/48222530332). v3: pending | 2026-12-09 |
 | L1 | none (`l3-only`, reason above) | - |
-| L2 | v1: [run 48208057422](https://github.com/Harvi654/winum/actions/runs/48208057422): user32 and win32u paired under Xvfb (X11 driver - the patch is not exercised there, the run shows the rest of the series is unchanged), 56 units, and `user32:win`, `user32:msg`, `win32u:win32u` paired under winewayland (headless Weston), six units; no new failures. The compositor (Weston 15.0.1) ended on an internal assertion during those Wayland units in both variants, so they ran partly without one; since v2 the runner starts a fresh Weston for each step and reports such an end with the step. v2: [run 48232135746](https://github.com/Harvi654/winum/actions/runs/48232135746), 56 X11 units: no regression, nothing fixed. Wayland units: Weston 15.0.1 ended on its assertion in 4 of 6 baseline and 3 of 6 candidate units, so the pairs are not comparable; the one "regression" (`user32.i386.win`, `test_SC_SIZE`, an interactive move by SC_SIZE did not move the window) is in a unit whose baseline lost its compositor and the candidate's did not. | 2026-12-09 |
-| L3 | `present-stack-vk`, local and CI: vanilla A, A, A; v1 and v2 A, B, B (Windows: A, B, B); 8-10 `place_above` per run instead of 37-39. `present-churn-vk`, local: vanilla and v1 hang (lock inversion) or make Weston abort (request on an orphaned subsurface); v2 normal in 9 runs, no invalid request. CI v2, same run (Weston 15.0.1, lavapipe): `present-stack-vk` baseline A/A/A, v2 A/B/B; `present-churn-vk` baseline sends `place_above` from an orphaned subsurface (`wl_subsurface#31.place_above(wl_surface#67)`) and Weston aborts in `subsurface_set_position` (`sub->parent`), v2 383 steps, 2741 presents, no invalid request. KDE (maintainer): pending | 2026-12-09 |
-| L4 | AutoCAD 2027 (DirectX 12, vkd3d-proton) orbit, zoom, command line, dynamic input, second drawing; Inventor 2027 on its Wayland copy, DirectX 11 and 12: pending | - |
-| Cross review | v1: Codex, hold - two blockers ([review](../../patches/candidates/winewayland-client-subsurface-zorder/cross-review-2026-12-09.md)); v2 answers them (candidate README); v2 review pending | 2026-12-09 |
+| L2 | X11 (user32, win32u under Xvfb, 56 units; the patch is not exercised there): v1 [run 48208057422](https://github.com/Harvi654/winum/actions/runs/48208057422) and v2 [run 48232135746](https://github.com/Harvi654/winum/actions/runs/48232135746), no regression. Wayland units (`user32:win`, `user32:msg`, `win32u:win32u`, both architectures): v1 and v2 **inconclusive** - Weston 15.0.1 aborted on its own assertion (`view_list_needs_rebuild`) in 4 of 6 baseline and 3 of 6 candidate units of the v2 run and during the units of the v1 run; the single difference (`user32.i386.win` `test_SC_SIZE`) pairs a baseline without a compositor with a candidate that kept one. v3: paired under KWin's virtual backend, pending | 2026-12-09 |
+| L3 | Automated (lavapipe; Weston 13 and 15, KWin 5.27): `present-stack-vk` vanilla A, A, A; v1 to v3 A, B, B (Windows: A, B, B); 8-10 `place_above` per run instead of 37-39. `present-churn-vk`: vanilla and v1 hang (lock inversion) or lose the connection on a request from an orphaned subsurface (Weston aborts; KWin `no parent`); v2 and v3 no invalid request (CI v2: 383 steps, 2741 presents). Popup order after recreation (v3 test): v2 and v3 in order; with 20 ms added before the lock in `WAYLAND_WindowPosChanged()` (test build only) v2 wrong in 15 of 30 rounds, v3 30 of 30 in order. Maintainer, v2, KDE Plasma 6, trial build 48222530332: `present-stack-vk` manual A, raise B, nested B, as on Windows; `present-drag-vk child layered` keeps updating. v3 on KDE: pending | 2026-12-09 |
+| L4 | Maintainer, v2, KDE Plasma 6, AutoCAD 2027.1.1, DirectX 12 (vkd3d-proton), prefix `acad-wl`: orbit and zoom work, dynamic input without flicker, second drawing opens and switching works, as fluent as on Windows, Open dialog normal; no `protocol error`/`no parent` in the log. Seen, not from this patch: the command line's copy and the application menu in the middle of the screen (popup placement, issue 9); not yet compared with the baseline: white Start page, Delete on a selected line erases nothing. Inventor 2027 and v3: pending | 2026-12-09 |
+| Cross review | v1: Codex, hold - two blockers ([review](../../patches/candidates/winewayland-client-subsurface-zorder/cross-review-2026-12-09.md)). v2: Codex, blockers closed, hold for P2 ([review](../../patches/candidates/winewayland-client-subsurface-zorder/cross-review-v2-2026-12-09.md)). v3 answers it (candidate README); v3 review pending | 2026-12-09 |
 
 ## Open points
 
-- The stacking serial is global: after a z-order change anywhere in the
-  process each toplevel with client surfaces restacks once on its next
-  update; the frequency during an AutoCAD orbit is not measured.
+- The stacking generation is global: after a z-order change anywhere in
+  the process each toplevel with client surfaces restacks once on its
+  next update; the frequency during an AutoCAD orbit is not measured.
+- A window list that caught a tree change half-way can be applied until
+  the driver hears of the change (candidate README, "Snapshot and tree
+  changes").
 - Client surfaces that win32u keeps unused stay where they are, or are
   restacked as the window's client surface until replaced (possibly
   AutoCAD's issue 2, not checked).
-- Whether v2 removes AutoCAD's issue 1 (`wl_subsurface ... no parent`)
-  is a hypothesis for the L4.
+- AutoCAD's issue 1 (`wl_subsurface ... no parent`): reproduced on KWin
+  with vanilla and `present-churn-vk`; gone in the v2 AutoCAD L4 on KDE.
+  One L4 session so far.
 
 ## Notes for a Wine bug report
 
@@ -126,6 +132,8 @@ thread holds win32u's surfaces lock and waits for that lock; (2) an
 owned popup whose owner's surface was made again keeps its subsurface of
 the destroyed surface and sends `set_position`/`place_above` on it, which
 ends the connection (Weston aborts, KWin reports `no parent`).
+Under KWin the second one gives exactly `wl_subsurface@41: error 0: no
+parent` with `present-churn-vk` on vanilla Wine.
 
 ## History
 
@@ -136,3 +144,9 @@ ends the connection (Weston aborts, KWin reports `no parent`).
   restacked with their owner instead of placed on their own reconfigure;
   stale or inconsistent snapshots dropped; iterative tree walk; no
   `update_client_surfaces()` under the mutex (deadlock in vanilla too).
+- v3 (2026-12-09): after Codex's second review - the stacking generation
+  is raised under the mutex after role and owner changes, the owner is
+  restacked after unlock when it changed, and a window-list snapshot is
+  applied only in the generation it was read in; tests check the order
+  of recreated popups, use KWin for the paired Wayland units, and mark
+  units whose compositor ended as incomplete.

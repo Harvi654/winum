@@ -1,7 +1,8 @@
 # winewayland: client subsurfaces in the Win32 z-order
 
-Candidate, not in `patches/series`. Current version: **v2** (2026-12-09,
-after Codex's cross review, [`cross-review-2026-12-09.md`](cross-review-2026-12-09.md)).
+Candidate, not in `patches/series`. Current version: **v3** (2026-12-09,
+after Codex's second review, [`cross-review-v2-2026-12-09.md`](cross-review-v2-2026-12-09.md);
+first review: [`cross-review-2026-12-09.md`](cross-review-2026-12-09.md)).
 Page: [`docs/patches/winewayland-client-subsurface-zorder.md`](../../../docs/patches/winewayland-client-subsurface-zorder.md).
 Investigation: [`docs/wine-repro/winewayland-cad/`](../../../docs/wine-repro/winewayland-cad/README.md)
 (on `topic/winewayland-cad`), issue 6 and its handoff `HANDOFF-zorder.md`.
@@ -19,20 +20,21 @@ not the windows' z-order.
 `present-stack-vk` (child A red, child B with the same rectangle and its
 own swap chain), measured 2026-12-09:
 
-| B placed | Windows 10 | winewayland, vanilla 11.23-2 trial | with the candidate (v1, v2) |
+| B placed | Windows 10 | winewayland, vanilla 11.23-2 trial | with the candidate (v1 to v3) |
 |---|---|---|---|
 | created after A (below A in the z-order) | A | A | A |
 | `raise`: `SetWindowPos(B, HWND_TOP)` | **B** | A | B |
 | `nested`: B a child of A | **B** | A | B |
 
 The candidate column comes from the automated L3 below (protocol stream,
-headless Weston); on KDE it is the maintainer's L3.
+headless Weston and KWin) and, for v2, from the maintainer's L3 on KDE
+Plasma 6 (colour seen).
 
 AutoCAD 2027 presents its orbit into a new child window over the drawing
 view, and under winewayland showed no intermediate frame (issue 6).
 
-v2 also removes two faults the cross review pointed at, which exist in
-vanilla Wine 11.23 too (`present-churn-vk`, below):
+Since v2 it also removes two faults the first review pointed at, which
+exist in vanilla Wine 11.23 too (`present-churn-vk`, below):
 
 - **Deadlock.** A window whose surface changes role (toplevel <->
   subsurface) called win32u's `update_client_surfaces()` with the driver's
@@ -45,12 +47,13 @@ vanilla Wine 11.23 too (`present-churn-vk`, below):
   subsurface of its owner's previous surface when the owner got a new one
   (`wayland_surface_make_subsurface()` returned early for the same owner
   HWND); its next reconfigure sent `set_position` and `place_above` on it.
-  Weston 13 aborts (`subsurface_set_position: Assertion 'sub->parent'
-  failed`) and Wine exits. KWin answers such a request with a protocol
-  error - probably AutoCAD's issue 1 (`wl_subsurface#47: error 0: no
-  parent`), to be checked in the L4.
+  Weston 13 and 15 abort (`subsurface_set_position: Assertion
+  'sub->parent' failed`) and Wine exits. KWin (5.27, virtual backend)
+  ends the client's connection with `wl_subsurface@41 ... error 0: "no
+  parent"` (vanilla, 3 of 3 local runs) - the message of AutoCAD's issue
+  1. With v2 the AutoCAD log on KDE showed no protocol error (L4 below).
 
-## What the patch does (v2)
+## What the patch does (v3)
 
 - `wayland_surface_reconfigure_client()` only positions the subsurface;
   it no longer stacks it.
@@ -66,17 +69,24 @@ vanilla Wine 11.23 too (`present-churn-vk`, below):
   above the toplevel's surface, and the subsurfaces of owned windows
   (`owner_hwnd == toplevel`) above the topmost client subsurface, bottom
   first in the top-level z-order, and commits the toplevel surface.
-- It runs only when a global stacking serial is newer than the one the
-  toplevel was last stacked for, and drops its work under the mutex if
-  a newer snapshot was applied meanwhile or the toplevel got a new
-  surface. The serial is raised by `WAYLAND_WindowPosChanged` without
-  `SWP_NOZORDER` or with show/hide, by creating or destroying a client
-  subsurface, and by a new client surface for a window. Callers:
-  `wayland_client_surface_update()` (win32u calls it for each present and
-  after each `WindowPosChanged`, under its `surfaces_lock`, without the
-  win_data mutex), `set_client_surface()` (after the mutex is released),
-  and `WAYLAND_WindowPosChanged()` for the owner or root, after the mutex
-  is released.
+- **Stacking generation.** A global counter, raised **with the win_data
+  mutex held and after the change** whenever the z-order or the set of
+  client or owned subsurfaces of a toplevel may have changed:
+  `WAYLAND_WindowPosChanged()` without `SWP_NOZORDER` or with show/hide
+  (after its surface and role changes), `wayland_surface_make_subsurface()`
+  when it makes a new owned subsurface, `wayland_client_surface_attach()`
+  when it makes or destroys a client subsurface, `set_client_surface()`
+  for a new client surface. Whoever raises it restacks the toplevel
+  concerned after releasing the mutex: `WAYLAND_WindowPosChanged()` the
+  owner or root when the generation changed under its lock,
+  `set_client_surface()` the toplevel, and win32u's client surface update
+  after `WindowPosChanged` (`wayland_client_surface_update()`).
+- **Applying a snapshot.** A toplevel restacks when the generation differs
+  from the one it was last stacked for. The window lists are read before
+  the mutex is taken; under the mutex they are applied only if the
+  generation is still the one they were read in and the toplevel still
+  has the same surface. Otherwise they are read again, up to four times;
+  after that the next update does it (the toplevel stays marked).
 - Client subsurfaces are created, positioned, stacked and destroyed only
   under the win_data mutex (`wayland_win_data_lock()` in
   `wayland_client_surface_attach()`).
@@ -86,35 +96,64 @@ vanilla Wine 11.23 too (`present-churn-vk`, below):
   client subsurface is made again on its next attach, an owned window's
   on its next `WindowPosChanged`.
 - An owned window's own reconfigure only positions its subsurface; a new
-  subsurface starts above its siblings, and its z-order is kept by the
-  owner's restack.
+  subsurface starts above its siblings, and its z-order is set by the
+  owner's restack that follows.
 - `update_client_surfaces()` is no longer called with the win_data
   mutex held (role change in `wayland_win_data_create_wayland_surface()`,
   `wp_fractional_scale_handle_scale()`).
+
+### Snapshot and tree changes (second review, P2)
+
+The window lists come from win32u and the wineserver, outside the
+driver's mutex, so a list can mix the tree before and after a change
+(for example a window reparented while the list is read: the walk
+accepts it if its new parent is on the current path, and the window is
+stacked as if it were a sibling there). Such a list is applied only if
+no generation was raised between reading it and applying it. The
+change it caught half-way reaches the driver later as a
+`WindowPosChanged` (`NtUserSetParent()`, z-order changes, show and hide
+all go through `set_window_pos()`), which raises the generation under
+the mutex and restacks the root again, so the mixed order lasts until
+that call at most. Ancestry and order are not read in one generation of
+the wineserver's tree; the driver has no such generation to read.
 
 ## Validation
 
 | Level | Status |
 |---|---|
-| L0 | v1: passed 2026-12-09, trial series + candidate, both architectures, `--fuzz=0`, [run 48206291192](https://github.com/Harvi654/winum/actions/runs/48206291192). v2: passed 2026-12-09, [run 48222530332](https://github.com/Harvi654/winum/actions/runs/48222530332). Both apply with `--fuzz=0` to vanilla 11.23 and to the trial series; v2 winewayland.drv compiled locally (x86_64, no warnings). |
+| L0 | v1: passed, [run 48206291192](https://github.com/Harvi654/winum/actions/runs/48206291192). v2: passed, [run 48222530332](https://github.com/Harvi654/winum/actions/runs/48222530332). Trial series + candidate, both architectures, `--fuzz=0`. v3: see the page. v3 applies with `--fuzz=0` to vanilla 11.23 and to the trial series; winewayland.drv compiled locally (x86_64, no warnings). |
 | L1 | none: no Windows counterpart for the Wayland driver; Windows behaviour from `present-stack-vk auto` (see the table). |
-| L2 | v1: [run 48208057422](https://github.com/Harvi654/winum/actions/runs/48208057422), 56 X11 units and six Wayland units paired, no new failures (cross review). The compositor (Weston 15.0.1) ended on an internal assertion during those Wayland units in both variants, so they ran partly without one; since v2 the runner starts a fresh Weston for each step and reports such an end with the step. These X11 runs use the X11 driver, which the patch does not touch. v2: [run 48232135746](https://github.com/Harvi654/winum/actions/runs/48232135746), 56 X11 units: no regression, nothing fixed. Wayland units: Weston 15.0.1 ended on its assertion in 4 of 6 baseline and 3 of 6 candidate units, so the pairs are not comparable; the one "regression" (`user32.i386.win`, `test_SC_SIZE`, an interactive move by SC_SIZE did not move the window) is in a unit whose baseline lost its compositor and the candidate's did not. |
-| L3 | Local, 2026-12-09 (Wine 11.23 + trial series, x86_64, Weston 13 headless, llvmpipe). `present-stack-vk` A/A/A vanilla, A/B/B v1 and v2. `present-churn-vk`: vanilla hangs (3 of 4) or makes Weston abort (both runs after the repaint step was added); v1 the same; v2 6 + 3 runs normal, no invalid request. CI v2, same run (Weston 15.0.1, lavapipe): `present-stack-vk` baseline A/A/A, v2 A/B/B; `present-churn-vk` baseline sends `place_above` from an orphaned subsurface (`wl_subsurface#31.place_above(wl_surface#67)`) and Weston aborts in `subsurface_set_position` (`sub->parent`), v2 383 steps, 2741 presents, no invalid request. CI v2, same run (Weston 15.0.1, lavapipe): `present-stack-vk` baseline A/A/A, v2 A/B/B; `present-churn-vk` baseline sends `place_above` from an orphaned subsurface (`wl_subsurface#31.place_above(wl_surface#67)`) and Weston aborts in `subsurface_set_position` (`sub->parent`), v2 383 steps, 2741 presents, no invalid request. Maintainer on KDE: pending. |
-| L4 | AutoCAD 2027 orbit, Inventor 2027: pending (maintainer). |
-| Cross review | v1: Codex, 2026-12-09, hold (two blockers, [review](cross-review-2026-12-09.md)). v2: pending. |
+| L2 | X11 (user32, win32u under Xvfb; the patch is not exercised there): v1 [run 48208057422](https://github.com/Harvi654/winum/actions/runs/48208057422) and v2 [run 48232135746](https://github.com/Harvi654/winum/actions/runs/48232135746), 56 units, no regression. Wayland units (`user32:win`, `user32:msg`, `win32u:win32u`, both architectures): **inconclusive** for v1 and v2 - Weston 15.0.1 aborted on its own assertion (`view_list_needs_rebuild`, surface-state.c) in 4 of 6 baseline and 3 of 6 candidate units of the v2 run, and during the units of the v1 run in both variants; the one difference (`user32.i386.win`, `test_SC_SIZE`) pairs a baseline without a compositor with a candidate that kept one. Since v3 the paired units run under KWin's virtual backend, a unit whose compositor ended is listed as incomplete, and the comparison fails the job on a regression; v3: see the page. |
+| L3 | **Automated** (`scripts/test-wayland-zorder.sh`, lavapipe). `present-stack-vk`: vanilla A/A/A, v1 to v3 A/B/B, Weston 13 and 15 and KWin 5.27. `present-churn-vk`: vanilla hangs (lock inversion, 3 of 4 local runs) or ends the connection on a request from an orphaned subsurface (Weston aborts; KWin `no parent`, 3 of 3); v2 and v3 no invalid request (v2: 9 local runs, CI run 48232135746 383 steps, 2741 presents). Popup order after recreation (new in v3, 12 to 60 rounds per run): every round in order for v2 (4 local runs, Weston 13) and v3 (6 local runs, Weston 13 and KWin 5.27); with 20 ms added between the generation raise and the win_data mutex in `WAYLAND_WindowPosChanged()` (test build only), v2 left P1 above P2 in 15 of 30 rounds (all rounds where it belongs below) and v3 had 30 of 30 in order. **Maintainer**, v2, KDE Plasma 6 Wayland, trial build 48222530332: `present-stack-vk` manual A, raise B, nested B (A again after B is removed), as on Windows; `present-drag-vk child layered` keeps updating (110, 60, 52 `UpdateLayeredWindow` calls per drag). v3 on KDE: pending. |
+| L4 | **Maintainer**, v2, KDE Plasma 6 Wayland, prefix `acad-wl`, AutoCAD 2027.1.1, DirectX 12 (vkd3d-proton): orbit and zoom work (issue 6), dynamic input (circle, line) without flicker, a second drawing opens and switching works (issues 1, 2), drawing as fluent as on Windows, the Open dialog draws normally; no `protocol error`, `no parent` or `wl_subsurface` line in the log. Not this patch: the command line's translucent copy in the middle of the screen after clicking into it and the application menu (A) opening in the middle (owned popup placement, issue 9). Not yet compared with the baseline build: the Start page is all white (was grey); Delete with a selected line activates the command line and erases nothing (issue 10). Inventor 2027: pending. v3: pending. |
+| Cross review | v1: Codex, hold (two P1 blockers, [review](cross-review-2026-12-09.md)). v2: Codex, P1 closed, hold for P2 ([review](cross-review-v2-2026-12-09.md)). v3: pending. |
 
-## Answers to the cross review (v2)
+## Answers to the second review (v3)
+
+| Review point | v3 |
+|---|---|
+| P2 owner stacked before the popup role is published | the generation is raised under the win_data mutex after the role and owner changes (`WAYLAND_WindowPosChanged()`, `wayland_surface_make_subsurface()`), and `WAYLAND_WindowPosChanged()` restacks the owner after unlock when the generation changed under its lock; a popup that changes role or owner without a z-order flag is covered by the new-subsurface raise |
+| P2 order check for popup recreation | `present-churn-vk` ends with order rounds (P1 made a managed window and a subsurface again, below or above P2, while the child presents) and `wl-stack.py --order` checks each round; it catches v2 with an added delay (above) |
+| P2 obsolete snapshot applied | applied only in the generation it was read in (not only when newer than the applied one); re-read up to four times |
+| P2 ancestry and order not from one generation | described above ("Snapshot and tree changes"): a mixed list can be applied only before the driver hears of the change, which then restacks again |
+| P2 native Wayland L2 | paired units under `kwin_wayland --virtual` (KDE is the target); a unit whose compositor ended is incomplete; comparison errors and regressions fail the compare job (no longer masked); Weston keeps the L3 cases without units |
+| P3 tracked bytecode | `__pycache__/*.pyc` removed from git (`git rm --cached`, all eight tracked files of the branch, seven of them from `main`), `.gitignore` added |
+| P3 duplicate sentence | removed (L3 row) |
+| P3 stack cases without a compositor | with `EXPECT` set, a stack case whose compositor ended fails |
+| P3 churn without presents | `CHURN_CHECK=1` needs at least `CHURN_MIN_PRESENTS` (200) successful presents |
+| P3 semaphore reuse | one render-finished semaphore per swap chain image, used again only after its image was acquired again |
+
+## Answers to the first review (v2)
 
 | Review point | v2 |
 |---|---|
 | P1 proxy destroyed while a restack uses it | all creation, use and destruction under the win_data mutex |
 | P1 owned subsurface of an old owner surface | `owner_id` checked in `make_subsurface` (made again) and in `reconfigure_subsurface` (not touched); owned windows no longer `place_above` on their own reconfigure |
 | P2 role-change lock inversion | `update_client_surfaces()` no longer called under the mutex (it deadlocked vanilla too) |
-| P2 stale or inconsistent snapshot | dropped under the mutex (serial and surface id); inconsistent tree or missing popup list leaves the serial old |
+| P2 stale or inconsistent snapshot | dropped under the mutex; v3 tightened it (above) |
 | P2 popup-to-popup order on repaint | an owned window's reconfigure only positions; z-order changes restack the owner from `WindowPosChanged` |
-| P2 global serial, recursion | iterative O(n) walk (4000-deep chain checked); the serial stays global (one restack per toplevel with client surfaces after any z-order change, see open points) |
+| P2 global serial, recursion | iterative O(n) walk (4000-deep chain checked); the generation stays global (see open points) |
 | P3 parser and runner | non-sibling requests and compositor errors fail `wl-stack.py` (exit 3); a failing reproducer fails the runner; `present-churn-vk` added |
-| P3 README wording | unused surfaces, id counter (below) |
 
 ## Rebuild and rerun
 
@@ -125,21 +164,24 @@ vanilla Wine 11.23 too (`present-churn-vk`, below):
   *Compare the winewayland client subsurface z-order candidate*.
 - Locally, against a built Wine tree:
   `bash scripts/test-wayland-zorder.sh <wine build dir> <outdir>` with
-  `weston`, lavapipe, MinGW and the Vulkan headers installed
-  (`VKINC` = directory with `vulkan/`, `EXPECT="A B B"`, `CHURN_CHECK=1`).
+  `weston` or `kwin`, lavapipe, MinGW and the Vulkan headers installed
+  (`COMPOSITOR=weston|kwin`, `VKINC` = directory with `vulkan/`,
+  `EXPECT="A B B"`, `CHURN_CHECK=1`, `WAYLAND_UNITS=-` without units).
 
 ## Open points
 
-- The stacking serial is global: after a z-order change anywhere in the
-  process, each toplevel with client surfaces restacks once on its next
-  update (two window-list requests, one parent lookup per descendant, a
-  commit). How often AutoCAD dirties it during an orbit is not measured.
+- The stacking generation is global: after a z-order change anywhere in
+  the process, each toplevel with client surfaces restacks once on its
+  next update (two window-list requests, one parent lookup per
+  descendant, a commit), and a restack is read again when the generation
+  moves meanwhile. How often AutoCAD raises it during an orbit is not
+  measured.
 - A client surface that win32u moved to its unused list stays
   `data->client_surface` until it is replaced or detached and is
   restacked as such; older client surfaces of the same window that are
   not `data->client_surface` keep their place.
 - Surface ids are a 32-bit counter; a wrap to an id still in use would
   need about 4 billion surfaces.
-- The serial check and `present-churn-vk` cover the paths the review
-  named; the AutoCAD layered popups (command line strip, dynamic input)
-  are covered only by the L4.
+- Owned popups of AutoCAD (command line strip, application menu) are
+  placed in the middle of the screen (issue 9): placement, not stacking;
+  not addressed here.

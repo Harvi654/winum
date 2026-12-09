@@ -22,14 +22,22 @@
  * top-level window and shows P1 again without activation (a subsurface
  * again): each change of role gives P1 a new surface, while P3 keeps its
  * subsurface of P1's old surface until it is moved.
- * Run under WAYLAND_DEBUG=1 and check the log with
- * wl-stack.py --errors-only.
+ * Then, for ROUNDS rounds while C keeps presenting (each present restacks
+ * the top-level window's subsurfaces), P1 is activated once more, hidden,
+ * put below or above P2 (alternately) and shown without activation, which
+ * makes its subsurface again; after 80 ms the main thread writes
+ * "churn-order: XL XU" to stderr, where XL and XU are the horizontal
+ * offsets of the lower and the upper of P1 and P2 in the Win32 z-order,
+ * relative to the top-level window (cross review of v2: a subsurface made
+ * after the owner had restacked could stay on top).
+ * Run under WAYLAND_DEBUG=1 (stderr, which also gets the churn-order lines)
+ * and check the log with wl-stack.py --errors-only --order.
  *
  * Original, AI-assisted (Claude), LGPL-2.1-or-later. The Vulkan setup is
  * the one of present-stack-vk.c in this directory. vulkan-1.dll is loaded
  * at run time.
  *
- * Usage: present-churn-vk.exe [SECONDS]
+ * Usage: present-churn-vk.exe [SECONDS [ROUNDS]] (defaults 6 and 12)
  */
 #define VK_USE_PLATFORM_WIN32_KHR
 #define VK_NO_PROTOTYPES
@@ -72,7 +80,7 @@ struct chain
     uint32_t image_count;
     VkCommandPool pool;
     VkCommandBuffer cmd;
-    VkSemaphore acquired, rendered;
+    VkSemaphore acquired, rendered[8];
     VkFence fence;
     unsigned int frames;
 };
@@ -258,7 +266,10 @@ static int chain_create(struct chain *c, HWND hwnd)
     memset(&semi, 0, sizeof(semi));
     semi.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO;
     if ((vr = pvkCreateSemaphore(device, &semi, NULL, &c->acquired))) return fail("vkCreateSemaphore", vr);
-    if ((vr = pvkCreateSemaphore(device, &semi, NULL, &c->rendered))) return fail("vkCreateSemaphore", vr);
+    /* one per image: a semaphore a present waits for is used again only
+     * once its image was acquired again */
+    for (i = 0; i < c->image_count; i++)
+        if ((vr = pvkCreateSemaphore(device, &semi, NULL, &c->rendered[i]))) return fail("vkCreateSemaphore", vr);
     memset(&fci, 0, sizeof(fci));
     fci.sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO;
     fci.flags = VK_FENCE_CREATE_SIGNALED_BIT;
@@ -274,7 +285,8 @@ static void chain_destroy(struct chain *c)
     if (!device) return;
     pvkDeviceWaitIdle(device);
     if (c->fence) pvkDestroyFence(device, c->fence, NULL);
-    if (c->rendered) pvkDestroySemaphore(device, c->rendered, NULL);
+    for (uint32_t i = 0; i < c->image_count; i++)
+        if (c->rendered[i]) pvkDestroySemaphore(device, c->rendered[i], NULL);
     if (c->acquired) pvkDestroySemaphore(device, c->acquired, NULL);
     if (c->pool) pvkDestroyCommandPool(device, c->pool, NULL);
     if (c->swapchain) pvkDestroySwapchainKHR(device, c->swapchain, NULL);
@@ -346,12 +358,12 @@ static void chain_present(struct chain *c, const float colour[4])
     submit.commandBufferCount = 1;
     submit.pCommandBuffers = &c->cmd;
     submit.signalSemaphoreCount = 1;
-    submit.pSignalSemaphores = &c->rendered;
+    submit.pSignalSemaphores = &c->rendered[index];
     pvkQueueSubmit(queue, 1, &submit, c->fence);
     memset(&present, 0, sizeof(present));
     present.sType = VK_STRUCTURE_TYPE_PRESENT_INFO_KHR;
     present.waitSemaphoreCount = 1;
-    present.pWaitSemaphores = &c->rendered;
+    present.pWaitSemaphores = &c->rendered[index];
     present.swapchainCount = 1;
     present.pSwapchains = &c->swapchain;
     present.pImageIndices = &index;
@@ -387,10 +399,33 @@ static void pump(void)
     }
 }
 
+static void wait_pumping(DWORD ms)
+{
+    DWORD start = GetTickCount();
+    while (GetTickCount() - start < ms)
+    {
+        pump();
+        Sleep(5);
+    }
+}
+
+/* TRUE if P1 is above P2 in the Win32 z-order */
+static BOOL p1_above_p2(void)
+{
+    HWND hwnd;
+    for (hwnd = GetTopWindow(NULL); hwnd; hwnd = GetWindow(hwnd, GW_HWNDNEXT))
+    {
+        if (hwnd == popups[0]) return TRUE;
+        if (hwnd == popups[1]) return FALSE;
+    }
+    return FALSE;
+}
+
 int main(int argc, char **argv)
 {
-    int seconds = argc > 1 ? atoi(argv[1]) : 6;
-    unsigned int step = 0, hides = 0, roles = 0, raises = 0;
+    int seconds = argc > 1 ? atoi(argv[1]) : 6, rounds = argc > 2 ? atoi(argv[2]) : 12;
+    unsigned int step = 0, hides = 0, roles = 0, raises = 0, below = 0;
+    RECT rect_top, rect_p[2];
     WNDCLASSA wc;
     HANDLE thread;
     DWORD start;
@@ -398,6 +433,7 @@ int main(int argc, char **argv)
     int i;
 
     if (seconds <= 0) seconds = 6;
+    if (rounds < 0) rounds = 12;
     SetProcessDPIAware();
     memset(&wc, 0, sizeof(wc));
     wc.lpfnWndProc = proc;
@@ -475,11 +511,35 @@ int main(int argc, char **argv)
     ShowWindow(child, SW_SHOWNA);
     pump();
 
+    for (i = 0; i < rounds; i++)
+    {
+        BOOL above;
+
+        SetWindowPos(popups[0], HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE);
+        SetActiveWindow(popups[0]);
+        wait_pumping(20);
+        SetActiveWindow(top);
+        ShowWindow(popups[0], SW_HIDE);
+        SetWindowPos(popups[0], (i & 1) ? HWND_TOP : popups[1], 0, 0, 0, 0,
+                     SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+        SetWindowPos(popups[0], NULL, 0, 0, 0, 0,
+                     SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_SHOWWINDOW);
+        wait_pumping(80);
+        above = p1_above_p2();
+        if (!above) below++;
+        GetWindowRect(top, &rect_top);
+        GetWindowRect(popups[0], &rect_p[0]);
+        GetWindowRect(popups[1], &rect_p[1]);
+        fprintf(stderr, "\nchurn-order: %ld %ld\n", rect_p[above].left - rect_top.left,
+                rect_p[!above].left - rect_top.left);
+        fflush(stderr);
+    }
+
     stop = 1;
     WaitForSingleObject(thread, INFINITE);
     printf("churn: %u steps, child hidden %u times, P1 activated %u times, %u popup raises; "
-           "%ld presents, %ld present or acquire errors\n",
-           step, hides, roles, raises, presents, present_errors);
+           "%ld presents, %ld present or acquire errors; %d order rounds, P1 below P2 in %u\n",
+           step, hides, roles, raises, presents, present_errors, rounds, below);
     fflush(stdout);
     chain_destroy(&a);
     if (device) pvkDestroyDevice(device, NULL);
