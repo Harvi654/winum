@@ -1,0 +1,2 @@
+# Interactive GDI reference (see TEST-PLAN.md).
+child-paint | docs/wine-repro/winewayland-webview2/child-paint.c | -lgdi32 -luser32 -static

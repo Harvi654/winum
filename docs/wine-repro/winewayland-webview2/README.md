@@ -11,3 +11,11 @@ Inventor 2027 Home and AutoCAD 2027 Start can show a blank embedded page. The in
 | Open | Current GDI visual result, whether either CAD runtime uses the implicated path today, and whether frame production or GPU/DirectComposition support is an additional dependency. |
 
 Use the [test plan](TEST-PLAN.md) first. See the [dependency tree](DEPENDENCY-TREE.md), [source research](RESEARCH.md), [architecture options](ARCHITECTURE-OPTIONS.md), and [handoff](HANDOFF.md) for the exact build pair.
+
+## Reproducer provenance
+
+`child-paint.c` and `check-screenshot.py` are unchanged copies from
+[Autodesk-Inventor-for-Linux at efefac188c6a5faf4a76ba53398460174c4847e3](https://github.com/Harvi654/Autodesk-Inventor-for-Linux/tree/efefac188c6a5faf4a76ba53398460174c4847e3/docs/wine-repro/winewayland-cross-process-gdi).
+The C source retains its original LGPL-2.1-or-later notice. The
+`measure.list` builds both PE architectures with the existing bundle
+workflow. Run the executables individually for this interactive test.

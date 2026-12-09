@@ -2,12 +2,21 @@
 
 ## A. Existing GDI control
 
-Use the [original two-process reproducer](https://github.com/Harvi654/Autodesk-Inventor-for-Linux/tree/efefac188c6a5faf4a76ba53398460174c4847e3/docs/wine-repro/winewayland-cross-process-gdi).
-Build with the matching Wine development tools as in its README. For the
-Windows reference, build the same C source as PE with MinGW
-(`x86_64-w64-mingw32-gcc child-paint.c -o child-paint.exe -lgdi32 -luser32`,
-and `i686-w64-mingw32-gcc` for the second build). Run in the maintainer's offline
-Windows VM. Return text measurements only from Windows.
+Build using `build-measure-bundle.yml` with
+`list=docs/wine-repro/winewayland-webview2/measure.list`. The resulting
+`measure-bundle` artifact contains `child-paint-x86_64.exe` and
+`child-paint-i686.exe`. Check the artifact's `SHA256SUMS`. Use the same
+x86_64 PE for all Linux runs, including XWayland. Run each executable
+without arguments. The first process automatically starts the second
+process with its parent HWND. The generated batch runner is intended for
+unattended measures, so launch the executables individually.
+
+On Windows, copy the verified bundle into the maintainer's offline VM.
+From Command Prompt, run `child-paint-x86_64.exe > paint-x86_64.txt 2>&1`
+and repeat with the i686 names. In each run, observe the right panel before
+moving the pointer, move into that panel without clicking, then observe
+again and close the window. Send text counts only. There is no WebView2
+dependency.
 
 | Run | Build and environment | Record |
 | --- | --- | --- |
