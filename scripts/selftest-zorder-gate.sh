@@ -87,11 +87,11 @@ expect "compare: the gate compares exact locations (no moved lines)" 1 cmp_case 
 # child summaries, then exit 1 - the main process ended on a Wayland error)
 logs() {
     mkdir -p "$1/logs"
-    printf 'winum-main-pid: 0020\n0208:win32u: 47 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.\nwin32u.c:10: Test failed: x\n0020:win32u: 37896 tests executed (156 marked as todo, 0 as flaky, 4 failures), 0 skipped.\nexit=4\n' \
+    printf 'winum-main-pid: 0020\n0208:win32u: 47 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.\nwin32u.c:10: Test failed: x\n0020:win32u: 37896 tests executed (156 marked as todo, 0 as flaky, 4 failures), 0 skipped.\nwinum-main-exit: 4\nexit=4\n' \
         > "$1/logs/win32u.x86_64.win32u.log"
     printf 'winum-main-pid: 0150\nmsg.c:14613: Test failed: got 1\n016c:msg: 19 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.\n017c:msg: 19 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.\nexit=1\n' \
         > "$1/logs/user32.x86_64.msg.log"
-    printf 'winum-main-pid: 0040\n0040:clipboard: 120 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.\n' \
+    printf 'winum-main-pid: 0040\n0040:clipboard: 120 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.\nwinum-main-exit: 0\n' \
         > "$1/logs/user32.x86_64.clipboard.log"
     python3 "$HERE/scripts/compare-tests.py" summarize "$1/logs" > "$1/results-wayland.json"
 }
@@ -101,12 +101,18 @@ logs2() {
     mkdir -p "$1/logs"
     # launcher line naming the main process: its summary is there / only a
     # child's (one failure, the parent's exit 1 matching it) is
-    printf 'winum-main-pid: 0030\n0048:input: 5 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.\n0030:input: 900 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.\n' \
+    printf 'winum-main-pid: 0030\n0048:input: 5 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.\n0030:input: 900 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.\nwinum-main-exit: 0\n' \
         > "$1/logs/user32.x86_64.input.log"
     printf 'winum-main-pid: 0030\nedit.c:5: Test failed: x\n0048:edit: 900 tests executed (0 marked as todo, 0 as flaky, 1 failure), 0 skipped.\nexit=1\n' \
         > "$1/logs/user32.x86_64.edit.log"
     printf 'edit.c:5: Test failed: x\n0048:edit: 900 tests executed (0 marked as todo, 0 as flaky, 1 failure), 0 skipped.\nexit=1\n' \
         > "$1/logs/user32.i386.edit.log"
+    # the main process prints a clean summary, then times out / is killed:
+    # the launcher never saw it exit
+    printf 'winum-main-pid: 0030\n0030:menu: 900 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.\nexit=124\n' \
+        > "$1/logs/user32.x86_64.menu.log"
+    printf 'winum-main-pid: 0030\n0030:menu: 900 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.\nexit=137\n' \
+        > "$1/logs/user32.i386.menu.log"
     python3 "$HERE/scripts/compare-tests.py" summarize "$1/logs" > "$1/results-wayland.json"
 }
 logs "$T/s1/v"; logs "$T/s1/s"; logs2 "$T/s2/v"; logs2 "$T/s2/s"
@@ -114,6 +120,10 @@ main_finished() { python3 -c 'import json,sys; r=json.load(open(sys.argv[1]))[sy
 expect "summarize: main summary after a child's, exit = failures" 0 main_finished "$T/s1/v/results-wayland.json" win32u.x86_64.win32u
 expect "summarize: one summary, no exit line (exit 0)" 0 main_finished "$T/s1/v/results-wayland.json" user32.x86_64.clipboard
 expect "summarize: launcher-named main process printed its summary" 0 main_finished "$T/s2/v/results-wayland.json" user32.x86_64.input
+expect "summarize: main summary, then a timeout (exit 124)" 1 main_finished "$T/s2/v/results-wayland.json" user32.x86_64.menu
+expect "summarize: main summary, then a kill (exit 137)" 1 main_finished "$T/s2/v/results-wayland.json" user32.i386.menu
+expect "compare: a summary followed by a timeout does not pass the gate" 2 cmp_case s2 --require-complete \
+    --expect-units "user32.x86_64.menu user32.i386.menu"
 expect "summarize: only a child's summary, its failure = the parent's exit" 1 main_finished "$T/s2/v/results-wayland.json" user32.x86_64.edit
 expect "compare: a unit without the launcher line does not finish on the gate" 2 cmp_case s2 --require-complete \
     --expect-units "user32.i386.edit"

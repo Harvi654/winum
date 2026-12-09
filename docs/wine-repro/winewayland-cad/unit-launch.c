@@ -10,7 +10,9 @@
  * summary line) to stdout, resumes it and returns its exit status. A test
  * unit's child processes print their own summary lines with their own
  * process IDs, so scripts/compare-tests.py can tell the main process's
- * summary from a child's (used by scripts/test-wayland-zorder.sh).
+ * summary from a child's (used by scripts/test-wayland-zorder.sh). When the
+ * main process has exited, it writes "winum-main-exit: N", its exit status:
+ * a summary followed by a timeout or a kill has no such line.
  *
  * Build: x86_64-w64-mingw32-gcc -O2 -Wall -o unit-launch.exe unit-launch.c
  */
@@ -42,6 +44,8 @@ int main(int argc, char **argv)
     ResumeThread(pi.hThread);
     WaitForSingleObject(pi.hProcess, INFINITE);
     GetExitCodeProcess(pi.hProcess, &status);
+    len = snprintf(line, sizeof(line), "winum-main-exit: %lu\n", status);
+    WriteFile(GetStdHandle(STD_OUTPUT_HANDLE), line, len, &written, NULL);
     CloseHandle(pi.hThread);
     CloseHandle(pi.hProcess);
     return status;
