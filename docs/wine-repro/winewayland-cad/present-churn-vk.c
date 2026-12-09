@@ -530,9 +530,17 @@ int main(int argc, char **argv)
         GetWindowRect(top, &rect_top);
         GetWindowRect(popups[0], &rect_p[0]);
         GetWindowRect(popups[1], &rect_p[1]);
-        fprintf(stderr, "\nchurn-order: %ld %ld round %d\n", rect_p[above].left - rect_top.left,
-                rect_p[!above].left - rect_top.left, i + 1);
-        fflush(stderr);
+        /* one WriteFile: stderr through the C runtime can reach the file in
+         * pieces, and the Wayland debug lines of other threads land in
+         * between (seen in CI) */
+        {
+            char line[96];
+            DWORD written;
+            int len = snprintf(line, sizeof(line), "\nchurn-order: %ld %ld round %d\n",
+                               rect_p[above].left - rect_top.left,
+                               rect_p[!above].left - rect_top.left, i + 1);
+            WriteFile(GetStdHandle(STD_ERROR_HANDLE), line, len, &written, NULL);
+        }
     }
 
     stop = 1;

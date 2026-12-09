@@ -64,7 +64,8 @@ def summarize(logdir):
         sums = r.pop("summaries")
         if sums:
             last = sums[-1]
-            status = int(r["exit"]) if (r["exit"] or "0").isdigit() else -1
+            ex = r["exit"] or "0"
+            status = int(ex) if ex.isdigit() else -1
             r["main_finished"] = (last[0] == max(t for t, _ in sums) and min(last[1], 255) == status)
         else:
             r["main_finished"] = False
