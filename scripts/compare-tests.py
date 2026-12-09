@@ -60,6 +60,8 @@ def summarize(logdir):
                 r["compositor_ended"] = True
             if line.startswith('winum-main-pid: '):
                 r["main_pid"] = line.split()[1].lower()
+            if line.startswith('winum-main-exit: '):
+                r["main_exit"] = line.split()[1]
         r["fail_at"] = dict(r["fail_at"])
         # child processes print their own summary lines; the main process's
         # is the last one, with the most checks, and its failure count is the
@@ -70,7 +72,14 @@ def summarize(logdir):
         if "main_pid" in r:
             # the runner's launcher named the main process: its summary, and
             # only its summary, marks a finished unit
-            r["main_finished"] = any(pid == r["main_pid"] for _, _, pid in sums)
+            # only its summary marks a finished unit, and only when the
+            # launcher saw the process exit afterwards (a summary followed by
+            # a timeout or a kill has no exit line) with the status the
+            # summary implies
+            mine = [f for _, f, pid in sums if pid == r["main_pid"]]
+            ex = r.get("main_exit")
+            r["main_finished"] = bool(mine) and ex is not None and ex.isdigit() and \
+                int(ex) == min(mine[-1], 255) and (r["exit"] or "0") == ex
         elif sums:
             last = sums[-1]
             ex = r["exit"] or "0"

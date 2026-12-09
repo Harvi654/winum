@@ -130,15 +130,16 @@ the wineserver's tree; the driver has no such generation to read.
 
 ## Answers to the CI gate review (patch unchanged)
 
-Review: [cross-review-ci-gate-2026-12-09.md](cross-review-ci-gate-2026-12-09.md).
+Reviews: [cross-review-ci-gate-2026-12-09.md](cross-review-ci-gate-2026-12-09.md), [follow-up](cross-review-ci-gate-follow-up-2026-12-10.md).
 
 | Review point | Change |
 |---|---|
 | P2 the moved-line pairing can consume an unlisted failure | known flaky locations are taken out before any pairing, and with `--require-complete` (the Wayland gate, identical test sources on both sides) no pairing is done: exact locations are compared. Self-test: a vanished `:792` with a new `:900`, and two unrelated locations, both fail. |
 | P2 a child summary can pass as the main process's | the runner starts each unit through `unit-launch.exe` (`docs/wine-repro/winewayland-cad/unit-launch.c`), which starts the test suspended and writes `winum-main-pid: XXXX` first; `summarize` marks a unit finished only when a summary carries that process ID, and the gate counts no unit as finished without the line. The exit-status heuristic stays for other workflows as a diagnostic. Self-test: a child summary with one failure and the parent's `exit=1` is not finished. |
+| Follow-up (1284d81): a clean main summary followed by a timeout (124) or a kill (137) passed | `unit-launch.exe` writes `winum-main-exit: N` after the main process has exited; a unit finishes on the gate only with that line, a status equal to the main summary's failure count, and the same status from the shell. Self-tests: summary then exit 124 or 137 is not finished, and the pair keeps the gate at exit 2. |
 | P3 round identity | numbered order lines must name each round 1..N exactly once; twelve copies of round 1, or a round out of range, fail. |
 
-The self-test has 44 cases.
+The self-test has 47 cases.
 
 ## Answers to the third review (CI gate, patch unchanged)
 
