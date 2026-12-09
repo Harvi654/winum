@@ -169,6 +169,17 @@ the strip, redrawn with `UpdateLayeredWindow` every 16 ms. If the colour
 stops changing with `layered` and keeps changing without it, issue 6 is
 reproduced without AutoCAD.
 
+Result (2026-12-09, winum 11.23-2 trial, KDE Plasma 6, `acad-wl`):
+`child`, `child layered` and `top layered` all change colour while the
+button is held (143 and 147 `UpdateLayeredWindow` calls per drag). The
+layered windows alone do not stop the frames. Second attempt at
+reproducing issue 6 outside AutoCAD without a result; the third is a
+measurement in AutoCAD itself: `wl-commits.py` counts per second the
+dmabuf attaches, commits and frame callbacks of the Vulkan surface
+(`WAYLAND_DEBUG=1`), to see whether the frames leave the process during
+an orbit. If that does not narrow it down, the work on issue 6 stops
+there (three rounds) and the state is written down here.
+
 ## Next steps
 
 1. Run AutoCAD on the same copy with neutron-wine 11.10-231 and note
