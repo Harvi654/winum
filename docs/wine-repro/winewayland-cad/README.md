@@ -78,6 +78,29 @@ of the AutoCAD test prefix with `HKCU\Software\Wine\Drivers`
   drawing window) and vkd3d-proton's swap chain creation (window or
   composition).
 
+## neutron-wine 11.10-243 on a copy (2026-12-09)
+
+neutron-wine 11.10-243 (release of 2026-12-07, tarball SHA-256 checked
+against its `.sha256`), copy `/mnt/nvme/acad-wl-neutron` of the Wayland
+prefix, DirectX 12, `WINEDEBUG=+timestamp,+fps,trace+waylanddrv`,
+`VKD3D_DEBUG=info`:
+
+| # | Under neutron-wine |
+| --- | --- |
+| 1/2 | AutoCAD ends (exit code 9) when a second drawing is opened while one is open |
+| 3 | Start page still not drawn |
+| 4 | command line fine, typing and running commands work |
+| 5 | the dynamic input box does not flicker |
+| new | the Open dialog's file list is black (to check under winum) |
+| - | assert at the start of an orbit (neutron-wine has no `d3dcompiler-blob-part-root-signature`) |
+
+So neutron-wine's driver patches fix the translucent windows over the
+drawing area (4, 5) - a guide for our own fix - but not the crashes when
+drawings are opened or the Start page. vkd3d-proton creates its swap
+chains for windows (1916x821, 1916x854, ...), not for composition; the
+window `0x501be` had its client surface destroyed and created again seven
+times in that run.
+
 ## Next steps
 
 1. Run AutoCAD on the same copy with neutron-wine 11.10-231 and note
