@@ -101,6 +101,24 @@ chains for windows (1916x821, 1916x854, ...), not for composition; the
 window `0x501be` had its client surface destroyed and created again seven
 times in that run.
 
+## Issue 6: where the drawing's surface stands (2026-12-09, winum trial)
+
+`trace+waylanddrv` (winum 11.23-2 trial, `acad-wl`): the drawing window
+`0x5018c` has a client surface, reconfigured as a subsurface of the main
+window `0x500cc` at (0,186)-(1920,1007) - 1920x821, the size of
+vkd3d-proton's swap chain - on nearly every present, from the window's
+thread and from vkd3d-proton's present thread
+(`wayland_client_surface_update` 6858 times, `wayland_surface_reconfigure_client`
+6376 times in the run). The surface is attached, so why its frames do
+not show during a drag is still open. `present-drag-vk.c` separates it
+from AutoCAD: while the left button is held, the colour changes every
+50 ms from a timer.
+
+Also seen: under neutron-wine owned and popup windows are placed right
+(AutoCAD's application menu; in Inventor the Extrude and other dialogs,
+2026-12-03): issue 9, placement of owned and popup windows, probably the
+same driver area as 4 and 5.
+
 ## Next steps
 
 1. Run AutoCAD on the same copy with neutron-wine 11.10-231 and note
