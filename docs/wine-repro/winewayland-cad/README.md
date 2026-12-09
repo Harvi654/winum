@@ -190,6 +190,18 @@ cause is on the Wine / vkd3d-proton / Mesa side, not in KWin. This
 narrows it down; next is which surface `#33` is and what is sent with
 its commits.
 
+`#33` is the command line strip (`0x103f4`), a subsurface of the main
+window's surface `#55`; `#38` is the orbit popup (70x48), a subsurface of
+`#33`. Every popup update sends `set_position` and `place_above` for the
+popup, a commit of `#33`, then the popup's shm buffer and commit - the
+60 commits a second are the popup, which `present-drag-vk layered`
+showed to be harmless. The drawing's Vulkan surface is `#39`, a
+subsurface of `#55`. So during the orbit Mesa does not attach to `#39`:
+either vkd3d-proton does not call vkQueuePresentKHR, or the host present
+(Mesa's Wayland WSI) blocks. `present-gaps.py` tells them apart from the
+traces winewayland leaves before and after the host present on the
+presenting thread.
+
 ## Next steps
 
 1. Run AutoCAD on the same copy with neutron-wine 11.10-231 and note
