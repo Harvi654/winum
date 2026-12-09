@@ -245,9 +245,25 @@ prints which child is visible.
 
 Result under winewayland (2026-12-09, winum 11.23-2 trial, KDE Plasma 6,
 `acad-wl`): the area stays red while B presents, after every press of
-Space - B's frames are hidden under A. Issue 6 is reproduced without
-AutoCAD. Windows reference (`present-stack-vk auto` on the dual boot):
-open.
+Space - B's frames are hidden under A. Windows reference (`present-stack-vk auto`, dual boot, Windows 10,
+AMD Radeon RX 9060 XT, 2026-12-09; exe SHA-256 `1289b687...eb268c`):
+
+    before B: screen at the centre shows A (red)
+    child B ... created on top of child A ...; top of the z-order: A
+    with B: screen at the centre shows A (red) (rgb 204,26,26)
+
+On Windows too the second child, created later, ends up *below* the
+first one in the z-order (`GetWindow(top, GW_CHILD)` returns A), and A
+stays visible. So winewayland's result for this program matches
+Windows: `present-stack-vk` as written does not show a bug, and the
+"newer child under the older one" explanation of issue 6 is not proven.
+What is still true from the AutoCAD trace: the orbit is rendered into a
+new child window's surface (`#139`) during the orbit and does not show.
+Open: the z-order and visibility of AutoCAD's orbit window and of the
+drawing view window during the orbit (`WAYLAND_WindowPosChanged`
+`after`/flags, SWP_SHOWWINDOW/HIDEWINDOW), and `present-stack-vk` with
+B raised explicitly (`SetWindowPos(HWND_TOP)`) on Windows and Wayland.
+`HANDOFF-zorder.md` is on hold until this is settled.
 
 Fix direction (own code, `l3-only`: the Wayland driver has no Windows
 counterpart; Windows behaviour from `present-stack-vk auto`): place the

@@ -1,5 +1,11 @@
 # Handoff: winewayland - stack client (Vulkan) subsurfaces in the Win32 z-order
 
+**On hold (2026-12-09):** the Windows reference of `present-stack-vk`
+shows A on top as well - a later-created child is below the earlier one
+in the z-order on Windows too - so the reproducer does not show a
+deviation from Windows yet. See README, "Windows reference". Do not
+start from this file until the README says the cause is confirmed.
+
 Written 2026-12-09 for an assistant that starts without the earlier
 conversation. Read the repository's `AGENTS.md` first (patch rules,
 validation levels, clean room, commits, branch names), then this
