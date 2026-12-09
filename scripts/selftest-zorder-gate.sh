@@ -69,6 +69,34 @@ results "$T/c7/v" "$(unit $K true '"1"' '{"msg.c:10": 1}')" "$(unit $K2 true '"1
 results "$T/c7/s" "$(unit $K true '"1"' '{}')" "$(unit $K2 true '"1"' '{}')"
 expect "compare: complete pairs, one failure fixed" 0 cmp_case c7 --require-complete --expect-units "$ALL"
 
+# summarize: the main process's summary, not a child's, marks a finished unit
+# logs DIR: two units, win32u (main summary after a child's) and msg (only
+# child summaries, then exit 1 - the main process ended on a Wayland error)
+logs() {
+    mkdir -p "$1/logs"
+    printf '0208:win32u: 47 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.\nwin32u.c:10: Test failed: x\n0020:win32u: 37896 tests executed (156 marked as todo, 0 as flaky, 4 failures), 0 skipped.\nexit=4\n' \
+        > "$1/logs/win32u.x86_64.win32u.log"
+    printf 'msg.c:14613: Test failed: got 1\n016c:msg: 19 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.\n017c:msg: 19 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.\nexit=1\n' \
+        > "$1/logs/user32.x86_64.msg.log"
+    python3 "$HERE/scripts/compare-tests.py" summarize "$1/logs" > "$1/results-wayland.json"
+}
+logs "$T/s1/v"; logs "$T/s1/s"
+main_finished() { python3 -c 'import json,sys; r=json.load(open(sys.argv[1]))[sys.argv[2]]; sys.exit(0 if r["main_finished"] else 1)' "$@"; }
+expect "summarize: main summary after a child's, exit = failures" 0 main_finished "$T/s1/v/results-wayland.json" win32u.x86_64.win32u
+expect "summarize: only child summaries, exit 1" 1 main_finished "$T/s1/v/results-wayland.json" user32.x86_64.msg
+expect "compare: neither main process finishes msg" 2 cmp_case s1 --require-complete \
+    --expect-units "win32u.x86_64.win32u user32.x86_64.msg"
+expect "compare: the same unit as advisory" 0 cmp_case s1 --require-complete \
+    --expect-units "win32u.x86_64.win32u user32.x86_64.msg" --advisory-units "user32.x86_64.msg"
+python3 - "$T/s1/s/results-wayland.json" <<'PY'
+import json, sys
+p = sys.argv[1]; d = json.load(open(p))
+d["win32u.x86_64.win32u"]["compositor_ended"] = True
+json.dump(d, open(p, "w"))
+PY
+expect "compare: advisory units do not excuse a required one" 2 cmp_case s1 --require-complete \
+    --expect-units "win32u.x86_64.win32u user32.x86_64.msg" --advisory-units "user32.x86_64.msg"
+
 # ---- WAYLAND_DEBUG logs -----------------------------------------------
 req() { printf '[1.0] {Default Queue}  -> %s\n' "$*"; }
 # parent wl_surface#10; client surfaces #11 (A, x 100) and #12 (B, x 300)

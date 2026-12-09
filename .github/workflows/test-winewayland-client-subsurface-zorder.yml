@@ -112,15 +112,20 @@ jobs:
           # a regression, a missing side or an error of the comparison fails
           # the job; so does an incomplete Wayland pair (compositor ended,
           # timeout, missing unit): exit 2, re-run until every pair compares
-          units=""
-          for du in user32.win user32.msg win32u.win32u; do
-            for arch in x86_64 i386; do units="$units ${du%%.*}.$arch.${du#*.}"; done
+          # user32 win and msg do not finish under vanilla winewayland: their
+          # main process ends on a Wayland error (msg: wp_pointer_warp_v1
+          # warp_pointer with a null surface) on both sides, so they are
+          # compared where they can be but do not hold the gate; win32u does
+          units="" advisory=""
+          for arch in x86_64 i386; do
+            units="$units win32u.$arch.win32u user32.$arch.win user32.$arch.msg"
+            advisory="$advisory user32.$arch.win user32.$arch.msg"
           done
           echo "## X11 (Xvfb): user32, win32u" | tee -a "$GITHUB_STEP_SUMMARY"
           x11=0; python3 scripts/compare-tests.py compare x11/baseline x11/candidate > x11.md || x11=$?
           echo "## Wayland (KWin virtual backend): window units" > wl.md
           wl=0; python3 scripts/compare-tests.py compare wl/baseline wl/candidate \
-            --require-complete --expect-units "$units" >> wl.md || wl=$?
+            --require-complete --expect-units "$units" --advisory-units "$advisory" >> wl.md || wl=$?
           cat x11.md wl.md | tee -a "$GITHUB_STEP_SUMMARY"
           echo "compare exit: X11 $x11, Wayland $wl"
           [ "$x11" = 0 ] && [ "$wl" = 0 ]
