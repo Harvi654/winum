@@ -70,7 +70,9 @@ jobs:
         run: |
           src=$(ls -d "$WORK"/wine-*/build)
           if [[ "$VARIANT" == baseline ]]; then export EXPECT="" CHURN_CHECK=0; else export EXPECT="A B B" CHURN_CHECK=1; fi
-          COMPOSITOR=weston WAYLAND_UNITS=- bash scripts/test-wayland-zorder.sh "$src" out/wayland-weston
+          # Weston 15 aborts on its own assertions under this load: such a
+          # run is reported as incomplete; KWin above is the gate
+          COMPOSITOR=weston WAYLAND_UNITS=- COMP_END_INCOMPLETE=1 bash scripts/test-wayland-zorder.sh "$src" out/wayland-weston
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
