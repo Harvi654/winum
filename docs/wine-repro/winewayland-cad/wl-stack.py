@@ -16,9 +16,13 @@ is removed. The script prints which child is the higher one and, with
 Requests are applied when they are sent, not on the parent's commit; Wine
 commits the parent right after placing, so the order is the same.
 
-Usage: wl-stack.py LOG [--expect A|B]
+With --errors-only (present-churn-vk), only the invalid requests and
+protocol errors are looked for.
+
+Usage: wl-stack.py LOG [--expect A|B | --errors-only]
 Exit status: 0 = as expected (or no --expect), 1 = not as expected,
-2 = the log does not show both children.
+2 = the log does not show both children, 3 = a stacking request with a
+surface that is not a sibling, or a protocol error from the compositor.
 """
 import argparse
 import re
@@ -27,6 +31,8 @@ import sys
 # "-> wl_subsurface@40.place_above(wl_surface@20)"; libwayland 1.23+ writes
 # "#" instead of "@" and may add a queue name in braces.
 REQ = re.compile(r"->\s+(?:\{[^}]*\}\s+)?(\w+)[@#](\d+)\.(\w+)\((.*)\)\s*$")
+# an event from the compositor: "wl_display@1.error(...)" ends the connection
+PROTOCOL_ERROR = re.compile(r"wl_display[@#]1\.error\(")
 OBJ = re.compile(r"(new id )?(\w+)[@#](\d+)")
 
 
@@ -34,6 +40,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("log")
     ap.add_argument("--expect", choices=["A", "B"])
+    ap.add_argument("--errors-only", action="store_true")
     args = ap.parse_args()
 
     uid = {}         # wl_surface protocol id -> unique surface number
@@ -42,6 +49,7 @@ def main():
     stacks = {}      # parent uid -> list of uids, bottom first, parent included
     children = []    # (child uid, parent uid) of the first two client subsurfaces
     result = None
+    invalid = 0
     frames, shown, done = 0, "", False
 
     def surface(pid):
@@ -56,6 +64,9 @@ def main():
 
     with open(args.log, errors="replace") as f:
         for line in f:
+            if PROTOCOL_ERROR.search(line) and "->" not in line:
+                print(f"protocol error: {line.strip()}")
+                invalid += 1
             m = REQ.search(line)
             if not m:
                 continue
@@ -79,7 +90,8 @@ def main():
                 sibling = surface(objs[0][2])
                 stack = stacks.setdefault(parent, [parent])
                 if sibling not in stack or sibling == child:
-                    print(f"note: {req} with a surface that is not a sibling: {line.strip()}")
+                    print(f"invalid: {req} with a surface that is not a sibling: {line.strip()}")
+                    invalid += 1
                     continue
                 if child in stack:
                     stack.remove(child)
@@ -107,6 +119,13 @@ def main():
                         remove(s, parent)
                     stacks.pop(s, None)
 
+    if invalid:
+        print(f"INVALID: {invalid} invalid stacking request(s) or protocol error(s)")
+        return 3
+    if args.errors_only:
+        print(f"no invalid stacking request and no protocol error "
+              f"({len(subs)} subsurfaces left, {next_uid[0]} surfaces seen)")
+        return 0
     if result is not None:
         print(f"stack at B's last frame of {frames} (bottom first): {shown}")
     if result is None:

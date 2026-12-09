@@ -47,9 +47,16 @@ subsurface. This is redone only when something that can change the order
 happened (a z-order change, a window shown or hidden, a client surface
 created or removed); on other presents it costs a lock and a compare.
 The window list is read from win32u before the driver's window-data lock
-is taken. Subsurfaces left over from an earlier surface of the toplevel
-are never moved (that is a protocol error) and client subsurfaces are
-recreated for the new surface.
+is taken, and a list that is out of date when the lock is held is
+dropped.
+
+Two faults of vanilla Wine 11.23 that lie on the same paths are removed
+(v2, found with `present-churn-vk` after the cross review): the driver no
+longer asks win32u to update client surfaces while it holds its
+window-data lock (a thread presenting with Vulkan takes the locks in the
+other order; vanilla hung), and a subsurface made for an earlier surface
+of its parent window is never used again but made anew (a request on it
+ends the Wayland connection - probably AutoCAD's issue 1).
 
 ## Wine test
 
@@ -81,26 +88,23 @@ WINEDEBUG=+timestamp,trace+waylanddrv,trace+fps WAYLAND_DEBUG=1 wine acad.exe 2>
 
 | Level | Result | Date |
 | --- | --- | --- |
-| L0 | trial series (winum-11.23-2 trial) + candidate, both architectures, `--fuzz=0`: [run 48206291192](https://github.com/Harvi654/winum/actions/runs/48206291192), passed; binary SHA-256 `0a444f79...ecd51c6183b` | 2026-12-09 |
+| L0 | v1: trial series (winum-11.23-2 trial) + candidate, both architectures, `--fuzz=0`: [run 48206291192](https://github.com/Harvi654/winum/actions/runs/48206291192), passed; binary SHA-256 `0a444f79...ecd51c6183b`. v2: pending (below) | 2026-12-09 |
 | L1 | none (`l3-only`, reason above) | - |
-| L2 | [run 48208057422](https://github.com/Harvi654/winum/actions/runs/48208057422), pending: user32 and win32u paired under Xvfb (X11 driver - the patch is not exercised there, the run shows the rest of the series is unchanged) and `user32:win`, `user32:msg`, `win32u:win32u` paired under winewayland (headless Weston) | 2026-12-09 |
-| L3 | local: vanilla A, A, A; candidate A, B, B (Windows: A, B, B); no protocol error; 8-10 `place_above` per run instead of 37-39. CI repeat in run 48208057422. KDE (maintainer): pending | 2026-12-09 |
+| L2 | v1: [run 48208057422](https://github.com/Harvi654/winum/actions/runs/48208057422): user32 and win32u paired under Xvfb (X11 driver - the patch is not exercised there, the run shows the rest of the series is unchanged), 56 units, and `user32:win`, `user32:msg`, `win32u:win32u` paired under winewayland (headless Weston), six units; no new failures. v2: pending (below) | 2026-12-09 |
+| L3 | `present-stack-vk`, local and CI: vanilla A, A, A; v1 and v2 A, B, B (Windows: A, B, B); 8-10 `place_above` per run instead of 37-39. `present-churn-vk`, local: vanilla and v1 hang (lock inversion) or make Weston abort (request on an orphaned subsurface); v2 normal in 9 runs, no invalid request. KDE (maintainer): pending | 2026-12-09 |
 | L4 | AutoCAD 2027 (DirectX 12, vkd3d-proton) orbit, zoom, command line, dynamic input, second drawing; Inventor 2027 on its Wayland copy, DirectX 11 and 12: pending | - |
-| Cross review | pending (Codex) | - |
+| Cross review | v1: Codex, hold - two blockers ([review](../../patches/candidates/winewayland-client-subsurface-zorder/cross-review-2026-12-09.md)); v2 answers them (candidate README); v2 review pending | 2026-12-09 |
 
 ## Open points
 
-- Owned windows are ordered among themselves when the owner's client
-  surfaces are next updated; an owned window's own reconfigure puts it
-  right above the client subsurfaces, below other owned windows, as
-  before the patch.
-- Client surfaces that win32u keeps unused keep their subsurface and
-  are not restacked (possibly AutoCAD's issue 2, not checked).
-- Issue 1 (`wl_subsurface ... no parent`) is not addressed; the restack
-  itself skips orphaned subsurfaces.
-- The stacking serial is global: a z-order change anywhere in the process
-  makes every toplevel with client surfaces restack once on its next
-  present (one server call for the window list).
+- The stacking serial is global: after a z-order change anywhere in the
+  process each toplevel with client surfaces restacks once on its next
+  update; the frequency during an AutoCAD orbit is not measured.
+- Client surfaces that win32u keeps unused stay where they are, or are
+  restacked as the window's client surface until replaced (possibly
+  AutoCAD's issue 2, not checked).
+- Whether v2 removes AutoCAD's issue 1 (`wl_subsurface ... no parent`)
+  is a hypothesis for the L4.
 
 ## Notes for a Wine bug report
 
@@ -113,6 +117,22 @@ hidden. Steps: `present-stack-vk.exe manual raise` / `manual nested`
 blue over red, Wine keeps red. Cause in words: the driver places each
 client subsurface directly above the toplevel surface on every present.
 
+Two more reports, same driver, found while testing (`present-churn-vk`,
+public): (1) a window whose surface changes between a managed toplevel and
+a subsurface, while a child window presents with Vulkan from another
+thread, can deadlock the process - the driver calls win32u's
+`update_client_surfaces()` holding its window-data lock, the presenting
+thread holds win32u's surfaces lock and waits for that lock; (2) an
+owned popup whose owner's surface was made again keeps its subsurface of
+the destroyed surface and sends `set_position`/`place_above` on it, which
+ends the connection (Weston aborts, KWin reports `no parent`).
+
 ## History
 
 - v1 (2026-12-09): first version.
+- v2 (2026-12-09): after Codex's cross review - client subsurfaces made,
+  used and destroyed under the win_data mutex; owned subsurfaces of an
+  earlier owner surface made again and never used; owned windows
+  restacked with their owner instead of placed on their own reconfigure;
+  stale or inconsistent snapshots dropped; iterative tree walk; no
+  `update_client_surfaces()` under the mutex (deadlock in vanilla too).

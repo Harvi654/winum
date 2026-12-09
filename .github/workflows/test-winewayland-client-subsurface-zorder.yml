@@ -4,7 +4,9 @@
 # user32 and win32u suites under Xvfb (X11 driver, the usual L2), then the
 # same Wine under a headless Weston with lavapipe (Wayland driver):
 # present-stack-vk in its three placements, read back from WAYLAND_DEBUG by
-# wl-stack.py, and a few window test units (scripts/test-wayland-zorder.sh).
+# wl-stack.py, a few window test units, and present-churn-vk (window
+# changes while a Vulkan child presents from another thread), checked for
+# invalid subsurface requests (scripts/test-wayland-zorder.sh).
 # Publishes nothing.
 name: Compare the winewayland client subsurface z-order candidate
 on:
@@ -58,7 +60,7 @@ jobs:
         if: always()
         run: |
           src=$(ls -d "$WORK"/wine-*/build)
-          if [[ "$VARIANT" == baseline ]]; then export EXPECT=""; else export EXPECT="A B B"; fi
+          if [[ "$VARIANT" == baseline ]]; then export EXPECT="" CHURN_CHECK=0; else export EXPECT="A B B" CHURN_CHECK=1; fi
           bash scripts/test-wayland-zorder.sh "$src" out/wayland
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
@@ -69,9 +71,9 @@ jobs:
             out/logs/
             out/wayland/*.out
             out/wayland/*.wl.gz
+            out/wayland/weston.log
             out/wayland/results-wayland.json
             out/wayland/logs/
-            out/wayland/weston.log
           if-no-files-found: warn
   compare:
     needs: suites
