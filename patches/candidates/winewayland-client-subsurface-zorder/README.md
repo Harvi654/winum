@@ -98,7 +98,7 @@ vanilla Wine 11.23 too (`present-churn-vk`, below):
 |---|---|
 | L0 | v1: passed 2026-12-09, trial series + candidate, both architectures, `--fuzz=0`, [run 48206291192](https://github.com/Harvi654/winum/actions/runs/48206291192). v2: see the page. Both apply with `--fuzz=0` to vanilla 11.23 and to the trial series; v2 winewayland.drv compiled locally (x86_64, no warnings). |
 | L1 | none: no Windows counterpart for the Wayland driver; Windows behaviour from `present-stack-vk auto` (see the table). |
-| L2 | v1: [run 48208057422](https://github.com/Harvi654/winum/actions/runs/48208057422), 56 X11 units and six Wayland units paired, no new failures (cross review). These X11 runs use the X11 driver, which the patch does not touch. v2: see the page. |
+| L2 | v1: [run 48208057422](https://github.com/Harvi654/winum/actions/runs/48208057422), 56 X11 units and six Wayland units paired, no new failures (cross review). The compositor (Weston 15.0.1) ended on an internal assertion during those Wayland units in both variants, so they ran partly without one; since v2 the runner starts a fresh Weston for each step and reports such an end with the step. These X11 runs use the X11 driver, which the patch does not touch. v2: see the page. |
 | L3 | Local, 2026-12-09 (Wine 11.23 + trial series, x86_64, Weston 13 headless, llvmpipe). `present-stack-vk` A/A/A vanilla, A/B/B v1 and v2. `present-churn-vk`: vanilla hangs (3 of 4) or makes Weston abort (both runs after the repaint step was added); v1 the same; v2 6 + 3 runs normal, no invalid request. Maintainer on KDE: pending. |
 | L4 | AutoCAD 2027 orbit, Inventor 2027: pending (maintainer). |
 | Cross review | v1: Codex, 2026-12-09, hold (two blockers, [review](cross-review-2026-12-09.md)). v2: pending. |

@@ -40,15 +40,37 @@ say() { printf '\n==> %s\n' "$*"; }
 
 export XDG_RUNTIME_DIR="$OUTDIR/xdg"
 mkdir -p "$XDG_RUNTIME_DIR" && chmod 700 "$XDG_RUNTIME_DIR"
-weston --backend=headless --renderer=pixman --socket=winum-wl --width=1280 --height=1024 \
-    > "$OUTDIR/weston.log" 2>&1 &
-WESTON_PID=$!
 cd "$BUILD"
 export WINEPREFIX="$OUTDIR/prefix" WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml="
-cleanup() { timeout -k 5 10 ./server/wineserver -k 2>/dev/null; kill "$WESTON_PID" 2>/dev/null; }
+# Each step gets a fresh compositor, so that a compositor that ended in one
+# step does not fail the next ones; an end of the compositor is reported
+# with the step (Weston 15.0.1 aborted on an internal assertion,
+# view_list_needs_rebuild in surface-state.c, under the user32 tests with
+# and without the candidate, 2026-12-09).
+WESTON_PID=
+start_weston() {
+    WESTON_LOG="$OUTDIR/weston-$1.log"
+    weston --backend=headless --renderer=pixman --socket=winum-wl --width=1280 --height=1024 \
+        > "$WESTON_LOG" 2>&1 &
+    WESTON_PID=$!
+    for _ in $(seq 50); do [ -S "$XDG_RUNTIME_DIR/winum-wl" ] && return 0; sleep 0.2; done
+    echo "weston did not start" >&2; tail -20 "$WESTON_LOG"; exit 1
+}
+# stop_weston STEP: prints "STEP: compositor ended (...)" when it was gone
+stop_weston() {
+    if ! kill -0 "$WESTON_PID" 2>/dev/null; then
+        wait "$WESTON_PID" 2>/dev/null
+        echo "$1: compositor ended ($(grep -m1 -E 'Assertion|error' "$WESTON_LOG" | cut -c1-160))"
+        WESTON_ENDED=1
+    else
+        kill "$WESTON_PID" 2>/dev/null; wait "$WESTON_PID" 2>/dev/null
+        WESTON_ENDED=0
+    fi
+    rm -f "$XDG_RUNTIME_DIR/winum-wl" "$XDG_RUNTIME_DIR/winum-wl.lock"
+}
+cleanup() { timeout -k 5 10 ./server/wineserver -k 2>/dev/null; [ -n "$WESTON_PID" ] && kill "$WESTON_PID" 2>/dev/null; }
 trap cleanup EXIT
-for _ in $(seq 50); do [ -S "$XDG_RUNTIME_DIR/winum-wl" ] && break; sleep 0.2; done
-[ -S "$XDG_RUNTIME_DIR/winum-wl" ] || { echo "weston did not start" >&2; tail -20 "$OUTDIR/weston.log"; exit 1; }
+start_weston setup
 unset DISPLAY
 export WAYLAND_DISPLAY=winum-wl
 export VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.x86_64.json
@@ -66,6 +88,7 @@ sleep 8
 ./server/wineserver -k 2>/dev/null; wait "$CHECK_PID"
 if grep -q 'winewayland' "$OUTDIR/driver-check.log"; then echo "winewayland.drv loaded"
 else echo "winewayland.drv NOT loaded"; grep -iE 'err|driver' "$OUTDIR/driver-check.log" | head; exit 1; fi
+stop_weston setup
 
 say "present-stack-vk under winewayland"
 x86_64-w64-mingw32-gcc -O2 -Wall -I"${VKINC:-/tmp/vkinc}" -o "$OUTDIR/present-stack-vk.exe" \
@@ -74,9 +97,11 @@ rc=0
 set -- $EXPECT
 for place in "" raise nested; do
     name="auto${place:+-$place}"
+    start_weston "$name"
     WAYLAND_DEBUG=1 timeout -k 5 60 ./wine "$OUTDIR/present-stack-vk.exe" auto $place \
         > "$OUTDIR/$name.out" 2> "$OUTDIR/$name.wl" || echo "exit=$?" >> "$OUTDIR/$name.out"
     ./server/wineserver -w
+    stop_weston "$name"
     tr -d '\r' < "$OUTDIR/$name.out" | grep -E '^(device|child B|FAIL|exit=)' | sed "s/^/$name: /"
     if grep -qE '^(FAIL|exit=)' "$OUTDIR/$name.out"; then echo "$name: present-stack-vk failed"; rc=1; fi
     exp="${1:-}"; [ $# -gt 0 ] && shift
@@ -95,8 +120,10 @@ for du in $WAYLAND_UNITS; do
         exe="dlls/$d/tests/$arch-windows/${d}_test.exe"
         [ -f "$exe" ] || continue
         log="$OUTDIR/logs/$d.$arch.$u.log"
+        start_weston "$d.$arch.$u"
         timeout -k 10 "$UNIT_TIMEOUT" ./wine "$exe" "$u" > "$log" 2>&1 || echo "exit=$?" >> "$log"
         ./server/wineserver -k 2>/dev/null || true
+        stop_weston "$d.$arch.$u"
         tail -1 "$log" | tr -d '\r' | sed "s/^/$d.$arch.$u: /"
     done
 done
@@ -105,16 +132,17 @@ python3 "$HERE/scripts/compare-tests.py" summarize "$OUTDIR/logs" > "$OUTDIR/res
 say "present-churn-vk under winewayland"
 x86_64-w64-mingw32-gcc -O2 -Wall -I"${VKINC:-/tmp/vkinc}" -o "$OUTDIR/present-churn-vk.exe" \
     "$REPRO/present-churn-vk.c" -lgdi32 -luser32 || exit 1
+start_weston churn
 WAYLAND_DEBUG=1 timeout -k 5 90 ./wine "$OUTDIR/present-churn-vk.exe" 6 \
     > "$OUTDIR/churn.out" 2> "$OUTDIR/churn.wl" || echo "exit=$?" >> "$OUTDIR/churn.out"
 ./server/wineserver -k 2>/dev/null || true
+stop_weston churn
 tr -d '\r' < "$OUTDIR/churn.out" | grep -E '^(churn|FAIL|exit=)' | sed "s/^/churn: /"
 grep -m2 -E 'Failed to read events' "$OUTDIR/churn.wl" | sed "s/^/churn: /"
-grep -m2 -E 'Assertion|error' "$OUTDIR/weston.log" | sed "s/^/churn: weston: /"
 python3 "$REPRO/wl-stack.py" "$OUTDIR/churn.wl" --errors-only | tail -3 | sed "s/^/churn: /"
 r=${PIPESTATUS[0]}
 echo "churn: wl-stack exit $r"
-if [ "${CHURN_CHECK:-0}" = 1 ] && { [ "$r" != 0 ] || grep -qE '^(FAIL|exit=)' "$OUTDIR/churn.out"; }; then
+if [ "${CHURN_CHECK:-0}" = 1 ] && { [ "$r" != 0 ] || [ "$WESTON_ENDED" = 1 ] || grep -qE '^(FAIL|exit=)' "$OUTDIR/churn.out"; }; then
     echo "churn: FAILED"
     rc=1
 fi
