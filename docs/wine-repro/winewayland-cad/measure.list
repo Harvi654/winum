@@ -1,2 +1,3 @@
 # Original list, AI-assisted (Claude), LGPL-2.1-or-later.
 present-drag-vk | docs/wine-repro/winewayland-cad/present-drag-vk.c | -I/tmp/vkinc -lgdi32 -luser32
+present-stack-vk | docs/wine-repro/winewayland-cad/present-stack-vk.c | -I/tmp/vkinc -lgdi32 -luser32

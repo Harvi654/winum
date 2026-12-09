@@ -202,6 +202,55 @@ either vkd3d-proton does not call vkQueuePresentKHR, or the host present
 traces winewayland leaves before and after the host present on the
 presenting thread.
 
+### Cause of issue 6 found: a new child's Vulkan subsurface is stacked under the old one (2026-12-09)
+
+`present-gaps.py` (`WINEDEBUG=+timestamp,trace+waylanddrv,trace+fps`,
+`WAYLAND_DEBUG=1`): the presenting threads never block inside the host
+`vkQueuePresentKHR`; they are silent between presents. Pointer events
+reach the process during the orbit (95 `wl_pointer.motion` between the
+middle button's press and release; the maintainer moved the mouse only
+at the start of the 5 s hold, Shift + middle button).
+
+Between press and release:
+
+- AutoCAD creates a new child window (`0x30030a`, 1920x821, the size of
+  the drawing view), shows it, and vkd3d-proton creates a new swap chain
+  on it (`dxgi_vk_swap_chain_init: Creating swapchain`).
+- Its client surface is a new `wl_surface#139`, made a subsurface of the
+  main window's surface `#55`, and placed with
+  `wl_subsurface#51.place_above(wl_surface#55)` 85 times; the drawing
+  view's existing client subsurface gets the same
+  `place_above(wl_surface#55)` 11 times.
+- Mesa attaches 40 Vulkan buffers to `#139` during the orbit and none to
+  the drawing view's surface.
+
+`place_above(parent)` puts a subsurface directly above its parent, that
+is below all its siblings. `wayland_surface_reconfigure_client` does this
+for every client surface on every reconfigure, so the stacking of client
+subsurfaces follows the order of the last reconfigures, not the Win32
+z-order. The orbit is rendered, but into a subsurface under the drawing
+view's subsurface, which keeps showing the last frame; after the release
+AutoCAD destroys the orbit window and redraws the drawing view with the
+final view - the "jump".
+
+On Windows and under winex11 (child Vulkan windows are copied into the
+window with clipping) the newer child, at the top of the z-order, covers
+the older one. Upstream Wine master (checked 2026-12-09, `00bebd7f54`)
+still places every client subsurface right above the top-level surface.
+
+Reproducer: `present-stack-vk.c` - child A (red) and, on Space or a
+click, child B with the same rectangle and its own swap chain (green and
+blue every 50 ms). On Windows B is on top; `auto` reads the screen and
+prints which child is visible.
+
+Fix direction (own code, `l3-only`: the Wayland driver has no Windows
+counterpart; Windows behaviour from `present-stack-vk auto`): place the
+client subsurfaces of one top-level window in the Win32 z-order of their
+windows (lowest first, each above the previous one), and owned popups
+above the topmost client subsurface. Issues 4 and 5 (the command line and
+the dynamic input box over the drawing) are probably the same stacking
+problem and are checked again after the fix.
+
 ## Next steps
 
 1. Run AutoCAD on the same copy with neutron-wine 11.10-231 and note
@@ -211,7 +260,8 @@ presenting thread.
 2. Issue 1 first (it ends the process): find which window's subsurface
    loses its parent (`WINEDEBUG=+waylanddrv` around the action that
    triggers it).
-3. Issue 6 next (it is the reason for this work): reproduce it with an
-   owned layered popup over a Vulkan child (above), then fix it together
-   with 4 and 5.
+3. Issue 6 next (it is the reason for this work): `present-stack-vk`
+   on Windows (L1 reference) and under winewayland, then a winewayland
+   patch that stacks client subsurfaces in the Win32 z-order; check 4
+   and 5 with it.
 4. Inventor on its own Wayland copy with 11.23-2, DirectX 11 and 12.
