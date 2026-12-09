@@ -243,6 +243,12 @@ click, child B with the same rectangle and its own swap chain (green and
 blue every 50 ms). On Windows B is on top; `auto` reads the screen and
 prints which child is visible.
 
+Result under winewayland (2026-12-09, winum 11.23-2 trial, KDE Plasma 6,
+`acad-wl`): the area stays red while B presents, after every press of
+Space - B's frames are hidden under A. Issue 6 is reproduced without
+AutoCAD. Windows reference (`present-stack-vk auto` on the dual boot):
+open.
+
 Fix direction (own code, `l3-only`: the Wayland driver has no Windows
 counterpart; Windows behaviour from `present-stack-vk auto`): place the
 client subsurfaces of one top-level window in the Win32 z-order of their
