@@ -180,6 +180,16 @@ dmabuf attaches, commits and frame callbacks of the Vulkan surface
 an orbit. If that does not narrow it down, the work on issue 6 stops
 there (three rounds) and the state is written down here.
 
+Result (2026-12-09, AutoCAD on `acad-wl`, two orbits, `wl-commits.py`):
+during both orbits (seconds 23-26 and 40-43) no dmabuf buffer is
+attached to any surface; the drawing's buffers come again only after
+the release (17 attaches in one second on `wl_surface#39`, 1920x821).
+Meanwhile `wl_surface#33` gets about 60 commits a second without a new
+buffer. So the frames do not leave the process during the orbit: the
+cause is on the Wine / vkd3d-proton / Mesa side, not in KWin. This
+narrows it down; next is which surface `#33` is and what is sent with
+its commits.
+
 ## Next steps
 
 1. Run AutoCAD on the same copy with neutron-wine 11.10-231 and note
