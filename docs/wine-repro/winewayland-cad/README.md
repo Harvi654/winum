@@ -1,8 +1,9 @@
 # Wine's Wayland driver (winewayland) for AutoCAD and Inventor
 
 Status: investigation started 2026-12-09 (the maintainer's decision: work
-on Wayland support instead of more rounds of the X11 present fix). No
-patch yet.
+on Wayland support instead of more rounds of the X11 present fix). Issue 6:
+candidate `winewayland-client-subsurface-zorder` (2026-12-09, below), L3
+and L4 pending.
 
 ## Why
 
@@ -320,6 +321,35 @@ windows (lowest first, each above the previous one), and owned popups
 above the topmost client subsurface. Issues 4 and 5 (the command line and
 the dynamic input box over the drawing) are probably the same stacking
 problem and are checked again after the fix.
+
+## Candidate for issue 6: winewayland-client-subsurface-zorder (2026-12-09)
+
+Branch `topic/winewayland-client-subsurface-zorder`, folder
+`patches/candidates/winewayland-client-subsurface-zorder/`, page
+`docs/patches/winewayland-client-subsurface-zorder.md`. Client subsurfaces
+of a toplevel are stacked in painter's order of their windows (bottom
+sibling first, each window below its own children), owned windows'
+subsurfaces above the topmost one; redone only when a stacking serial
+changed. Trial build: `test-run/winum-11.23-2-wayland-zorder-trial` (the
+11.23-2 trial series plus the candidate).
+
+Automated check without a desktop: `wl-stack.py` replays the subsurface
+requests of a `WAYLAND_DEBUG` log of `present-stack-vk auto` and says
+which child's subsurface is higher at B's last frame;
+`scripts/test-wayland-zorder.sh` (topic branch) runs the three placements
+under a headless Weston with lavapipe. Local result (Wine 11.23 + trial
+series, x86_64, Weston 13, llvmpipe):
+
+| B placed | Windows 10 | vanilla | candidate |
+|---|---|---|---|
+| created after A | A | A | A |
+| `raise` | B | A | B |
+| `nested` | B | A | B |
+
+Vanilla matches the KDE observation above, the candidate matches Windows.
+Open: the same on KDE (`present-stack-vk manual ...`), `present-drag-vk`,
+and the L4 in AutoCAD and Inventor (`HANDOFF-zorder.md`, "Tests the
+maintainer runs").
 
 ## Next steps
 

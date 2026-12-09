@@ -4,6 +4,12 @@
 `present-stack-vk` - see README, "Deviation confirmed". The tests are the
 three placements of that program (below).
 
+**Status (2026-12-09, later):** steps 1-6 done or running - candidate on
+`topic/winewayland-client-subsurface-zorder`, trial build
+`test-run/winum-11.23-2-wayland-zorder-trial`, results and open points in
+the candidate's README; waiting for the maintainer's L3/L4 and Codex's
+cross review.
+
 ## The problem
 
 AutoCAD 2027 (DirectX 12 through vkd3d-proton) under Wine's Wayland
