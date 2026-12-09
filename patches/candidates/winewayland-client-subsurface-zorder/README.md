@@ -67,7 +67,7 @@ view, and under winewayland showed no intermediate frame (issue 6).
 
 | Level | Status |
 |---|---|
-| L0 | Trial series + candidate: [run 48206291192](https://github.com/Harvi654/winum/actions/runs/48206291192) (`test-run/winum-11.23-2-wayland-zorder-trial`), pending. The patch applies with `--fuzz=0` to vanilla 11.23 and to the trial series; winewayland.drv compiled locally (x86_64, no warnings). |
+| L0 | 2026-12-09, passed: trial series + candidate, both architectures, `--fuzz=0`, [run 48206291192](https://github.com/Harvi654/winum/actions/runs/48206291192) (`test-run/winum-11.23-2-wayland-zorder-trial`); `winum-11.23-2-x86_64.tar.xz` SHA-256 `0a444f7949bc6f9eb4cea8355e8401a5a7e5e469230e7ed5673b5ecd51c6183b`. The patch applies with `--fuzz=0` to vanilla 11.23 and to the trial series; winewayland.drv compiled locally (x86_64, no warnings). |
 | L1 | none: no Windows counterpart for the Wayland driver; Windows behaviour from `present-stack-vk auto` (see the table). |
 | L2 | [run 48208057422](https://github.com/Harvi654/winum/actions/runs/48208057422), pending: user32 and win32u under Xvfb, paired (trial series without / with the candidate). These run the X11 driver, which the patch does not touch; they show that win32u and user32 are unchanged. The same run repeats `user32:win`, `user32:msg` and `win32u:win32u` under winewayland (headless Weston), paired. |
 | L3 | Local, 2026-12-09 (Wine 11.23 + trial series, x86_64, Weston 13 headless, llvmpipe): `wl-stack.py` on the `WAYLAND_DEBUG` stream of `present-stack-vk auto`, `auto raise`, `auto nested` gives A, A, A without and A, B, B with the candidate; no protocol error; 8-10 `place_above` per run instead of 37-39. CI repeats it in run 48208057422. Maintainer on KDE: pending. |

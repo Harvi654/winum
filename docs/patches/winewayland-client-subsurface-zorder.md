@@ -81,7 +81,7 @@ WINEDEBUG=+timestamp,trace+waylanddrv,trace+fps WAYLAND_DEBUG=1 wine acad.exe 2>
 
 | Level | Result | Date |
 | --- | --- | --- |
-| L0 | trial series (winum-11.23-2 trial) + candidate, both architectures, `--fuzz=0`: [run 48206291192](https://github.com/Harvi654/winum/actions/runs/48206291192), pending | 2026-12-09 |
+| L0 | trial series (winum-11.23-2 trial) + candidate, both architectures, `--fuzz=0`: [run 48206291192](https://github.com/Harvi654/winum/actions/runs/48206291192), passed; binary SHA-256 `0a444f79...ecd51c6183b` | 2026-12-09 |
 | L1 | none (`l3-only`, reason above) | - |
 | L2 | [run 48208057422](https://github.com/Harvi654/winum/actions/runs/48208057422), pending: user32 and win32u paired under Xvfb (X11 driver - the patch is not exercised there, the run shows the rest of the series is unchanged) and `user32:win`, `user32:msg`, `win32u:win32u` paired under winewayland (headless Weston) | 2026-12-09 |
 | L3 | local: vanilla A, A, A; candidate A, B, B (Windows: A, B, B); no protocol error; 8-10 `place_above` per run instead of 37-39. CI repeat in run 48208057422. KDE (maintainer): pending | 2026-12-09 |
