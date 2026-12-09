@@ -367,7 +367,7 @@ AutoCAD (L4):
 
 | # | Issue | With v2 |
 |---|---|---|
-| 1, 2 | crash / old drawing over the new one when opening another drawing | opens, switching between drawings works (protocol error grep: open) |
+| 1, 2 | crash / old drawing over the new one when opening another drawing | opens, switching between drawings works; no `no parent` or protocol error in the log |
 | 3 | Start page | now all white (was grey); not compared with the baseline yet |
 | 4 | command line | hover OK; after clicking into it a translucent copy appears in the middle of the screen, and typing goes there too; after some step it stopped and typing worked normally; after closing all drawings and Open on the Start page the copy appeared in the middle again |
 | 5 | dynamic input box | no flicker (circle, line) |
