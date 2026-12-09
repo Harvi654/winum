@@ -77,7 +77,15 @@ kwin)
 esac
 COMP_PID=
 COMP_ENDED=0
+# start_compositor STEP: a compositor that does not come up is tried once more
 start_compositor() {
+    launch_compositor "$1" && return 0
+    kill -- -"$COMP_PID" 2>/dev/null; wait "$COMP_PID" 2>/dev/null
+    echo "$1: $COMPOSITOR did not start, trying again" >&2
+    launch_compositor "$1" && return 0
+    echo "$COMPOSITOR did not start" >&2; tail -20 "$COMP_LOG"; exit 1
+}
+launch_compositor() {
     COMP_LOG="$OUTDIR/$COMPOSITOR-$1.log"
     rm -f "$XDG_RUNTIME_DIR/winum-wl" "$XDG_RUNTIME_DIR/winum-wl.lock"
     if [ "$COMPOSITOR" = kwin ]; then
@@ -89,7 +97,7 @@ start_compositor() {
     fi
     COMP_PID=$!
     for _ in $(seq 100); do [ -S "$XDG_RUNTIME_DIR/winum-wl" ] && { sleep 0.5; return 0; }; sleep 0.2; done
-    echo "$COMPOSITOR did not start" >&2; tail -20 "$COMP_LOG"; exit 1
+    return 1
 }
 # stop_compositor STEP: prints "STEP: compositor ended (...)" when it was gone
 stop_compositor() {

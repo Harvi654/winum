@@ -78,11 +78,14 @@ logs() {
         > "$1/logs/win32u.x86_64.win32u.log"
     printf 'msg.c:14613: Test failed: got 1\n016c:msg: 19 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.\n017c:msg: 19 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.\nexit=1\n' \
         > "$1/logs/user32.x86_64.msg.log"
+    printf '0040:clipboard: 120 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.\n' \
+        > "$1/logs/user32.x86_64.clipboard.log"
     python3 "$HERE/scripts/compare-tests.py" summarize "$1/logs" > "$1/results-wayland.json"
 }
 logs "$T/s1/v"; logs "$T/s1/s"
 main_finished() { python3 -c 'import json,sys; r=json.load(open(sys.argv[1]))[sys.argv[2]]; sys.exit(0 if r["main_finished"] else 1)' "$@"; }
 expect "summarize: main summary after a child's, exit = failures" 0 main_finished "$T/s1/v/results-wayland.json" win32u.x86_64.win32u
+expect "summarize: one summary, no exit line (exit 0)" 0 main_finished "$T/s1/v/results-wayland.json" user32.x86_64.clipboard
 expect "summarize: only child summaries, exit 1" 1 main_finished "$T/s1/v/results-wayland.json" user32.x86_64.msg
 expect "compare: neither main process finishes msg" 2 cmp_case s1 --require-complete \
     --expect-units "win32u.x86_64.win32u user32.x86_64.msg"
