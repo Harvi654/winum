@@ -12,19 +12,17 @@
 | Inventor historical source checkout | `efefac188c6a5faf4a76ba53398460174c4847e3` |
 | DBCT record and method | `3a5cec12e0918af7de92ec650307dc9bc13ba558` |
 
-Remote branch heads were checked. The other recent Claude branch inspected at `ee6165c61708a2362bce298329c184f94221fc07` concerns Windows UI measurements. The candidate patch SHA-256 agrees between topic and trial (`dc35aa6f5f142777d3e0a7fef64148ee2fc7d0de1d2b2dfced9469ec82055466`). The trial series differs by one extra patch entry. At the December 9 check, [build 48250110677](https://github.com/Harvi654/winum/actions/runs/48250110677) and [validation 48250112208](https://github.com/Harvi654/winum/actions/runs/48250112208) were in progress. V2 physical Vulkan stacking and v3 protocol replay are recorded. V3 physical KDE capture remains open. Earlier Weston paired units were incomplete after compositor assertions. Use that pair for causal comparison and main as an optional release control. DBCT is accessible by its exact revision, although the documented path is absent at the current baseline trial tip. [DBCT record](https://github.com/Harvi654/winum/blob/3a5cec12e0918af7de92ec650307dc9bc13ba558/docs/wine-repro/d3dcompiler-blob-part-root-signature/dbct.md) · [DBCT method](https://github.com/Harvi654/winum/blob/3a5cec12e0918af7de92ec650307dc9bc13ba558/docs/dbct.md)
+Remote branch heads were checked. The other recent Claude branch inspected at `ee6165c61708a2362bce298329c184f94221fc07` concerns Windows UI measurements. The candidate patch SHA-256 agrees between topic and trial (`dc35aa6f5f142777d3e0a7fef64148ee2fc7d0de1d2b2dfced9469ec82055466`). The trial series differs by one extra patch entry. At the December 9 check, [build 48250110677](https://github.com/Harvi654/winum/actions/runs/48250110677) and [validation 48250112208](https://github.com/Harvi654/winum/actions/runs/48250112208) were in progress. V2 physical Vulkan stacking and v3 protocol replay are recorded. V3 physical KDE GDI result is recorded. Physical Vulkan results are tracked by the z-order investigation. Earlier Weston paired units were incomplete after compositor assertions. Use that pair for causal comparison and main as an optional release control. DBCT is accessible by its exact revision, although the documented path is absent at the current baseline trial tip. [DBCT record](https://github.com/Harvi654/winum/blob/3a5cec12e0918af7de92ec650307dc9bc13ba558/docs/wine-repro/d3dcompiler-blob-part-root-signature/dbct.md) · [DBCT method](https://github.com/Harvi654/winum/blob/3a5cec12e0918af7de92ec650307dc9bc13ba558/docs/dbct.md)
 
-**Next measurement:** run `child-paint-x86_64.exe` on native Wayland with
-the v3 trial on the same KDE output. The build passed and the binary artifact
-is available. Windows and the baseline driver pair are recorded in the
-[test plan](TEST-PLAN.md#stage-a-measurements-2026-12-09). If v3 also shows no
-blue despite paint, measure one foreign DC binding and the owner backing's
-pixels before presentation. If v3 shows blue, compare owner contents and
-surface/stack behavior in both builds first.
+**Next measurement:** the paired native GDI runs both show 48,018 green
+and zero blue pixels, with one paint per panel. Record the foreign DC
+binding and one owner buffer sample before presentation using the
+[Stage B probe](TEST-PLAN.md#next-probe-on-the-baseline). The spatial cursor
+effect is repeatable across the pair. Whether GDI pixels reach the owner
+remains unmeasured.
 
-**Maintainer:** provide the v3 visible result with filtered paint and pixel
-counts. The offline Windows 10 GDI measurements are complete for the two
-architectures. WebView2 runtime provisioning for the offline reference VM
+**Maintainer:** baseline, v3 and offline Windows GDI measurements are
+complete. WebView2 runtime provisioning for the offline reference VM
 remains a separate decision. The December 8 dual-boot exception covers
 Vulkan child-window tests.
 

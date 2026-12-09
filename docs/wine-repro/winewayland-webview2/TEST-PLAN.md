@@ -53,6 +53,7 @@ window size. All runs logged one green and one blue WM_PAINT.
 | --- | --- | --- | --- |
 | Windows 10 offline VM, x86_64 and i686 | Both visible immediately, hover made no change | Visual only | Visual only |
 | KDE native Wayland (`winewayland.drv`), x86_64 | Only green visible, including after hover or clicking elsewhere | 48018 / 0 | 48018 / 0 |
+| KDE native Wayland, v3 (`winewayland.drv`), x86_64 | Only green visible | 48018 / 0 | 48018 / 0 |
 | KDE XWayland (`winex11.drv`), x86_64 | Blue appeared after the first click, including a click in the terminal | 48018 / 48028, after that click | 48018 / 48028 |
 
 The XWayland startup state is a visual observation. Both XWayland captures
@@ -67,10 +68,12 @@ Strip trailing CR before matching the Wine text log:
 awk '{sub(/\r$/, "")} /^paint pid=/ && /kind=1$/ {green++} /^paint pid=/ && /kind=2$/ {blue++} END {printf "WM_PAINT green=%d blue=%d\n", green, blue}' "$GDI_WORK/$GDI_RUN.paint.txt"
 ```
 
-The [v3 build](https://github.com/Harvi654/winum/actions/runs/48250110677)
-passed and published `winum-11.23-2-binary`. The physical KDE v3 measurement
-is pending. Repeat native Wayland with that build before the DC/owner
-buffer probe in Stage B.
+The maintainer ran the [v3 build](https://github.com/Harvi654/winum/actions/runs/48250110677)
+with the same executable and a fresh prefix. On both native Wayland builds
+the cursor disappears within the expected blue panel bounds and reappears
+on exit. This is consistent with the child participating in hit testing at
+the expected geometry. It does not record delivery of pointer messages,
+the selected cursor handle, or pixels in a backing buffer.
 
 ## B. One discriminating test per result
 
@@ -88,6 +91,25 @@ buffer probe in Stage B.
 **Failure:** if probe changes behavior or compositor fails, mark that run
 incomplete. **Stop:** once one boundary discriminates the result, stop
 collecting broad traces and document the smallest follow-up.
+
+### Next probe on the baseline
+
+Trace a single green and blue paint in the same synthetic run. At
+`win32u/dce.c:update_visible_region`, record the child and top HWNDs,
+whether the top HWND lookup is `WND_OTHER_PROCESS`, whether the visible
+region is nonempty, and whether a surface is passed to `set_visible_region`.
+At the owner's `winewayland.drv/window.c:set_window_surface_contents`, sample
+panel interiors from the outgoing SHM buffer in surface coordinates and
+record when that sample occurs relative to the foreign paint. Use the
+observed green update as the positive control. Report only panel colors and
+the bounded trace fields.
+
+A missing foreign DC destination with a valid clip and no blue update at the
+owner supports the surface transfer hypothesis. Blue pixels in the outgoing
+owner buffer direct the next check to damage, commit and occlusion. If the
+owner never flushes after the foreign paint, record that separately from a
+flush containing no blue. The cursor symptom can be investigated independently
+with hit-test and cursor messages if it still matters after localization.
 
 ## C. Standalone WebView2, after the GDI result
 
