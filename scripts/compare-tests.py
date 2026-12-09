@@ -2,15 +2,24 @@
 # Original AI-assisted (Claude), LGPL-2.1-or-later.
 # summarize LOGDIR            -> JSON on stdout: per dll.arch.unit the counts of the
 #                                Wine test summary line and the failing source lines
-# compare VANILLA SERIES       -> Markdown report on stdout; exit 1 when the
+# compare VANILLA SERIES [--require-complete] [--expect-units "DLL.ARCH.UNIT ..."]
+#                             -> Markdown report on stdout; exit 1 when the
 #                                series adds a failure location or a unit stops
 #                                finishing, or a unit only the series has fails
 #                                or does not finish (L2 regression), or when the two sides
-#                                do not cover the same test groups, else 0.
+#                                do not cover the same test groups; else exit 2
+#                                when a pair is incomplete; else 0.
 #                                A unit whose log has a "compositor=ended" line
 #                                (scripts/test-wayland-zorder.sh) on either side
-#                                is listed as incomplete and not compared, and so
-#                                is a unit that finishes only with the series.
+#                                is incomplete: not compared, the series'
+#                                failures listed as evidence.
+#                                --require-complete (a gate that needs every
+#                                pair): also incomplete are a unit that finishes
+#                                only with the series (vanilla timed out), a
+#                                unit neither side finishes, and a unit only
+#                                vanilla has; --expect-units lists the units
+#                                both sides must have (a missing one is
+#                                incomplete).
 #                                VANILLA/SERIES: a results JSON file, or a
 #                                directory searched for results-*-<group>.json
 #                                (one per CI job), merged.
@@ -91,19 +100,36 @@ def split_moved(gone, new):
         return None, {}, dict(new), dict(gone)
     return off, moved, rest_new, rest_gone
 
-def compare(vpath, spath):
+def new_failures(a, b):
+    msgs = b.get("fail_msg", {})
+    new_at = {k: n for k, n in b["fail_at"].items() if n > (a or {}).get("fail_at", {}).get(k, 0)}
+    return ", ".join(f"{k} x{n}" + (f" ({msgs[k]})" if k in msgs else "") for k, n in sorted(new_at.items()))
+
+def compare(vpath, spath, require_complete=False, expect_units=()):
     (v, vg), (s, sg) = load(vpath), load(spath)
     if not vg or vg != sg:
         print("# L2: incomplete\n")
         print(f"Test groups differ: vanilla {sorted(vg)}, series {sorted(sg)}. No comparison made.")
         return 1
     regress, fixed, changed, moved, incomplete = [], [], [], [], []
+    for key in sorted(set(expect_units) - (set(v) & set(s))):
+        incomplete.append((key, "expected unit missing (%s)" % ", ".join(
+            side for side, r in (("vanilla", v), ("series", s)) if key not in r)))
     for key in sorted(set(v) | set(s)):
         a, b = v.get(key), s.get(key)
         ended = [side for side, r in (("vanilla", a), ("series", b)) if r and r.get("compositor_ended")]
         if ended:
-            incomplete.append((key, "compositor ended (%s), not compared" % ", ".join(ended)))
+            text = "compositor ended (%s), not compared" % ", ".join(ended)
+            if b:
+                ev = new_failures(a, b)
+                text += "; series exit %s%s" % (b["exit"], "; series failures not in vanilla: " + ev if ev else "")
+            incomplete.append((key, text))
             continue
+        if require_complete and a is not None and b is not None and not a["finished"] and not b["finished"]:
+            incomplete.append((key, "neither side finishes (exit %s, %s), not compared" % (a["exit"], b["exit"])))
+            continue
+        if a is None and key in expect_units:
+            continue    # listed above as missing
         if a is None and b is not None:
             # a unit the patches added (new test file): vanilla has nothing to
             # compare with, so every failure in it, or not finishing, counts
@@ -118,16 +144,22 @@ def compare(vpath, spath):
                 changed.append((key, f"only in series: {b['tests']} checks, {b['todo']} todo, 0 failures"))
             continue
         if b is None:
-            changed.append((key, "only in vanilla"))
+            if require_complete:
+                if key not in expect_units:
+                    incomplete.append((key, "only in vanilla, missing from the series"))
+            else:
+                changed.append((key, "only in vanilla"))
             continue
         if a["finished"] and not b["finished"]:
             regress.append((key, "does not finish with the series (exit %s)" % b["exit"]))
             continue
-        if b["finished"] and not a["finished"]:
+        if require_complete and b["finished"] and not a["finished"]:
             # vanilla stopped early (a timeout): the checks it never reached
-            # would show up as new failures, so the unit is re-run instead
-            incomplete.append((key, "vanilla does not finish (exit %s), the series does; "
-                               "not compared" % a["exit"]))
+            # would show up as new failures, so the pair is incomplete and
+            # the gate stays closed until a re-run completes it
+            ev = new_failures(a, b)
+            incomplete.append((key, "vanilla does not finish (exit %s), the series does; not compared" % a["exit"] +
+                               ("; series failures not in vanilla: " + ev if ev else "")))
             continue
         new_at = {k: n for k, n in b["fail_at"].items() if n > a["fail_at"].get(k, 0)}
         gone_at = {k: n for k, n in a["fail_at"].items() if n > b["fail_at"].get(k, 0)}
@@ -156,12 +188,23 @@ def compare(vpath, spath):
         print()
     print("A regression may still be a timing-dependent test that fails on either side;")
     print("such units are re-run before a result is recorded on a patch page.")
-    return 1 if regress else 0
+    if incomplete:
+        print("Incomplete pairs are not a pass: re-run until every pair is comparable.")
+    return 1 if regress else 2 if incomplete else 0
 
 if __name__ == "__main__":
     if sys.argv[1:2] == ["summarize"] and len(sys.argv) == 3:
         summarize(sys.argv[2])
-    elif sys.argv[1:2] == ["compare"] and len(sys.argv) == 4:
-        sys.exit(compare(sys.argv[2], sys.argv[3]))
+    elif sys.argv[1:2] == ["compare"] and len(sys.argv) >= 4:
+        opts, units, rest = sys.argv[4:], (), False
+        while opts:
+            if opts[0] == "--require-complete":
+                rest, opts = True, opts[1:]
+            elif opts[0] == "--expect-units" and len(opts) > 1:
+                units, opts = tuple(opts[1].split()), opts[2:]
+            else:
+                sys.exit(f"unknown option {opts[0]}")
+        sys.exit(compare(sys.argv[2], sys.argv[3], rest, units))
     else:
-        sys.exit("usage: compare-tests.py summarize LOGDIR | compare VANILLA SERIES")
+        sys.exit("usage: compare-tests.py summarize LOGDIR | "
+                 "compare VANILLA SERIES [--require-complete] [--expect-units LIST]")

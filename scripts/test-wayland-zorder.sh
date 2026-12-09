@@ -37,10 +37,11 @@
 #                   CHURN_MIN_PRESENTS (default 200) presents, without an
 #                   invalid request and with the popups in order (default:
 #                   only report)
-#   COMP_END_INCOMPLETE  1 = a compositor that ends by itself while the
-#                   client sent no invalid request is reported as INCOMPLETE
-#                   instead of failing the check (Weston 15 aborts on its own
-#                   view-list assertion; default 0: any end fails)
+#   COMP_END_INCOMPLETE  1 = when the compositor ends during a step, what
+#                   the end left unobserved is reported as INCOMPLETE instead
+#                   of failing; a failure seen before the end still fails
+#                   (Weston 15 aborts on its own view-list assertion; default
+#                   0: any end fails). See scripts/lib/zorder-verdict.sh.
 #   WAYLAND_UNITS   default: user32:win user32:msg win32u:win32u; "-" for none
 #   UNIT_TIMEOUT    seconds per unit (default 300)
 set -uo pipefail
@@ -53,6 +54,8 @@ UNIT_TIMEOUT="${UNIT_TIMEOUT:-300}"
 COMPOSITOR="${COMPOSITOR:-weston}"
 [ "$WAYLAND_UNITS" = - ] && WAYLAND_UNITS=""
 REPRO="$HERE/docs/wine-repro/winewayland-cad"
+export WL_STACK="$REPRO/wl-stack.py" CHURN_ROUNDS=12
+. "$HERE/scripts/lib/zorder-verdict.sh"
 say() { printf '\n==> %s\n' "$*"; }
 
 export XDG_RUNTIME_DIR="$OUTDIR/xdg"
@@ -124,7 +127,9 @@ stop_compositor setup
 say "present-stack-vk under winewayland"
 x86_64-w64-mingw32-gcc -O2 -Wall -I"${VKINC:-/tmp/vkinc}" -o "$OUTDIR/present-stack-vk.exe" \
     "$REPRO/present-stack-vk.c" -lgdi32 -luser32 || exit 1
-rc=0
+rc=0 incomplete=0
+# verdict STATUS: counts a failure or an incomplete step
+verdict() { case "$1" in 0) ;; 2) incomplete=$((incomplete + 1)) ;; *) rc=1 ;; esac; }
 set -- $EXPECT
 for place in "" raise nested; do
     name="auto${place:+-$place}"
@@ -133,21 +138,10 @@ for place in "" raise nested; do
         > "$OUTDIR/$name.out" 2> "$OUTDIR/$name.wl" || echo "exit=$?" >> "$OUTDIR/$name.out"
     ./server/wineserver -w
     stop_compositor "$name"
-    tr -d '\r' < "$OUTDIR/$name.out" | grep -E '^(device|child B|FAIL|exit=)' | sed "s/^/$name: /"
-    if grep -qE '^(FAIL|exit=)' "$OUTDIR/$name.out"; then echo "$name: present-stack-vk failed"; rc=1; fi
     exp="${1:-}"; [ $# -gt 0 ] && shift
-    python3 "$REPRO/wl-stack.py" "$OUTDIR/$name.wl" ${exp:+--expect "$exp"} | sed "s/^/$name: /"
-    r=${PIPESTATUS[0]}
-    if [ "$COMP_ENDED" = 1 ] && [ -n "$EXPECT" ]; then
-        if [ "${COMP_END_INCOMPLETE:-0}" = 1 ] && python3 "$REPRO/wl-stack.py" "$OUTDIR/$name.wl" --errors-only > /dev/null; then
-            echo "$name: INCOMPLETE: the compositor ended by itself, no invalid request before it"
-            r=0
-        else
-            echo "$name: no compositor at the end"; rc=1
-        fi
-    fi
-    [ "$r" = 0 ] || rc=1
-    echo "$name: wl-stack exit $r"
+    zorder_verdict stack "$name" "$OUTDIR/$name.out" "$OUTDIR/$name.wl" "$COMP_ENDED" \
+        "$([ -n "$EXPECT" ] && echo 1 || echo 0)" "$exp"
+    verdict $?
     gzip -f "$OUTDIR/$name.wl"
 done
 
@@ -174,27 +168,13 @@ say "present-churn-vk under winewayland"
 x86_64-w64-mingw32-gcc -O2 -Wall -I"${VKINC:-/tmp/vkinc}" -o "$OUTDIR/present-churn-vk.exe" \
     "$REPRO/present-churn-vk.c" -lgdi32 -luser32 || exit 1
 start_compositor churn
-WAYLAND_DEBUG=1 timeout -k 5 120 ./wine "$OUTDIR/present-churn-vk.exe" 6 12 \
+WAYLAND_DEBUG=1 timeout -k 5 120 ./wine "$OUTDIR/present-churn-vk.exe" 6 "$CHURN_ROUNDS" \
     > "$OUTDIR/churn.out" 2> "$OUTDIR/churn.wl" || echo "exit=$?" >> "$OUTDIR/churn.out"
 ./server/wineserver -k 2>/dev/null || true
 stop_compositor churn
-tr -d '\r' < "$OUTDIR/churn.out" | grep -E '^(churn|FAIL|exit=)' | sed "s/^/churn: /"
 grep -m2 -E 'Failed to read events' "$OUTDIR/churn.wl" | sed "s/^/churn: /"
-python3 "$REPRO/wl-stack.py" "$OUTDIR/churn.wl" --errors-only --order | tail -6 | sed "s/^/churn: /"
-r=${PIPESTATUS[0]}
-echo "churn: wl-stack exit $r"
-presents=$(tr -d '\r' < "$OUTDIR/churn.out" | sed -n 's/.* \([0-9][0-9]*\) presents,.*/\1/p' | tail -1)
-if [ "${presents:-0}" -lt "${CHURN_MIN_PRESENTS:-200}" ]; then
-    echo "churn: only ${presents:-0} presents (fewer than ${CHURN_MIN_PRESENTS:-200})"; r=1
-fi
-if [ "${CHURN_CHECK:-0}" = 1 ] && [ "$COMP_ENDED" = 1 ] && [ "${COMP_END_INCOMPLETE:-0}" = 1 ] &&
-   python3 "$REPRO/wl-stack.py" "$OUTDIR/churn.wl" --errors-only > /dev/null; then
-    # the order checks and the present count of a run cut short are not
-    # judged either: nothing in it failed, but it is not a pass
-    echo "churn: INCOMPLETE: the compositor ended by itself, no invalid request before it"
-elif [ "${CHURN_CHECK:-0}" = 1 ] && { [ "$r" != 0 ] || [ "$COMP_ENDED" = 1 ] || grep -qE '^(FAIL|exit=)' "$OUTDIR/churn.out"; }; then
-    echo "churn: FAILED"
-    rc=1
-fi
+zorder_verdict churn churn "$OUTDIR/churn.out" "$OUTDIR/churn.wl" "$COMP_ENDED" "${CHURN_CHECK:-0}"
+verdict $?
 gzip -f "$OUTDIR/churn.wl"
+[ "$incomplete" = 0 ] || echo "incomplete steps: $incomplete (the compositor ended; not a pass)"
 exit "$rc"

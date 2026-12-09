@@ -21,12 +21,18 @@ protocol errors are looked for. With --order as well, each
 "churn-order: XL XU" line present-churn-vk writes to the same stream is a
 check: of the subsurfaces with a last set_position at x = XL and x = XU
 (within 3 pixels) and the same parent, the first must be the lower one.
+With --rounds N, exactly N such lines must be in the log.
 
-Usage: wl-stack.py LOG [--expect A|B | --errors-only [--order]]
+A set_position, place_above or place_below on a subsurface whose parent
+surface was already destroyed is invalid (KWin ends the connection with
+"no parent", Weston 15 aborts on it).
+
+Usage: wl-stack.py LOG [--expect A|B | --errors-only [--order [--rounds N]]]
 Exit status: 0 = as expected (or no --expect), 1 = not as expected (or an
-order check failed, or none could be made), 2 = the log does not show both
-children, 3 = a stacking request with a surface that is not a sibling, or a
-protocol error from the compositor.
+order check found the wrong order or no single pair to check), 2 = the log
+does not show both children, 3 = an invalid stacking request or a protocol
+error from the compositor, 4 = every order check made was right but fewer
+than --rounds (or none) were in the log - the run ended early.
 """
 import argparse
 import re
@@ -48,11 +54,13 @@ def main():
     ap.add_argument("--expect", choices=["A", "B"])
     ap.add_argument("--errors-only", action="store_true")
     ap.add_argument("--order", action="store_true")
+    ap.add_argument("--rounds", type=int, default=0)
     args = ap.parse_args()
 
     uid = {}         # wl_surface protocol id -> unique surface number
     next_uid = [0]
     subs = {}        # wl_subsurface protocol id -> (child uid, parent uid)
+    orphans = set()  # wl_subsurface protocol ids whose parent surface is destroyed
     stacks = {}      # parent uid -> list of uids, bottom first, parent included
     children = []    # (child uid, parent uid) of the first two client subsurfaces
     result = None
@@ -97,12 +105,18 @@ def main():
                 continue
             iface, oid, req, rest = m.group(1), m.group(2), m.group(3), m.group(4)
             objs = OBJ.findall(rest)
+            if iface == "wl_subsurface" and oid in orphans and \
+                    req in ("set_position", "place_above", "place_below"):
+                print(f"invalid: {req} on a subsurface whose parent was destroyed: {line.strip()}")
+                invalid += 1
+                continue
             if iface == "wl_compositor" and req == "create_surface" and objs:
                 next_uid[0] += 1
                 uid[objs[0][2]] = next_uid[0]
             elif iface == "wl_subcompositor" and req == "get_subsurface" and len(objs) >= 3:
                 sub, child, parent = objs[0][2], surface(objs[1][2]), surface(objs[2][2])
                 subs[sub] = (child, parent)
+                orphans.discard(sub)
                 stack = stacks.setdefault(parent, [parent])
                 if child in stack:
                     stack.remove(child)
@@ -139,12 +153,14 @@ def main():
             elif iface == "wl_subsurface" and req == "destroy" and oid in subs:
                 child, parent = subs.pop(oid)
                 pos.pop(oid, None)
+                orphans.discard(oid)
                 if len(children) == 2 and child in (children[0][0], children[1][0]):
                     done = True
                 remove(child, parent)
             elif iface == "wl_surface" and req == "destroy":
                 s = uid.pop(oid, None)
                 if s is not None:
+                    orphans.update(sub for sub, (_, p) in subs.items() if p == s)
                     for parent in list(stacks):
                         remove(s, parent)
                     stacks.pop(s, None)
@@ -158,9 +174,16 @@ def main():
         if args.order:
             for text in (missing + wrong)[:5]:
                 print(text)
-            print(f"order checks: {checks}, wrong order: {len(wrong)}, not found: {len(missing)}")
-            if not checks or wrong or missing:
+            print(f"order checks: {checks}" + (f" of {args.rounds}" if args.rounds else "") +
+                  f", wrong order: {len(wrong)}, not found: {len(missing)}")
+            if wrong or missing:
                 print("ORDER NOT AS EXPECTED")
+                return 1
+            if not checks or checks < args.rounds:
+                print("ORDER CHECKS INCOMPLETE")
+                return 4
+            if args.rounds and checks > args.rounds:
+                print("ORDER NOT AS EXPECTED (more checks than rounds)")
                 return 1
         return 0
     if result is not None:
