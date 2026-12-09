@@ -1,0 +1,96 @@
+# Diagnostic test plan
+
+## A. Existing GDI control
+
+Use the [original two-process reproducer](https://github.com/Harvi654/Autodesk-Inventor-for-Linux/tree/efefac188c6a5faf4a76ba53398460174c4847e3/docs/wine-repro/winewayland-cross-process-gdi).
+Build with the matching Wine development tools as in its README. For the
+Windows reference, build the same C source as PE with MinGW
+(`x86_64-w64-mingw32-gcc child-paint.c -o child-paint.exe -lgdi32 -luser32`,
+and `i686-w64-mingw32-gcc` for the second build). Run in the maintainer's offline
+Windows VM. Return text measurements only from Windows.
+
+| Run | Build and environment | Record |
+| --- | --- | --- |
+| Windows reference | Offline Windows VM, x86_64 and i686 | Both paint counts, visible colors, change on pointer input, exit status, Windows build and DPI |
+| X11/XWayland reference | Baseline trial, matching X11 driver | Same fields, screenshot counts after input |
+| Native Wayland baseline | Baseline trial on KDE Plasma 6 | Same fields |
+| Native Wayland candidate | v3 trial on same compositor/output | Same fields, plus any protocol disconnect |
+| Optional second compositor | Weston, same pair if compositor behavior differs | Separate visible results and protocol replay |
+
+Use distinct disposable prefixes. Set `HKCU\Software\Wine\Drivers` value
+`Graphics` to `x11` or `wayland` and stop the corresponding server before
+launch. Verify the successfully loaded `GraphicsDriver` value under
+`HKLM\System\CurrentControlSet\Control\Video` while the test window is visible.
+Keep output scale, window geometry, artifact hashes and input sequence fixed.
+Save an unmodified screenshot before and after pointer input in the right
+panel. Run `python3 check-screenshot.py CAPTURE.png` on each capture and keep
+both color counts, even when the default checker fails. The historical
+counts describe one scale and geometry. Use the matched controls for current
+comparison.
+
+**Success:** a valid set of paired measurements with both processes painting
+and the green panel visible. **Failure:** invalid control (missing green/paint,
+wrong backend, compositor failure) or a reproducible mismatch in foreign
+blue visibility. **Stop:** classify the mismatch before adding a new test.
+A valid matched Linux comparison is actionable while the Windows run is pending.
+
+## B. One discriminating test per result
+
+| Result | Next check |
+| --- | --- |
+| No paint or no content is produced | Check child creation, expected PID, parent/owner, nonempty visible/update region and first invalidation. In WebView2, check controller/navigation HRESULT, process-failure event and local HTML message before tracing native paths. |
+| Both paint, blue missing on both native builds | Capture DC surface binding and owner buffer at one paint. If the child draws without a destination and no blue reaches the owner, investigate DCE surface transfer. |
+| Blue reaches the owner buffer but remains hidden | Remove or raise only the overlapping sibling in the synthetic scene. If blue appears, use existing `present-stack-vk`, `wl-stack.py` and candidate notes to distinguish stack/role behavior. If blue stays absent, inspect one buffer attach, damage, commit and visible capture. |
+| Blue appears with wrong bounds | Use one partial invalidation and one outside sample. Vary clipping styles one at a time and compare the server/DC clip to owner damage. |
+| Blue appears then goes stale | Alternate two colors with a second explicit invalidation. Distinguish stale producer pixels, skipped dirty update, and stale attachment. Repeat after resize/reparent only if identity changes correlate. Use `present-churn-vk` for a suspected role or parent lifetime fault. |
+| Blue appears only on v3 | Reproduce twice and check owner pixels before capture in each build. Compare stacking/lifetime with the same paint path before proposing a transfer patch. |
+| Blue is visible on both native builds | Record historical GDI result as resolved for this reproducer/configuration. Move to C for the page symptom. |
+
+**Success:** locate the first stage where the expected update is missing.
+**Failure:** if probe changes behavior or compositor fails, mark that run
+incomplete. **Stop:** once one boundary discriminates the result, stop
+collecting broad traces and document the smallest follow-up.
+
+## C. Standalone WebView2, after the GDI result
+
+Use an original host and local HTML page. Start with a windowed controller.
+Use a button, input field and repeating visible color marker with paired
+`postMessage` counters. Log controller creation/navigation HRESULT, process
+failure, counter, bounds, focus and timestamps. Compare wall-clock visible
+captures with messages to distinguish script activity from frame production.
+Run matched OS/runtime/host options, first using the software configuration
+and then the default mode only if it can discriminate a failure. Record
+effective runtime options and independent rendering evidence. A flag by itself
+does not establish the active frame path. Try a composition or window-to-visual
+host only if a relevant public hosting call or app behavior points there.
+
+VM runtime provisioning is a maintainer decision. Before a host is built,
+choose the public Microsoft.Web.WebView2 NuGet SDK version, verify its package
+license and record its SHA-256. Fetch headers/loader in CI only, without
+committing SDK or runtime binaries. SDK version, package digest and license
+approval are pending selection for this gated test. [NuGet package](https://www.nuget.org/packages/Microsoft.Web.WebView2)
+
+**Success:** repeated visible color changes and matching input in windowed
+mode. **Failure:** classify creation/navigation failure, script active with
+absent/stale visual frames, software success with GPU failure, or rendering
+success with broken focus/layout. **Stop:** compare the first divergent
+boundary. For GPU-only failure, test one public resource/control handoff. For
+correct rendering with bad input/layout, log focus and bounds on one resize.
+
+## D. Maintainer CAD integration
+
+With separate private disposable prefixes and matching runtime, graphics
+backend and DPI, measure Inventor Home and AutoCAD Start, Open/New, switching
+views, resize/maximize/restore, keyboard and mouse, and normal shutdown.
+Record Inventor DX11/DX12 and AutoCAD D3D/DXVK/vkd3d-proton configuration and
+compare within a configuration. **Success:** both pages render and refresh,
+input and layout work, transitions and shutdown complete normally. **Failure:**
+record first divergent operation and isolate the corresponding synthetic
+control. **Stop:** after targeted paired smoke tests or the first invalid
+environment. Return filtered summaries and synthetic pixel counts.
+
+A future change needs L0 and relevant paired L2, L3 using real visible output
+alongside protocol evidence, and later L4/L5 as applicable. Driver-specific
+changes can use a documented l3-only reason. Common public API changes need
+L1 and proportionate differential coverage. Use DBCT for a measured high-risk
+contract, especially clipping or reentrancy, if the proposed fix changes it.
