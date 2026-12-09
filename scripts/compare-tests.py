@@ -3,7 +3,7 @@
 # summarize LOGDIR            -> JSON on stdout: per dll.arch.unit the counts of the
 #                                Wine test summary line and the failing source lines
 # compare VANILLA SERIES [--require-complete] [--expect-units "DLL.ARCH.UNIT ..."]
-#                        [--advisory-units "DLL.ARCH.UNIT ..."]
+#                        [--advisory-units "DLL.ARCH.UNIT ..."] [--known-flaky "FILE.c:LINE ..."]
 #                             -> Markdown report on stdout; exit 1 when the
 #                                series adds a failure location or a unit stops
 #                                finishing, or a unit only the series has fails
@@ -24,7 +24,10 @@
 #                                --expect-units lists the units both sides
 #                                must have (a missing one is incomplete);
 #                                --advisory-units lists units whose incomplete
-#                                pair is reported but does not make exit 2.
+#                                pair is reported but does not make exit 2;
+#                                --known-flaky lists failure locations
+#                                (file.c:line) measured to flip on both sides,
+#                                whose changes are listed but not counted.
 #                                VANILLA/SERIES: a results JSON file, or a
 #                                directory searched for results-*-<group>.json
 #                                (one per CI job), merged.
@@ -124,7 +127,7 @@ def new_failures(a, b):
     new_at = {k: n for k, n in b["fail_at"].items() if n > (a or {}).get("fail_at", {}).get(k, 0)}
     return ", ".join(f"{k} x{n}" + (f" ({msgs[k]})" if k in msgs else "") for k, n in sorted(new_at.items()))
 
-def compare(vpath, spath, require_complete=False, expect_units=(), advisory_units=()):
+def compare(vpath, spath, require_complete=False, expect_units=(), advisory_units=(), known_flaky=()):
     (v, vg), (s, sg) = load(vpath), load(spath)
     # with --require-complete a unit counts as finished only when its main
     # process printed the summary (not only its child processes)
@@ -134,7 +137,7 @@ def compare(vpath, spath, require_complete=False, expect_units=(), advisory_unit
         print("# L2: incomplete\n")
         print(f"Test groups differ: vanilla {sorted(vg)}, series {sorted(sg)}. No comparison made.")
         return 1
-    regress, fixed, changed, moved, incomplete = [], [], [], [], []
+    regress, fixed, changed, moved, incomplete, flaky = [], [], [], [], [], []
     for key in sorted(set(expect_units) - (set(v) & set(s))):
         incomplete.append((key, "expected unit missing (%s)" % ", ".join(
             side for side, r in (("vanilla", v), ("series", s)) if key not in r)))
@@ -187,6 +190,14 @@ def compare(vpath, spath, require_complete=False, expect_units=(), advisory_unit
         new_at = {k: n for k, n in b["fail_at"].items() if n > a["fail_at"].get(k, 0)}
         gone_at = {k: n for k, n in a["fail_at"].items() if n > b["fail_at"].get(k, 0)}
         shift, moved_at, new_at, gone_at = split_moved(gone_at, new_at)
+        # locations listed as known to flip on both sides are reported, not counted
+        fl = {k: n for k, n in new_at.items() if k in known_flaky}
+        fl.update({k: -n for k, n in gone_at.items() if k in known_flaky})
+        new_at = {k: n for k, n in new_at.items() if k not in known_flaky}
+        gone_at = {k: n for k, n in gone_at.items() if k not in known_flaky}
+        if fl:
+            flaky.append((key, ", ".join(f"{k} {'fails only with the series' if n > 0 else 'fails only in vanilla'}"
+                                         for k, n in sorted(fl.items()))))
         if shift is not None:
             # a patch added lines to the test file: the same failures, moved
             moved.append((key, "same failures moved by %+d lines: " % shift +
@@ -206,11 +217,13 @@ def compare(vpath, spath, require_complete=False, expect_units=(), advisory_unit
     print(f"Groups: {', '.join(sorted(sg))}. Units: {len(s)}. Regressions: {len(regress)}. "
           f"Fixed: {len(fixed)}. Moved: {len(moved)}. Other changes: {len(changed)}." +
           (f" Incomplete: {len(incomplete)}." if incomplete else "") +
-          (f" Advisory, not comparable: {len(advisory)}." if advisory else "") + "\n")
+          (f" Advisory, not comparable: {len(advisory)}." if advisory else "") +
+          (f" Known flaky changes: {len(flaky)}." if flaky else "") + "\n")
     for title, rows in (("Regressions (new failure locations)", regress), ("Fixed", fixed),
                         ("Moved (test file patched, same failures)", moved), ("Other changes", changed)) + \
                        ((("Incomplete", incomplete),) if incomplete else ()) + \
-                       ((("Advisory units, not comparable (do not block)", advisory),) if advisory else ()):
+                       ((("Advisory units, not comparable (do not block)", advisory),) if advisory else ()) + \
+                       ((("Known flaky locations (listed with --known-flaky, not counted)", flaky),) if flaky else ()):
         print(f"## {title}\n")
         print("\n".join(f"- `{k}`: {t}" for k, t in rows) or "none")
         print()
@@ -224,7 +237,7 @@ if __name__ == "__main__":
     if sys.argv[1:2] == ["summarize"] and len(sys.argv) == 3:
         summarize(sys.argv[2])
     elif sys.argv[1:2] == ["compare"] and len(sys.argv) >= 4:
-        opts, units, adv, rest = sys.argv[4:], (), (), False
+        opts, units, adv, flk, rest = sys.argv[4:], (), (), (), False
         while opts:
             if opts[0] == "--require-complete":
                 rest, opts = True, opts[1:]
@@ -232,9 +245,11 @@ if __name__ == "__main__":
                 units, opts = tuple(opts[1].split()), opts[2:]
             elif opts[0] == "--advisory-units" and len(opts) > 1:
                 adv, opts = tuple(opts[1].split()), opts[2:]
+            elif opts[0] == "--known-flaky" and len(opts) > 1:
+                flk, opts = tuple(opts[1].split()), opts[2:]
             else:
                 sys.exit(f"unknown option {opts[0]}")
-        sys.exit(compare(sys.argv[2], sys.argv[3], rest, units, adv))
+        sys.exit(compare(sys.argv[2], sys.argv[3], rest, units, adv, flk))
     else:
         sys.exit("usage: compare-tests.py summarize LOGDIR | "
-                 "compare VANILLA SERIES [--require-complete] [--expect-units LIST] [--advisory-units LIST]")
+                 "compare VANILLA SERIES [--require-complete] [--expect-units LIST] [--advisory-units LIST] [--known-flaky LOCATIONS]")

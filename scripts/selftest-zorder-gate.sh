@@ -69,6 +69,10 @@ results "$T/c7/v" "$(unit $K true '"1"' '{"msg.c:10": 1}')" "$(unit $K2 true '"1
 results "$T/c7/s" "$(unit $K true '"1"' '{}')" "$(unit $K2 true '"1"' '{}')"
 expect "compare: complete pairs, one failure fixed" 0 cmp_case c7 --require-complete --expect-units "$ALL"
 
+expect "compare: a new failure at a known flaky location" 0 cmp_case c1 --require-complete --expect-units "$ALL" \
+    --known-flaky "msg.c:20"
+expect "compare: a known flaky location does not hide another" 1 cmp_case c3 --known-flaky "msg.c:20"
+
 # summarize: the main process's summary, not a child's, marks a finished unit
 # logs DIR: two units, win32u (main summary after a child's) and msg (only
 # child summaries, then exit 1 - the main process ended on a Wayland error)
