@@ -128,6 +128,18 @@ the wineserver's tree; the driver has no such generation to read.
 | L4 | **Maintainer**, v2, KDE Plasma 6 Wayland, prefix `acad-wl`, AutoCAD 2027.1.1, DirectX 12 (vkd3d-proton): orbit and zoom work (issue 6), dynamic input (circle, line) without flicker, a second drawing opens and switching works (issues 1, 2), drawing as fluent as on Windows, the Open dialog draws normally; no `protocol error`, `no parent` or `wl_subsurface` line in the log. Not this patch: the command line's translucent copy in the middle of the screen after clicking into it and the application menu (A) opening in the middle (owned popup placement, issue 9). Not yet compared with the baseline build: the Start page is all white (was grey); Delete with a selected line activates the command line and erases nothing (issue 10). Inventor 2027: pending. **Maintainer**, v3 (build 48250110677), same setup (KDE Plasma 6 Wayland, `acad-wl`, AutoCAD 2027.1.1, DirectX 12): orbit, zoom, dynamic input on and off, coordinates without flicker, switching drawings, save, open and close work; `grep` for `protocol error` and `no parent` finds nothing. Not this patch: the command line sometimes shows in the middle of the screen (e.g. at Save As) before it settles (owned popup placement, issue 9); the Start page is grey as on the baseline and the cursor disappears over it (WebView2). Inventor 2027 (DirectX 11 and 12): pending. |
 | Cross review | v1: Codex, hold (two P1 blockers, [review](cross-review-2026-12-09.md)). v2: Codex, P1 closed, hold for P2 ([review](cross-review-v2-2026-12-09.md)). v3: Codex, no P1 left in the production paths, hold until the CI gate tells incomplete coverage from a pass and the maintainer's v3 KDE L3/L4 pass ([review](cross-review-v3-2026-12-09.md)); the gate was tightened without a patch change (below). |
 
+## Answers to the CI gate review (patch unchanged)
+
+Review: [cross-review-ci-gate-2026-12-09.md](cross-review-ci-gate-2026-12-09.md).
+
+| Review point | Change |
+|---|---|
+| P2 the moved-line pairing can consume an unlisted failure | known flaky locations are taken out before any pairing, and with `--require-complete` (the Wayland gate, identical test sources on both sides) no pairing is done: exact locations are compared. Self-test: a vanished `:792` with a new `:900`, and two unrelated locations, both fail. |
+| P2 a child summary can pass as the main process's | the runner starts each unit through `unit-launch.exe` (`docs/wine-repro/winewayland-cad/unit-launch.c`), which starts the test suspended and writes `winum-main-pid: XXXX` first; `summarize` marks a unit finished only when a summary carries that process ID, and the gate counts no unit as finished without the line. The exit-status heuristic stays for other workflows as a diagnostic. Self-test: a child summary with one failure and the parent's `exit=1` is not finished. |
+| P3 round identity | numbered order lines must name each round 1..N exactly once; twelve copies of round 1, or a round out of range, fail. |
+
+The self-test has 44 cases.
+
 ## Answers to the third review (CI gate, patch unchanged)
 
 The gate's checks are tested without Wine by
