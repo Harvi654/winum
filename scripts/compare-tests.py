@@ -7,6 +7,9 @@
 #                                finishing, or a unit only the series has fails
 #                                or does not finish (L2 regression), or when the two sides
 #                                do not cover the same test groups, else 0.
+#                                A unit whose log has a "compositor=ended" line
+#                                (scripts/test-wayland-zorder.sh) on either side
+#                                is listed as incomplete and not compared.
 #                                VANILLA/SERIES: a results JSON file, or a
 #                                directory searched for results-*-<group>.json
 #                                (one per CI job), merged.
@@ -34,6 +37,8 @@ def summarize(logdir):
                 r["fail_msg"].setdefault(m.group(1), m.group(2)[:160])
             if line.startswith('exit='):
                 r["exit"] = line[5:]
+            if line.startswith('compositor=ended'):
+                r["compositor_ended"] = True
         r["fail_at"] = dict(r["fail_at"])
         out[f"{dll}.{arch}.{unit}"] = r
     json.dump(out, sys.stdout, indent=1, sort_keys=True)
@@ -91,9 +96,13 @@ def compare(vpath, spath):
         print("# L2: incomplete\n")
         print(f"Test groups differ: vanilla {sorted(vg)}, series {sorted(sg)}. No comparison made.")
         return 1
-    regress, fixed, changed, moved = [], [], [], []
+    regress, fixed, changed, moved, incomplete = [], [], [], [], []
     for key in sorted(set(v) | set(s)):
         a, b = v.get(key), s.get(key)
+        ended = [side for side, r in (("vanilla", a), ("series", b)) if r and r.get("compositor_ended")]
+        if ended:
+            incomplete.append((key, "compositor ended (%s), not compared" % ", ".join(ended)))
+            continue
         if a is None and b is not None:
             # a unit the patches added (new test file): vanilla has nothing to
             # compare with, so every failure in it, or not finishing, counts
@@ -130,9 +139,11 @@ def compare(vpath, spath):
             changed.append((key, f"checks {a['tests']} -> {b['tests']}"))
     print("# L2: vanilla Wine against the winum series\n")
     print(f"Groups: {', '.join(sorted(sg))}. Units: {len(s)}. Regressions: {len(regress)}. "
-          f"Fixed: {len(fixed)}. Moved: {len(moved)}. Other changes: {len(changed)}.\n")
+          f"Fixed: {len(fixed)}. Moved: {len(moved)}. Other changes: {len(changed)}." +
+          (f" Incomplete: {len(incomplete)}." if incomplete else "") + "\n")
     for title, rows in (("Regressions (new failure locations)", regress), ("Fixed", fixed),
-                        ("Moved (test file patched, same failures)", moved), ("Other changes", changed)):
+                        ("Moved (test file patched, same failures)", moved), ("Other changes", changed)) + \
+                       ((("Incomplete", incomplete),) if incomplete else ()):
         print(f"## {title}\n")
         print("\n".join(f"- `{k}`: {t}" for k, t in rows) or "none")
         print()

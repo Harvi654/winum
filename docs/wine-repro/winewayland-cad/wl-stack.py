@@ -17,12 +17,16 @@ Requests are applied when they are sent, not on the parent's commit; Wine
 commits the parent right after placing, so the order is the same.
 
 With --errors-only (present-churn-vk), only the invalid requests and
-protocol errors are looked for.
+protocol errors are looked for. With --order as well, each
+"churn-order: XL XU" line present-churn-vk writes to the same stream is a
+check: of the subsurfaces with a last set_position at x = XL and x = XU
+(within 3 pixels) and the same parent, the first must be the lower one.
 
-Usage: wl-stack.py LOG [--expect A|B | --errors-only]
-Exit status: 0 = as expected (or no --expect), 1 = not as expected,
-2 = the log does not show both children, 3 = a stacking request with a
-surface that is not a sibling, or a protocol error from the compositor.
+Usage: wl-stack.py LOG [--expect A|B | --errors-only [--order]]
+Exit status: 0 = as expected (or no --expect), 1 = not as expected (or an
+order check failed, or none could be made), 2 = the log does not show both
+children, 3 = a stacking request with a surface that is not a sibling, or a
+protocol error from the compositor.
 """
 import argparse
 import re
@@ -34,6 +38,8 @@ REQ = re.compile(r"->\s+(?:\{[^}]*\}\s+)?(\w+)[@#](\d+)\.(\w+)\((.*)\)\s*$")
 # an event from the compositor: "wl_display@1.error(...)" ends the connection
 PROTOCOL_ERROR = re.compile(r"wl_display[@#]1\.error\(")
 OBJ = re.compile(r"(new id )?(\w+)[@#](\d+)")
+ORDER = re.compile(r"churn-order: (-?\d+) (-?\d+)")
+NUM = re.compile(r"-?\d+")
 
 
 def main():
@@ -41,6 +47,7 @@ def main():
     ap.add_argument("log")
     ap.add_argument("--expect", choices=["A", "B"])
     ap.add_argument("--errors-only", action="store_true")
+    ap.add_argument("--order", action="store_true")
     args = ap.parse_args()
 
     uid = {}         # wl_surface protocol id -> unique surface number
@@ -51,6 +58,11 @@ def main():
     result = None
     invalid = 0
     frames, shown, done = 0, "", False
+    pos = {}         # wl_subsurface protocol id -> last set_position (x, y)
+    checks, wrong, missing = 0, [], []
+
+    def find(x):
+        return [(sub, c, p) for sub, (c, p) in subs.items() if sub in pos and abs(pos[sub][0] - x) <= 3]
 
     def surface(pid):
         if pid not in uid:
@@ -67,6 +79,19 @@ def main():
             if PROTOCOL_ERROR.search(line) and "->" not in line:
                 print(f"protocol error: {line.strip()}")
                 invalid += 1
+            o = ORDER.search(line)
+            if o and args.order:
+                xl, xu = int(o.group(1)), int(o.group(2))
+                pairs = [(lo, up) for lo in find(xl) for up in find(xu) if lo[2] == up[2] and lo[0] != up[0]]
+                checks += 1
+                if len(pairs) != 1:
+                    missing.append(f"check {checks}: {len(pairs)} candidate pairs for x {xl} below x {xu}")
+                else:
+                    (_, lc, parent), (_, uc, _) = pairs[0]
+                    stack = stacks.get(parent, [])
+                    if lc not in stack or uc not in stack or stack.index(lc) > stack.index(uc):
+                        wrong.append(f"check {checks}: x {xl} is above x {xu}")
+                continue
             m = REQ.search(line)
             if not m:
                 continue
@@ -107,8 +132,13 @@ def main():
                     frames += 1
                     shown = " ".join("top" if s == parent else "A" if s == a else "B" if s == b else f"s{s}"
                                      for s in stack)
+            elif iface == "wl_subsurface" and req == "set_position":
+                nums = NUM.findall(rest)
+                if len(nums) >= 2:
+                    pos[oid] = (int(nums[0]), int(nums[1]))
             elif iface == "wl_subsurface" and req == "destroy" and oid in subs:
                 child, parent = subs.pop(oid)
+                pos.pop(oid, None)
                 if len(children) == 2 and child in (children[0][0], children[1][0]):
                     done = True
                 remove(child, parent)
@@ -125,6 +155,13 @@ def main():
     if args.errors_only:
         print(f"no invalid stacking request and no protocol error "
               f"({len(subs)} subsurfaces left, {next_uid[0]} surfaces seen)")
+        if args.order:
+            for text in (missing + wrong)[:5]:
+                print(text)
+            print(f"order checks: {checks}, wrong order: {len(wrong)}, not found: {len(missing)}")
+            if not checks or wrong or missing:
+                print("ORDER NOT AS EXPECTED")
+                return 1
         return 0
     if result is not None:
         print(f"stack at B's last frame of {frames} (bottom first): {shown}")
