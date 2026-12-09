@@ -24,7 +24,16 @@
  * vulkan-1.dll is loaded at run time, so the program builds without the
  * Vulkan loader library and reports "no vulkan-1.dll" where there is none.
  *
- * Usage: present-lag-vk.exe [child|top] [auto]
+ * "layered" as an extra argument adds what AutoCAD shows during an orbit
+ * (2026-12-09 trace, README "Issue 6"): a layered strip owned by the
+ * top-level window over the lower edge of the swap chain window, like
+ * AutoCAD's command line, and, while the left button is held, a second
+ * layered popup owned by the strip (WS_EX_LAYERED | WS_EX_TOOLWINDOW |
+ * WS_EX_NOACTIVATE) over the swap chain window, redrawn with
+ * UpdateLayeredWindow() every 16 ms and destroyed when the button is
+ * released. Both are half-transparent grey with an opaque border.
+ *
+ * Usage: present-drag-vk.exe [child|top] [auto] [layered]
  */
 #define VK_USE_PLATFORM_WIN32_KHR
 #define VK_NO_PROTOTYPES
@@ -64,7 +73,9 @@ static VkCommandBuffer cmd;
 static VkSemaphore acquired, rendered;
 static VkFence fence;
 static HWND target;
-static unsigned int frame;
+static HWND top_window, bar, popup;
+static BOOL use_layered;
+static unsigned int frame, popup_updates;
 
 static const float colours[3][4] =
 {
@@ -239,20 +250,118 @@ static int measure(void)
     return never ? 2 : 0;
 }
 
+/* Fills a w x h premultiplied ARGB image: half-transparent grey, an opaque
+ * border, and an opaque bar whose position moves with n, and puts it on
+ * the layered window with UpdateLayeredWindow(). */
+static void update_layered(HWND hwnd, int x, int y, int w, int h, unsigned int n)
+{
+    BLENDFUNCTION blend = {AC_SRC_OVER, 0, 255, AC_SRC_ALPHA};
+    POINT dst = {x, y}, src = {0, 0};
+    SIZE size = {w, h};
+    BITMAPINFO bmi;
+    HDC screen, mem;
+    HBITMAP bmp, old;
+    DWORD *bits;
+    int i, j, mark = (int)(n * 7 % (unsigned int)w);
+
+    memset(&bmi, 0, sizeof(bmi));
+    bmi.bmiHeader.biSize = sizeof(bmi.bmiHeader);
+    bmi.bmiHeader.biWidth = w;
+    bmi.bmiHeader.biHeight = -h;
+    bmi.bmiHeader.biPlanes = 1;
+    bmi.bmiHeader.biBitCount = 32;
+    bmi.bmiHeader.biCompression = BI_RGB;
+    screen = GetDC(NULL);
+    mem = CreateCompatibleDC(screen);
+    bmp = CreateDIBSection(screen, &bmi, DIB_RGB_COLORS, (void **)&bits, NULL, 0);
+    if (!bmp)
+    {
+        DeleteDC(mem);
+        ReleaseDC(NULL, screen);
+        return;
+    }
+    for (j = 0; j < h; j++)
+        for (i = 0; i < w; i++)
+        {
+            BOOL edge = !i || !j || i == w - 1 || j == h - 1 || (i >= mark && i < mark + 4);
+            bits[j * w + i] = edge ? 0xff202020 : 0x80404040; /* premultiplied */
+        }
+    old = SelectObject(mem, bmp);
+    if (!UpdateLayeredWindow(hwnd, screen, &dst, &size, mem, &src, 0, &blend, ULW_ALPHA))
+        printf("UpdateLayeredWindow failed, error %lu\n", GetLastError());
+    SelectObject(mem, old);
+    DeleteObject(bmp);
+    DeleteDC(mem);
+    ReleaseDC(NULL, screen);
+}
+
+static void target_screen_rect(RECT *rc)
+{
+    GetClientRect(target, rc);
+    MapWindowPoints(target, NULL, (POINT *)rc, 2);
+}
+
+static void bar_create(void)
+{
+    RECT rc;
+
+    target_screen_rect(&rc);
+    bar = CreateWindowExA(WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, "present_drag_vk_layered",
+                          NULL, WS_POPUP, rc.left + 20, rc.bottom - 28, rc.right - rc.left - 40, 28,
+                          top_window, NULL, GetModuleHandleA(NULL), NULL);
+    if (!bar) return;
+    update_layered(bar, rc.left + 20, rc.bottom - 28, rc.right - rc.left - 40, 28, 0);
+    ShowWindow(bar, SW_SHOWNOACTIVATE);
+}
+
+static void popup_update(void)
+{
+    RECT rc;
+
+    target_screen_rect(&rc);
+    update_layered(popup, rc.left + 20, rc.bottom - 28 - 48, 366, 48, ++popup_updates);
+}
+
+static void popup_start(void)
+{
+    if (!use_layered || popup) return;
+    popup = CreateWindowExA(WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, "present_drag_vk_layered",
+                            NULL, WS_POPUP, 0, 0, 1, 1, bar ? bar : top_window, NULL,
+                            GetModuleHandleA(NULL), NULL);
+    if (!popup) return;
+    popup_update();
+    ShowWindow(popup, SW_SHOWNOACTIVATE);
+    SetTimer(top_window, 2, 16, NULL);
+}
+
+static void popup_end(void)
+{
+    if (!popup) return;
+    KillTimer(top_window, 2);
+    DestroyWindow(popup);
+    popup = NULL;
+    printf("layered popup: %u UpdateLayeredWindow calls\n", popup_updates);
+    fflush(stdout);
+    popup_updates = 0;
+}
+
 static LRESULT CALLBACK top_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
 {
     switch (msg)
     {
     case WM_LBUTTONDOWN:
         SetCapture(hwnd);
-        SetTimer(hwnd, 1, 50, NULL);
+        SetTimer(top_window, 1, 50, NULL);
+        popup_start();
         present_next("drag start");
         return 0;
     case WM_TIMER:
         if (wparam == 1) present_next("drag");
+        else if (wparam == 2 && popup) popup_update();
         return 0;
     case WM_LBUTTONUP:
-        KillTimer(hwnd, 1);
+        KillTimer(top_window, 1);
+        popup_end();
         ReleaseCapture();
         present_next("drag end");
         return 0;
@@ -267,6 +376,12 @@ static LRESULT CALLBACK top_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lpar
         PostQuitMessage(0);
         return 0;
     }
+    return DefWindowProcA(hwnd, msg, wparam, lparam);
+}
+
+static LRESULT CALLBACK layered_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
+{
+    if (msg == WM_MOUSEACTIVATE) return MA_NOACTIVATE;
     return DefWindowProcA(hwnd, msg, wparam, lparam);
 }
 
@@ -460,13 +575,19 @@ static void cleanup(void)
 int main(int argc, char **argv)
 {
     BOOL use_child = !(argc > 1 && !strcmp(argv[1], "top"));
-    BOOL use_auto = argc > 2 && !strcmp(argv[2], "auto");
+    BOOL use_auto = FALSE;
+    int i;
     WNDCLASSA wc;
     HWND top;
     RECT rc;
     MSG msg;
     int ret = 0;
 
+    for (i = 2; i < argc; i++)
+    {
+        if (!strcmp(argv[i], "auto")) use_auto = TRUE;
+        else if (!strcmp(argv[i], "layered")) use_layered = TRUE;
+    }
     SetProcessDPIAware();
     memset(&wc, 0, sizeof(wc));
     wc.lpfnWndProc = top_proc;
@@ -479,11 +600,15 @@ int main(int argc, char **argv)
     wc.hbrBackground = NULL;
     wc.lpszClassName = "present_lag_vk_child";
     RegisterClassA(&wc);
+    wc.lpfnWndProc = layered_proc;
+    wc.lpszClassName = "present_drag_vk_layered";
+    RegisterClassA(&wc);
 
     top = CreateWindowA("present_lag_vk_top", use_child ? "present-lag-vk child" : "present-lag-vk top",
                         WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN, 100, 100, 640, 480,
                         NULL, NULL, wc.hInstance, NULL);
     if (!top) return fail("CreateWindow top", (int)GetLastError());
+    top_window = top;
     target = top;
     if (use_child)
     {
@@ -494,12 +619,14 @@ int main(int argc, char **argv)
     }
     ShowWindow(top, SW_SHOW);
     UpdateWindow(top);
+    if (use_layered) bar_create();
 
     if (init_vulkan(wc.hInstance))
     {
         cleanup();
         return 1;
     }
+    printf("%s", use_layered ? "layered strip and popup on; " : "");
     printf("mode %s, swap chain on %s window; wheel or Space: next colour, hold the left button: a new colour every 50 ms, Esc: quit\n",
            use_child ? "child" : "top", use_child ? "a child" : "the top-level");
     fflush(stdout);

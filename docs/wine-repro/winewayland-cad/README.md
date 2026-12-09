@@ -148,10 +148,26 @@ above the owner's client (Vulkan) subsurface
 (`wayland_surface_reconfigure_subsurface`), and layered windows get
 ARGB buffers. Hypothesis: the drawing's frames are hidden or held back by
 these layered subsurfaces; the same class as issues 4 and 5, which
-neutron-wine fixes. Open: the size of the two windows against the
-drawing area, and a reproducer (`present-drag-vk.c` with an owned
-layered popup over the child, updated with `UpdateLayeredWindow` on
-every tick).
+neutron-wine fixes. 
+Sizes from the same log (`WAYLAND_WindowPosChanged`, screen coordinates):
+`0x103f4` is a strip about 1155x28 at the lower edge of the drawing area
+((383,979)-(1538,1007) and (383,1012)-(1538,1040)) - by position and
+size AutoCAD's floating command line, the window of issue 4. The orbit
+popup is 70x48, then 366x16-48, at (441,932), just above the command
+line and over the drawing area. They do not cover the drawing, so
+"hidden under an opaque layer" is ruled out; what is left is a side
+effect of the updates: every `UpdateLayeredWindow` goes through
+`WAYLAND_WindowPosChanged` (191 calls in one orbit), and
+`wayland_surface_reconfigure_subsurface` repositions the subsurface,
+places it above the owner's client subsurface and commits the owner's
+surface.
+
+`present-drag-vk.c layered` (2026-12-09) adds the same two windows: a
+layered strip owned by the top-level window over the lower edge of the
+swap chain window, and while the button is held a layered popup owned by
+the strip, redrawn with `UpdateLayeredWindow` every 16 ms. If the colour
+stops changing with `layered` and keeps changing without it, issue 6 is
+reproduced without AutoCAD.
 
 ## Next steps
 
