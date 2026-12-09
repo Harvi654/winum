@@ -43,6 +43,35 @@ wrong backend, compositor failure) or a reproducible mismatch in foreign
 blue visibility. **Stop:** classify the mismatch before adding a new test.
 A valid matched Linux comparison is actionable while the Windows run is pending.
 
+### Stage A measurements, 2026-12-09
+
+Maintainer measurements with the CI-built PE. KDE Plasma 6 used the
+`07e6450` baseline, a fresh prefix per driver and matched monitor, scale and
+window size. All runs logged one green and one blue WM_PAINT.
+
+| Environment | Initial observation | Pre-hover capture (green / blue) | Post-hover capture (green / blue) |
+| --- | --- | --- | --- |
+| Windows 10 offline VM, x86_64 and i686 | Both visible immediately, hover made no change | Visual only | Visual only |
+| KDE native Wayland (`winewayland.drv`), x86_64 | Only green visible, including after hover or clicking elsewhere | 48018 / 0 | 48018 / 0 |
+| KDE XWayland (`winex11.drv`), x86_64 | Blue appeared after the first click, including a click in the terminal | 48018 / 48028, after that click | 48018 / 48028 |
+
+The XWayland startup state is a visual observation. Both XWayland captures
+followed the first click, and the click's effect on Wine internals has
+not been isolated. The native Wayland capture confirms absent visible
+pixels despite WM_PAINT. DC binding and owner backing contents are still
+unmeasured.
+
+Strip trailing CR before matching the Wine text log:
+
+```bash
+awk '{sub(/\r$/, "")} /^paint pid=/ && /kind=1$/ {green++} /^paint pid=/ && /kind=2$/ {blue++} END {printf "WM_PAINT green=%d blue=%d\n", green, blue}' "$GDI_WORK/$GDI_RUN.paint.txt"
+```
+
+The [v3 build](https://github.com/Harvi654/winum/actions/runs/48250110677)
+passed and published `winum-11.23-2-binary`. The physical KDE v3 measurement
+is pending. Repeat native Wayland with that build before the DC/owner
+buffer probe in Stage B.
+
 ## B. One discriminating test per result
 
 | Result | Next check |

@@ -8,7 +8,8 @@ Inventor 2027 Home and AutoCAD 2027 Start can show a blank embedded page. The in
 | Historically confirmed, 2026-10-26 | Both processes logged WM_PAINT. After pointer input and with GdiFlush, X11 showed 48,028 blue pixels, native Wayland zero, and the draft transfer restored 47,619. The same-process panel remained visible. |
 | Historically confirmed, Inventor | The bridge restored initial Home visibility and focused New/Cancel. Later testing reported very slow, glitchy operation and blurry fractional-scale text. There is no profiling attribution. |
 | Reported, AutoCAD candidate v2 on Plasma 6 | Start appeared completely white versus grey on the baseline, while Open rendered normally. There is no matched GDI or WebView2 measurement linking the color change to stacking or the Inventor failure. |
-| Open | Current GDI visual result, whether either CAD runtime uses the implicated path today, and whether frame production or GPU/DirectComposition support is an additional dependency. |
+| Confirmed on the 11.23-2 baseline | Both panels paint once. Windows displays both immediately. Native Wayland shows 48,018 green and zero blue pixels before and after hover. XWayland shows blue after the first click. [Measurements](TEST-PLAN.md#stage-a-measurements-2026-12-09) |
+| Open | V3 GDI result, location of the first lost pixel update, applicability to either CAD runtime, and whether frame production or GPU/DirectComposition is an additional dependency. |
 
 Use the [test plan](TEST-PLAN.md) first. See the [dependency tree](DEPENDENCY-TREE.md), [source research](RESEARCH.md), [architecture options](ARCHITECTURE-OPTIONS.md), and [handoff](HANDOFF.md) for the exact build pair.
 

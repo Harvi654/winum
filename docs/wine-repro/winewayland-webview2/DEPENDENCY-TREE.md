@@ -30,8 +30,8 @@ flowchart TD
 | ID | Contract and Wine implementation | Status and evidence | Gate and downstream relation, including z-order | Smallest check and discriminator | Complexity / risk / patch |
 | --- | --- | --- | --- | --- | --- |
 | A | HWND parent, owner, PID and visibility. User32, win32u and wineserver window tree. | UNKNOWN for current WebView2 host. | B/C and H depend on correct relationships. V3 reads HWND snapshots. | Compare parent/owner/PID and visible rect. Missing or unexpected HWND means inspect creation first. | Low to diagnose / high if common logic changes / only if an isolated mismatch. |
-| B | Paint cycle and same-process clipping. DCE binds local window surface. | HISTORICALLY CONFIRMED on both drivers. | Control for C. V3 could matter only where other client surfaces overlap. | Green pixel count and WM_PAINT on both builds. | Low / high if common behavior changes / no current rationale. |
-| C | Foreign child paints through parent top-level backing. DCE skips foreign top-level local lookup. | HISTORICALLY CONFIRMED failure. Branch still present in 11.23. | A/B first, D/E next. Compare v3 to rule in or out a presentation interaction. | Same paint logs, green visible, missing blue after input on Wayland only. | High / high / justified if repeatable and isolated. |
+| B | Paint cycle and same-process clipping. DCE binds local window surface. | CONFIRMED on the baseline driver pair and Windows. | Control for C. V3 could matter only where other client surfaces overlap. | Green pixel count and WM_PAINT on both builds. | Low / high if common behavior changes / no current rationale. |
+| C | Foreign child paints through parent top-level backing. DCE skips foreign top-level local lookup. | CONFIRMED on native Wayland baseline with identical paint counts. V3 pending. | A/B first, D/E next. Compare v3 to rule in or out a presentation interaction. | Same paint logs, green visible, missing blue after input on Wayland only. | High / high / justified if repeatable and isolated. |
 | D | DC destination identity and lifetime. Process-local Wine surface and owner Wayland connection. | CONFIRMED lookup limitation in source. | C gates design, E/F consume a stable surface. Keep owner and client identities distinct. | Inspect bounded DCE binding and owner buffer during one blue paint. | High / high / possible with C. |
 | E | Update region, sibling/child clipping and DC overrides. Server region, Wine dirty rects and Wayland attach/damage. | UNKNOWN for current anomaly. | D/F/G can each lead here. Candidate affects occlusion. | Sample clipped overlap and two alternating colors, compare owner buffer to capture. | Medium / high / only for an isolated mismatch. |
 | F | Resize/reparent/destroy. Win32u refs and driver role/parent recreation. | CONFIRMED in candidate Vulkan churn scope. GDI interaction UNKNOWN. | D/E/G. Respect candidate identity and lock ordering. | Run existing churn control, then recreate parent after first visible GDI frame if warranted. Compare new generation and stale pixels/errors. | High / high / reuse candidate, separate fault only. |
@@ -44,8 +44,8 @@ flowchart TD
 | M | Inventor Home, hosted UI events. Wine path to identify. | HISTORICALLY CONFIRMED initial bridge response. | J/K and L. | Matched Home/Open/New, view switch, shutdown after synthetic tests. | Integration only / high / shared Wine fix conditional. |
 | N | AutoCAD Start, hosted UI events. Wine path to identify. | CONFIRMED maintainer v2 white page observation. Cause UNKNOWN. | J/K and L. V2 Open dialog is an independent success. | Matched Start/Open/New and drawing transitions with graphics mode held fixed. | Integration only / high / shared Wine fix conditional. |
 
-Critical path: validate A/B for the existing GDI control, compare C across the
-paired trial and X11, then use D to locate the absent destination or E/G to
+Critical path: complete the C comparison with v3 after the measured baseline and
+Windows controls, then use D to locate the absent destination or E/G to
 locate lost presentation. Once that path is characterized, J establishes
 whether the WebView2 symptom crosses it. GPU sharing, popup geometry and
 fractional DPI become patch candidates only after separate evidence.
