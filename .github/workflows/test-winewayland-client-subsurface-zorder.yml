@@ -71,7 +71,7 @@ jobs:
             out/logs/
             out/wayland/*.out
             out/wayland/*.wl.gz
-            out/wayland/weston.log
+            out/wayland/weston-*.log
             out/wayland/results-wayland.json
             out/wayland/logs/
           if-no-files-found: warn
