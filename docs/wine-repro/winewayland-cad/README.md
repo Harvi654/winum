@@ -283,8 +283,25 @@ Open: the parent of AutoCAD's orbit window (`trace+win`,
 `present-stack-vk manual raise` and `manual nested` under winewayland
 (winum 11.23-2 trial, KDE Plasma 6, exe SHA-256 `33a689b0...28864a9f`,
 run 48201092660, 2026-12-09): red only in both - B, raised to the top of
-the z-order or a child of A, never shows. Windows reference for both:
-open (expected: B visible).
+the z-order or a child of A, never shows.
+
+Windows reference (`present-stack-vk auto raise` and `auto nested`, dual
+boot, Windows 10, AMD Radeon RX 9060 XT, same exe `33a689b0...28864a9f`,
+2026-12-09):
+
+    raise:  ... (raised with HWND_TOP); top of the z-order: B
+            with B: screen at the centre shows B (blue) (rgb 26,51,229)
+    nested: child B ... created as a child of A ...
+            with B: screen at the centre shows B (blue) (rgb 26,51,229)
+
+**Deviation confirmed:** on Windows a Vulkan child window raised to the
+top of the z-order, and a Vulkan child window inside another one, are
+shown over the other window's frames; under winewayland both stay hidden
+under it. The plain sibling case (B created below A) shows A on both, and
+must stay that way. This is the deviation the fix addresses; AutoCAD's
+orbit window (moved to the bottom of its siblings, shown over the drawing
+view) is expected to be one of these two cases - its parent is checked in
+the L4 trace.
 
 AutoCAD's window tree (first orbit trace, `parents.awk`): each drawing
 view is an `ACADDM_CHILD_DXGI_FLIP_MODE_VIEW_CLASS` window (style

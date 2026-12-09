@@ -1,15 +1,8 @@
 # Handoff: winewayland - stack client (Vulkan) subsurfaces in the Win32 z-order
 
-**On hold (2026-12-09):** the Windows reference of `present-stack-vk`
-shows A on top as well - a later-created child is below the earlier one
-in the z-order on Windows too - so the reproducer does not show a
-deviation from Windows yet. See README, "Windows reference". Do not
-start from this file until the README says the cause is confirmed.
-
-Written 2026-12-09 for an assistant that starts without the earlier
-conversation. Read the repository's `AGENTS.md` first (patch rules,
-validation levels, clean room, commits, branch names), then this
-directory's `README.md` ("Issue 6" sections), then this file.
+**Status (2026-12-09, 02:10):** confirmed against Windows with
+`present-stack-vk` - see README, "Deviation confirmed". The tests are the
+three placements of that program (below).
 
 ## The problem
 
@@ -50,12 +43,18 @@ winum's Wine version is 11.23 (`wine/version.env`).
 or a click, child B with the same rectangle and its own swap chain,
 presenting green and blue every 50 ms; again removes B.
 
-- winewayland, winum 11.23-2 trial, KDE Plasma 6 (2026-12-09): the area
-  stays red while B presents - reproduced.
-- Windows 10 reference: `present-stack-vk-x86_64.exe auto` on the
-  maintainer's dual boot (the maintainer's exception for Vulkan
-  child-window tests, 2026-12-08). Result: see README (pending when this
-  was written).
+Usage `present-stack-vk.exe [auto|manual] [raise|nested]` (built by run
+48201092660, exe SHA-256 `33a689b0...28864a9f`). Measured 2026-12-09:
+
+| Placement | Windows 10 (dual boot, `auto`) | winewayland, winum 11.23-2 trial |
+|---|---|---|
+| (none): B a sibling created after A | A visible (B is below A in the z-order) | A visible |
+| `raise`: B sibling, `SetWindowPos(HWND_TOP)` | **B visible** | A visible - wrong |
+| `nested`: B a child of A | **B visible** | A visible - wrong |
+
+The Windows runs are the maintainer's exception for Vulkan child-window
+tests (dual boot instead of the offline VM, 2026-12-08). After the fix
+all three rows must match Windows.
 
 A driver patch has no Windows test counterpart: its page gets
 `<!-- winum-test: l3-only: reason -->` with this reproducer.
@@ -124,8 +123,8 @@ ask for filtered output, never whole logs. The trial Wine goes to
 `/mnt/nvme/acad-wl` (AutoCAD 2027.1.1 on winewayland, DirectX 12 /
 vkd3d-proton), Inventor on its own Wayland copy.
 
-- `present-stack-vk`: B (green/blue) visible over A while it presents,
-  red again after it is removed.
+- `present-stack-vk manual`, `manual raise`, `manual nested`: as the
+  Windows column of the table above (Space adds and removes B).
 - `present-drag-vk child`, `child layered`, `top layered`: colours
   change while the left button is held.
 - AutoCAD: orbit shows intermediate frames; zoom; command line (issue
