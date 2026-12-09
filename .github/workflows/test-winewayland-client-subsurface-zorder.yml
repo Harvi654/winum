@@ -116,6 +116,11 @@ jobs:
           # main process ends on a Wayland error (msg: wp_pointer_warp_v1
           # warp_pointer with a null surface) on both sides, so they are
           # compared where they can be but do not hold the gate; win32u does
+          # win32u.c:792 and :848 (NtUserBuildHimcList, default IME contexts)
+          # failed now only in vanilla, now only with the candidate, on both
+          # architectures, in six runs on 2026-12-09; the patch does not
+          # touch IME contexts
+          flaky="win32u.c:792 win32u.c:848"
           units="" advisory=""
           for arch in x86_64 i386; do
             units="$units win32u.$arch.win32u user32.$arch.win user32.$arch.msg"
@@ -125,7 +130,8 @@ jobs:
           x11=0; python3 scripts/compare-tests.py compare x11/baseline x11/candidate > x11.md || x11=$?
           echo "## Wayland (KWin virtual backend): window units" > wl.md
           wl=0; python3 scripts/compare-tests.py compare wl/baseline wl/candidate \
-            --require-complete --expect-units "$units" --advisory-units "$advisory" >> wl.md || wl=$?
+            --require-complete --expect-units "$units" --advisory-units "$advisory" \
+            --known-flaky "$flaky" >> wl.md || wl=$?
           cat x11.md wl.md | tee -a "$GITHUB_STEP_SUMMARY"
           echo "compare exit: X11 $x11, Wayland $wl"
           [ "$x11" = 0 ] && [ "$wl" = 0 ]
