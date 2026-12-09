@@ -119,6 +119,40 @@ Also seen: under neutron-wine owned and popup windows are placed right
 2026-12-03): issue 9, placement of owned and popup windows, probably the
 same driver area as 4 and 5.
 
+## Issue 6: a layered window is redrawn during every orbit (2026-12-09)
+
+`present-drag-vk.c` under winewayland: with the left button held, the
+child and the top-level window change colour on every timer tick, so a
+plain drag over a Vulkan child is not the cause.
+
+AutoCAD on `acad-wl` (winum 11.23-2 trial, DirectX 12,
+`WINEDEBUG=+timestamp,trace+win,trace+waylanddrv`): open a drawing, rest,
+orbit, release, rest, close; summarized with `orbit-windows.py` (window
+titles are not printed). `WAYLAND_UpdateLayeredWindow` and
+`WAYLAND_SetLayeredWindowAttributes` have no trace in winewayland, so the
+script reads win32u's `NtUserUpdateLayeredWindow` instead.
+
+- `0x103f4`, a WPF window (`HwndWrapper`, `WS_EX_LAYERED`, style
+  `0x02080000`) owned by the main window `0x500cc`, lives from opening
+  the drawing until it is closed and gets an occasional
+  `UpdateLayeredWindow`.
+- At every orbit AutoCAD creates a second WPF window owned by `0x103f4`
+  (`WS_EX_LAYERED|WS_EX_TOOLWINDOW|WS_EX_NOACTIVATE`, `WS_POPUP`), shows
+  it, calls `UpdateLayeredWindow` on it about 60 times a second for as
+  long as the button is held (169 calls in seconds 32-35, 153 and 179 in
+  the next two orbits), then hides and destroys it.
+
+So during the orbit two layered owned windows sit over the drawing.
+winewayland makes an owned window a subsurface of its owner, placed
+above the owner's client (Vulkan) subsurface
+(`wayland_surface_reconfigure_subsurface`), and layered windows get
+ARGB buffers. Hypothesis: the drawing's frames are hidden or held back by
+these layered subsurfaces; the same class as issues 4 and 5, which
+neutron-wine fixes. Open: the size of the two windows against the
+drawing area, and a reproducer (`present-drag-vk.c` with an owned
+layered popup over the child, updated with `UpdateLayeredWindow` on
+every tick).
+
 ## Next steps
 
 1. Run AutoCAD on the same copy with neutron-wine 11.10-231 and note
@@ -128,6 +162,7 @@ same driver area as 4 and 5.
 2. Issue 1 first (it ends the process): find which window's subsurface
    loses its parent (`WINEDEBUG=+waylanddrv` around the action that
    triggers it).
-3. Issue 6 next (it is the reason for this work): measure presents and
-   frame callbacks of the drawing area's subsurface during an orbit.
+3. Issue 6 next (it is the reason for this work): reproduce it with an
+   owned layered popup over a Vulkan child (above), then fix it together
+   with 4 and 5.
 4. Inventor on its own Wayland copy with 11.23-2, DirectX 11 and 12.
