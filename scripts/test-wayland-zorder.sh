@@ -158,12 +158,12 @@ for du in $WAYLAND_UNITS; do
         ./server/wineserver -k 2>/dev/null || true
         stop_compositor "$d.$arch.$u"
         [ "$COMP_ENDED" = 1 ] && echo "compositor=ended" >> "$log"
-        # the unit's own summary line, or, when it did not finish, the end of
-        # its log (CI artifacts may not be reachable for the reader)
-        if ! tr -d '\r' < "$log" | grep -aE "^[0-9a-f]+:$u: [0-9]+ tests executed" | tail -3 | sed "s/^/$d.$arch.$u: /" | grep .; then
-            echo "$d.$arch.$u: did not finish; last lines:"
-            tr -d '\r' < "$log" | grep -av '^[0-9a-f]*:[a-z0-9_]*:[0-9]*: Test marked' | tail -12 | cut -c1-200 | sed "s/^/$d.$arch.$u:   /"
-        fi
+        # the unit's summary lines (child processes print their own) and the
+        # end of its log (CI artifacts may not be reachable for the reader)
+        tr -d '\r' < "$log" | grep -aE "[0-9a-f]+:$u:[^ ]* [0-9]+ tests executed|unhandled exception|last test seen" |
+            tail -4 | cut -c1-200 | sed "s/^/$d.$arch.$u: /"
+        echo "$d.$arch.$u: last lines:"
+        tr -d '\r' < "$log" | tail -5 | cut -c1-200 | sed "s/^/$d.$arch.$u:   /"
         grep -a '^exit=' "$log" | sed "s/^/$d.$arch.$u: /"
     done
 done

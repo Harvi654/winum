@@ -26,7 +26,7 @@
  * the top-level window's subsurfaces), P1 is activated once more, hidden,
  * put below or above P2 (alternately) and shown without activation, which
  * makes its subsurface again; after 80 ms the main thread writes
- * "churn-order: XL XU" to stderr, where XL and XU are the horizontal
+ * "churn-order: XL XU round N" to stderr, where XL and XU are the horizontal
  * offsets of the lower and the upper of P1 and P2 in the Win32 z-order,
  * relative to the top-level window (cross review of v2: a subsurface made
  * after the owner had restacked could stay on top).
@@ -530,8 +530,8 @@ int main(int argc, char **argv)
         GetWindowRect(top, &rect_top);
         GetWindowRect(popups[0], &rect_p[0]);
         GetWindowRect(popups[1], &rect_p[1]);
-        fprintf(stderr, "\nchurn-order: %ld %ld\n", rect_p[above].left - rect_top.left,
-                rect_p[!above].left - rect_top.left);
+        fprintf(stderr, "\nchurn-order: %ld %ld round %d\n", rect_p[above].left - rect_top.left,
+                rect_p[!above].left - rect_top.left, i + 1);
         fflush(stderr);
     }
 

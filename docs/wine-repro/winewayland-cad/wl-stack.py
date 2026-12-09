@@ -18,7 +18,7 @@ commits the parent right after placing, so the order is the same.
 
 With --errors-only (present-churn-vk), only the invalid requests and
 protocol errors are looked for. With --order as well, each
-"churn-order: XL XU" line present-churn-vk writes to the same stream is a
+"churn-order: XL XU [round N]" line present-churn-vk writes to the same stream is a
 check: of the subsurfaces with a last set_position at x = XL and x = XU
 (within 3 pixels) and the same parent, the first must be the lower one.
 With --rounds N, exactly N such lines must be in the log.
@@ -44,7 +44,7 @@ REQ = re.compile(r"->\s+(?:\{[^}]*\}\s+)?(\w+)[@#](\d+)\.(\w+)\((.*)\)\s*$")
 # an event from the compositor: "wl_display@1.error(...)" ends the connection
 PROTOCOL_ERROR = re.compile(r"wl_display[@#]1\.error\(")
 OBJ = re.compile(r"(new id )?(\w+)[@#](\d+)")
-ORDER = re.compile(r"churn-order: (-?\d+) (-?\d+)")
+ORDER = re.compile(r"churn-order: (-?\d+) (-?\d+)(?: round (\d+))?")
 NUM = re.compile(r"-?\d+")
 
 
@@ -68,6 +68,7 @@ def main():
     frames, shown, done = 0, "", False
     pos = {}         # wl_subsurface protocol id -> last set_position (x, y)
     checks, wrong, missing = 0, [], []
+    rounds_seen, fragments = set(), []   # round numbers parsed; "churn-order" text not parsed
 
     def find(x):
         return [(sub, c, p) for sub, (c, p) in subs.items() if sub in pos and abs(pos[sub][0] - x) <= 3]
@@ -88,6 +89,10 @@ def main():
                 print(f"protocol error: {line.strip()}")
                 invalid += 1
             o = ORDER.search(line)
+            if args.order and "churn-ord" in line and not o:
+                fragments.append(line.strip()[:160])
+            if o and args.order and o.group(3):
+                rounds_seen.add(int(o.group(3)))
             if o and args.order:
                 xl, xu = int(o.group(1)), int(o.group(2))
                 pairs = [(lo, up) for lo in find(xl) for up in find(xu) if lo[2] == up[2] and lo[0] != up[0]]
@@ -180,6 +185,11 @@ def main():
                 print("ORDER NOT AS EXPECTED")
                 return 1
             if not checks or checks < args.rounds:
+                if rounds_seen and args.rounds:
+                    print("rounds missing from the log: " +
+                          " ".join(str(n) for n in range(1, args.rounds + 1) if n not in rounds_seen))
+                for text in fragments[:3]:
+                    print(f"unparsed churn-order text: {text!r}")
                 print("ORDER CHECKS INCOMPLETE")
                 return 4
             if args.rounds and checks > args.rounds:
