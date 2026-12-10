@@ -593,6 +593,16 @@ So in 11.23 the image is exported and imported without an error, but the
 framebuffer built on the imported texture is incomplete, so nothing is
 drawn into the shared image - consistent with the white Start page.
 
+AutoCAD with the same diagnostic trial (`trial.sh acad`: ANGLE on OpenGL
+and `EmulateModeset=y` for `msedgewebview2.exe` only, 2026-12-10): **the
+Start page is drawn** under native Wayland - first plain white, after a
+while the full page (Recent thumbnails, Open/New, sort and search). The
+buttons work, but hover states do not show (the page does not seem to
+update after the first frames); the cursor is hidden over the page
+(this trial has no foreign cursor patch). First visible WebView2 content
+in AutoCAD under winewayland: the remote OpenGL swapchain path can carry
+the page.
+
 ## Next steps
 
 1. Run AutoCAD on the same copy with neutron-wine 11.10-231 and note
