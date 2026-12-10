@@ -421,9 +421,15 @@ Copy `inv-wl-zorder` of the maintainer's fresh 2027 prefix,
 | Main window | a white strip around Inventor that stays after restore and minimise | Inventor cannot be stretched over the desktop; maximise does not fill the screen, parts are hidden |
 | CPU ray tracing | starts and runs | - |
 
-Not yet compared with the baseline (winum 11.23-2 trial `07e6450`,
-`Graphics=wayland`) on the same prefix copy: needed to tell which of
-these, if any, come from the candidate. Popups, dialog placement and the
+Baseline on the same prefix copy (winum 11.23-2 trial `07e6450`,
+`Graphics=wayland`, DirectX 12, 2026-12-10): orbit, the white strip,
+the Frame Analysis repaint, the Extrude dialog and the browser pane
+behave exactly as with v3 - none of them comes from the candidate, and
+the candidate changes nothing for the worse in Inventor. Orbit works on
+the baseline too, with DirectX 11 and 12 (the jumps seen on 2026-12-08
+were on another build and setup). No `no parent`, protocol error or
+`wl_subsurface` line in either log. Inventor L4 of v3: passed (no
+regression). Popups, dialog placement and the
 Home page were broken under winewayland before (2026-11-07,
 2026-12-03, `Autodesk-Inventor-for-Linux` `docs/arch-hyprland.md`); the
 DirectX 12 Frame Analysis repaint problem also occurs under X11 with
