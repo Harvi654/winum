@@ -1,0 +1,139 @@
+diff --git a/dlls/user32/tests/cursoricon.c b/dlls/user32/tests/cursoricon.c
+index c72c4e6..45f5c47 100644
+--- a/dlls/user32/tests/cursoricon.c
++++ b/dlls/user32/tests/cursoricon.c
+@@ -3111,6 +3111,99 @@ static void test_copy_image(void)
+     }
+ }
+ 
++static HCURSOR create_foreign_test_cursor(void)
++{
++    BYTE and_bits[32 * 4], xor_bits[32 * 4] = {0};
++
++    memset( and_bits, 0xff, sizeof(and_bits) );
++    and_bits[3 * 4] = 0x7f;
++    and_bits[11 * 4 + 2] = 0xf3;
++    xor_bits[3 * 4] = 0x80;
++    xor_bits[19 * 4 + 3] = 0x04;
++    return CreateCursor( GetModuleHandleW(NULL), 7, 13, 32, 32, and_bits, xor_bits );
++}
++
++static DWORD cursor_mask_hash( const BYTE *bits )
++{
++    DWORD hash = 2166136261u;
++    unsigned int x, y;
++
++    for (y = 0; y < 32; ++y)
++        for (x = 0; x < 32; ++x)
++            hash = (hash ^ ((bits[y * 4 + x / 8] >> (7 - x % 8)) & 1)) * 16777619u;
++    return hash;
++}
++
++static void check_foreign_test_cursor( HCURSOR cursor, BOOL foreign )
++{
++    struct
++    {
++        BITMAPINFOHEADER header;
++        RGBQUAD colors[2];
++    } bitmap_info = {{sizeof(BITMAPINFOHEADER), 32, -64, 1, 1, BI_RGB}};
++    BYTE bits[64 * 4];
++    ICONINFO info = {0};
++    BITMAP bitmap;
++    HDC dc;
++    BOOL ret;
++    int rows;
++
++    SetLastError( 0xdeadbeef );
++    ret = GetIconInfo( cursor, &info );
++    ok( ret, "%s GetIconInfo failed: %lu\n", foreign ? "foreign" : "local", GetLastError() );
++    if (!ret) return;
++
++    ok( !info.fIcon, "expected a cursor, got an icon\n" );
++    ok( info.xHotspot == 7 && info.yHotspot == 13, "unexpected hotspot %lu,%lu\n",
++        info.xHotspot, info.yHotspot );
++    ok( !info.hbmColor, "unexpected color bitmap %p\n", info.hbmColor );
++    ret = GetObjectW( info.hbmMask, sizeof(bitmap), &bitmap );
++    ok( ret, "GetObjectW failed\n" );
++    if (ret)
++    {
++        ok( bitmap.bmWidth == 32 && bitmap.bmHeight == 64, "unexpected mask dimensions %ld x %ld\n",
++            bitmap.bmWidth, bitmap.bmHeight );
++        dc = CreateCompatibleDC( NULL );
++        rows = GetDIBits( dc, info.hbmMask, 0, 64, bits, (BITMAPINFO *)&bitmap_info, DIB_RGB_COLORS );
++        ok( rows == 64, "GetDIBits returned %d rows\n", rows );
++        if (rows == 64)
++        {
++            DWORD and_hash = cursor_mask_hash( bits ), xor_hash = cursor_mask_hash( bits + 32 * 4 );
++            ok( and_hash == 0x2156d97e, "unexpected AND mask hash %#lx\n", and_hash );
++            ok( xor_hash == 0x2cd3e08f, "unexpected XOR mask hash %#lx\n", xor_hash );
++        }
++        DeleteDC( dc );
++    }
++    DeleteObject( info.hbmMask );
++    if (info.hbmColor) DeleteObject( info.hbmColor );
++}
++
++static void test_foreign_cursor(void)
++{
++    STARTUPINFOA startup = {sizeof(startup)};
++    PROCESS_INFORMATION process;
++    char path[MAX_PATH], command[MAX_PATH + 64];
++    HCURSOR cursor;
++    DWORD length;
++    BOOL ret;
++
++    cursor = create_foreign_test_cursor();
++    ok( !!cursor, "CreateCursor failed: %lu\n", GetLastError() );
++    if (!cursor) return;
++
++    check_foreign_test_cursor( cursor, FALSE );
++    length = GetModuleFileNameA( NULL, path, sizeof(path) );
++    ok( length && length < sizeof(path), "GetModuleFileNameA returned %lu\n", length );
++    if (length && length < sizeof(path))
++    {
++        sprintf( command, "\"%s\" cursoricon foreign-cursor %Ix", path, (UINT_PTR)cursor );
++        ret = CreateProcessA( path, command, NULL, NULL, FALSE, 0, NULL, NULL, &startup, &process );
++        ok( ret, "CreateProcessA failed: %lu\n", GetLastError() );
++        if (ret) winetest_wait_child_process( &process );
++    }
++    DestroyCursor( cursor );
++}
++
+ START_TEST(cursoricon)
+ {
+     pGetCursorInfo = (void *)GetProcAddress( GetModuleHandleA("user32.dll"), "GetCursorInfo" );
+@@ -3119,6 +3212,28 @@ START_TEST(cursoricon)
+     pGetCursorFrameInfo = (void *)GetProcAddress( GetModuleHandleA("user32.dll"), "GetCursorFrameInfo" );
+     test_argc = winetest_get_mainargs(&test_argv);
+ 
++    if (test_argc == 4 && !strcmp( test_argv[2], "foreign-cursor" ))
++    {
++        HCURSOR cursor = NULL, local;
++        int ret = sscanf( test_argv[3], "%Ix", (UINT_PTR *)&cursor );
++
++        ok( ret == 1 && cursor, "invalid foreign cursor argument\n" );
++        if (ret == 1 && cursor) check_foreign_test_cursor( cursor, TRUE );
++        local = create_foreign_test_cursor();
++        ok( !!local, "CreateCursor failed: %lu\n", GetLastError() );
++        if (local)
++        {
++            check_foreign_test_cursor( local, FALSE );
++            DestroyCursor( local );
++        }
++        return;
++    }
++    if (test_argc == 3 && !strcmp( test_argv[2], "foreign-only" ))
++    {
++        test_foreign_cursor();
++        return;
++    }
++
+     if (test_argc >= 3)
+     {
+         /* Child process. */
+@@ -3148,4 +3263,5 @@ START_TEST(cursoricon)
+     test_PrivateExtractIcons();
+     test_monochrome_icon();
+     test_child_process();
++    test_foreign_cursor();
+ }

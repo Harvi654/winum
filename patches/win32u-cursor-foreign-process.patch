@@ -1,0 +1,507 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] win32u: Let GetIconInfo read a foreign static cursor
+
+AI-assisted (Codex), original code; LGPL-2.1-or-later. Not submitted upstream.
+
+Windows 10 GetIconInfo reads a live private monochrome cursor in a second
+same-bitness process, preserving its (7,13) hotspot and both mask halves.
+Wine 11.23-2 returns ERROR_INVALID_CURSOR_HANDLE. Publish a bounded static
+cursor snapshot keyed by its live full USER handle and desktop. Return
+caller-owned bitmap copies and leave cursor ownership with its creator.
+Limit v1 to static cursor data.
+
+v1 (2026-12-10): First candidate, with a matching two-process cursoricon test.
+
+diff --git a/dlls/win32u/cursoricon.c b/dlls/win32u/cursoricon.c
+index 1dfcb6e..dea3126 100644
+--- a/dlls/win32u/cursoricon.c
++++ b/dlls/win32u/cursoricon.c
+@@ -248,6 +248,65 @@ BOOL WINAPI NtUserDestroyCursor( HCURSOR cursor, ULONG arg )
+     return ret;
+ }
+ 
++/* Bitmap data for a static cursor, independent of the owner's GDI handles.
++ * The bitmap rows use the word-aligned, top-down GetBitmapBits layout. */
++struct cursor_data
++{
++    UINT x, y;
++    UINT mask_width, mask_height;
++    UINT color_width, color_height, color_bpp;
++    BYTE bits[];
++};
++
++static UINT cursor_bitmap_size( UINT width, UINT height, UINT bpp )
++{
++    if (!width || width > 512 || !height || height > 1024) return 0;
++    switch (bpp)
++    {
++    case 1: case 4: case 8: case 16: case 24: case 32:
++        return get_bitmap_stride( width, bpp ) * height;
++    default:
++        return 0;
++    }
++}
++
++static void publish_cursor_data( HCURSOR cursor, const struct cursoricon_frame *frame )
++{
++    BITMAP mask, color = {0};
++    struct cursor_data *data;
++    UINT mask_size, color_size = 0, size;
++
++    if (!NtGdiExtGetObjectW( frame->mask, sizeof(mask), &mask ) ||
++        mask.bmPlanes != 1 || mask.bmBitsPixel != 1 ||
++        !(mask_size = cursor_bitmap_size( mask.bmWidth, mask.bmHeight, 1 ))) return;
++    if (frame->color &&
++        (!NtGdiExtGetObjectW( frame->color, sizeof(color), &color ) || color.bmPlanes != 1 ||
++         !(color_size = cursor_bitmap_size( color.bmWidth, color.bmHeight, color.bmBitsPixel )))) return;
++
++    size = sizeof(*data) + mask_size + color_size;
++    if (size > MAX_CURSOR_DATA_SIZE || !(data = calloc( 1, size ))) return;
++    data->x = frame->hotspot.x;
++    data->y = frame->hotspot.y;
++    data->mask_width = mask.bmWidth;
++    data->mask_height = mask.bmHeight;
++    data->color_width = color.bmWidth;
++    data->color_height = color.bmHeight;
++    data->color_bpp = color.bmBitsPixel;
++
++    if (NtGdiGetBitmapBits( frame->mask, mask_size, data->bits ) == mask_size &&
++        (!color_size || NtGdiGetBitmapBits( frame->color, color_size, data->bits + mask_size ) == color_size))
++    {
++        SERVER_START_REQ( set_cursor_data )
++        {
++            req->handle = wine_server_user_handle( cursor );
++            wine_server_add_data( req, data, size );
++            wine_server_call( req );
++        }
++        SERVER_END_REQ;
++    }
++    free( data );
++}
++
+ /***********************************************************************
+  *	     NtUserSetCursorIconData (win32u.@)
+  */
+@@ -348,6 +407,7 @@ BOOL WINAPI NtUserSetCursorIconData( HCURSOR cursor, UNICODE_STRING *module, UNI
+         }
+     }
+ 
++    if (!obj->is_icon && !obj->is_ani) publish_cursor_data( cursor, &obj->frame );
+     release_user_handle_ptr( obj );
+     return TRUE;
+ }
+@@ -478,6 +538,55 @@ static HBITMAP copy_bitmap( HBITMAP bitmap, const SIZE *size )
+     return new_bitmap;
+ }
+ 
++static BOOL get_foreign_cursor_info( HCURSOR cursor, ICONINFO *info )
++{
++    struct cursor_data *data = NULL;
++    UINT mask_size, color_size = 0, size = 0, capacity;
++    ICONINFO result = {0};
++    NTSTATUS status;
++
++    do
++    {
++        capacity = size;
++        free( data );
++        if (capacity > MAX_CURSOR_DATA_SIZE) return FALSE;
++        if (capacity && !(data = malloc( capacity ))) return FALSE;
++
++        SERVER_START_REQ( get_cursor_data )
++        {
++            req->handle = wine_server_user_handle( cursor );
++            if (capacity) wine_server_set_reply( req, data, capacity );
++            status = wine_server_call( req );
++            size = reply->size;
++        }
++        SERVER_END_REQ;
++    } while (status == STATUS_BUFFER_TOO_SMALL && size > capacity);
++
++    if (status || size < sizeof(*data) || size > capacity ||
++        !(mask_size = cursor_bitmap_size( data->mask_width, data->mask_height, 1 ))) goto done;
++
++    if (data->color_bpp &&
++        !(color_size = cursor_bitmap_size( data->color_width, data->color_height, data->color_bpp ))) goto done;
++    if (sizeof(*data) + mask_size + color_size != size) goto done;
++
++    if (!(result.hbmMask = NtGdiCreateBitmap( data->mask_width, data->mask_height, 1, 1, data->bits ))) goto done;
++    if (color_size &&
++        !(result.hbmColor = NtGdiCreateBitmap( data->color_width, data->color_height, 1,
++                                             data->color_bpp, data->bits + mask_size )))
++    {
++        NtGdiDeleteObjectApp( result.hbmMask );
++        result.hbmMask = NULL;
++        goto done;
++    }
++    result.xHotspot = data->x;
++    result.yHotspot = data->y;
++    *info = result;
++
++done:
++    free( data );
++    return !!result.hbmMask;
++}
++
+ /**********************************************************************
+  *           NtUserGetIconInfo (win32u.@)
+  */
+@@ -487,8 +596,20 @@ BOOL WINAPI NtUserGetIconInfo( HICON icon, ICONINFO *info, UNICODE_STRING *modul
+     struct cursoricon_object *obj, *frame_obj;
+     BOOL ret = TRUE;
+ 
+-    if (!(obj = get_icon_ptr( icon )))
++    obj = get_user_handle_ptr( icon, NTUSER_OBJ_ICON );
++    if (obj == OBJ_OTHER_PROCESS && get_foreign_cursor_info( icon, info ))
++    {
++        if (module) module->Length = 0;
++        if (res_name)
++        {
++            res_name->Length = 0;
++            res_name->Buffer = NULL;
++        }
++        return TRUE;
++    }
++    if (!obj || obj == OBJ_OTHER_PROCESS)
+     {
++        if (obj == OBJ_OTHER_PROCESS) WARN( "icon handle %p from other process\n", icon );
+         RtlSetLastWin32Error( ERROR_INVALID_CURSOR_HANDLE );
+         return FALSE;
+     }
+diff --git a/include/wine/server_protocol.h b/include/wine/server_protocol.h
+index 076f494..54abb88 100644
+--- a/include/wine/server_protocol.h
++++ b/include/wine/server_protocol.h
+@@ -5771,6 +5771,34 @@ struct free_user_handle_reply
+ 
+ 
+ 
++struct set_cursor_data_request
++{
++    struct request_header __header;
++    user_handle_t  handle;
++    /* VARARG(data,bytes); */
++};
++struct set_cursor_data_reply
++{
++    struct reply_header __header;
++};
++#define MAX_CURSOR_DATA_SIZE (256 * 1024)
++
++
++struct get_cursor_data_request
++{
++    struct request_header __header;
++    user_handle_t  handle;
++};
++struct get_cursor_data_reply
++{
++    struct reply_header __header;
++    data_size_t    size;
++    /* VARARG(data,bytes); */
++    char __pad_12[4];
++};
++
++
++
+ struct set_cursor_request
+ {
+     struct request_header __header;
+@@ -6565,6 +6593,8 @@ enum request
+     REQ_set_window_layered_info,
+     REQ_alloc_user_handle,
+     REQ_free_user_handle,
++    REQ_set_cursor_data,
++    REQ_get_cursor_data,
+     REQ_set_cursor,
+     REQ_get_cursor_history,
+     REQ_get_rawinput_buffer,
+@@ -6880,6 +6910,8 @@ union generic_request
+     struct set_window_layered_info_request set_window_layered_info_request;
+     struct alloc_user_handle_request alloc_user_handle_request;
+     struct free_user_handle_request free_user_handle_request;
++    struct set_cursor_data_request set_cursor_data_request;
++    struct get_cursor_data_request get_cursor_data_request;
+     struct set_cursor_request set_cursor_request;
+     struct get_cursor_history_request get_cursor_history_request;
+     struct get_rawinput_buffer_request get_rawinput_buffer_request;
+@@ -7193,6 +7225,8 @@ union generic_reply
+     struct set_window_layered_info_reply set_window_layered_info_reply;
+     struct alloc_user_handle_reply alloc_user_handle_reply;
+     struct free_user_handle_reply free_user_handle_reply;
++    struct set_cursor_data_reply set_cursor_data_reply;
++    struct get_cursor_data_reply get_cursor_data_reply;
+     struct set_cursor_reply set_cursor_reply;
+     struct get_cursor_history_reply get_cursor_history_reply;
+     struct get_rawinput_buffer_reply get_rawinput_buffer_reply;
+@@ -7225,6 +7259,6 @@ union generic_reply
+     struct alpc_create_port_reply alpc_create_port_reply;
+ };
+ 
+-#define SERVER_PROTOCOL_VERSION 988
++#define SERVER_PROTOCOL_VERSION 989
+ 
+ #endif /* __WINE_WINE_SERVER_PROTOCOL_H */
+diff --git a/server/process.c b/server/process.c
+index ee11f89..bb001f5 100644
+--- a/server/process.c
++++ b/server/process.c
+@@ -632,6 +632,7 @@ struct process *create_process( int fd, struct process *parent, unsigned int fla
+     process->idle_event      = NULL;
+     process->peb             = 0;
+     process->dir_cache       = NULL;
++    process->cursor_data_size = 0;
+     process->winstation      = 0;
+     process->desktop         = 0;
+     process->token           = NULL;
+diff --git a/server/process.h b/server/process.h
+index b6c93c5..46998bd 100644
+--- a/server/process.h
++++ b/server/process.h
+@@ -78,6 +78,7 @@ struct process
+     struct startup_info *startup_info;    /* startup info while init is in progress */
+     struct event        *idle_event;      /* event for input idle */
+     obj_handle_t         winstation;      /* main handle to process window station */
++    data_size_t          cursor_data_size; /* bytes of published cursor snapshots */
+     obj_handle_t         desktop;         /* handle to desktop to use for new threads */
+     struct token        *token;           /* security token associated with this process */
+     struct list          views;           /* list of memory views */
+diff --git a/server/protocol.def b/server/protocol.def
+index 21727a9..0dedf2c 100644
+--- a/server/protocol.def
++++ b/server/protocol.def
+@@ -4062,6 +4062,22 @@ struct handle_info
+ @END
+ 
+ 
++/* Publish the bitmap data of a client-owned cursor. */
++@REQ(set_cursor_data)
++    user_handle_t  handle;
++    VARARG(data,bytes);
++@END
++#define MAX_CURSOR_DATA_SIZE (256 * 1024)
++
++/* Read a cursor snapshot, without transferring ownership of the handle. */
++@REQ(get_cursor_data)
++    user_handle_t  handle;
++@REPLY
++    data_size_t    size;
++    VARARG(data,bytes);
++@END
++
++
+ /* Set/get the current cursor */
+ @REQ(set_cursor)
+     unsigned int   flags;         /* flags for fields to set (see below) */
+diff --git a/server/request_handlers.h b/server/request_handlers.h
+index 9a4c3e7..456a464 100644
+--- a/server/request_handlers.h
++++ b/server/request_handlers.h
+@@ -285,6 +285,8 @@ DECL_HANDLER(get_window_layered_info);
+ DECL_HANDLER(set_window_layered_info);
+ DECL_HANDLER(alloc_user_handle);
+ DECL_HANDLER(free_user_handle);
++DECL_HANDLER(set_cursor_data);
++DECL_HANDLER(get_cursor_data);
+ DECL_HANDLER(set_cursor);
+ DECL_HANDLER(get_cursor_history);
+ DECL_HANDLER(get_rawinput_buffer);
+@@ -597,6 +599,8 @@ static const req_handler req_handlers[REQ_NB_REQUESTS] =
+     (req_handler)req_set_window_layered_info,
+     (req_handler)req_alloc_user_handle,
+     (req_handler)req_free_user_handle,
++    (req_handler)req_set_cursor_data,
++    (req_handler)req_get_cursor_data,
+     (req_handler)req_set_cursor,
+     (req_handler)req_get_cursor_history,
+     (req_handler)req_get_rawinput_buffer,
+@@ -2238,6 +2242,12 @@ C_ASSERT( sizeof(struct alloc_user_handle_reply) == 16 );
+ C_ASSERT( offsetof(struct free_user_handle_request, type) == 12 );
+ C_ASSERT( offsetof(struct free_user_handle_request, handle) == 16 );
+ C_ASSERT( sizeof(struct free_user_handle_request) == 24 );
++C_ASSERT( offsetof(struct set_cursor_data_request, handle) == 12 );
++C_ASSERT( sizeof(struct set_cursor_data_request) == 16 );
++C_ASSERT( offsetof(struct get_cursor_data_request, handle) == 12 );
++C_ASSERT( sizeof(struct get_cursor_data_request) == 16 );
++C_ASSERT( offsetof(struct get_cursor_data_reply, size) == 8 );
++C_ASSERT( sizeof(struct get_cursor_data_reply) == 16 );
+ C_ASSERT( offsetof(struct set_cursor_request, flags) == 12 );
+ C_ASSERT( offsetof(struct set_cursor_request, handle) == 16 );
+ C_ASSERT( offsetof(struct set_cursor_request, show_count) == 20 );
+diff --git a/server/request_trace.h b/server/request_trace.h
+index 18fb661..1ed75b1 100644
+--- a/server/request_trace.h
++++ b/server/request_trace.h
+@@ -3227,6 +3227,23 @@ static void dump_free_user_handle_request( const struct free_user_handle_request
+     fprintf( stderr, ", handle=%08x", req->handle );
+ }
+ 
++static void dump_set_cursor_data_request( const struct set_cursor_data_request *req )
++{
++    fprintf( stderr, " handle=%08x", req->handle );
++    dump_varargs_bytes( ", data=", cur_size );
++}
++
++static void dump_get_cursor_data_request( const struct get_cursor_data_request *req )
++{
++    fprintf( stderr, " handle=%08x", req->handle );
++}
++
++static void dump_get_cursor_data_reply( const struct get_cursor_data_reply *req )
++{
++    fprintf( stderr, " size=%u", req->size );
++    dump_varargs_bytes( ", data=", cur_size );
++}
++
+ static void dump_set_cursor_request( const struct set_cursor_request *req )
+ {
+     fprintf( stderr, " flags=%08x", req->flags );
+@@ -3830,6 +3847,8 @@ static const dump_func req_dumpers[REQ_NB_REQUESTS] =
+     (dump_func)dump_set_window_layered_info_request,
+     (dump_func)dump_alloc_user_handle_request,
+     (dump_func)dump_free_user_handle_request,
++    (dump_func)dump_set_cursor_data_request,
++    (dump_func)dump_get_cursor_data_request,
+     (dump_func)dump_set_cursor_request,
+     (dump_func)dump_get_cursor_history_request,
+     (dump_func)dump_get_rawinput_buffer_request,
+@@ -4142,6 +4161,8 @@ static const dump_func reply_dumpers[REQ_NB_REQUESTS] =
+     NULL,
+     (dump_func)dump_alloc_user_handle_reply,
+     NULL,
++    NULL,
++    (dump_func)dump_get_cursor_data_reply,
+     (dump_func)dump_set_cursor_reply,
+     (dump_func)dump_get_cursor_history_reply,
+     (dump_func)dump_get_rawinput_buffer_reply,
+@@ -4454,6 +4475,8 @@ static const char * const req_names[REQ_NB_REQUESTS] =
+     "set_window_layered_info",
+     "alloc_user_handle",
+     "free_user_handle",
++    "set_cursor_data",
++    "get_cursor_data",
+     "set_cursor",
+     "get_cursor_history",
+     "get_rawinput_buffer",
+@@ -4618,6 +4641,7 @@ static const struct
+     { "PROCESS_IN_JOB",              STATUS_PROCESS_IN_JOB },
+     { "PROCESS_IS_TERMINATING",      STATUS_PROCESS_IS_TERMINATING },
+     { "PROCESS_NOT_IN_JOB",          STATUS_PROCESS_NOT_IN_JOB },
++    { "QUOTA_EXCEEDED",              STATUS_QUOTA_EXCEEDED },
+     { "RANGE_NOT_LOCKED",            STATUS_RANGE_NOT_LOCKED },
+     { "REPARSE_POINT_NOT_RESOLVED",  STATUS_REPARSE_POINT_NOT_RESOLVED },
+     { "SECTION_TOO_BIG",             STATUS_SECTION_TOO_BIG },
+diff --git a/server/user.c b/server/user.c
+index e87b30b..73e85ef 100644
+--- a/server/user.c
++++ b/server/user.c
+@@ -35,6 +35,16 @@ static void *server_objects[MAX_USER_HANDLES];
+ static mem_size_t freelist = -1;
+ static int nb_handles;
+ 
++struct cursor_data
++{
++    struct desktop *desktop;
++    struct process *owner;
++    data_size_t size;
++    char data[];
++};
++
++static size_t cursor_data_size;
++
+ static void *get_server_object( const user_entry_t *entry )
+ {
+     const user_entry_t *handles = shared_session->user_entries;
+@@ -105,6 +115,19 @@ static void free_user_entry( user_entry_t *entry )
+     user_entry_t *handles = shared_session->user_entries;
+     size_t index = entry - handles;
+ 
++    if (entry->type == NTUSER_OBJ_ICON)
++    {
++        struct cursor_data *data = set_server_object( entry, NULL );
++
++        if (data && data != (void *)-1)
++        {
++            cursor_data_size -= data->size;
++            data->owner->cursor_data_size -= data->size;
++            release_object( data->desktop );
++            free( data );
++        }
++    }
++
+     WriteRelease64( &entry->uniq, MAKELONG(0, entry->generation) );
+     entry->offset = freelist;
+     freelist = index;
+@@ -230,8 +253,71 @@ DECL_HANDLER(free_user_handle)
+ {
+     user_entry_t *entry;
+ 
+-    if ((entry = handle_to_entry( req->handle )) && entry->type == req->type)
++    if ((entry = handle_to_entry( req->handle )) && entry->type == req->type &&
++        (entry->type != NTUSER_OBJ_ICON || entry->pid == get_process_id( current->process )))
+         free_user_entry( entry );
+     else
+         set_error( STATUS_INVALID_HANDLE );
+ }
++
++DECL_HANDLER(set_cursor_data)
++{
++    user_entry_t *entry = handle_to_entry( req->handle );
++    data_size_t size = get_req_data_size();
++    struct cursor_data *data;
++    struct desktop *desktop;
++
++    if (!entry || entry->type != NTUSER_OBJ_ICON || entry_to_handle( entry ) != req->handle ||
++        entry->pid != get_process_id( current->process ) || get_server_object( entry ) != (void *)-1)
++    {
++        set_error( STATUS_INVALID_HANDLE );
++        return;
++    }
++    if (!size || size > MAX_CURSOR_DATA_SIZE)
++    {
++        set_error( STATUS_INVALID_PARAMETER );
++        return;
++    }
++    /* Keep optional cursor snapshots from growing the server without a bound. */
++    if (cursor_data_size + size > 32 * 1024 * 1024 ||
++        current->process->cursor_data_size + size > 4 * 1024 * 1024)
++    {
++        set_error( STATUS_QUOTA_EXCEEDED );
++        return;
++    }
++    if (!(desktop = get_thread_desktop( current, 0 ))) return;
++    if ((data = mem_alloc( sizeof(*data) + size )))
++    {
++        data->desktop = desktop;
++        data->owner = current->process;
++        data->size = size;
++        memcpy( data->data, get_req_data(), size );
++        cursor_data_size += size;
++        current->process->cursor_data_size += size;
++        set_server_object( entry, data );
++    }
++    else release_object( desktop );
++}
++
++DECL_HANDLER(get_cursor_data)
++{
++    user_entry_t *entry = handle_to_entry( req->handle );
++    const struct cursor_data *data;
++    struct desktop *desktop;
++
++    if (!entry || entry->type != NTUSER_OBJ_ICON || entry_to_handle( entry ) != req->handle ||
++        !(data = get_server_object( entry )) || data == (void *)-1)
++    {
++        set_error( STATUS_INVALID_HANDLE );
++        return;
++    }
++    if (!(desktop = get_thread_desktop( current, 0 ))) return;
++    if (desktop != data->desktop) set_error( STATUS_ACCESS_DENIED );
++    else
++    {
++        reply->size = data->size;
++        if (data->size > get_reply_max_size()) set_error( STATUS_BUFFER_TOO_SMALL );
++        else set_reply_data( data->data, data->size );
++    }
++    release_object( desktop );
++}

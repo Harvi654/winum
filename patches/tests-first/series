@@ -22,3 +22,5 @@
 wine-11.23-msi-costfinalize-checks.patch
 
 user32-tests-hidden-ancestor-clip.patch
+
+user32-tests-foreign-cursor.patch

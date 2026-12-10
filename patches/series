@@ -136,3 +136,5 @@ msxml3-selection-removeall.patch
 server-restore-ancestor-visibility.patch
 d3dcompiler-blob-part-root-signature.patch
 win32u-blank-separator-chars.patch
+
+win32u-cursor-foreign-process.patch
