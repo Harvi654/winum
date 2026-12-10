@@ -1,0 +1,76 @@
+name: Build the Wine 11.23 remote GL diagnostic
+on:
+  push:
+    branches: ['topic/win32u-remote-swapchain-dmabuf']
+    paths:
+      - '.github/workflows/debug-remote-gl.yml'
+      - 'patches/debug/win32u-remote-gl/**'
+      - 'patches/candidates/winewayland-client-subsurface-zorder/*.patch'
+      - 'docs/wine-repro/win32u-remote-gl/*.c'
+      - 'docs/wine-repro/win32u-remote-gl/measure.list'
+
+permissions:
+  contents: read
+
+jobs:
+  trial:
+    runs-on: ubuntu-24.04
+    container: archlinux:base-devel
+    timeout-minutes: 240
+    env:
+      WORK: /tmp/remote-gl
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Dependencies
+        run: |
+          pacman-key --init
+          pacman -Syu --noconfirm --needed git python curl xz mingw-w64-gcc xorg-server-xvfb xorg-xauth \
+            alsa-lib libpulse gnutls krb5 dbus fontconfig freetype2 ttf-dejavu \
+            libx11 libxext libxi libxrandr libxrender libxcursor libxcomposite libxinerama libxxf86vm libxkbcommon \
+            wayland wayland-protocols mesa libglvnd vulkan-icd-loader vulkan-headers \
+            gst-plugins-base-libs sdl2 libcups libgphoto2 sane libpcap pcsclite v4l-utils unixodbc ocl-icd opencl-headers \
+            giflib wine-mono wine-gecko
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+      - name: Build Windows screen measurement
+        run: bash scripts/build-measure-bundle.sh remote-gl-windows docs/wine-repro/win32u-remote-gl/measure.list
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: remote-gl-windows
+          path: remote-gl-windows/
+          if-no-files-found: error
+      - name: Build debug trial with z-order v3
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          z=winewayland-client-subsurface-zorder
+          cp "patches/candidates/$z/$z.patch" patches/
+          cp patches/debug/win32u-remote-gl/win32u-remote-gl-trace.patch patches/
+          printf '\n%s.patch\nwin32u-remote-gl-trace.patch\n' "$z" >> patches/series
+          JOBS="$(nproc)" bash scripts/build-wine.sh dist
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: remote-gl-wine
+          path: dist/
+          if-no-files-found: error
+      - name: Build the unmodified upstream opengl32 test units
+        run: |
+          source wine/version.env
+          src="$WORK/wine-$WINE_VERSION"
+          mkdir "$src/build-gl-tests" upstream
+          cd "$src/build-gl-tests"
+          ../configure --enable-archs=x86_64,i386 --enable-tests --with-opengl > configure-gl.log 2>&1 || { tail -60 configure-gl.log; exit 1; }
+          for arch in x86_64 i386; do
+              exe="dlls/opengl32/tests/$arch-windows/opengl32_test.exe"
+              make -j"$(nproc)" "$exe" > build-gl.log 2>&1 || { tail -80 build-gl.log; exit 1; }
+              cp "$exe" "$GITHUB_WORKSPACE/upstream/opengl32_test-$arch.exe"
+          done
+          cd "$GITHUB_WORKSPACE/upstream"
+          sha256sum *.exe > SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: remote-gl-upstream-tests
+          path: upstream/
+          if-no-files-found: error

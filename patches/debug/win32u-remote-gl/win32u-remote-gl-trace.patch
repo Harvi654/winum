@@ -1,0 +1,55 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [DEBUG] win32u: Trace remote OpenGL swapchain image transfers
+
+AI-assisted (Codex), original code; LGPL-2.1-or-later. Not submitted upstream.
+
+Log each existing export or import result, its caller role, slot and dimensions.
+Keep the calls and control flow intact, including failed imports.
+
+--- a/dlls/win32u/opengl.c
++++ b/dlls/win32u/opengl.c
+@@ -1021,12 +1021,15 @@
+     else
+     {
+         D3DKMT_HANDLE image = d3dkmt_swapchain_get_image( surface->swapchain, index, &src );
++        BOOL imported;
+ 
+         funcs->p_glGenFramebuffers( 1, &fbo );
+         funcs->p_glBindFramebuffer( GL_DRAW_FRAMEBUFFER, fbo );
+ 
+         funcs->p_glGenTextures( 1, &tex );
+-        driver_funcs->p_texture_import( tex, image, src );
++        imported = driver_funcs->p_texture_import( tex, image, src );
++        TRACE( "remote_gl producer_import result=%u slot=%u size=%ldx%ld\n",
++               !!imported, index, src.cx, src.cy );
+         funcs->p_glFramebufferTexture( GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, tex, 0 );
+ 
+         ret = funcs->p_glCheckFramebufferStatus( GL_DRAW_FRAMEBUFFER );
+@@ -3909,6 +3912,8 @@
+     {
+         funcs->p_glTexStorage2D( GL_TEXTURE_2D, 1, GL_RGBA8, size.cx, size.cy );
+         resources[i] = driver_funcs->p_texture_export( texture, &global );
++        TRACE( "remote_gl owner_export result=%u slot=%u size=%ldx%ld\n",
++               !!resources[i], i, size.cx, size.cy );
+         if (!resources[i]) goto failed;
+     }
+ 
+@@ -3949,6 +3954,7 @@
+     D3DKMT_HANDLE image;
+     GLuint fbo, tex;
+     SIZE src, dst;
++    BOOL imported;
+ 
+     TRACE( "toplevel %p global %#x index %#x\n", toplevel, global, index );
+ 
+@@ -3963,7 +3969,9 @@
+     funcs->p_glGenFramebuffers( 1, &fbo );
+     funcs->p_glGenTextures( 1, &tex );
+ 
+-    driver_funcs->p_texture_import( tex, image, src );
++    imported = driver_funcs->p_texture_import( tex, image, src );
++    TRACE( "remote_gl owner_import result=%u slot=%u size=%ldx%ld\n",
++           !!imported, index, src.cx, src.cy );
+ 
+     funcs->p_glBindFramebuffer( GL_READ_FRAMEBUFFER, fbo );
+     funcs->p_glFramebufferTexture( GL_READ_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, tex, 0 );
