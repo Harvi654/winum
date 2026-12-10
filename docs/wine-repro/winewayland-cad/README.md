@@ -512,6 +512,25 @@ process). The frames go to a `wl_surface` without a role, which the
 compositor never shows. So the cross-process case is a missing
 attachment, not a stacking or presentation problem.
 
+## Foreign cursor candidate L4, AutoCAD (2026-12-10)
+
+`win32u-cursor-foreign-process` v3 (`88d52f0`, trial build 48450161596),
+`acad-wl`, KDE Plasma 6 Wayland, `WINEDEBUG=+cursor`, mouse over the
+Start page for about 5 s.
+
+- The cursor stays visible over the (still blank) WebView2 area and
+  takes the page's shapes: arrow, and the hand over the Recent entries
+  and other active elements.
+- Clicks work on the invisible page: a recent drawing opens, the search
+  box takes text.
+- `Failed to get icon info for cursor`: 0 (baseline 38);
+  `get_icon_ptr ... from other process`: 6 (baseline 80, the rest from
+  other callers such as `NtUserSetCursor`, review P3.2).
+
+So the page is laid out and takes input; only its drawing is missing
+(the cross-process child surface, above). Inventor Home and the X11
+regression check: open.
+
 ## Next steps
 
 1. Run AutoCAD on the same copy with neutron-wine 11.10-231 and note
