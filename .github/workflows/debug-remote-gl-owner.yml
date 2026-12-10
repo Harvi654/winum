@@ -1,0 +1,61 @@
+name: Trace remote GL on the 11.23-2 collection
+on:
+  push:
+    branches: ['topic/win32u-remote-gl-owner-trace']
+    paths:
+      - '.github/workflows/debug-remote-gl-owner.yml'
+      - 'patches/debug/remote-gl-owner/**'
+
+permissions:
+  contents: read
+
+jobs:
+  trial:
+    runs-on: ubuntu-24.04
+    container: archlinux:base-devel
+    timeout-minutes: 240
+    env:
+      WORK: /tmp/remote-gl
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Dependencies
+        run: |
+          pacman-key --init
+          pacman -Syu --noconfirm --needed git python curl xz mingw-w64-gcc xorg-server-xvfb xorg-xauth \
+            alsa-lib libpulse gnutls krb5 dbus fontconfig freetype2 ttf-dejavu \
+            libx11 libxext libxi libxrandr libxrender libxcursor libxcomposite libxinerama libxxf86vm libxkbcommon \
+            wayland wayland-protocols mesa libglvnd vulkan-icd-loader vulkan-headers \
+            gst-plugins-base-libs sdl2 libcups libgphoto2 sane libpcap pcsclite v4l-utils unixodbc ocl-icd opencl-headers \
+            giflib wine-mono wine-gecko
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+      - name: Verify the collection and build the diagnostic overlay
+        env:
+          BASE: 144ea4e5aedb584794ced4f9b818ab5baf76158a
+        run: |
+          set -euo pipefail
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git merge-base --is-ancestor "$BASE" HEAD
+          git diff --exit-code "$BASE" HEAD -- patches/series scripts/build-wine.sh wine/version.env 'patches/*.patch' ':!patches/debug/**'
+          for patch in d3dcompiler-blob-part-root-signature win32u-blank-separator-chars winewayland-client-subsurface-zorder win32u-cursor-foreign-process; do
+              grep -Fx "$patch.patch" patches/series
+          done
+          # Ephemeral CI checkout, so the regular series on the branch stays intact.
+          cp patches/debug/remote-gl-owner/remote-gl-owner-trace.patch patches/
+          printf '\nremote-gl-owner-trace.patch\n' >> patches/series
+          grep -q '^commit: ' scripts/build-wine.sh
+          sed -i "/^commit: /a trial-base:  $BASE" scripts/build-wine.sh
+          JOBS="$(nproc)" bash scripts/build-wine.sh dist
+          cd dist
+          sha256sum -c winum-11.23-2-x86_64.tar.xz.sha256
+          tar -xOf winum-11.23-2-x86_64.tar.xz winum-11.23-2-x86_64/BUILDINFO > BUILDINFO
+          grep -Fx "trial-base:  $BASE" BUILDINFO
+          grep -F remote-gl-owner-trace.patch BUILDINFO
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: remote-gl-owner-wine
+          path: dist/
+          if-no-files-found: error

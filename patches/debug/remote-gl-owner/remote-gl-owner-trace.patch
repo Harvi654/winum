@@ -1,0 +1,437 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [DEBUG] win32u,winewayland: Trace remote GL frame ownership and child stacking
+
+AI-assisted (Codex), original code; LGPL-2.1-or-later. Not submitted upstream.
+
+Windows 10 showed both colors from a resized foreign child. With Wine 11.23
+AutoCAD drew its Start page through remote GL, then left it over the drawing
+and became unresponsive. Trace the existing message, fence and drawable
+operations and the applied v3 painter order. Keep the existing timeout and
+error handling. An enabled owner trace also checks the bound read FBO.
+diff --git a/dlls/win32u/d3dkmt.c b/dlls/win32u/d3dkmt.c
+index 5571518..453701a 100644
+--- a/dlls/win32u/d3dkmt.c
++++ b/dlls/win32u/d3dkmt.c
+@@ -37,6 +37,7 @@
+ #include <d3d12.h>
+ 
+ WINE_DEFAULT_DEBUG_CHANNEL(d3dkmt);
++WINE_DECLARE_DEBUG_CHANNEL(remote_gl);
+ 
+ /* D3DKMT runtime descriptors */
+ 
+@@ -2215,6 +2216,7 @@ failed:
+ NTSTATUS d3dkmt_swapchain_create_remote( HWND hwnd, SIZE *size, D3DKMT_HANDLE *local )
+ {
+     D3DKMT_HANDLE global;
++    NTSTATUS status;
+     HWND toplevel;
+     RECT rect;
+ 
+@@ -2228,10 +2230,15 @@ NTSTATUS d3dkmt_swapchain_create_remote( HWND hwnd, SIZE *size, D3DKMT_HANDLE *l
+      * this issue and retry creating the swapchain next time, if it fails. This will require another kind of IPC to create the
+      * swapchain in the remote process which we currently don't have.
+      */
+-    if (!(global = send_message_timeout( toplevel, WM_WINE_SWAPCHAIN_CREATE, (WPARAM)hwnd, 0, SMTO_ABORTIFHUNG, 100, FALSE )))
++    TRACE_(remote_gl)( "create_send root=%p hwnd=%p\n", toplevel, hwnd );
++    global = send_message_timeout( toplevel, WM_WINE_SWAPCHAIN_CREATE, (WPARAM)hwnd, 0, SMTO_ABORTIFHUNG, 100, FALSE );
++    TRACE_(remote_gl)( "create_done root=%p hwnd=%p g=%x\n", toplevel, hwnd, global );
++    if (!global)
+         return STATUS_GRAPHICS_PRESENT_INVALID_WINDOW;
+ 
+-    return d3dkmt_swapchain_open( global, size, local );
++    status = d3dkmt_swapchain_open( global, size, local );
++    TRACE_(remote_gl)( "open_done g=%x status=%x\n", global, status );
++    return status;
+ }
+ 
+ NTSTATUS d3dkmt_swapchain_destroy_remote( D3DKMT_HANDLE local )
+@@ -2258,11 +2265,24 @@ NTSTATUS d3dkmt_swapchain_acquire_image( D3DKMT_HANDLE local, UINT *index )
+ 
+     if (!(swapchain = get_d3dkmt_swapchain( local ))) return STATUS_INVALID_PARAMETER;
+ 
+-    if (!(toplevel = NtUserGetAncestor( swapchain->desc.hwnd, GA_ROOT ))) return STATUS_GRAPHICS_PRESENT_INVALID_WINDOW;
+-    if (toplevel != swapchain->desc.toplevel) return STATUS_GRAPHICS_ALLOCATION_CONTENT_LOST;
++    TRACE_(remote_gl)( "acquire g=%x\n", swapchain->obj.global );
++    if (!(toplevel = NtUserGetAncestor( swapchain->desc.hwnd, GA_ROOT )))
++    {
++        TRACE_(remote_gl)( "acquire_error g=%x reason=root\n", swapchain->obj.global );
++        return STATUS_GRAPHICS_PRESENT_INVALID_WINDOW;
++    }
++    if (toplevel != swapchain->desc.toplevel)
++    {
++        TRACE_(remote_gl)( "acquire_error g=%x reason=reparent\n", swapchain->obj.global );
++        return STATUS_GRAPHICS_ALLOCATION_CONTENT_LOST;
++    }
+ 
+     size = get_client_swapchain_size( swapchain->desc.toplevel, swapchain->desc.hwnd );
+-    if (memcmp( &size, &swapchain->desc.size, sizeof(size) )) return STATUS_GRAPHICS_ALLOCATION_CONTENT_LOST;
++    if (memcmp( &size, &swapchain->desc.size, sizeof(size) ))
++    {
++        TRACE_(remote_gl)( "acquire_error g=%x reason=resize\n", swapchain->obj.global );
++        return STATUS_GRAPHICS_ALLOCATION_CONTENT_LOST;
++    }
+ 
+     for (;;)
+     {
+@@ -2274,9 +2294,13 @@ NTSTATUS d3dkmt_swapchain_acquire_image( D3DKMT_HANDLE local, UINT *index )
+         D3DKMT_RELEASEKEYEDMUTEX2 release = { .hKeyedMutex = mutex, .pPrivateRuntimeData = &state, .PrivateRuntimeDataSize = sizeof(state) };
+         D3DKMT_WAITFORSYNCHRONIZATIONOBJECTFROMCPU wait = { .ObjectCount = 1, .ObjectHandleArray = &sync, .FenceValueArray = &value };
+ 
++        NTSTATUS lock_status;
++
+         status = STATUS_SUCCESS;
+ 
+-        NtGdiDdDDIAcquireKeyedMutex2( &acquire );
++        TRACE_(remote_gl)( "acquire_lock g=%x\n", swapchain->obj.global );
++        lock_status = NtGdiDdDDIAcquireKeyedMutex2( &acquire );
++        TRACE_(remote_gl)( "acquire_locked g=%x status=%x\n", swapchain->obj.global, lock_status );
+         release.FenceValue = acquire.FenceValue;
+         if (state.free_mask == -1) status = STATUS_GRAPHICS_ALLOCATION_CONTENT_LOST;
+         else if (BitScanForward( index, state.free_mask )) state.free_mask &= ~(1 << *index);
+@@ -2284,9 +2308,13 @@ NTSTATUS d3dkmt_swapchain_acquire_image( D3DKMT_HANDLE local, UINT *index )
+         NtGdiDdDDIReleaseKeyedMutex2( &release );
+         if (!value) break;
+ 
+-        NtGdiDdDDIWaitForSynchronizationObjectFromCpu( &wait );
++        TRACE_(remote_gl)( "fence_wait g=%x value=%llu\n", swapchain->obj.global, (unsigned long long)value );
++        lock_status = NtGdiDdDDIWaitForSynchronizationObjectFromCpu( &wait );
++        TRACE_(remote_gl)( "fence_done g=%x status=%x\n", swapchain->obj.global, lock_status );
+     }
+ 
++    if (status) TRACE_(remote_gl)( "acquire_error g=%x reason=lost\n", swapchain->obj.global );
++    else TRACE_(remote_gl)( "acquired g=%x slot=%u\n", swapchain->obj.global, *index );
+     TRACE( "returning %#x index %d\n", status, *index );
+     return status;
+ }
+@@ -2294,11 +2322,14 @@ NTSTATUS d3dkmt_swapchain_acquire_image( D3DKMT_HANDLE local, UINT *index )
+ NTSTATUS d3dkmt_swapchain_queue_present( D3DKMT_HANDLE local, UINT index )
+ {
+     struct d3dkmt_swapchain *swapchain;
++    BOOL posted;
+ 
+     TRACE( "local %#x index %#x\n", local, index );
+ 
+     if (!(swapchain = get_d3dkmt_swapchain( local ))) return STATUS_INVALID_PARAMETER;
+-    NtUserPostMessage( swapchain->desc.toplevel, WM_WINE_SWAPCHAIN_PRESENT, swapchain->obj.global, index );
++    TRACE_(remote_gl)( "queue g=%x slot=%u\n", swapchain->obj.global, index );
++    posted = NtUserPostMessage( swapchain->desc.toplevel, WM_WINE_SWAPCHAIN_PRESENT, swapchain->obj.global, index );
++    TRACE_(remote_gl)( "queued g=%x slot=%u ok=%d\n", swapchain->obj.global, index, !!posted );
+     return STATUS_SUCCESS;
+ }
+ 
+@@ -2306,6 +2337,7 @@ NTSTATUS d3dkmt_swapchain_release_image( D3DKMT_HANDLE local, UINT index )
+ {
+     struct d3dkmt_swapchain *swapchain;
+     struct swapchain_state state;
++    NTSTATUS status;
+     UINT64 value = 0;
+ 
+     D3DKMT_ACQUIREKEYEDMUTEX2 acquire = { .pPrivateRuntimeData = &state, .PrivateRuntimeDataSize = sizeof(state) };
+@@ -2318,11 +2350,16 @@ NTSTATUS d3dkmt_swapchain_release_image( D3DKMT_HANDLE local, UINT index )
+     acquire.hKeyedMutex = release.hKeyedMutex = swapchain->mutex->obj.local;
+     signal.ObjectHandleArray = &swapchain->sync->obj.local;
+ 
+-    NtGdiDdDDIAcquireKeyedMutex2( &acquire );
++    TRACE_(remote_gl)( "release_lock g=%x slot=%u\n", swapchain->obj.global, index );
++    status = NtGdiDdDDIAcquireKeyedMutex2( &acquire );
++    TRACE_(remote_gl)( "release_locked g=%x slot=%u status=%x\n", swapchain->obj.global, index, status );
+     value = release.FenceValue = acquire.FenceValue + 1;
+     if (state.free_mask != -1) state.free_mask |= (1 << index);
+-    NtGdiDdDDISignalSynchronizationObjectFromCpu( &signal );
+-    NtGdiDdDDIReleaseKeyedMutex2( &release );
++    TRACE_(remote_gl)( "signal g=%x slot=%u value=%llu\n", swapchain->obj.global, index, (unsigned long long)value );
++    status = NtGdiDdDDISignalSynchronizationObjectFromCpu( &signal );
++    TRACE_(remote_gl)( "signalled g=%x slot=%u status=%x\n", swapchain->obj.global, index, status );
++    status = NtGdiDdDDIReleaseKeyedMutex2( &release );
++    TRACE_(remote_gl)( "released g=%x slot=%u status=%x\n", swapchain->obj.global, index, status );
+ 
+     return STATUS_SUCCESS;
+ }
+diff --git a/dlls/win32u/message.c b/dlls/win32u/message.c
+index b6abebb..4c0f379 100644
+--- a/dlls/win32u/message.c
++++ b/dlls/win32u/message.c
+@@ -38,6 +38,7 @@
+ #include "wine/debug.h"
+ 
+ WINE_DEFAULT_DEBUG_CHANNEL(msg);
++WINE_DECLARE_DEBUG_CHANNEL(remote_gl);
+ WINE_DECLARE_DEBUG_CHANNEL(key);
+ WINE_DECLARE_DEBUG_CHANNEL(relay);
+ 
+@@ -2264,7 +2265,13 @@ static LRESULT handle_internal_message( HWND hwnd, UINT msg, WPARAM wparam, LPAR
+         update_window_state( hwnd );
+         return 0;
+     case WM_WINE_SWAPCHAIN_CREATE:
+-        return create_opengl_swapchain( hwnd, (HWND)wparam );
++    {
++        D3DKMT_HANDLE global;
++        TRACE_(remote_gl)( "create_receive root=%p hwnd=%p\n", hwnd, (HWND)wparam );
++        global = create_opengl_swapchain( hwnd, (HWND)wparam );
++        TRACE_(remote_gl)( "create_return root=%p hwnd=%p g=%x\n", hwnd, (HWND)wparam, global );
++        return global;
++    }
+     case WM_WINE_SWAPCHAIN_PRESENT:
+         return present_opengl_swapchain( hwnd, wparam, lparam );
+     case WM_WINE_SWAPCHAIN_DESTROY:
+@@ -3846,6 +3853,9 @@ static LRESULT retrieve_reply( const struct send_message_info *info,
+            info->hwnd, info->msg, debugstr_msg_name(info->msg, info->hwnd), (long)info->wparam,
+            info->lparam, *result, status );
+ 
++    if (info->msg == WM_WINE_SWAPCHAIN_CREATE)
++        TRACE_(remote_gl)( "create_reply root=%p hwnd=%p status=%x\n", info->hwnd, (HWND)info->wparam, status );
++
+     /* MSDN states that last error is 0 on timeout, but at least NT4 returns ERROR_TIMEOUT */
+     if (status) RtlSetLastWin32Error( RtlNtStatusToDosError(status) );
+     return !status;
+diff --git a/dlls/win32u/opengl.c b/dlls/win32u/opengl.c
+index 1068286..9fa5e8b 100644
+--- a/dlls/win32u/opengl.c
++++ b/dlls/win32u/opengl.c
+@@ -38,6 +38,7 @@
+ #include "dibdrv/dibdrv.h"
+ 
+ WINE_DEFAULT_DEBUG_CHANNEL(wgl);
++WINE_DECLARE_DEBUG_CHANNEL(remote_gl);
+ 
+ struct opengl_thread_data
+ {
+@@ -1021,12 +1022,15 @@ static void blit_framebuffer_surface( struct opengl_drawable *drawable )
+     else
+     {
+         D3DKMT_HANDLE image = d3dkmt_swapchain_get_image( surface->swapchain, index, &src );
++        BOOL imported;
+ 
+         funcs->p_glGenFramebuffers( 1, &fbo );
+         funcs->p_glBindFramebuffer( GL_DRAW_FRAMEBUFFER, fbo );
+ 
+         funcs->p_glGenTextures( 1, &tex );
+-        driver_funcs->p_texture_import( tex, image, src );
++        imported = driver_funcs->p_texture_import( tex, image, src );
++        TRACE_(remote_gl)( "producer_import result=%d slot=%u size=%dx%d\n",
++               !!imported, index, src.cx, src.cy );
+         funcs->p_glFramebufferTexture( GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, tex, 0 );
+ 
+         ret = funcs->p_glCheckFramebufferStatus( GL_DRAW_FRAMEBUFFER );
+@@ -3869,6 +3873,7 @@ static void free_opengl_swapchain( struct opengl_swapchain *swapchain )
+ {
+     TRACE( "swapchain %p/%#x local %#x\n", swapchain, swapchain->global, swapchain->local );
+ 
++    TRACE_(remote_gl)( "destroy g=%x\n", swapchain->global );
+     if (swapchain->local) d3dkmt_swapchain_destroy( swapchain->local );
+     if (swapchain->drawable) opengl_drawable_release( swapchain->drawable );
+     free( swapchain );
+@@ -3909,6 +3914,8 @@ D3DKMT_HANDLE create_opengl_swapchain( HWND toplevel, HWND hwnd )
+     {
+         funcs->p_glTexStorage2D( GL_TEXTURE_2D, 1, GL_RGBA8, size.cx, size.cy );
+         resources[i] = driver_funcs->p_texture_export( texture, &global );
++        TRACE_(remote_gl)( "owner_export result=%d slot=%u size=%dx%d\n",
++               !!resources[i], i, size.cx, size.cy );
+         if (!resources[i]) goto failed;
+     }
+ 
+@@ -3949,10 +3956,16 @@ BOOL present_opengl_swapchain( HWND toplevel, D3DKMT_HANDLE global, UINT index )
+     D3DKMT_HANDLE image;
+     GLuint fbo, tex;
+     SIZE src, dst;
++    BOOL imported, swapped;
+ 
+     TRACE( "toplevel %p global %#x index %#x\n", toplevel, global, index );
+ 
+-    if (!(swapchain = get_opengl_swapchain( toplevel, global, FALSE ))) return FALSE;
++    TRACE_(remote_gl)( "present g=%x slot=%u root=%p\n", global, index, toplevel );
++    if (!(swapchain = get_opengl_swapchain( toplevel, global, FALSE )))
++    {
++        TRACE_(remote_gl)( "present_missing g=%x slot=%u\n", global, index );
++        return FALSE;
++    }
+ 
+     image = d3dkmt_swapchain_get_image( swapchain->local, index, &src );
+     dst = swapchain->drawable->monitor_size;
+@@ -3963,11 +3976,16 @@ BOOL present_opengl_swapchain( HWND toplevel, D3DKMT_HANDLE global, UINT index )
+     funcs->p_glGenFramebuffers( 1, &fbo );
+     funcs->p_glGenTextures( 1, &tex );
+ 
+-    driver_funcs->p_texture_import( tex, image, src );
++    imported = driver_funcs->p_texture_import( tex, image, src );
++    TRACE_(remote_gl)( "owner_import result=%d slot=%u size=%dx%d\n",
++           !!imported, index, src.cx, src.cy );
+ 
+     funcs->p_glBindFramebuffer( GL_READ_FRAMEBUFFER, fbo );
+     funcs->p_glFramebufferTexture( GL_READ_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, tex, 0 );
+     funcs->p_glReadBuffer( GL_COLOR_ATTACHMENT0 );
++    if (TRACE_ON(remote_gl))
++        TRACE_(remote_gl)( "read_fbo g=%x slot=%u status=%x\n", global, index,
++                           funcs->p_glCheckFramebufferStatus( GL_READ_FRAMEBUFFER ) );
+ 
+     funcs->p_glBindFramebuffer( GL_DRAW_FRAMEBUFFER, 0 );
+     funcs->p_glDrawBuffer( GL_BACK );
+@@ -3976,7 +3994,9 @@ BOOL present_opengl_swapchain( HWND toplevel, D3DKMT_HANDLE global, UINT index )
+     funcs->p_glDeleteFramebuffers( 1, &fbo );
+     funcs->p_glDeleteTextures( 1, &tex );
+ 
+-    opengl_drawable_swap( swapchain->drawable );
++    TRACE_(remote_gl)( "swap g=%x slot=%u\n", global, index );
++    swapped = opengl_drawable_swap( swapchain->drawable );
++    TRACE_(remote_gl)( "swapped g=%x slot=%u ok=%d\n", global, index, !!swapped );
+ 
+     make_client_context_current();
+ 
+diff --git a/dlls/winewayland.drv/wayland_surface.c b/dlls/winewayland.drv/wayland_surface.c
+index 883c5a8..b5d8785 100644
+--- a/dlls/winewayland.drv/wayland_surface.c
++++ b/dlls/winewayland.drv/wayland_surface.c
+@@ -33,6 +33,7 @@
+ #include "wine/server.h"
+ 
+ WINE_DEFAULT_DEBUG_CHANNEL(waylanddrv);
++WINE_DECLARE_DEBUG_CHANNEL(remote_gl);
+ 
+ static struct wp_image_description_v1 *scrgb_desc;
+ static struct wp_image_description_v1 *bt2100_desc;
+@@ -1262,7 +1263,11 @@ static void wayland_client_surface_destroy(struct client_surface *client)
+     if (surface->wp_viewport)
+         wp_viewport_destroy(surface->wp_viewport);
+     if (surface->wl_subsurface)
++    {
++        TRACE_(remote_gl)("detach root=%p hwnd=%p wl=%p cause=destroy\n", surface->toplevel,
++                          client->hwnd, surface->wl_surface);
+         wl_subsurface_destroy(surface->wl_subsurface);
++    }
+     if (surface->wl_surface)
+         wl_surface_destroy(surface->wl_surface);
+ }
+@@ -1289,6 +1294,8 @@ static void wayland_client_surface_update(struct client_surface *client)
+     TRACE("%s\n", debugstr_client_surface(client));
+ 
+     if (toplevel) visible = NtUserIsWindowVisible(hwnd);
++    TRACE_(remote_gl)("visibility root=%p hwnd=%p visible=%d wl=%p\n",
++                      toplevel, hwnd, !!visible, surface->wl_surface);
+ 
+     if (toplevel && visible)
+     {
+@@ -1441,6 +1448,8 @@ void wayland_client_surface_attach(struct wayland_client_surface *client, HWND t
+     {
+         if (client->wl_subsurface)
+         {
++            TRACE_(remote_gl)("detach root=%p hwnd=%p wl=%p cause=attach\n", client->toplevel,
++                              client->client.hwnd, client->wl_surface);
+             wl_subsurface_destroy(client->wl_subsurface);
+             client->wl_subsurface = NULL;
+             wayland_stacking_changed();
+@@ -1460,6 +1469,7 @@ void wayland_client_surface_attach(struct wayland_client_surface *client, HWND t
+         /* Present contents independently of the parent surface. */
+         wl_subsurface_set_desync(client->wl_subsurface);
+ 
++        TRACE_(remote_gl)("attach root=%p hwnd=%p wl=%p\n", toplevel, client->client.hwnd, client->wl_surface);
+         client->toplevel = toplevel;
+         client->toplevel_id = surface->id;
+         wayland_stacking_changed();
+@@ -1470,6 +1480,8 @@ void wayland_client_surface_attach(struct wayland_client_surface *client, HWND t
+         wayland_surface_reconfigure_client(surface, client, rect);
+         /* Commit to apply subsurface positioning. */
+         wl_surface_commit(surface->wl_surface);
++        TRACE_(remote_gl)("position_commit root=%p hwnd=%p wl=%p\n",
++                          toplevel, client->client.hwnd, client->wl_surface);
+     }
+ 
+ done:
+diff --git a/dlls/winewayland.drv/window.c b/dlls/winewayland.drv/window.c
+index 9f75599..28ddaf5 100644
+--- a/dlls/winewayland.drv/window.c
++++ b/dlls/winewayland.drv/window.c
+@@ -34,6 +34,7 @@
+ #include "wine/debug.h"
+ 
+ WINE_DEFAULT_DEBUG_CHANNEL(waylanddrv);
++WINE_DECLARE_DEBUG_CHANNEL(remote_gl);
+ 
+ 
+ static int wayland_win_data_cmp_rb(const void *key,
+@@ -471,6 +472,11 @@ void wayland_restack_client_surfaces(HWND toplevel)
+     struct wayland_surface *surface, *owned;
+     HWND *order, *popups;
+     struct wl_surface *below;
++    struct order_trace
++    {
++        BOOL data, client, placed;
++        struct wl_surface *wl, *below;
++    } *rows = NULL;
+     LONG serial, surface_id;
+     UINT i, count, tries;
+     BOOL needed;
+@@ -498,8 +504,10 @@ void wayland_restack_client_surfaces(HWND toplevel)
+             return;
+         }
+ 
++        if (TRACE_ON(remote_gl)) rows = calloc(count, sizeof(*rows));
+         if (!(data = wayland_win_data_get(toplevel)))
+         {
++            free(rows);
+             free(popups);
+             free(order);
+             return;
+@@ -507,6 +515,8 @@ void wayland_restack_client_surfaces(HWND toplevel)
+         if (get_stacking_serial() == serial && (surface = data->wayland_surface) &&
+             surface->id == surface_id)
+             break;
++        free(rows);
++        rows = NULL;
+         /* A new surface is stacked by whoever made it. */
+         needed = (surface = data->wayland_surface) && surface->id == surface_id;
+         wayland_win_data_release(data);
+@@ -526,11 +536,23 @@ void wayland_restack_client_surfaces(HWND toplevel)
+     for (i = 0; i < count; i++)
+     {
+         if (!(child = wayland_win_data_get(order[i]))) continue;
+-        if ((client = child->client_surface) && client->wl_subsurface &&
++        client = child->client_surface;
++        if (rows)
++        {
++            rows[i].data = TRUE;
++            rows[i].client = !!client;
++            rows[i].wl = client ? client->wl_surface : NULL;
++        }
++        if (client && client->wl_subsurface &&
+             client->toplevel == toplevel && client->toplevel_id == surface->id)
+         {
+             TRACE("client hwnd=%p above %p\n", order[i], below);
+             wl_subsurface_place_above(client->wl_subsurface, below);
++            if (rows)
++            {
++                rows[i].placed = TRUE;
++                rows[i].below = below;
++            }
+             below = client->wl_surface;
+         }
+         wayland_win_data_release(child);
+@@ -557,6 +579,16 @@ void wayland_restack_client_surfaces(HWND toplevel)
+     wl_display_flush(process_wayland.wl_display);
+ 
+     wayland_win_data_release(data);
++    if (rows)
++    {
++        TRACE_(remote_gl)("scan root=%p gen=%d n=%u\n", toplevel, (int)serial, count);
++        for (i = 0; i < count; i++)
++            TRACE_(remote_gl)("row root=%p hwnd=%p rank=%u data=%d client=%d wl=%p placed=%d below=%p\n",
++                              toplevel, order[i], i, rows[i].data, rows[i].client, rows[i].wl,
++                              rows[i].placed, rows[i].below);
++        TRACE_(remote_gl)("stack_commit root=%p gen=%d\n", toplevel, (int)serial);
++        free(rows);
++    }
+     free(popups);
+     free(order);
+ }
+@@ -646,6 +678,11 @@ void WAYLAND_WindowPosChanged(HWND hwnd, HWND insert_after, HWND owner_hint, UIN
+ 
+     TRACE("hwnd %p new_rects %s after %p flags %08x\n", hwnd, debugstr_window_rects(new_rects), insert_after, swp_flags);
+ 
++    if (!(swp_flags & SWP_NOZORDER) || (swp_flags & (SWP_HIDEWINDOW | SWP_SHOWWINDOW)))
++        TRACE_(remote_gl)("position root=%p hwnd=%p after=%p hide=%d show=%d reorder=%d\n",
++                          owner, hwnd, insert_after, !!(swp_flags & SWP_HIDEWINDOW),
++                          !!(swp_flags & SWP_SHOWWINDOW), !(swp_flags & SWP_NOZORDER));
++
+     /* Get the managed state with win_data unlocked, as is_window_managed
+      * may need to query win_data information about other HWNDs and thus
+      * acquire the lock itself internally. */
