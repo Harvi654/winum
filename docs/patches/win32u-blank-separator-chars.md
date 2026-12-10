@@ -3,8 +3,8 @@
 <!-- winum-test: l1 -->
 
 - **DLL:** `win32u` (`dlls/win32u/font.c`, `dlls/win32u/dibdrv/graphics.c`), test in `gdi32`
-- **Status:** candidate ([candidate README](../../patches/candidates/win32u-blank-separator-chars/README.md))
-- **Target:** next winum build
+- **Status:** in `patches/series` since 2026-12-10, v3 (history in the [candidate README](../../patches/candidates/win32u-blank-separator-chars/README.md))
+- **Target:** winum-11.23-2
 
 ## Symptom
 

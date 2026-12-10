@@ -2,6 +2,8 @@
 
 <!-- winum-test: l1 -->
 
+*In `patches/series` since 2026-12-10, v2, for winum-11.23-2; history in [`patches/candidates/d3dcompiler-blob-part-root-signature/`](../../patches/candidates/d3dcompiler-blob-part-root-signature/README.md).*
+
 ## Problem
 
 AutoCAD 2027.1.1 freezes while orbiting in DirectX 12 with
