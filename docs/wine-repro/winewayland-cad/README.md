@@ -574,6 +574,25 @@ and the fd export (`6189051058`) came after 11.23, implemented so far
 only by winemac (IOSurface, `5cf8b2f7e3`, `cb666e1dde`), not by
 winewayland or winex11 (upstream master `00bebd7f54`, 2026-12-08).
 
+Diagnostic trial (`topic/win32u-remote-swapchain-dmabuf`, run
+48585142143: 11.23 + z-order v3 + `win32u-remote-gl-trace`, 2026-12-10):
+
+- Upstream `opengl32_test.exe opengl` on native Wayland with
+  `EmulateModeset=y` (fresh prefix): did not finish (stopped with
+  Ctrl+C after it hung); 7 + 7 + 28 failures, all foreign-process
+  assertions in lines 5628-6118; every `glReadPixels` colour check read
+  `0xdeadbeef` (nothing read). Remote swapchains are created, the owner's
+  export and both imports report success (15, 5, 2 times `result=1`), but
+  `glCheckFramebufferStatus` reports an incomplete framebuffer 56 times in
+  the owner and in every producer.
+- `visible-child` probe: exit 1, no sample, incomplete framebuffer twice.
+- Windows 10 reference (offline VM, `visible-child`, x86_64 and i686,
+  exit 0): green 0,255,0 at 300x187, then blue 0,0,255 at 380x227.
+
+So in 11.23 the image is exported and imported without an error, but the
+framebuffer built on the imported texture is incomplete, so nothing is
+drawn into the shared image - consistent with the white Start page.
+
 ## Next steps
 
 1. Run AutoCAD on the same copy with neutron-wine 11.10-231 and note
