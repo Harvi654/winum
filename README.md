@@ -43,7 +43,7 @@ and published as versioned releases.
 > `patches/series` has a Wine test that passed on Windows 10 (L1) or a
 > recorded reason why not; `scripts/check-series.sh` checks it.
 >
-> **In progress:** the candidate `winex11-unmanaged-before-map`
+> **In progress:** Wayland for AutoCAD and Inventor,the candidate `winex11-unmanaged-before-map`
 > (@Lukas10999, PR #11): dark-theme menus of the Vault client.
 >
 > **Next: Wine 12.0.** Wine 12.0-rc1 (5 December 2026) starts Wine's
