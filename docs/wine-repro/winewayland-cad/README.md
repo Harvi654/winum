@@ -435,6 +435,36 @@ Home page were broken under winewayland before (2026-11-07,
 DirectX 12 Frame Analysis repaint problem also occurs under X11 with
 vkd3d-proton (#59, #64 there).
 
+## Start page and cursor: two cheap measurements (2026-12-10)
+
+AutoCAD on `acad-wl`, z-order v3 trial (48250110677),
+`WINEDEBUG=+pid,+loaddll,+cursor`, about 5 s of mouse movement over the
+Start page. Counts only.
+
+- DirectComposition: `dcomp.dll` is not loaded by any process and there
+  is no `fixme:dcomp`. Loaded graphics DLLs: `d3d11.dll` native (DXVK),
+  `dxgi.dll` builtin and twice native (DXVK), `opengl32.dll` builtin
+  twice, and WebView2's own `vulkan-1.dll` (Wine's builtin). So in this
+  setup WebView2 does not go through DirectComposition; its frames are
+  presumably presented with D3D11/DXGI (DXVK, Vulkan) or OpenGL into a
+  child window that belongs to the WebView2 process, under AutoCAD's
+  window (the parent belongs to another process).
+- Cursor: `warn:cursor:get_icon_ptr icon handle ... from other process`
+  (80 times) and `err:cursor:wayland_pointer_update_cursor_buffer Failed
+  to get icon info for cursor=...` (38 times). The process that has the
+  Wayland pointer gets a cursor handle created by another process, cannot
+  read it and hides the cursor - the cause of the disappearing cursor
+  over the Start page, as neutron-wine found for Premiere.
+
+Inference (not measured yet): a Wayland subsurface can only be made from
+surfaces of the same client connection, while under X11 a window of one
+process can be the child of another process's window. A Vulkan or GDI
+child window of the WebView2 process under AutoCAD's window therefore has
+no surface of its own process to attach to under winewayland. The
+cross-process GDI control (`child-paint`, 0 blue pixels on native
+Wayland, `docs/wine-repro/winewayland-webview2/`) is the GDI form of the
+same limit; the WebView2 page needs the GPU (DXGI/Vulkan) form as well.
+
 ## Next steps
 
 1. Run AutoCAD on the same copy with neutron-wine 11.10-231 and note
