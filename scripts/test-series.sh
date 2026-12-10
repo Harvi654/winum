@@ -45,6 +45,9 @@ TARBALL="$WORK/wine-$WINE_VERSION.tar.xz"
 [ -s "$TARBALL" ] || curl -fL --retry 3 -o "$TARBALL" "https://dl.winehq.org/wine/source/$SUB/wine-$WINE_VERSION.tar.xz"
 wine_verify_tarball "$TARBALL" "$WINE_VERSION" >/dev/null || exit 1
 tar -xf "$TARBALL" -C "$WORK"
+# Apply the strict cursor test before the trial promotes the older assertions.
+# wine_apply_patches appends a source notice, which would break its EOF hunk.
+patch -d "$SRC" -p1 -s --fuzz=0 < "$HERE/patches/tests-first/user32-tests-foreign-cursor.patch"
 if [ "$VARIANT" = series ]; then
     say "Applying patches/series"
     # shellcheck disable=SC1091

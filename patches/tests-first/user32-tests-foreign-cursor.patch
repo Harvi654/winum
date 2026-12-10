@@ -1,5 +1,5 @@
 diff --git a/dlls/user32/tests/cursoricon.c b/dlls/user32/tests/cursoricon.c
-index c72c4e6..45f5c47 100644
+index c72c4e6..cf438ca 100644
 --- a/dlls/user32/tests/cursoricon.c
 +++ b/dlls/user32/tests/cursoricon.c
 @@ -3111,6 +3111,99 @@ static void test_copy_image(void)
@@ -102,7 +102,7 @@ index c72c4e6..45f5c47 100644
  START_TEST(cursoricon)
  {
      pGetCursorInfo = (void *)GetProcAddress( GetModuleHandleA("user32.dll"), "GetCursorInfo" );
-@@ -3119,6 +3212,28 @@ START_TEST(cursoricon)
+@@ -3119,6 +3212,29 @@ START_TEST(cursoricon)
      pGetCursorFrameInfo = (void *)GetProcAddress( GetModuleHandleA("user32.dll"), "GetCursorFrameInfo" );
      test_argc = winetest_get_mainargs(&test_argv);
  
@@ -122,6 +122,7 @@ index c72c4e6..45f5c47 100644
 +        }
 +        return;
 +    }
++    /* Run only the cross-process cursor assertions in the offline L1 bundle. */
 +    if (test_argc == 3 && !strcmp( test_argv[2], "foreign-only" ))
 +    {
 +        test_foreign_cursor();
@@ -131,7 +132,7 @@ index c72c4e6..45f5c47 100644
      if (test_argc >= 3)
      {
          /* Child process. */
-@@ -3148,4 +3263,5 @@ START_TEST(cursoricon)
+@@ -3148,4 +3264,5 @@ START_TEST(cursoricon)
      test_PrivateExtractIcons();
      test_monochrome_icon();
      test_child_process();
