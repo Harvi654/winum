@@ -28,7 +28,7 @@ helper exit. Producer crash and GPU fence coverage belong to later stages.
 
 ## Run
 
-Use the verified artifacts from the [debug trial](https://github.com/Harvi654/winum/actions/runs/48584269959)
+Use the verified artifacts from the [debug trial](https://github.com/Harvi654/winum/actions/runs/48585142143)
 and the scripts in this directory:
 
 ```bash

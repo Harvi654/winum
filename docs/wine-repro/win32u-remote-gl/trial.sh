@@ -4,10 +4,12 @@ set -euo pipefail
 diag="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 : "${GL_WORK:?Set GL_WORK to the trial download directory}"
 : "${GL_TRIAL:=$HOME/winum-remote-gl-debug}"
-run=48584269959
+run=48585142143
 name=winum-11.23-1-x86_64
 repo=Harvi654/winum
 if [[ ${1:-} == prepare ]]; then
+    echo "Waiting for diagnostic build $run and its three artifacts."
+    gh run watch "$run" -R "$repo" --interval 45 --exit-status >"$GL_WORK/build-status.txt"
     for artifact in remote-gl-wine remote-gl-upstream-tests remote-gl-windows; do
         gh run download "$run" -R "$repo" -n "$artifact" -D "$GL_WORK/$artifact"
     done
@@ -18,7 +20,7 @@ if [[ ${1:-} == prepare ]]; then
     mkdir -p "$GL_TRIAL"
     tar -xf "$GL_WORK/remote-gl-wine/$name.tar.xz" -C "$GL_TRIAL"
     info="$GL_TRIAL/$name/BUILDINFO"
-    grep -F '347f224' "$info"
+    grep -F '4d41218' "$info"
     grep -F 'winewayland-client-subsurface-zorder.patch' "$info"
     grep -F 'win32u-remote-gl-trace.patch' "$info"
     exit
