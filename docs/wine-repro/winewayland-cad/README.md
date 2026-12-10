@@ -465,6 +465,30 @@ cross-process GDI control (`child-paint`, 0 blue pixels on native
 Wayland, `docs/wine-repro/winewayland-webview2/`) is the GDI form of the
 same limit; the WebView2 page needs the GPU (DXGI/Vulkan) form as well.
 
+`present-stack-vk foreign` (2026-12-10) checks the GPU form: B as in
+`nested`, but B and its Vulkan swap chain belong to a second process
+(the same program started with `helper`); `nested` is the same-process
+control. KDE Plasma 6, exe SHA-256 `088663ee...270881803`, run
+48439517925; the program is copied to `C:\` because `acad-wl` has no
+`Z:` drive and the helper cannot be started from a `\\?\unix` path.
+
+| Run | `foreign`: B of another process under A |
+|---|---|
+| XWayland (`winex11`), v3 trial, fresh prefix | B visible (green/blue), 59 presents |
+| native Wayland, baseline `07e6450` | red only - B presents 44 times, never visible |
+| native Wayland, v3 trial | red only - 52 presents, never visible |
+| Windows 10 | open |
+
+A Vulkan child window that belongs to another process than its parent
+is never shown under winewayland, with or without the z-order
+candidate, while X11 shows it: the GPU form of the cross-process limit,
+next to the GDI form measured with `child-paint`, and the presumed
+mechanism of the blank WebView2 pages (Windows reference pending).
+
+The helper did not exit within 5 s after its window was closed and was
+terminated (exit code 99) in all three runs; the measurement is not
+affected.
+
 ## Next steps
 
 1. Run AutoCAD on the same copy with neutron-wine 11.10-231 and note
