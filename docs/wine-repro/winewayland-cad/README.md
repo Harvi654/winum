@@ -528,8 +528,18 @@ Start page for about 5 s.
   other callers such as `NtUserSetCursor`, review P3.2).
 
 So the page is laid out and takes input; only its drawing is missing
-(the cross-process child surface, above). Inventor Home and the X11
-regression check: open.
+(the cross-process child surface, above).
+
+Inventor Home (`inv-wl-zorder`, same build): the same - the cursor is
+visible over the blank WebView2 area, changes shape, and clicks reach
+the page; no `Failed to get icon info`, 20 `from other process`
+warnings.
+
+X11 regression check (AutoCAD on `acad-gfx`, `winex11`, same build):
+cursor over the Start page, crosshair in the drawing, ribbon and menus,
+command line - no difference noticed; no `err:cursor`, 12 `from other
+process` warnings. L4 of the foreign cursor candidate: passed
+(2026-12-10).
 
 ## Next steps
 
