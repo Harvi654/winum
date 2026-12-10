@@ -1,0 +1,219 @@
+MEASURE program=d3dcompiler-blob-part-root-signature-ext revision=2 pointer_bits=64 dxil=1
+MEASURE case=selfcheck fixture=fxc_rts0 size=700 fnv1a=f1b17f12 ck=valid rebuilt_identical=1
+MEASURE case=selfcheck fixture=fxc_plain size=640 fnv1a=b08e2f1c ck=valid rebuilt_identical=1
+MEASURE case=selfcheck fixture=fxc_root10 size=88 fnv1a=1671575b ck=valid rebuilt_identical=1
+MEASURE case=selfcheck fixture=dxil_rts0 size=1724 fnv1a=1fb20008 ck=valid
+MEASURE case=selfcheck fixture=dxil_plain size=1664 fnv1a=09b9121c ck=valid
+MEASURE case=selfcheck fixture=dxc_root11 size=92 fnv1a=cd8916cd ck=valid
+MEASURE case=selfcheck done
+MEASURE case=selfcheck child_exit=0x00000000
+MEASURE case=anchor api=getpart input=fxc_rts0 size=700 part=root flags=0x0 hr=0x00000000 out=blob size=92 fnv1a=cd8916cd same_as_input=0 dxbc=1 total=92 count=1 ck=valid sections=RTS0:48:b4a0a798 hex=445842435ecb3effd1a2b57ffd4d5b031e995d60010000005c00000001000000240000005254533030000000020000000100000018000000000000003000000000000000020000000000000024000000000000000000000000000000
+MEASURE case=anchor api=getpart input=fxc_plain size=640 part=root flags=0x0 hr=0x80004005 out=unchanged
+MEASURE case=anchor api=getpart input=fxc_root10 size=88 part=root flags=0x0 hr=0x00000000 out=blob size=88 fnv1a=1671575b same_as_input=1 dxbc=1 total=88 count=1 ck=valid sections=RTS0:44:f99901b7 hex=4458424302a2016f712d62b6891639b8b0293c7f01000000580000000100000024000000525453302c000000010000000100000018000000000000002c000000000000000200000000000000240000000000000000000000
+MEASURE case=anchor done
+MEASURE case=anchor child_exit=0x00000000
+MEASURE case=two_rts0 api=getpart input=plain+rts0v11+rts0v10 size=756 part=root flags=0x0 hr=0x00000000 out=blob size=92 fnv1a=cd8916cd same_as_input=0 dxbc=1 total=92 count=1 ck=valid sections=RTS0:48:b4a0a798 hex=445842435ecb3effd1a2b57ffd4d5b031e995d60010000005c00000001000000240000005254533030000000020000000100000018000000000000003000000000000000020000000000000024000000000000000000000000000000
+MEASURE case=two_rts0 api=getpart input=plain+rts0v10+rts0v11 size=756 part=root flags=0x0 hr=0x00000000 out=blob size=88 fnv1a=1671575b same_as_input=0 dxbc=1 total=88 count=1 ck=valid sections=RTS0:44:f99901b7 hex=4458424302a2016f712d62b6891639b8b0293c7f01000000580000000100000024000000525453302c000000010000000100000018000000000000002c000000000000000200000000000000240000000000000000000000
+MEASURE case=two_rts0 done
+MEASURE case=two_rts0 child_exit=0x00000000
+MEASURE case=dup_rts0 api=getpart input=plain+rts0v11x2 size=760 part=root flags=0x0 hr=0x00000000 out=blob size=92 fnv1a=cd8916cd same_as_input=0 dxbc=1 total=92 count=1 ck=valid sections=RTS0:48:b4a0a798 hex=445842435ecb3effd1a2b57ffd4d5b031e995d60010000005c00000001000000240000005254533030000000020000000100000018000000000000003000000000000000020000000000000024000000000000000000000000000000
+MEASURE case=dup_rts0 api=getpart input=fxc_rts0+alias_entry size=712 part=root flags=0x0 hr=0x8876086c out=unchanged
+MEASURE case=dup_rts0 done
+MEASURE case=dup_rts0 child_exit=0x00000000
+MEASURE case=order api=getpart input=rts0_first size=700 part=root flags=0x0 hr=0x00000000 out=blob size=92 fnv1a=cd8916cd same_as_input=0 dxbc=1 total=92 count=1 ck=valid sections=RTS0:48:b4a0a798 hex=445842435ecb3effd1a2b57ffd4d5b031e995d60010000005c00000001000000240000005254533030000000020000000100000018000000000000003000000000000000020000000000000024000000000000000000000000000000
+MEASURE case=order api=getpart input=reversed size=700 part=root flags=0x0 hr=0x00000000 out=blob size=92 fnv1a=cd8916cd same_as_input=0 dxbc=1 total=92 count=1 ck=valid sections=RTS0:48:b4a0a798 hex=445842435ecb3effd1a2b57ffd4d5b031e995d60010000005c00000001000000240000005254533030000000020000000100000018000000000000003000000000000000020000000000000024000000000000000000000000000000
+MEASURE case=order done
+MEASURE case=order child_exit=0x00000000
+MEASURE case=payload api=getpart input=plain+rts0_empty size=652 part=root flags=0x0 hr=0x00000000 out=blob size=44 fnv1a=1cd0165e same_as_input=0 dxbc=1 total=44 count=1 ck=valid sections=RTS0:0:811c9dc5 hex=4458424334b6019a825dfc625428d6629a591e04010000002c00000001000000240000005254533000000000
+MEASURE case=payload api=getpart input=rts0_empty_only size=44 part=root flags=0x0 hr=0x00000000 out=blob size=44 fnv1a=1cd0165e same_as_input=1 dxbc=1 total=44 count=1 ck=valid sections=RTS0:0:811c9dc5 hex=4458424334b6019a825dfc625428d6629a591e04010000002c00000001000000240000005254533000000000
+MEASURE case=payload api=getpart input=plain+rts0_ffffffff size=656 part=root flags=0x0 hr=0x00000000 out=blob size=48 fnv1a=1aa70666 same_as_input=0 dxbc=1 total=48 count=1 ck=valid sections=RTS0:4:e3160fb1 hex=44584243e22e95eb1db22867f2a5ce056bd32db8010000003000000001000000240000005254533004000000ffffffff
+MEASURE case=payload api=getpart input=plain+rts0_3bytes size=656 part=root flags=0x0 hr=0x00000000 out=blob size=47 fnv1a=9c9a2964 same_as_input=0 dxbc=1 total=47 count=1 ck=valid sections=RTS0:3:0bca446c hex=44584243109850df4626ea538de6fdd74e0d89fd010000002f00000001000000240000005254533003000000010000
+MEASURE case=payload api=getpart input=plain+rts0_version3 size=700 part=root flags=0x0 hr=0x00000000 out=blob size=92 fnv1a=bde776ea same_as_input=0 dxbc=1 total=92 count=1 ck=valid sections=RTS0:48:a53f1a39 hex=44584243687a48f699f73ae4711e6625d566be18010000005c00000001000000240000005254533030000000030000000100000018000000000000003000000000000000020000000000000024000000000000000000000000000000
+MEASURE case=payload done
+MEASURE case=payload child_exit=0x00000000
+MEASURE case=versions api=getpart input=plain+rts0v10 size=696 part=root flags=0x0 hr=0x00000000 out=blob size=88 fnv1a=1671575b same_as_input=0 dxbc=1 total=88 count=1 ck=valid sections=RTS0:44:f99901b7 hex=4458424302a2016f712d62b6891639b8b0293c7f01000000580000000100000024000000525453302c000000010000000100000018000000000000002c000000000000000200000000000000240000000000000000000000
+MEASURE case=versions api=getpart input=rts0v11_only size=92 part=root flags=0x0 hr=0x00000000 out=blob size=92 fnv1a=cd8916cd same_as_input=1 dxbc=1 total=92 count=1 ck=valid sections=RTS0:48:b4a0a798 hex=445842435ecb3effd1a2b57ffd4d5b031e995d60010000005c00000001000000240000005254533030000000020000000100000018000000000000003000000000000000020000000000000024000000000000000000000000000000
+MEASURE case=versions done
+MEASURE case=versions child_exit=0x00000000
+MEASURE case=absent api=getpart input=no_sections size=32 part=root flags=0x0 hr=0x80004005 out=unchanged
+MEASURE case=absent api=getpart input=plain_rebuilt size=640 part=root flags=0x0 hr=0x80004005 out=unchanged
+MEASURE case=absent done
+MEASURE case=absent child_exit=0x00000000
+MEASURE case=checksum api=getpart input=fxc_rts0.ck_zero size=700 part=root flags=0x0 hr=0x80004005 out=unchanged
+MEASURE case=checksum api=getpart input=fxc_rts0.ck_flip size=700 part=root flags=0x0 hr=0x80004005 out=unchanged
+MEASURE case=checksum api=getpart input=fxc_root10.ck_zero size=88 part=root flags=0x0 hr=0x80004005 out=unchanged
+MEASURE case=checksum api=getpart input=fxc_root10.ck_flip size=88 part=root flags=0x0 hr=0x80004005 out=unchanged
+MEASURE case=checksum api=getpart input=fxc_plain.ck_zero size=640 part=root flags=0x0 hr=0x80004005 out=unchanged
+MEASURE case=checksum api=getpart input=fxc_plain.ck_flip size=640 part=root flags=0x0 hr=0x80004005 out=unchanged
+MEASURE case=checksum api=getpart input=plain+rts0v11+rts0v10.ck_zero size=756 part=root flags=0x0 hr=0x80004005 out=unchanged
+MEASURE case=checksum api=getpart input=plain+rts0v11+rts0v10.ck_flip size=756 part=root flags=0x0 hr=0x80004005 out=unchanged
+MEASURE case=checksum api=getpart input=fxc_root10.payload_changed size=88 part=root flags=0x0 hr=0x80004005 out=unchanged
+MEASURE case=checksum api=getpart input=fxc_rts0.ck_zero size=700 part=output_sig flags=0x0 hr=0x80004005 out=unchanged
+MEASURE case=checksum done
+MEASURE case=checksum child_exit=0x00000000
+MEASURE case=bounds api=getpart input=fxc_root10+16_zero_bytes size=104 part=root flags=0x0 hr=0x8876086c out=unchanged
+MEASURE case=bounds api=getpart input=fxc_root10+16.total_and_ck_updated size=104 part=root flags=0x0 hr=0x00000000 out=blob size=88 fnv1a=1671575b same_as_input=0 dxbc=1 total=88 count=1 ck=valid sections=RTS0:44:f99901b7 hex=4458424302a2016f712d62b6891639b8b0293c7f01000000580000000100000024000000525453302c000000010000000100000018000000000000002c000000000000000200000000000000240000000000000000000000
+MEASURE case=bounds api=getpart input=fxc_root10 size=87 part=root flags=0x0 hr=0x8876086c out=unchanged
+MEASURE case=bounds api=getpart input=fxc_root10 size=84 part=root flags=0x0 hr=0x8876086c out=unchanged
+MEASURE case=bounds api=getpart input=fxc_root10 size=36 part=root flags=0x0 hr=0x8876086c out=unchanged
+MEASURE case=bounds api=getpart input=fxc_root10 size=32 part=root flags=0x0 hr=0x8876086c out=unchanged
+MEASURE case=bounds api=getpart input=fxc_root10.total_plus4 size=88 part=root flags=0x0 hr=0x8876086c out=unchanged
+MEASURE case=bounds api=getpart input=fxc_root10.total_minus4 size=88 part=root flags=0x0 hr=0x8876086c out=unchanged
+MEASURE case=bounds api=getpart input=fxc_root10.total_zero size=88 part=root flags=0x0 hr=0x8876086c out=unchanged
+MEASURE case=bounds api=getpart input=fxc_root10.version2 size=88 part=root flags=0x0 hr=0x8876086c out=unchanged
+MEASURE case=bounds api=getpart input=fxc_root10.magic_DXBD size=88 part=root flags=0x0 hr=0x8876086c out=unchanged
+MEASURE case=bounds api=getpart input=fxc_root10.offset_at_end size=88 part=root flags=0x0 hr=0x8876086c out=unchanged
+MEASURE case=bounds api=getpart input=fxc_root10.offset_last_dword size=88 part=root flags=0x0 hr=0x8876086c out=unchanged
+MEASURE case=bounds api=getpart input=fxc_root10.size_plus4 size=88 part=root flags=0x0 hr=0x8876086c out=unchanged
+MEASURE case=bounds api=getpart input=fxc_root10.size_huge size=88 part=root flags=0x0 hr=0x8876086c out=unchanged
+MEASURE case=bounds api=getpart input=fxc_root10.size_minus4 size=88 part=root flags=0x0 hr=0x00000000 out=blob size=84 fnv1a=e04b88de same_as_input=0 dxbc=1 total=84 count=1 ck=valid sections=RTS0:40:09634447 hex=445842436a538271437e6ee798cf1990b655f951010000005400000001000000240000005254533028000000010000000100000018000000000000002c0000000000000002000000000000002400000000000000
+MEASURE case=bounds api=getpart input=fxc_root10.offset_zero size=88 part=root flags=0x0 hr=0x8876086c out=unchanged
+MEASURE case=bounds api=getpart input=fxc_root10.offset_unaligned size=88 part=root flags=0x0 hr=0x8876086c out=unchanged
+MEASURE case=bounds api=getpart input=fxc_root10.count_zero size=88 part=root flags=0x0 hr=0x80004005 out=unchanged
+MEASURE case=bounds api=getpart input=fxc_root10.count_2 size=88 part=root flags=0x0 hr=0x8876086c out=unchanged
+MEASURE case=bounds done
+MEASURE case=bounds child_exit=0x00000000
+MEASURE case=count_huge api=getpart input=fxc_root10.count_0x10000 size=88 part=root flags=0x0 hr=0x8876086c out=unchanged
+MEASURE case=count_huge done
+MEASURE case=count_huge child_exit=0x00000000
+MEASURE case=count_max api=getpart input=fxc_root10.count_ffffffff size=88 part=root flags=0x0 hr=0x8876086c out=unchanged
+MEASURE case=count_max done
+MEASURE case=count_max child_exit=0x00000000
+MEASURE case=count_fits api=getpart input=directory_in_header size=48 part=root flags=0x0 hr=0x8876086c out=unchanged
+MEASURE case=count_fits done
+MEASURE case=count_fits child_exit=0x00000000
+MEASURE case=count_overrun api=getpart input=directory_overrun size=48 part=root flags=0x0 hr=0x8876086c out=unchanged
+MEASURE case=count_overrun done
+MEASURE case=count_overrun child_exit=0x00000000
+MEASURE case=precedence api=getpart input=fxc_rts0 size=700 part=root flags=0x0 data=null hr=0x8876086c out=unchanged
+MEASURE case=precedence api=getpart input=fxc_rts0 size=700 part=root flags=0x1 data=null hr=0x8876086c out=unchanged
+MEASURE case=precedence api=getpart input=fxc_rts0 size=0 part=root flags=0x0 hr=0x8876086c out=unchanged
+MEASURE case=precedence api=getpart input=fxc_rts0 size=31 part=root flags=0x0 hr=0x8876086c out=unchanged
+MEASURE case=precedence api=getpart input=fxc_rts0 size=31 part=root flags=0x1 hr=0x8876086c out=unchanged
+MEASURE case=precedence api=getpart input=fxc_rts0 size=700 part=root flags=0x2 hr=0x8876086c out=unchanged
+MEASURE case=precedence api=getpart input=fxc_rts0 size=700 part=root flags=0x80000000 hr=0x8876086c out=unchanged
+MEASURE case=precedence api=getpart input=fxc_rts0.ck_zero size=700 part=root flags=0x1 hr=0x8876086c out=unchanged
+MEASURE case=precedence api=getpart input=fxc_rts0 size=700 part=debug_name flags=0x0 hr=0x80004005 out=unchanged
+MEASURE case=precedence api=getpart input=fxc_rts0 size=700 part=0xd flags=0x0 hr=0x8876086c out=unchanged
+MEASURE case=precedence api=getpart input=fxc_rts0.ck_zero size=700 part=0xd flags=0x0 hr=0x80004005 out=unchanged
+MEASURE case=precedence api=getpart input=fxc_rts0 size=700 part=0xd flags=0x1 hr=0x8876086c out=unchanged
+MEASURE case=precedence api=getpart input=fxc_plain size=640 part=0xd flags=0x0 hr=0x8876086c out=unchanged
+MEASURE case=precedence done
+MEASURE case=precedence child_exit=0x00000000
+MEASURE case=null_out_ok api=getpart input=fxc_rts0 size=700 part=root flags=0x0 out_arg=null hr=0x8876086c
+MEASURE case=null_out_ok done
+MEASURE case=null_out_ok child_exit=0x00000000
+MEASURE case=null_out_missing api=getpart input=fxc_plain size=640 part=root flags=0x0 out_arg=null hr=0x8876086c
+MEASURE case=null_out_missing done
+MEASURE case=null_out_missing child_exit=0x00000000
+MEASURE case=null_out_flags api=getpart input=fxc_rts0 size=700 part=root flags=0x1 out_arg=null hr=0x8876086c
+MEASURE case=null_out_flags done
+MEASURE case=null_out_flags child_exit=0x00000000
+MEASURE case=neighbours api=getpart input=fxc_rts0 size=700 part=input_sig flags=0x0 hr=0x00000000 out=blob size=52 fnv1a=f2968dc9 same_as_input=0 dxbc=1 total=52 count=1 ck=valid sections=ISGN:8:1d4369ed hex=4458424337f9a3779ec5adf7518d321409d78a21010000003400000001000000240000004953474e080000000000000008000000
+MEASURE case=neighbours api=getpart input=fxc_rts0 size=700 part=output_sig flags=0x0 hr=0x00000000 out=blob size=88 fnv1a=039e8512 same_as_input=0 dxbc=1 total=88 count=1 ck=valid sections=OSGN:44:4413d013 hex=445842437d56f9edefa97712685e6ca43409a351010000005800000001000000240000004f53474e2c000000010000000800000020000000000000000000000003000000000000000f00000053565f54617267657400abab
+MEASURE case=neighbours api=getpart input=fxc_rts0 size=700 part=io_sig flags=0x0 hr=0x00000000 out=blob size=108 fnv1a=b1d0c8bc same_as_input=0 dxbc=1 total=108 count=2 ck=valid sections=ISGN:8:1d4369ed,OSGN:44:4413d013 hex=44584243aa6dea9864bdbf5f06bd5bf747a45794010000006c0000000200000028000000380000004953474e0800000000000000080000004f53474e2c000000010000000800000020000000000000000000000003000000000000000f00000053565f54617267657400abab
+MEASURE case=neighbours api=getpart input=fxc_rts0 size=700 part=pc_sig flags=0x0 hr=0x80004005 out=unchanged
+MEASURE case=neighbours api=getpart input=fxc_rts0 size=700 part=all_sig flags=0x0 hr=0x80004005 out=unchanged
+MEASURE case=neighbours api=getpart input=fxc_rts0 size=700 part=debug_info flags=0x0 hr=0x80004005 out=unchanged
+MEASURE case=neighbours api=getpart input=fxc_rts0 size=700 part=legacy flags=0x0 hr=0x80004005 out=unchanged
+MEASURE case=neighbours api=getpart input=fxc_rts0 size=700 part=xna_prepass flags=0x0 hr=0x80004005 out=unchanged
+MEASURE case=neighbours api=getpart input=fxc_rts0 size=700 part=xna flags=0x0 hr=0x80004005 out=unchanged
+MEASURE case=neighbours api=getpart input=fxc_rts0 size=700 part=pdb flags=0x0 hr=0x80004005 out=unchanged
+MEASURE case=neighbours api=getpart input=fxc_rts0 size=700 part=private flags=0x0 hr=0x80004005 out=unchanged
+MEASURE case=neighbours api=getpart input=fxc_rts0 size=700 part=debug_name flags=0x0 hr=0x80004005 out=unchanged
+MEASURE case=neighbours api=getpart input=fxc_root10 size=88 part=input_sig flags=0x0 hr=0x80004005 out=unchanged
+MEASURE case=neighbours api=getpart input=fxc_root10 size=88 part=output_sig flags=0x0 hr=0x80004005 out=unchanged
+MEASURE case=neighbours api=getpart input=fxc_root10 size=88 part=io_sig flags=0x0 hr=0x80004005 out=unchanged
+MEASURE case=neighbours api=getpart input=fxc_root10 size=88 part=pc_sig flags=0x0 hr=0x80004005 out=unchanged
+MEASURE case=neighbours api=getpart input=fxc_root10 size=88 part=all_sig flags=0x0 hr=0x80004005 out=unchanged
+MEASURE case=neighbours api=getpart input=fxc_root10 size=88 part=debug_info flags=0x0 hr=0x80004005 out=unchanged
+MEASURE case=neighbours api=getpart input=fxc_root10 size=88 part=legacy flags=0x0 hr=0x80004005 out=unchanged
+MEASURE case=neighbours api=getpart input=fxc_root10 size=88 part=xna_prepass flags=0x0 hr=0x80004005 out=unchanged
+MEASURE case=neighbours api=getpart input=fxc_root10 size=88 part=xna flags=0x0 hr=0x80004005 out=unchanged
+MEASURE case=neighbours api=getpart input=fxc_root10 size=88 part=pdb flags=0x0 hr=0x80004005 out=unchanged
+MEASURE case=neighbours api=getpart input=fxc_root10 size=88 part=private flags=0x0 hr=0x80004005 out=unchanged
+MEASURE case=neighbours api=getpart input=fxc_root10 size=88 part=debug_name flags=0x0 hr=0x80004005 out=unchanged
+MEASURE case=neighbours api=getpart input=plain+rts0v11+rts0v10 size=756 part=input_sig flags=0x0 hr=0x00000000 out=blob size=52 fnv1a=f2968dc9 same_as_input=0 dxbc=1 total=52 count=1 ck=valid sections=ISGN:8:1d4369ed hex=4458424337f9a3779ec5adf7518d321409d78a21010000003400000001000000240000004953474e080000000000000008000000
+MEASURE case=neighbours api=getpart input=plain+rts0v11+rts0v10 size=756 part=output_sig flags=0x0 hr=0x00000000 out=blob size=88 fnv1a=039e8512 same_as_input=0 dxbc=1 total=88 count=1 ck=valid sections=OSGN:44:4413d013 hex=445842437d56f9edefa97712685e6ca43409a351010000005800000001000000240000004f53474e2c000000010000000800000020000000000000000000000003000000000000000f00000053565f54617267657400abab
+MEASURE case=neighbours api=getpart input=plain+rts0v11+rts0v10 size=756 part=io_sig flags=0x0 hr=0x00000000 out=blob size=108 fnv1a=b1d0c8bc same_as_input=0 dxbc=1 total=108 count=2 ck=valid sections=ISGN:8:1d4369ed,OSGN:44:4413d013 hex=44584243aa6dea9864bdbf5f06bd5bf747a45794010000006c0000000200000028000000380000004953474e0800000000000000080000004f53474e2c000000010000000800000020000000000000000000000003000000000000000f00000053565f54617267657400abab
+MEASURE case=neighbours api=getpart input=plain+rts0v11+rts0v10 size=756 part=pc_sig flags=0x0 hr=0x80004005 out=unchanged
+MEASURE case=neighbours api=getpart input=plain+rts0v11+rts0v10 size=756 part=all_sig flags=0x0 hr=0x80004005 out=unchanged
+MEASURE case=neighbours api=getpart input=plain+rts0v11+rts0v10 size=756 part=debug_info flags=0x0 hr=0x80004005 out=unchanged
+MEASURE case=neighbours api=getpart input=plain+rts0v11+rts0v10 size=756 part=legacy flags=0x0 hr=0x80004005 out=unchanged
+MEASURE case=neighbours api=getpart input=plain+rts0v11+rts0v10 size=756 part=xna_prepass flags=0x0 hr=0x80004005 out=unchanged
+MEASURE case=neighbours api=getpart input=plain+rts0v11+rts0v10 size=756 part=xna flags=0x0 hr=0x80004005 out=unchanged
+MEASURE case=neighbours api=getpart input=plain+rts0v11+rts0v10 size=756 part=pdb flags=0x0 hr=0x80004005 out=unchanged
+MEASURE case=neighbours api=getpart input=plain+rts0v11+rts0v10 size=756 part=private flags=0x0 hr=0x80004005 out=unchanged
+MEASURE case=neighbours api=getpart input=plain+rts0v11+rts0v10 size=756 part=debug_name flags=0x0 hr=0x80004005 out=unchanged
+MEASURE case=neighbours done
+MEASURE case=neighbours child_exit=0x00000000
+MEASURE case=strip api=strip input=fxc_rts0 size=700 flags=0x0 hr=0x00000000 out=blob size=700 fnv1a=f1b17f12 same_as_input=1 dxbc=1 total=700 count=6 ck=valid sections=RDEF:264:1a133441,ISGN:8:1d4369ed,OSGN:44:4413d013,SHEX:84:29e0c74f,STAT:148:2096ea96,RTS0:48:b4a0a798
+MEASURE case=strip api=getpart input=fxc_rts0.stripped_0x0 size=700 part=root flags=0x0 hr=0x00000000 out=blob size=92 fnv1a=cd8916cd same_as_input=0 dxbc=1 total=92 count=1 ck=valid sections=RTS0:48:b4a0a798 hex=445842435ecb3effd1a2b57ffd4d5b031e995d60010000005c00000001000000240000005254533030000000020000000100000018000000000000003000000000000000020000000000000024000000000000000000000000000000
+MEASURE case=strip api=strip input=fxc_rts0 size=700 flags=0x10 hr=0x00000000 out=blob size=640 fnv1a=b08e2f1c same_as_input=0 dxbc=1 total=640 count=5 ck=valid sections=RDEF:264:1a133441,ISGN:8:1d4369ed,OSGN:44:4413d013,SHEX:84:29e0c74f,STAT:148:2096ea96
+MEASURE case=strip api=getpart input=fxc_rts0.stripped_0x10 size=640 part=root flags=0x0 hr=0x80004005 out=unchanged
+MEASURE case=strip api=strip input=fxc_rts0 size=700 flags=0x1 hr=0x00000000 out=blob size=264 fnv1a=0297a968 same_as_input=0 dxbc=1 total=264 count=4 ck=valid sections=ISGN:8:1d4369ed,OSGN:44:4413d013,SHEX:84:29e0c74f,RTS0:48:b4a0a798
+MEASURE case=strip api=getpart input=fxc_rts0.stripped_0x1 size=264 part=root flags=0x0 hr=0x00000000 out=blob size=92 fnv1a=cd8916cd same_as_input=0 dxbc=1 total=92 count=1 ck=valid sections=RTS0:48:b4a0a798 hex=445842435ecb3effd1a2b57ffd4d5b031e995d60010000005c00000001000000240000005254533030000000020000000100000018000000000000003000000000000000020000000000000024000000000000000000000000000000
+MEASURE case=strip api=strip input=fxc_rts0 size=700 flags=0x2 hr=0x00000000 out=blob size=700 fnv1a=f1b17f12 same_as_input=1 dxbc=1 total=700 count=6 ck=valid sections=RDEF:264:1a133441,ISGN:8:1d4369ed,OSGN:44:4413d013,SHEX:84:29e0c74f,STAT:148:2096ea96,RTS0:48:b4a0a798
+MEASURE case=strip api=getpart input=fxc_rts0.stripped_0x2 size=700 part=root flags=0x0 hr=0x00000000 out=blob size=92 fnv1a=cd8916cd same_as_input=0 dxbc=1 total=92 count=1 ck=valid sections=RTS0:48:b4a0a798 hex=445842435ecb3effd1a2b57ffd4d5b031e995d60010000005c00000001000000240000005254533030000000020000000100000018000000000000003000000000000000020000000000000024000000000000000000000000000000
+MEASURE case=strip api=strip input=fxc_rts0 size=700 flags=0x8 hr=0x00000000 out=blob size=700 fnv1a=f1b17f12 same_as_input=1 dxbc=1 total=700 count=6 ck=valid sections=RDEF:264:1a133441,ISGN:8:1d4369ed,OSGN:44:4413d013,SHEX:84:29e0c74f,STAT:148:2096ea96,RTS0:48:b4a0a798
+MEASURE case=strip api=getpart input=fxc_rts0.stripped_0x8 size=700 part=root flags=0x0 hr=0x00000000 out=blob size=92 fnv1a=cd8916cd same_as_input=0 dxbc=1 total=92 count=1 ck=valid sections=RTS0:48:b4a0a798 hex=445842435ecb3effd1a2b57ffd4d5b031e995d60010000005c00000001000000240000005254533030000000020000000100000018000000000000003000000000000000020000000000000024000000000000000000000000000000
+MEASURE case=strip api=strip input=fxc_rts0 size=700 flags=0x1f hr=0x00000000 out=blob size=204 fnv1a=e206a030 same_as_input=0 dxbc=1 total=204 count=3 ck=valid sections=ISGN:8:1d4369ed,OSGN:44:4413d013,SHEX:84:29e0c74f hex=4458424376e55a9cf6e85acf732338c0fe187f0301000000cc000000030000002c0000003c000000700000004953474e0800000000000000080000004f53474e2c000000010000000800000020000000000000000000000003000000000000000f00000053565f54617267657400abab534845585400000051000000150000006a08000159000007468e3000000000000000000000000000010000000000000065000003f22010000000000036000007f220100000000000468e30000000000000000000000000003e000001
+MEASURE case=strip api=getpart input=fxc_rts0.stripped_0x1f size=204 part=root flags=0x0 hr=0x80004005 out=unchanged
+MEASURE case=strip api=strip input=fxc_rts0 size=700 flags=0xffffffff hr=0x00000000 out=blob size=204 fnv1a=e206a030 same_as_input=0 dxbc=1 total=204 count=3 ck=valid sections=ISGN:8:1d4369ed,OSGN:44:4413d013,SHEX:84:29e0c74f hex=4458424376e55a9cf6e85acf732338c0fe187f0301000000cc000000030000002c0000003c000000700000004953474e0800000000000000080000004f53474e2c000000010000000800000020000000000000000000000003000000000000000f00000053565f54617267657400abab534845585400000051000000150000006a08000159000007468e3000000000000000000000000000010000000000000065000003f22010000000000036000007f220100000000000468e30000000000000000000000000003e000001
+MEASURE case=strip api=getpart input=fxc_rts0.stripped_0xffffffff size=204 part=root flags=0x0 hr=0x80004005 out=unchanged
+MEASURE case=strip done
+MEASURE case=strip child_exit=0x00000000
+MEASURE case=strip_inputs api=strip input=fxc_root10 size=88 flags=0x0 hr=0x00000000 out=blob size=88 fnv1a=1671575b same_as_input=1 dxbc=1 total=88 count=1 ck=valid sections=RTS0:44:f99901b7 hex=4458424302a2016f712d62b6891639b8b0293c7f01000000580000000100000024000000525453302c000000010000000100000018000000000000002c000000000000000200000000000000240000000000000000000000
+MEASURE case=strip_inputs api=getpart input=fxc_root10.stripped_0x0 size=88 part=root flags=0x0 hr=0x00000000 out=blob size=88 fnv1a=1671575b same_as_input=1 dxbc=1 total=88 count=1 ck=valid sections=RTS0:44:f99901b7 hex=4458424302a2016f712d62b6891639b8b0293c7f01000000580000000100000024000000525453302c000000010000000100000018000000000000002c000000000000000200000000000000240000000000000000000000
+MEASURE case=strip_inputs api=strip input=fxc_root10 size=88 flags=0x10 hr=0x00000000 out=blob size=32 fnv1a=1dde5beb same_as_input=0 dxbc=1 total=32 count=0 ck=valid sections=none hex=44584243fe86074c402fc2e90e0f4fa3bf065bc0010000002000000000000000
+MEASURE case=strip_inputs api=getpart input=fxc_root10.stripped_0x10 size=32 part=root flags=0x0 hr=0x80004005 out=unchanged
+MEASURE case=strip_inputs api=strip input=fxc_plain size=640 flags=0x10 hr=0x00000000 out=blob size=640 fnv1a=b08e2f1c same_as_input=1 dxbc=1 total=640 count=5 ck=valid sections=RDEF:264:1a133441,ISGN:8:1d4369ed,OSGN:44:4413d013,SHEX:84:29e0c74f,STAT:148:2096ea96
+MEASURE case=strip_inputs api=getpart input=fxc_plain.stripped_0x10 size=640 part=root flags=0x0 hr=0x80004005 out=unchanged
+MEASURE case=strip_inputs api=strip input=plain+rts0v11+rts0v10 size=756 flags=0x10 hr=0x00000000 out=blob size=640 fnv1a=b08e2f1c same_as_input=0 dxbc=1 total=640 count=5 ck=valid sections=RDEF:264:1a133441,ISGN:8:1d4369ed,OSGN:44:4413d013,SHEX:84:29e0c74f,STAT:148:2096ea96
+MEASURE case=strip_inputs api=getpart input=plain+rts0v11+rts0v10.stripped_0x10 size=640 part=root flags=0x0 hr=0x80004005 out=unchanged
+MEASURE case=strip_inputs api=strip input=fxc_rts0.ck_zero size=700 flags=0x10 hr=0x80004005 out=unchanged
+MEASURE case=strip_inputs done
+MEASURE case=strip_inputs child_exit=0x00000000
+MEASURE case=strip_null_out api=strip input=fxc_rts0 size=700 flags=0x10 out_arg=null hr=0x80004005
+MEASURE case=strip_null_out done
+MEASURE case=strip_null_out child_exit=0x00000000
+MEASURE case=dxil api=getpart input=dxil_rts0 size=1724 part=root flags=0x0 hr=0x00000000 out=blob size=92 fnv1a=cd8916cd same_as_input=0 dxbc=1 total=92 count=1 ck=valid sections=RTS0:48:b4a0a798 hex=445842435ecb3effd1a2b57ffd4d5b031e995d60010000005c00000001000000240000005254533030000000020000000100000018000000000000003000000000000000020000000000000024000000000000000000000000000000
+MEASURE case=dxil api=getpart input=dxil_plain size=1664 part=root flags=0x0 hr=0x80004005 out=unchanged
+MEASURE case=dxil api=getpart input=dxc_root11 size=92 part=root flags=0x0 hr=0x00000000 out=blob size=92 fnv1a=cd8916cd same_as_input=1 dxbc=1 total=92 count=1 ck=valid sections=RTS0:48:b4a0a798 hex=445842435ecb3effd1a2b57ffd4d5b031e995d60010000005c00000001000000240000005254533030000000020000000100000018000000000000003000000000000000020000000000000024000000000000000000000000000000
+MEASURE case=dxil api=getpart input=dxil_rts0.ck_computed size=1724 part=root flags=0x0 hr=0x00000000 out=blob size=92 fnv1a=cd8916cd same_as_input=0 dxbc=1 total=92 count=1 ck=valid sections=RTS0:48:b4a0a798 hex=445842435ecb3effd1a2b57ffd4d5b031e995d60010000005c00000001000000240000005254533030000000020000000100000018000000000000003000000000000000020000000000000024000000000000000000000000000000
+MEASURE case=dxil api=getpart input=dxil_rts0.ck_zero size=1724 part=root flags=0x0 hr=0x80004005 out=unchanged
+MEASURE case=dxil api=getpart input=dxc_root11.ck_computed size=92 part=root flags=0x0 hr=0x00000000 out=blob size=92 fnv1a=cd8916cd same_as_input=1 dxbc=1 total=92 count=1 ck=valid sections=RTS0:48:b4a0a798 hex=445842435ecb3effd1a2b57ffd4d5b031e995d60010000005c00000001000000240000005254533030000000020000000100000018000000000000003000000000000000020000000000000024000000000000000000000000000000
+MEASURE case=dxil api=getpart input=dxc_root11.ck_zero size=92 part=root flags=0x0 hr=0x80004005 out=unchanged
+MEASURE case=dxil done
+MEASURE case=dxil child_exit=0x00000000
+MEASURE case=dxil_parts api=getpart input=dxil_rts0.ck_computed size=1724 part=input_sig flags=0x0 hr=0x00000000 out=blob size=52 fnv1a=1a2d568c same_as_input=0 dxbc=1 total=52 count=1 ck=valid sections=ISG1:8:1d4369ed hex=445842433131fa2df28227ec9e9e1aa2274b41d30100000034000000010000002400000049534731080000000000000008000000
+MEASURE case=dxil_parts api=getpart input=dxil_rts0.ck_computed size=1724 part=output_sig flags=0x0 hr=0x00000000 out=blob size=96 fnv1a=3005d28b same_as_input=0 dxbc=1 total=96 count=1 ck=valid sections=OSG1:52:2054cd85 hex=44584243be606f193549033e50799cd9324c47f1010000006000000001000000240000004f5347313400000001000000080000000000000028000000000000004000000003000000000000000f0000000000000053565f546172676574000000
+MEASURE case=dxil_parts api=getpart input=dxil_rts0.ck_computed size=1724 part=io_sig flags=0x0 hr=0x00000000 out=blob size=116 fnv1a=3ba0e025 same_as_input=0 dxbc=1 total=116 count=2 ck=valid sections=ISG1:8:1d4369ed,OSG1:52:2054cd85 hex=445842439cb3149cb5dcf566d9c127d0ef4f7d890100000074000000020000002800000038000000495347310800000000000000080000004f5347313400000001000000080000000000000028000000000000004000000003000000000000000f0000000000000053565f546172676574000000
+MEASURE case=dxil_parts api=getpart input=dxil_rts0.ck_computed size=1724 part=pc_sig flags=0x0 hr=0x80004005 out=unchanged
+MEASURE case=dxil_parts api=getpart input=dxil_rts0.ck_computed size=1724 part=all_sig flags=0x0 hr=0x80004005 out=unchanged
+MEASURE case=dxil_parts api=getpart input=dxil_rts0.ck_computed size=1724 part=debug_info flags=0x0 hr=0x80004005 out=unchanged
+MEASURE case=dxil_parts api=getpart input=dxil_rts0.ck_computed size=1724 part=legacy flags=0x0 hr=0x80004005 out=unchanged
+MEASURE case=dxil_parts api=getpart input=dxil_rts0.ck_computed size=1724 part=xna_prepass flags=0x0 hr=0x80004005 out=unchanged
+MEASURE case=dxil_parts api=getpart input=dxil_rts0.ck_computed size=1724 part=xna flags=0x0 hr=0x80004005 out=unchanged
+MEASURE case=dxil_parts api=getpart input=dxil_rts0.ck_computed size=1724 part=pdb flags=0x0 hr=0x80004005 out=unchanged
+MEASURE case=dxil_parts api=getpart input=dxil_rts0.ck_computed size=1724 part=private flags=0x0 hr=0x80004005 out=unchanged
+MEASURE case=dxil_parts api=getpart input=dxil_rts0.ck_computed size=1724 part=debug_name flags=0x0 hr=0x80004005 out=unchanged
+MEASURE case=dxil_parts done
+MEASURE case=dxil_parts child_exit=0x00000000
+MEASURE case=dxil_strip api=strip input=dxil_rts0.ck_computed size=1724 flags=0x10 hr=0x00000000 out=blob size=1664 fnv1a=09b9121c same_as_input=0 dxbc=1 total=1664 count=6 ck=valid sections=SFI0:8:9be17165,ISG1:8:1d4369ed,OSG1:52:2054cd85,PSV0:136:4baeec64,HASH:20:14ea02b0,DXIL:1336:f1565009
+MEASURE case=dxil_strip api=getpart input=dxil_rts0.ck_computed.stripped_0x10 size=1664 part=root flags=0x0 hr=0x80004005 out=unchanged
+MEASURE case=dxil_strip api=strip input=dxil_rts0.ck_computed size=1724 flags=0x0 hr=0x00000000 out=blob size=1724 fnv1a=1fb20008 same_as_input=1 dxbc=1 total=1724 count=7 ck=valid sections=SFI0:8:9be17165,ISG1:8:1d4369ed,OSG1:52:2054cd85,PSV0:136:4baeec64,RTS0:48:b4a0a798,HASH:20:14ea02b0,DXIL:1336:f1565009
+MEASURE case=dxil_strip api=getpart input=dxil_rts0.ck_computed.stripped_0x0 size=1724 part=root flags=0x0 hr=0x00000000 out=blob size=92 fnv1a=cd8916cd same_as_input=0 dxbc=1 total=92 count=1 ck=valid sections=RTS0:48:b4a0a798 hex=445842435ecb3effd1a2b57ffd4d5b031e995d60010000005c00000001000000240000005254533030000000020000000100000018000000000000003000000000000000020000000000000024000000000000000000000000000000
+MEASURE case=dxil_strip done
+MEASURE case=dxil_strip child_exit=0x00000000
+MEASURE case=lifetime step=first hr=0x00000000 blob=1
+MEASURE case=lifetime step=points_into_input=0
+MEASURE case=lifetime step=input_overwritten unchanged=1
+MEASURE case=lifetime step=second hr=0x00000000 distinct=1 equal=1
+MEASURE case=lifetime step=extract_of_extract hr=0x00000000 same=1
+MEASURE case=lifetime step=addref ref=2 release=1 final_release=0
+MEASURE case=lifetime step=second_final_release ref=0
+MEASURE case=lifetime step=third_final_release ref=0
+MEASURE case=lifetime done
+MEASURE case=lifetime child_exit=0x00000000
+MEASURE summary cases=26 abnormal=0
