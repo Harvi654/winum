@@ -169,7 +169,7 @@ index 1dfcb6e..dea3126 100644
          return FALSE;
      }
 diff --git a/include/wine/server_protocol.h b/include/wine/server_protocol.h
-index 076f494..54abb88 100644
+index f01e422..c334d4d 100644
 --- a/include/wine/server_protocol.h
 +++ b/include/wine/server_protocol.h
 @@ -5771,6 +5771,34 @@ struct free_user_handle_reply
@@ -238,12 +238,12 @@ index 076f494..54abb88 100644
      struct alpc_create_port_reply alpc_create_port_reply;
  };
  
--#define SERVER_PROTOCOL_VERSION 988
-+#define SERVER_PROTOCOL_VERSION 989
+-#define SERVER_PROTOCOL_VERSION 989
++#define SERVER_PROTOCOL_VERSION 990
  
  #endif /* __WINE_WINE_SERVER_PROTOCOL_H */
 diff --git a/server/process.c b/server/process.c
-index ee11f89..bb001f5 100644
+index a6193b0..98519bf 100644
 --- a/server/process.c
 +++ b/server/process.c
 @@ -632,6 +632,7 @@ struct process *create_process( int fd, struct process *parent, unsigned int fla
@@ -255,10 +255,10 @@ index ee11f89..bb001f5 100644
      process->desktop         = 0;
      process->token           = NULL;
 diff --git a/server/process.h b/server/process.h
-index b6c93c5..46998bd 100644
+index b2c6d03..9d7be00 100644
 --- a/server/process.h
 +++ b/server/process.h
-@@ -78,6 +78,7 @@ struct process
+@@ -79,6 +79,7 @@ struct process
      struct startup_info *startup_info;    /* startup info while init is in progress */
      struct event        *idle_event;      /* event for input idle */
      obj_handle_t         winstation;      /* main handle to process window station */
@@ -267,10 +267,10 @@ index b6c93c5..46998bd 100644
      struct token        *token;           /* security token associated with this process */
      struct list          views;           /* list of memory views */
 diff --git a/server/protocol.def b/server/protocol.def
-index 21727a9..0dedf2c 100644
+index 7a0bc8d..6d67f3d 100644
 --- a/server/protocol.def
 +++ b/server/protocol.def
-@@ -4062,6 +4062,22 @@ struct handle_info
+@@ -4063,6 +4063,22 @@ struct handle_info
  @END
  
  
@@ -294,7 +294,7 @@ index 21727a9..0dedf2c 100644
  @REQ(set_cursor)
      unsigned int   flags;         /* flags for fields to set (see below) */
 diff --git a/server/request_handlers.h b/server/request_handlers.h
-index 9a4c3e7..456a464 100644
+index feebbcc..27ca80e 100644
 --- a/server/request_handlers.h
 +++ b/server/request_handlers.h
 @@ -285,6 +285,8 @@ DECL_HANDLER(get_window_layered_info);
@@ -315,7 +315,7 @@ index 9a4c3e7..456a464 100644
      (req_handler)req_set_cursor,
      (req_handler)req_get_cursor_history,
      (req_handler)req_get_rawinput_buffer,
-@@ -2238,6 +2242,12 @@ C_ASSERT( sizeof(struct alloc_user_handle_reply) == 16 );
+@@ -2239,6 +2243,12 @@ C_ASSERT( sizeof(struct alloc_user_handle_reply) == 16 );
  C_ASSERT( offsetof(struct free_user_handle_request, type) == 12 );
  C_ASSERT( offsetof(struct free_user_handle_request, handle) == 16 );
  C_ASSERT( sizeof(struct free_user_handle_request) == 24 );
@@ -329,10 +329,10 @@ index 9a4c3e7..456a464 100644
  C_ASSERT( offsetof(struct set_cursor_request, handle) == 16 );
  C_ASSERT( offsetof(struct set_cursor_request, show_count) == 20 );
 diff --git a/server/request_trace.h b/server/request_trace.h
-index 18fb661..1ed75b1 100644
+index 4c08019..caab245 100644
 --- a/server/request_trace.h
 +++ b/server/request_trace.h
-@@ -3227,6 +3227,23 @@ static void dump_free_user_handle_request( const struct free_user_handle_request
+@@ -3228,6 +3228,23 @@ static void dump_free_user_handle_request( const struct free_user_handle_request
      fprintf( stderr, ", handle=%08x", req->handle );
  }
  
@@ -356,7 +356,7 @@ index 18fb661..1ed75b1 100644
  static void dump_set_cursor_request( const struct set_cursor_request *req )
  {
      fprintf( stderr, " flags=%08x", req->flags );
-@@ -3830,6 +3847,8 @@ static const dump_func req_dumpers[REQ_NB_REQUESTS] =
+@@ -3831,6 +3848,8 @@ static const dump_func req_dumpers[REQ_NB_REQUESTS] =
      (dump_func)dump_set_window_layered_info_request,
      (dump_func)dump_alloc_user_handle_request,
      (dump_func)dump_free_user_handle_request,
@@ -365,7 +365,7 @@ index 18fb661..1ed75b1 100644
      (dump_func)dump_set_cursor_request,
      (dump_func)dump_get_cursor_history_request,
      (dump_func)dump_get_rawinput_buffer_request,
-@@ -4142,6 +4161,8 @@ static const dump_func reply_dumpers[REQ_NB_REQUESTS] =
+@@ -4143,6 +4162,8 @@ static const dump_func reply_dumpers[REQ_NB_REQUESTS] =
      NULL,
      (dump_func)dump_alloc_user_handle_reply,
      NULL,
@@ -374,7 +374,7 @@ index 18fb661..1ed75b1 100644
      (dump_func)dump_set_cursor_reply,
      (dump_func)dump_get_cursor_history_reply,
      (dump_func)dump_get_rawinput_buffer_reply,
-@@ -4454,6 +4475,8 @@ static const char * const req_names[REQ_NB_REQUESTS] =
+@@ -4455,6 +4476,8 @@ static const char * const req_names[REQ_NB_REQUESTS] =
      "set_window_layered_info",
      "alloc_user_handle",
      "free_user_handle",
@@ -383,7 +383,7 @@ index 18fb661..1ed75b1 100644
      "set_cursor",
      "get_cursor_history",
      "get_rawinput_buffer",
-@@ -4618,6 +4641,7 @@ static const struct
+@@ -4619,6 +4642,7 @@ static const struct
      { "PROCESS_IN_JOB",              STATUS_PROCESS_IN_JOB },
      { "PROCESS_IS_TERMINATING",      STATUS_PROCESS_IS_TERMINATING },
      { "PROCESS_NOT_IN_JOB",          STATUS_PROCESS_NOT_IN_JOB },
