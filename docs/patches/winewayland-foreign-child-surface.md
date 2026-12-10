@@ -18,5 +18,25 @@ paired X11 user32 and win32u jobs completed 56 units across i386 and
 x86_64. The two archived JSON summaries were byte-identical. Running
 the repository comparator on them reported zero regressions and zero
 other changes. The CI comparison step failed its file-existence check
-because both archives keep the JSON inside `out/`. Native Wayland L3,
-Claude review and AutoCAD L4 remain pending. [Package and paired results](https://github.com/Harvi654/winum/actions/runs/48469781313)
+because both archives keep the JSON inside `out/`. The corrected comparison job subsequently passed. [Corrected CI](https://github.com/Harvi654/winum/actions/runs/48481825294) [Package and paired results](https://github.com/Harvi654/winum/actions/runs/48469781313)
+
+## Native Wayland, KDE Plasma 6, 2026-12-10
+
+With v1 from build 48469781313 and the x86_64 reproducer from 48439517925,
+manual foreign showed red A, then green B after Space. The owner logged
+eight attachments in eight activations, with sender times of 7–40 ms.
+With the option off the owner logged zero. Auto foreign logged one
+attachment in 10 ms with the option on and zero with it off. Its centre
+pixel read white in both cases. Both plain sibling controls visibly
+stayed red. This establishes that a copied Vulkan frame reaches the
+physical output. Continued animation and CAD rendering remain untested.
+
+After the second Space, green persisted until pointer motion, with a
+reported delay of roughly two to three seconds. The helper exited with
+code 99. The reproducer waits up to five seconds on the parent UI thread
+before presenting red again. Its “destroyed after” message precedes
+swapchain and HWND destruction. V1 also flushed the display before the
+timer dropped its temporary reference, which normally queued the actual
+Wayland destruction after the flush. V2 moves the flush to final
+destruction. Verify one manual add/remove cycle with the pointer still
+for ten seconds after the second Space and record when red returns.

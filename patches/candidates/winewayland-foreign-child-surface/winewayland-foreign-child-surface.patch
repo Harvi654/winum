@@ -17,6 +17,9 @@ Requires the Wine 11.23 client subsurface z-order v3 candidate.
 v1 (2026-12-10): An opt-in single-frame diagnostic with bounded extent,
 transfer retries and owner-side lifetime tracking.
 
+v2 (2026-12-10): Flush the destroy requests after the final surface reference
+is released. Trace destruction so the idle teardown can be tested independently.
+
 diff --git a/dlls/win32u/message.c b/dlls/win32u/message.c
 index b6abebb..24866f8 100644
 --- a/dlls/win32u/message.c
@@ -359,7 +362,7 @@ index 557b8b9..a95a1ec 100644
      struct ratio scale = get_win_monitor_scale( hwnd );
      UINT dpi = get_dpi_for_window( hwnd );
 diff --git a/dlls/winewayland.drv/wayland_surface.c b/dlls/winewayland.drv/wayland_surface.c
-index 86ac0e4..a99af36 100644
+index 86ac0e4..c43dca9 100644
 --- a/dlls/winewayland.drv/wayland_surface.c
 +++ b/dlls/winewayland.drv/wayland_surface.c
 @@ -28,6 +28,7 @@
@@ -383,7 +386,7 @@ index 86ac0e4..a99af36 100644
      pthread_mutex_lock(&process_wayland.pointer.mutex);
      if (process_wayland.pointer.focused_hwnd == surface->hwnd)
      {
-@@ -810,6 +815,183 @@ static void wayland_surface_reconfigure_client(struct wayland_surface *surface,
+@@ -810,6 +815,188 @@ static void wayland_surface_reconfigure_client(struct wayland_surface *surface,
      client->rect = *client_rect;
  }
  
@@ -396,7 +399,13 @@ index 86ac0e4..a99af36 100644
 +    if (InterlockedDecrement(&foreign->ref)) return;
 +    if (foreign->client.wl_subsurface) wl_subsurface_destroy(foreign->client.wl_subsurface);
 +    if (foreign->client.wp_viewport) wp_viewport_destroy(foreign->client.wp_viewport);
-+    if (foreign->client.wl_surface) wl_surface_destroy(foreign->client.wl_surface);
++    if (foreign->client.wl_surface)
++    {
++        wl_surface_destroy(foreign->client.wl_surface);
++        /* Send the destroy requests even if the owner stays idle. */
++        wl_display_flush(process_wayland.wl_display);
++        TRACE("destroyed foreign frame surface for child %p\n", foreign->child);
++    }
 +    if (foreign->producer) NtClose(foreign->producer);
 +    free(foreign);
 +}
@@ -481,7 +490,6 @@ index 86ac0e4..a99af36 100644
 +    {
 +        foreign_surface_release(foreign);
 +        NtUserKillSystemTimer(root, WINE_FOREIGN_FRAME_TIMER);
-+        wl_display_flush(process_wayland.wl_display);
 +    }
 +    foreign_surface_release(foreign);
 +}
@@ -567,7 +575,7 @@ index 86ac0e4..a99af36 100644
  /**********************************************************************
   *          wayland_surface_reconfigure_xdg
   *
-@@ -1389,6 +1571,14 @@ struct client_surface *WAYLAND_CreateClientSurface(HWND hwnd, int pixel_format,
+@@ -1389,6 +1576,14 @@ struct client_surface *WAYLAND_CreateClientSurface(HWND hwnd, int pixel_format,
  
      if (!(client = client_surface_create(&wayland_client_surface_funcs, hwnd, pixel_format, raw))) return NULL;
  
@@ -582,7 +590,7 @@ index 86ac0e4..a99af36 100644
      client->wl_surface =
          wl_compositor_create_surface(process_wayland.wl_compositor);
      if (!client->wl_surface)
-@@ -1648,3 +1838,9 @@ void wayland_surface_set_opacity(struct wayland_surface *surface, BYTE alpha, UI
+@@ -1648,3 +1843,9 @@ void wayland_surface_set_opacity(struct wayland_surface *surface, BYTE alpha, UI
          wl_display_flush(process_wayland.wl_display);
      }
  }

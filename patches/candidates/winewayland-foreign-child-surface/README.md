@@ -34,4 +34,4 @@ runs. AutoCAD is a follow-up check after the visible proof. Inventor's
 measured GDI blits need a separate candidate.
 
 The package built and both X11 L2 result files matched across 56 units.
-Native Wayland L3 and Claude review are pending. [Validation record](../../../docs/patches/winewayland-foreign-child-surface.md)
+On native Wayland the maintainer saw green B in v1. Its disappearance after removal depended on pointer motion in the observed run. V2 needs one manual foreign idle-removal test. Claude review is pending. [Validation record](../../../docs/patches/winewayland-foreign-child-surface.md)
