@@ -494,6 +494,24 @@ test program, not of Wine: destroying a child window sends
 blocked in `WaitForSingleObject` at that moment. The measurement is not
 affected; the wait should pump messages (`MsgWaitForMultipleObjects`).
 
+Where the foreign child's frames stop (2026-12-10, native Wayland
+baseline `07e6450`, `WINEDEBUG=+pid,trace+waylanddrv`, `auto nested` and
+`auto foreign`, counts per process):
+
+| | process | `client_surface_update` | `reconfigure_client` |
+|---|---|---|---|
+| `nested` | the one process | 36 | 38 |
+| `foreign` | parent (A) | 8 | 9 |
+| `foreign` | helper (B) | 22 | **0** |
+
+In the helper the client surface of B is updated on every present, but
+`wayland_surface_reconfigure_client` never runs: B's Vulkan surface never
+becomes a subsurface of anything, because the helper process has no
+Wayland surface of B's top-level window (it belongs to the parent
+process). The frames go to a `wl_surface` without a role, which the
+compositor never shows. So the cross-process case is a missing
+attachment, not a stacking or presentation problem.
+
 ## Next steps
 
 1. Run AutoCAD on the same copy with neutron-wine 11.10-231 and note
