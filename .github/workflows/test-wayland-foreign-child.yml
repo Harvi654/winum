@@ -1,0 +1,85 @@
+name: Test the Wayland foreign child frame experiment
+
+on:
+  push:
+    branches: ['topic/winewayland-foreign-child-surface']
+    paths:
+      - 'patches/candidates/winewayland-foreign-child-surface/**'
+      - '.github/workflows/test-wayland-foreign-child.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        kind: [package, baseline, candidate]
+    runs-on: ubuntu-24.04
+    container: archlinux:base-devel
+    timeout-minutes: 350
+    env:
+      KIND: ${{ matrix.kind }}
+      WORK: /tmp/foreign-child
+      TESTS: user32 win32u
+      GROUP: foreign-child
+      MAKE_L1: '0'
+    steps:
+      - name: Dependencies
+        run: |
+          pacman-key --init
+          pacman -Syu --noconfirm --needed git python curl xz mingw-w64-gcc xorg-server-xvfb xorg-xauth \
+            alsa-lib libpulse gnutls krb5 dbus fontconfig freetype2 ttf-dejavu \
+            libx11 libxext libxi libxrandr libxrender libxcursor libxcomposite libxinerama libxkbcommon \
+            wayland wayland-protocols mesa libglvnd vulkan-icd-loader vulkan-headers \
+            gst-plugins-base-libs sdl2 libcups libgphoto2 sane libpcap libgphoto2 v4l-utils unixodbc ocl-icd opencl-headers \
+            giflib wine-mono wine-gecko
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+      - name: Overlay the candidate series in the job checkout
+        run: |
+          set -e
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          zorder=winewayland-client-subsurface-zorder
+          foreign=winewayland-foreign-child-surface
+          cp "patches/candidates/$zorder/$zorder.patch" patches/
+          printf '\n%s.patch\n' "$zorder" >> patches/series
+          if [ "$KIND" != baseline ]; then
+              cp "patches/candidates/$foreign/$foreign.patch" patches/
+              printf '%s.patch\n' "$foreign" >> patches/series
+          fi
+      - name: Build or test
+        run: |
+          export JOBS="$(nproc)"
+          if [ "$KIND" = package ]; then
+              bash scripts/build-wine.sh dist
+          else
+              WINEWAYLAND_FOREIGN_CHILD=1 bash scripts/test-series.sh series out
+          fi
+      - name: Failed build diagnostics
+        if: failure()
+        run: tail -80 /tmp/foreign-child/*.log || true
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: foreign-child-${{ matrix.kind }}
+          path: |
+            dist/
+            out/results-series-foreign-child.json
+          retention-days: 30
+  compare:
+    needs: build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: foreign-child-*
+          path: results
+      - name: Compare X11 suite results
+        run: |
+          test -s results/foreign-child-baseline/results-series-foreign-child.json
+          test -s results/foreign-child-candidate/results-series-foreign-child.json
+          python3 scripts/compare-tests.py compare results/foreign-child-baseline results/foreign-child-candidate
