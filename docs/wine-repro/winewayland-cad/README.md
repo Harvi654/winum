@@ -603,6 +603,19 @@ update after the first frames); the cursor is hidden over the page
 in AutoCAD under winewayland: the remote OpenGL swapchain path can carry
 the page.
 
+Summary of that run: the WebView2 GPU process created 33 remote
+swapchains, acquired 184 images and queued 164 presents (sizes 1912x1044,
+1920x892, 350x624, 350x648); AutoCAD's process exported 72 and imported
+145 images and released 145; every export and import succeeded and no
+incomplete framebuffer was reported (unlike the synthetic tests). Two
+problems seen after the page appeared:
+
+- After opening drawings and switching to the `Drawing2` tab, the
+  Start page stays drawn over the drawing area (dimmed) - the remote
+  swapchain's surface is not hidden when its window is hidden or covered.
+- After a while AutoCAD stopped responding (greyed out) and KDE offered
+  to terminate it.
+
 ## Next steps
 
 1. Run AutoCAD on the same copy with neutron-wine 11.10-231 and note
