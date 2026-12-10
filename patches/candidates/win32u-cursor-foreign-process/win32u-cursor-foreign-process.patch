@@ -9,6 +9,8 @@ Wine 11.23-2 returns ERROR_INVALID_CURSOR_HANDLE. Publish a bounded static
 cursor snapshot keyed by its live full USER handle and desktop. Return
 caller-owned bitmap copies and leave cursor ownership with its creator.
 Limit v1 to static cursor data.
+The source bitmaps are process-local. Wineserver carries their snapshot
+to another process and ties it to the live USER handle.
 
 v1 (2026-12-10): First candidate, with a matching two-process cursoricon test.
 
@@ -16,8 +18,10 @@ v2 (2026-12-10): Include ntstatus.h for STATUS_BUFFER_TOO_SMALL.
 
 v3 (2026-12-10): Promote the existing cross-process bitmap assertions from todo_wine after the v2 paired run.
 
+v4 (2026-12-10): Record the cross-review scope and explain the focused L1 mode.
+
 diff --git a/dlls/user32/tests/cursoricon.c b/dlls/user32/tests/cursoricon.c
-index c72c4e6..c6ddb5b 100644
+index c72c4e6..cf438ca 100644
 --- a/dlls/user32/tests/cursoricon.c
 +++ b/dlls/user32/tests/cursoricon.c
 @@ -320,9 +320,9 @@ static LRESULT CALLBACK callback_child(HWND hwnd, UINT msg, WPARAM wParam, LPARA
@@ -133,7 +137,7 @@ index c72c4e6..c6ddb5b 100644
  START_TEST(cursoricon)
  {
      pGetCursorInfo = (void *)GetProcAddress( GetModuleHandleA("user32.dll"), "GetCursorInfo" );
-@@ -3119,6 +3212,28 @@ START_TEST(cursoricon)
+@@ -3119,6 +3212,29 @@ START_TEST(cursoricon)
      pGetCursorFrameInfo = (void *)GetProcAddress( GetModuleHandleA("user32.dll"), "GetCursorFrameInfo" );
      test_argc = winetest_get_mainargs(&test_argv);
  
@@ -153,6 +157,7 @@ index c72c4e6..c6ddb5b 100644
 +        }
 +        return;
 +    }
++    /* Run only the cross-process cursor assertions in the offline L1 bundle. */
 +    if (test_argc == 3 && !strcmp( test_argv[2], "foreign-only" ))
 +    {
 +        test_foreign_cursor();
@@ -162,7 +167,7 @@ index c72c4e6..c6ddb5b 100644
      if (test_argc >= 3)
      {
          /* Child process. */
-@@ -3148,4 +3263,5 @@ START_TEST(cursoricon)
+@@ -3148,4 +3264,5 @@ START_TEST(cursoricon)
      test_PrivateExtractIcons();
      test_monochrome_icon();
      test_child_process();
