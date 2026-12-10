@@ -1,6 +1,6 @@
 # winewayland: client subsurfaces in the Win32 z-order
 
-Candidate, not in `patches/series`. Current version: **v3** (2026-12-09,
+Promoted 2026-12-10: v3 is `patches/winewayland-client-subsurface-zorder.patch` in `patches/series` (the same file; this directory keeps the candidate history). Final review: [`cross-review-ci-gate-final-2026-12-10.md`](cross-review-ci-gate-final-2026-12-10.md). Version: **v3** (2026-12-09,
 after Codex's second review, [`cross-review-v2-2026-12-09.md`](cross-review-v2-2026-12-09.md);
 first review: [`cross-review-2026-12-09.md`](cross-review-2026-12-09.md)).
 Page: [`docs/patches/winewayland-client-subsurface-zorder.md`](../../../docs/patches/winewayland-client-subsurface-zorder.md).

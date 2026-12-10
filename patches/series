@@ -134,3 +134,5 @@ win32u-font-smoothing.patch
 msxml3-selection-removeall.patch
 
 server-restore-ancestor-visibility.patch
+
+winewayland-client-subsurface-zorder.patch
