@@ -33,4 +33,5 @@ frame rate. For Windows evidence use the recorded foreign and nested
 runs. AutoCAD is a follow-up check after the visible proof. Inventor's
 measured GDI blits need a separate candidate.
 
-CI L0/L2, Claude review and native Wayland L3 are pending.
+The package built and both X11 L2 result files matched across 56 units.
+Native Wayland L3 and Claude review are pending. [Validation record](../../../docs/patches/winewayland-foreign-child-surface.md)

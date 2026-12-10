@@ -11,5 +11,12 @@ The native helper recorded 22 client updates and zero reconfigures.
 V1 is an original opt-in one-frame experiment on top of z-order v3.
 It does not cover the separate GDI path seen in Inventor Home. See the
 [candidate README](../../patches/candidates/winewayland-foreign-child-surface/README.md)
-for layout, scope and validation. No runtime, L0, L2, L3 or L4 result
-is claimed yet.
+for layout and scope.
+
+The package job built the full experimental series at `811f073`. The
+paired X11 user32 and win32u jobs completed 56 units across i386 and
+x86_64. The two archived JSON summaries were byte-identical. Running
+the repository comparator on them reported zero regressions and zero
+other changes. The CI comparison step failed its file-existence check
+because both archives keep the JSON inside `out/`. Native Wayland L3,
+Claude review and AutoCAD L4 remain pending. [Package and paired results](https://github.com/Harvi654/winum/actions/runs/48469781313)
