@@ -45,7 +45,7 @@ flowchart TD
 | L | Focus/input, bounds and DPI. User32 and host/controller callbacks. | UNKNOWN after visible render. | E/H first, then M/N. | Click, type, resize, move between scales. Compare focus and logical/physical bounds. | Medium / high / one independently reproduced mismatch at a time. |
 | M | Inventor Home, hosted UI events. Wine path to identify. | HISTORICALLY CONFIRMED initial bridge response. | J/K and L. | Matched Home/Open/New, view switch, shutdown after synthetic tests. | Integration only / high / shared Wine fix conditional. |
 | N | AutoCAD Start, hosted UI events. Wine path to identify. | CONFIRMED maintainer v2 white page observation. Cause UNKNOWN. | J/K and L. V2 Open dialog is an independent success. | Matched Start/Open/New and drawing transitions with graphics mode held fixed. | Integration only / high / shared Wine fix conditional. |
-| O | Cursor ownership and lifetime. GetIconInfo, win32u handle lookup and Wayland cursor buffer creation. | CONFIRMED AutoCAD trace signature matching the Neutron mechanism. Windows reference CONFIRMED on both architectures. Wine API comparison pending. | Independent of pixels in C/K. Separate driver fallback from common API behavior. | Run the existing measurement on Wine and compare success, hotspot and masks with Windows. | Medium to high / high for common lifetime semantics / independent patch. |
+| O | Cursor ownership and lifetime. GetIconInfo, win32u handle lookup and Wayland cursor buffer creation. | CONFIRMED AutoCAD trace signature matching the Neutron mechanism. CONFIRMED API deviation on both architectures. Windows resolves the live foreign cursor, Wine returns 1402. | Independent of pixels in C/K. Separate driver fallback from common API behavior. | Use the measured Windows success, hotspot and masks as L1 expectations. | Medium to high / high for common lifetime semantics / independent patch. |
 
 The December 10 trace for AutoCAD on v3 (48250110677) had no dcomp.dll
 load or fixme:dcomp. It showed native D3D11/DXGI (DXVK), builtin DXGI and
@@ -64,4 +64,4 @@ failure and applicability to AutoCAD's presenter remain to be verified.
 Critical path: run the bounded [native attachment comparison](TEST-PLAN.md#b1-gpu-child-ownership-control)
 with existing tracing. Locate the first D/E/G divergence before choosing a
 transfer design. The GDI tracing patch remains deferred. O proceeds
-independently using the [measured Windows reference](TEST-PLAN.md#e-foreign-cursor-l1).
+independently using the [measured Windows reference](TEST-PLAN.md#windows-and-wine-reference-2026-12-10).

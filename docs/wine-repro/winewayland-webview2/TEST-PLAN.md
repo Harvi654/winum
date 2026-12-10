@@ -237,11 +237,22 @@ cursor symptom. [Neutron precedent](https://github.com/Nico-LaFoucate/neutron-wi
 **Stop:** once Windows reference behavior and Wine's first divergence are
 recorded. The public API result determines the scope of any common fix.
 
-### Windows reference, 2026-12-10
+### Windows and Wine reference, 2026-12-10
 
-Both `cross-process-cursor` executables from build 48439177952 completed
-with exit 0. For A-local, B-foreign and B-local, both i686 and x86_64
-returned `GetIconInfo=1 icon=0 hotspot=7,13 color=0`, mask dimensions
-32 by 64, AND checksum `2156d97e` and XOR checksum `2cd3e08f`.
-This establishes successful lookup of the live private monochrome cursor
-from another same-bitness process. The Wine comparison is pending.
+The maintainer ran both executables from build 48439177952. Each run
+completed with exit 0. Wine used winum-11.23-2 baseline `07e6450` in a
+disposable prefix configured for native Wayland.
+
+| System | A-local | B-foreign | B-local |
+| --- | --- | --- | --- |
+| Windows 10 offline VM, x86_64 and i686 | Success | Success | Success |
+| Wine baseline, x86_64 and i686 | Success | Failure, 1402 (`ERROR_INVALID_CURSOR_HANDLE`) | Success |
+
+Every successful lookup returned `icon=0 hotspot=7,13 color=0`, a
+32-by-64 mask, AND checksum `2156d97e` and XOR checksum `2cd3e08f`.
+This establishes a common API deviation for a live private monochrome
+cursor passed to a second process of the same bitness. Wine's
+`NtUserGetIconInfo` returns 1402 when `get_icon_ptr` fails. These measured
+Windows results supply the L1 expectations for that case. The API probe
+does not set a displayed cursor. The Wayland symptom has separate
+evidence in the AutoCAD trace.
