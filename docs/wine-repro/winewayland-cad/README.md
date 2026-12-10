@@ -541,6 +541,39 @@ command line - no difference noticed; no `err:cursor`, 12 `from other
 process` warnings. L4 of the foreign cursor candidate: passed
 (2026-12-10).
 
+## Upstream remote OpenGL swapchain on the Start page (2026-12-10)
+
+Wine 11.21 has a remote OpenGL swapchain (Rémi Bernon, e.g. `59ce420ef2`,
+`350474f3c1`, `211974e398`, `930d6bc53d`, `29f5c42036`, `9a83616b23`):
+when a window's root belongs to another process, the swapchain is
+created in the root's process (`WM_WINE_SWAPCHAIN_CREATE`, 100 ms
+timeout), images are D3DKMT objects, presentation is posted to the owner.
+In 11.23 it is only used by framebuffer OpenGL surfaces - the generic
+EGL driver or `EmulateModeset` - not by winewayland's own GL surfaces,
+and Vulkan has no such path.
+
+AutoCAD on `acad-wl`, cursor trial build, `WINEDEBUG=+pid,trace+d3dkmt`:
+
+- `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--use-angle=gl` alone: the
+  WebView2 process creates 24 winewayland OpenGL surfaces (374 updates,
+  0 reconfigures) and no remote swapchain - page grey, as before.
+- Plus `HKCU\Software\Wine\AppDefaults\msedgewebview2.exe\X11
+  Driver` `EmulateModeset=y`: the WebView2 process uses framebuffer
+  surfaces ("Using experimental framebuffer OpenGL surface", 12) and
+  14 `d3dkmt_swapchain_create_remote`; AutoCAD's process creates 4
+  swapchains (1920x854) and releases 173 images while WebView2 acquires
+  178 and queues 174 presents. The page turns from grey to white, but no
+  content appears.
+
+So the remote mechanism runs end to end between the two processes, but
+the presented images carry no content. In 11.23 the swapchain images are
+placeholder D3DKMT resources ("Create some dummy resources for swapchain
+objects", `7ffaf92984`); the driver entry that creates real shareable
+images (`b99de3f7e8`, "Add a driver entry to create a D3DKMT resource")
+and the fd export (`6189051058`) came after 11.23, implemented so far
+only by winemac (IOSurface, `5cf8b2f7e3`, `cb666e1dde`), not by
+winewayland or winex11 (upstream master `00bebd7f54`, 2026-12-08).
+
 ## Next steps
 
 1. Run AutoCAD on the same copy with neutron-wine 11.10-231 and note
