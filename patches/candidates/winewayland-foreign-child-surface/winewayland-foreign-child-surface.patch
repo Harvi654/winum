@@ -1,0 +1,705 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [DRAFT] winewayland: Present a diagnostic frame from a foreign Vulkan child
+
+AI-assisted (Codex), original code; LGPL-2.1-or-later. Not submitted upstream.
+
+Windows 10 and XWayland show the foreign Vulkan child in present-stack-vk.
+On Wine 11.23 native Wayland it remains roleless: the renderer cannot
+attach its surface on the parent's Wayland connection. Wine's Vulkan
+bridge reads a supported frame while it still owns the image. An internal
+message delivers the copy to the Wayland driver that owns the parent.
+These two modules handle the GPU transfer and the Wayland role respectively.
+
+Neutron Wine's owner-side frame presentation was a diagnostic precedent.
+This experiment uses its own Vulkan readback and Wine window messaging.
+Requires the Wine 11.23 client subsurface z-order v3 candidate.
+
+v1 (2026-12-10): An opt-in single-frame diagnostic with bounded extent,
+transfer retries and owner-side lifetime tracking.
+
+diff --git a/dlls/win32u/message.c b/dlls/win32u/message.c
+index b6abebb..24866f8 100644
+--- a/dlls/win32u/message.c
++++ b/dlls/win32u/message.c
+@@ -406,6 +406,7 @@ static const unsigned int message_pointer_flags[] =
+ /* check whether a given message type includes pointers */
+ static inline BOOL is_pointer_message( UINT message, WPARAM wparam )
+ {
++    if (message == WM_WINE_FOREIGN_FRAME) return TRUE;
+     if (message >= 8*sizeof(message_pointer_flags)) return FALSE;
+     if (message == WM_DEVICECHANGE && !(wparam & 0x8000)) return FALSE;
+     return (message_pointer_flags[message / 32] & SET(message)) != 0;
+@@ -717,11 +718,13 @@ static BOOL unpack_message( HWND hwnd, UINT message, WPARAM *wparam, LPARAM *lpa
+         memcpy( *buffer, &wp, sizeof(wp) );
+         break;
+     }
++    case WM_WINE_FOREIGN_FRAME:
+     case WM_COPYDATA:
+     {
+         COPYDATASTRUCT cds;
+         if (size < sizeof(ps->cds)) return FALSE;
+         cds.dwData = (ULONG_PTR)unpack_ptr( ps->cds.dwData );
++        if (message == WM_WINE_FOREIGN_FRAME && ps->cds.cbData > size - sizeof(ps->cds)) return FALSE;
+         if (ps->cds.lpData)
+         {
+             cds.cbData = ps->cds.cbData;
+@@ -1101,6 +1104,7 @@ static size_t pack_message( HWND hwnd, UINT message, WPARAM wparam, LPARAM lpara
+         push_data( data, &data->ps.wp, sizeof(data->ps.wp) );
+         return sizeof(data->ps.wp);
+     }
++    case WM_WINE_FOREIGN_FRAME:
+     case WM_COPYDATA:
+     {
+         COPYDATASTRUCT *cds = (COPYDATASTRUCT *)lparam;
+@@ -4073,6 +4077,9 @@ LRESULT WINAPI NtUserDispatchMessage( const MSG *msg )
+                 toggle_caret( msg->hwnd );
+                 return 0;
+ 
++            case WINE_FOREIGN_FRAME_TIMER:
++                return user_driver->pWindowMessage( msg->hwnd, WM_WINE_FOREIGN_FRAME, 0, 0 );
++
+             case SYSTEM_TIMER_TRACK_MOUSE:
+                 update_mouse_tracking_info( msg->hwnd );
+                 return 0;
+diff --git a/dlls/win32u/ntuser_private.h b/dlls/win32u/ntuser_private.h
+index 3a9dfa2..4bbf4c7 100644
+--- a/dlls/win32u/ntuser_private.h
++++ b/dlls/win32u/ntuser_private.h
+@@ -135,6 +135,7 @@ struct user_thread_info
+     struct list                   known_pointers;         /* list of known pointers */
+ };
+ 
++extern RECT get_client_surface_rects( HWND toplevel, HWND hwnd, RECT *monitor_rect );
+ extern struct user_thread_info *get_user_thread_info(void);
+ 
+ struct hook_extra_info
+diff --git a/dlls/win32u/vulkan.c b/dlls/win32u/vulkan.c
+index 045a53a..3f3a53d 100644
+--- a/dlls/win32u/vulkan.c
++++ b/dlls/win32u/vulkan.c
+@@ -155,6 +155,8 @@ struct swapchain
+     struct vulkan_swapchain obj;
+     struct surface *surface;
+     VkExtent2D extents;
++    VkFormat foreign_format;
++    LONG foreign_sent, foreign_attempts;
+ };
+ 
+ static struct swapchain *swapchain_from_handle( VkSwapchainKHR handle )
+@@ -1896,6 +1898,7 @@ static VkResult win32u_vkCreateSwapchainKHR( VkDevice client_device, const VkSwa
+     VkSurfaceCapabilitiesKHR capabilities;
+     VkSwapchainKHR host_swapchain;
+     RECT client_rect;
++    BOOL foreign_copy;
+     VkResult res;
+ 
+     if (!NtUserIsWindow( surface->hwnd ))
+@@ -1919,6 +1922,15 @@ static VkResult win32u_vkCreateSwapchainKHR( VkDevice client_device, const VkSwa
+     else if (client_surface_set_color_space( surface->client, create_info->imageColorSpace ))
+         create_info_host.imageColorSpace = VK_COLOR_SPACE_PASS_THROUGH_EXT;
+ 
++    foreign_copy = surface->client->foreign_frame &&
++        (capabilities.supportedUsageFlags & VK_IMAGE_USAGE_TRANSFER_SRC_BIT) &&
++        !(create_info->flags & VK_SWAPCHAIN_CREATE_PROTECTED_BIT_KHR) &&
++        (create_info->imageFormat == VK_FORMAT_B8G8R8A8_UNORM ||
++         create_info->imageFormat == VK_FORMAT_B8G8R8A8_SRGB ||
++         create_info->imageFormat == VK_FORMAT_R8G8B8A8_UNORM ||
++         create_info->imageFormat == VK_FORMAT_R8G8B8A8_SRGB);
++    if (foreign_copy) create_info_host.imageUsage |= VK_IMAGE_USAGE_TRANSFER_SRC_BIT;
++
+     /* If the swapchain image size is not equal to the presentation size (e.g. because of DPI virtualization or
+      * display mode change emulation), MoltenVK's vkQueuePresentKHR returns VK_SUBOPTIMAL_KHR.
+      * Create the swapchain with VkSwapchainPresentScalingCreateInfoEXT to avoid this.
+@@ -1934,7 +1946,15 @@ static VkResult win32u_vkCreateSwapchainKHR( VkDevice client_device, const VkSwa
+ 
+     if (!(swapchain = calloc( 1, sizeof(*swapchain) ))) return VK_ERROR_OUT_OF_HOST_MEMORY;
+ 
+-    if ((res = device->p_vkCreateSwapchainKHR( device->host.device, &create_info_host, NULL, &host_swapchain )))
++    res = device->p_vkCreateSwapchainKHR( device->host.device, &create_info_host, NULL, &host_swapchain );
++    if (res == VK_ERROR_FORMAT_NOT_SUPPORTED && foreign_copy &&
++        !(create_info->imageUsage & VK_IMAGE_USAGE_TRANSFER_SRC_BIT))
++    {
++        foreign_copy = FALSE;
++        create_info_host.imageUsage = create_info->imageUsage;
++        res = device->p_vkCreateSwapchainKHR( device->host.device, &create_info_host, NULL, &host_swapchain );
++    }
++    if (res)
+     {
+         free( swapchain );
+         return res;
+@@ -1943,6 +1963,9 @@ static VkResult win32u_vkCreateSwapchainKHR( VkDevice client_device, const VkSwa
+     vulkan_object_init( &swapchain->obj.obj, host_swapchain );
+     swapchain->surface = surface;
+     swapchain->extents = create_info->imageExtent;
++    if (foreign_copy && create_info_host.imageExtent.width == swapchain->extents.width &&
++        create_info_host.imageExtent.height == swapchain->extents.height)
++        swapchain->foreign_format = create_info->imageFormat;
+     instance->p_insert_object( instance, &swapchain->obj.obj );
+ 
+     *ret = swapchain->obj.client.swapchain;
+@@ -2019,6 +2042,156 @@ static VkResult win32u_vkAcquireNextImageKHR( VkDevice client_device, VkSwapchai
+     return res;
+ }
+ 
++/*
++ * One-frame diagnostic for a Wayland child whose native parent is owned by
++ * another client. Run after client_surface_update() and outside its locks.
++ */
++static VkResult copy_foreign_frame( struct vulkan_queue *queue, struct swapchain *swapchain,
++                                   VkPresentInfoKHR *present, struct wine_foreign_frame *frame )
++{
++    struct vulkan_device *device = queue->device;
++    struct vulkan_physical_device *physical = device->physical_device;
++    VkDevice host = device->host.device;
++    VkBufferCreateInfo buffer_info = { .sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO,
++        .size = (VkDeviceSize)frame->width * frame->height * 4, .usage = VK_BUFFER_USAGE_TRANSFER_DST_BIT };
++    VkMemoryAllocateInfo memory_info = { .sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO };
++    VkCommandPoolCreateInfo pool_info = { .sType = VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO,
++        .queueFamilyIndex = queue->info.queueFamilyIndex };
++    VkCommandBufferAllocateInfo alloc_info = { .sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO,
++        .level = VK_COMMAND_BUFFER_LEVEL_PRIMARY, .commandBufferCount = 1 };
++    VkCommandBufferBeginInfo begin_info = { .sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO,
++        .flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT };
++    VkBufferImageCopy copy = { .imageSubresource = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1 },
++        .imageExtent = { frame->width, frame->height, 1 } };
++    VkImageMemoryBarrier barrier = { .sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER,
++        .dstAccessMask = VK_ACCESS_TRANSFER_READ_BIT,
++        .oldLayout = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR, .newLayout = VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
++        .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED, .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
++        .subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 } };
++    VkMemoryBarrier host_read = { .sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER,
++        .srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT, .dstAccessMask = VK_ACCESS_HOST_READ_BIT };
++    VkMemoryRequirements requirements;
++    VkDeviceMemory memory = VK_NULL_HANDLE;
++    VkBuffer buffer = VK_NULL_HANDLE;
++    VkCommandPool pool = VK_NULL_HANDLE;
++    VkCommandBuffer cmd;
++    VkPipelineStageFlags stages[16];
++    VkSubmitInfo submit = { .sType = VK_STRUCTURE_TYPE_SUBMIT_INFO, .pWaitDstStageMask = stages,
++        .commandBufferCount = 1, .pCommandBuffers = &cmd };
++    VkImage images[32];
++    VkQueueFamilyProperties *families;
++    uint32_t i, count = ARRAY_SIZE(images);
++    const VkMemoryPropertyFlags coherent = VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT;
++    VkResult result = VK_SUCCESS;
++    void *view = NULL;
++
++    if (present->waitSemaphoreCount > ARRAY_SIZE(stages) || queue->info.flags) return VK_SUCCESS;
++    physical->instance->p_vkGetPhysicalDeviceQueueFamilyProperties( physical->host.physical_device, &count, NULL );
++    if (queue->info.queueFamilyIndex >= count || !(families = malloc( count * sizeof(*families) ))) return VK_SUCCESS;
++    physical->instance->p_vkGetPhysicalDeviceQueueFamilyProperties( physical->host.physical_device, &count, families );
++    i = queue->info.queueFamilyIndex;
++    if (i >= count || !(families[i].queueFlags & VK_QUEUE_GRAPHICS_BIT))
++    {
++        free( families );
++        return VK_SUCCESS;
++    }
++    free( families );
++
++    count = ARRAY_SIZE(images);
++    if (device->p_vkGetSwapchainImagesKHR( host, swapchain->obj.host.swapchain, &count, images ) ||
++        present->pImageIndices[0] >= count) return VK_SUCCESS;
++    barrier.image = images[present->pImageIndices[0]];
++
++    if (device->p_vkCreateBuffer( host, &buffer_info, NULL, &buffer )) goto done;
++    device->p_vkGetBufferMemoryRequirements( host, buffer, &requirements );
++    for (i = 0; i < physical->memory_properties.memoryTypeCount; ++i)
++        if ((requirements.memoryTypeBits & (1u << i)) &&
++            (physical->memory_properties.memoryTypes[i].propertyFlags & coherent) == coherent) break;
++    if (i == physical->memory_properties.memoryTypeCount) goto done;
++    memory_info.allocationSize = requirements.size;
++    memory_info.memoryTypeIndex = i;
++    if (device->p_vkAllocateMemory( host, &memory_info, NULL, &memory ) ||
++        device->p_vkBindBufferMemory( host, buffer, memory, 0 ) ||
++        device->p_vkMapMemory( host, memory, 0, VK_WHOLE_SIZE, 0, &view ) ||
++        device->p_vkCreateCommandPool( host, &pool_info, NULL, &pool )) goto done;
++    alloc_info.commandPool = pool;
++    if (device->p_vkAllocateCommandBuffers( host, &alloc_info, &cmd ) ||
++        device->p_vkBeginCommandBuffer( cmd, &begin_info )) goto done;
++    device->p_vkCmdPipelineBarrier( cmd, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, 0,
++                                    0, NULL, 0, NULL, 1, &barrier );
++    device->p_vkCmdCopyImageToBuffer( cmd, barrier.image, barrier.newLayout, buffer, 1, &copy );
++    barrier.oldLayout = VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL;
++    barrier.newLayout = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;
++    barrier.srcAccessMask = VK_ACCESS_TRANSFER_READ_BIT;
++    barrier.dstAccessMask = 0;
++    device->p_vkCmdPipelineBarrier( cmd, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, 0,
++                                    0, NULL, 0, NULL, 1, &barrier );
++    device->p_vkCmdPipelineBarrier( cmd, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_HOST_BIT, 0,
++                                    1, &host_read, 0, NULL, 0, NULL );
++    if (device->p_vkEndCommandBuffer( cmd )) goto done;
++
++    for (i = 0; i < present->waitSemaphoreCount; ++i) stages[i] = VK_PIPELINE_STAGE_TRANSFER_BIT;
++    submit.waitSemaphoreCount = present->waitSemaphoreCount;
++    submit.pWaitSemaphores = present->pWaitSemaphores;
++    result = device->p_vkQueueSubmit( queue->host.queue, 1, &submit, VK_NULL_HANDLE );
++    if (result) goto done;
++
++    /* The copy consumed the original waits. Keep native present, without
++     * waiting on those binary semaphores again, once the copy is complete. */
++    present->waitSemaphoreCount = 0;
++    result = device->p_vkQueueWaitIdle( queue->host.queue );
++    if (result) goto done;
++
++    memcpy( frame->pixels, view, buffer_info.size );
++    if (swapchain->foreign_format == VK_FORMAT_R8G8B8A8_UNORM ||
++        swapchain->foreign_format == VK_FORMAT_R8G8B8A8_SRGB)
++        for (i = 0; i < buffer_info.size; i += 4)
++        {
++            BYTE red = frame->pixels[i];
++            frame->pixels[i] = frame->pixels[i + 2];
++            frame->pixels[i + 2] = red;
++        }
++    frame->ready = 1;
++
++done:
++    if (pool) device->p_vkDestroyCommandPool( host, pool, NULL );
++    if (view) device->p_vkUnmapMemory( host, memory );
++    if (buffer) device->p_vkDestroyBuffer( host, buffer, NULL );
++    if (memory) device->p_vkFreeMemory( host, memory, NULL );
++    return result;
++}
++
++static struct wine_foreign_frame *prepare_foreign_frame( struct swapchain *swapchain, HWND *root )
++{
++    struct wine_foreign_frame *frame;
++    HWND hwnd = swapchain->surface->hwnd;
++    UINT width = swapchain->extents.width, height = swapchain->extents.height;
++    RECT rect;
++
++    if (!swapchain->foreign_format || ReadNoFence( &swapchain->foreign_sent ) ||
++        ReadNoFence( &swapchain->foreign_attempts ) >= 3 || !width || !height ||
++        width > WINE_FOREIGN_FRAME_MAX_EDGE || height > WINE_FOREIGN_FRAME_MAX_EDGE ||
++        !(*root = NtUserGetAncestor( hwnd, GA_ROOT )) || hwnd == *root ||
++        is_current_process_window( *root ) || !NtUserIsWindowVisible( hwnd ) ||
++        !NtUserGetWindowRect( hwnd, &rect, 96 )) return NULL;
++    if (InterlockedCompareExchange( &swapchain->foreign_sent, 1, 0 )) return NULL;
++    InterlockedIncrement( &swapchain->foreign_attempts );
++    if (!(frame = calloc( 1, sizeof(*frame) + width * height * 4 )))
++    {
++        InterlockedExchange( &swapchain->foreign_sent, 0 );
++        return NULL;
++    }
++
++    frame->child = wine_server_user_handle( hwnd );
++    frame->producer = GetCurrentProcessId();
++    frame->stamp = NtGetTickCount();
++    frame->width = width;
++    frame->height = height;
++    frame->window_rect = rect;
++    get_client_surface_rects( *root, hwnd, &frame->client_rect );
++    return frame;
++}
++
+ static VkResult win32u_vkQueuePresentKHR( VkQueue client_queue, const VkPresentInfoKHR *client_present_info )
+ {
+     VkPresentInfoKHR *present_info = (VkPresentInfoKHR *)client_present_info; /* cast away const, it has been copied in the thunks */
+@@ -2026,6 +2199,10 @@ static VkResult win32u_vkQueuePresentKHR( VkQueue client_queue, const VkPresentI
+     VkSwapchainKHR swapchains_buffer[16], *swapchains = swapchains_buffer;
+     struct vulkan_device *device = queue->device;
+     const VkSwapchainKHR *client_swapchains;
++    struct wine_foreign_frame *frame = NULL;
++    struct swapchain *foreign = NULL;
++    HWND root;
++    BOOL accepted = FALSE;
+     VkResult res;
+ 
+     TRACE( "queue %p, present_info %p\n", queue, present_info );
+@@ -2057,6 +2234,19 @@ static VkResult win32u_vkQueuePresentKHR( VkQueue client_queue, const VkPresentI
+         client_surface_update( surface->client );
+     }
+ 
++    if (present_info->swapchainCount == 1 && !present_info->pNext)
++    {
++        foreign = swapchain_from_handle( client_swapchains[0] );
++        if ((frame = prepare_foreign_frame( foreign, &root )))
++        {
++            if ((res = copy_foreign_frame( queue, foreign, present_info, frame )))
++            {
++                if (present_info->pResults) present_info->pResults[0] = res;
++                goto done;
++            }
++        }
++    }
++
+     res = device->p_vkQueuePresentKHR( queue->host.queue, present_info );
+ 
+     for (uint32_t i = 0; i < present_info->swapchainCount; i++)
+@@ -2086,6 +2276,19 @@ static VkResult win32u_vkQueuePresentKHR( VkQueue client_queue, const VkPresentI
+         }
+     }
+ 
++    if (frame && frame->ready && res >= VK_SUCCESS)
++    {
++        COPYDATASTRUCT data = { .cbData = sizeof(*frame) + frame->width * frame->height * 4,
++                                .lpData = frame };
++        accepted = !!send_message_timeout( root, WM_WINE_FOREIGN_FRAME, 0, (LPARAM)&data,
++                                           SMTO_BLOCK | SMTO_ABORTIFHUNG, 100, FALSE );
++        TRACE_(fps)( "foreign frame child %#x accepted %d elapsed %lu ms\n",
++                     frame->child, accepted, (ULONG)(NtGetTickCount() - frame->stamp) );
++    }
++
++done:
++    if (frame && !accepted) InterlockedExchange( &foreign->foreign_sent, 0 );
++    free( frame );
+     if (swapchains != swapchains_buffer) free( swapchains );
+ 
+     if (TRACE_ON( fps ))
+diff --git a/dlls/win32u/window.c b/dlls/win32u/window.c
+index 557b8b9..a95a1ec 100644
+--- a/dlls/win32u/window.c
++++ b/dlls/win32u/window.c
+@@ -330,7 +330,7 @@ void detach_client_surfaces( HWND hwnd )
+     pthread_mutex_unlock( &surfaces_lock );
+ }
+ 
+-static RECT get_client_surface_rects( HWND toplevel, HWND hwnd, RECT *monitor_rect )
++RECT get_client_surface_rects( HWND toplevel, HWND hwnd, RECT *monitor_rect )
+ {
+     struct ratio scale = get_win_monitor_scale( hwnd );
+     UINT dpi = get_dpi_for_window( hwnd );
+diff --git a/dlls/winewayland.drv/wayland_surface.c b/dlls/winewayland.drv/wayland_surface.c
+index 86ac0e4..a99af36 100644
+--- a/dlls/winewayland.drv/wayland_surface.c
++++ b/dlls/winewayland.drv/wayland_surface.c
+@@ -28,6 +28,7 @@
+ #include <stdlib.h>
+ #include <unistd.h>
+ 
++#include "ntstatus.h"
+ #include "waylanddrv.h"
+ #include "wine/debug.h"
+ #include "wine/server.h"
+@@ -332,8 +333,12 @@ err:
+  *
+  * Destroys a wayland surface.
+  */
++static void foreign_surface_release(struct wayland_foreign_surface *foreign);
++
+ void wayland_surface_destroy(struct wayland_surface *surface)
+ {
++    if (surface->foreign_frame) foreign_surface_release(surface->foreign_frame);
++
+     pthread_mutex_lock(&process_wayland.pointer.mutex);
+     if (process_wayland.pointer.focused_hwnd == surface->hwnd)
+     {
+@@ -810,6 +815,183 @@ static void wayland_surface_reconfigure_client(struct wayland_surface *surface,
+     client->rect = *client_rect;
+ }
+ 
++/*
++ * A single diagnostic frame on the parent's Wayland connection. The proxy
++ * belongs to the current parent surface generation and does not take input.
++ */
++static void foreign_surface_release(struct wayland_foreign_surface *foreign)
++{
++    if (InterlockedDecrement(&foreign->ref)) return;
++    if (foreign->client.wl_subsurface) wl_subsurface_destroy(foreign->client.wl_subsurface);
++    if (foreign->client.wp_viewport) wp_viewport_destroy(foreign->client.wp_viewport);
++    if (foreign->client.wl_surface) wl_surface_destroy(foreign->client.wl_surface);
++    if (foreign->producer) NtClose(foreign->producer);
++    free(foreign);
++}
++
++static void foreign_buffer_release(void *data, struct wl_buffer *buffer)
++{
++    wayland_shm_buffer_unref(data);
++}
++
++static const struct wl_buffer_listener foreign_buffer_listener = { foreign_buffer_release };
++
++static struct wayland_foreign_surface *foreign_surface_create(const struct wine_foreign_frame *frame)
++{
++    struct wayland_foreign_surface *foreign;
++    CLIENT_ID cid = { ULongToHandle(frame->producer), NULL };
++    OBJECT_ATTRIBUTES attr;
++    struct wl_region *empty;
++
++    if (!(foreign = calloc(1, sizeof(*foreign)))) return NULL;
++    foreign->ref = 1;
++    foreign->child = ULongToHandle(frame->child);
++    foreign->window_rect = frame->window_rect;
++    InitializeObjectAttributes(&attr, NULL, 0, NULL, NULL);
++    if (NtOpenProcess(&foreign->producer, SYNCHRONIZE, &attr, &cid)) goto failed;
++
++    if (!(foreign->client.wl_surface = wl_compositor_create_surface(process_wayland.wl_compositor)))
++        goto failed;
++    if (!(foreign->client.wp_viewport = wp_viewporter_get_viewport(process_wayland.wp_viewporter,
++                                                                  foreign->client.wl_surface)))
++        goto failed;
++    if (!(empty = wl_compositor_create_region(process_wayland.wl_compositor))) goto failed;
++    wl_surface_set_input_region(foreign->client.wl_surface, empty);
++    wl_region_destroy(empty);
++    return foreign;
++
++failed:
++    foreign_surface_release(foreign);
++    return NULL;
++}
++
++static BOOL foreign_surface_live(const struct wayland_foreign_surface *foreign, HWND root)
++{
++    LARGE_INTEGER poll = {0};
++    RECT rect;
++
++    return NtWaitForSingleObject(foreign->producer, FALSE, &poll) == STATUS_TIMEOUT &&
++           NtUserGetAncestor(foreign->child, GA_ROOT) == root &&
++           NtUserIsWindowVisible(foreign->child) &&
++           NtUserGetWindowRect(foreign->child, &rect, 96) && EqualRect(&rect, &foreign->window_rect);
++}
++
++static void foreign_surface_tick(HWND root)
++{
++    struct wayland_foreign_surface *foreign = NULL;
++    struct wayland_win_data *data;
++    struct wayland_surface *parent;
++    BOOL remove = FALSE;
++
++    if ((data = wayland_win_data_get(root)))
++    {
++        if ((parent = data->wayland_surface) && (foreign = parent->foreign_frame))
++            InterlockedIncrement(&foreign->ref);
++        wayland_win_data_release(data);
++    }
++    if (!foreign)
++    {
++        NtUserKillSystemTimer(root, WINE_FOREIGN_FRAME_TIMER);
++        return;
++    }
++
++    /* Query the producer and the window tree outside the driver lock. */
++    if (!foreign_surface_live(foreign, root) && (data = wayland_win_data_get(root)))
++    {
++        if ((parent = data->wayland_surface) && parent->foreign_frame == foreign)
++        {
++            parent->foreign_frame = NULL;
++            remove = TRUE;
++        }
++        wayland_win_data_release(data);
++    }
++    if (remove)
++    {
++        foreign_surface_release(foreign);
++        NtUserKillSystemTimer(root, WINE_FOREIGN_FRAME_TIMER);
++        wl_display_flush(process_wayland.wl_display);
++    }
++    foreign_surface_release(foreign);
++}
++
++LRESULT wayland_foreign_frame(HWND root, const COPYDATASTRUCT *data_msg)
++{
++    const struct wine_foreign_frame *frame;
++    struct wayland_foreign_surface *foreign = NULL, *old = NULL;
++    struct wayland_shm_buffer *buffer = NULL;
++    struct wayland_win_data *data;
++    struct wayland_surface *parent;
++    RECT rect, bounds;
++    BOOL attached = FALSE;
++    size_t bytes;
++
++    if (!data_msg)
++    {
++        foreign_surface_tick(root);
++        return 0;
++    }
++    if (!wayland_foreign_frame_enabled() || data_msg->cbData < sizeof(*frame) || !data_msg->lpData)
++        return 0;
++    frame = data_msg->lpData;
++    if (!frame->ready || !frame->width || !frame->height ||
++        !frame->producer || !frame->child ||
++        frame->width > WINE_FOREIGN_FRAME_MAX_EDGE || frame->height > WINE_FOREIGN_FRAME_MAX_EDGE ||
++        NtGetTickCount() - frame->stamp > 2000 ||
++        ULongToHandle(frame->child) == root)
++        return 0;
++    bytes = (size_t)frame->width * frame->height * 4;
++    if (data_msg->cbData != sizeof(*frame) + bytes ||
++        frame->client_rect.left < 0 || frame->client_rect.top < 0 ||
++        frame->client_rect.right > 32768 || frame->client_rect.bottom > 32768 ||
++        IsRectEmpty(&frame->client_rect)) return 0;
++
++    if (!(foreign = foreign_surface_create(frame)) || !foreign_surface_live(foreign, root)) goto done;
++    if (!(buffer = wayland_shm_buffer_create(frame->width, frame->height, WL_SHM_FORMAT_XRGB8888))) goto done;
++    memcpy(buffer->map_data, frame->pixels, bytes);
++    if (!NtUserSetSystemTimer(root, WINE_FOREIGN_FRAME_TIMER, 250)) goto done;
++
++    if (!(data = wayland_win_data_get(root))) goto done;
++    if ((parent = data->wayland_surface))
++    {
++        rect = map_rect_to_surface(parent, frame->client_rect);
++        bounds = map_rect_to_surface(parent, parent->window.rect);
++        OffsetRect(&bounds, -bounds.left, -bounds.top);
++        /* Initial diagnostic covers an entirely contained client rectangle. */
++        if (!IsRectEmpty(&rect) && rect.left >= 0 && rect.top >= 0 &&
++            rect.right <= bounds.right && rect.bottom <= bounds.bottom &&
++            (foreign->client.wl_subsurface =
++                 wl_subcompositor_get_subsurface(process_wayland.wl_subcompositor,
++                                                   foreign->client.wl_surface, parent->wl_surface)))
++        {
++            wl_subsurface_set_desync(foreign->client.wl_subsurface);
++            wayland_surface_reconfigure_client(parent, &foreign->client, &frame->client_rect);
++            wl_buffer_add_listener(buffer->wl_buffer, &foreign_buffer_listener, buffer);
++            wl_surface_attach(foreign->client.wl_surface, buffer->wl_buffer, 0, 0);
++            wl_surface_damage_buffer(foreign->client.wl_surface, 0, 0, frame->width, frame->height);
++            wl_surface_commit(foreign->client.wl_surface);
++            old = parent->foreign_frame;
++            parent->foreign_frame = foreign;
++            wayland_stacking_changed();
++            buffer = NULL; /* compositor release owns this reference */
++            foreign = NULL;
++            attached = TRUE;
++        }
++    }
++    wayland_win_data_release(data);
++    if (old) foreign_surface_release(old);
++    if (attached)
++    {
++        wayland_restack_client_surfaces(root);
++        TRACE("foreign frame child=%#x parent=%p elapsed=%lu ms\n", frame->child, root,
++              (ULONG)(NtGetTickCount() - frame->stamp));
++    }
++
++done:
++    if (buffer) wayland_shm_buffer_unref(buffer);
++    if (foreign) foreign_surface_release(foreign);
++    return attached;
++}
++
+ /**********************************************************************
+  *          wayland_surface_reconfigure_xdg
+  *
+@@ -1389,6 +1571,14 @@ struct client_surface *WAYLAND_CreateClientSurface(HWND hwnd, int pixel_format,
+ 
+     if (!(client = client_surface_create(&wayland_client_surface_funcs, hwnd, pixel_format, raw))) return NULL;
+ 
++    if (wayland_foreign_frame_enabled())
++    {
++        HWND root = NtUserGetAncestor(hwnd, GA_ROOT);
++        HANDLE owner = root && root != hwnd ? NtUserQueryWindow(root, WindowProcess) : NULL;
++
++        client->client.foreign_frame = owner && owner != ULongToHandle(GetCurrentProcessId());
++    }
++
+     client->wl_surface =
+         wl_compositor_create_surface(process_wayland.wl_compositor);
+     if (!client->wl_surface)
+@@ -1648,3 +1838,9 @@ void wayland_surface_set_opacity(struct wayland_surface *surface, BYTE alpha, UI
+         wl_display_flush(process_wayland.wl_display);
+     }
+ }
++
++BOOL wayland_foreign_frame_enabled(void)
++{
++    const char *enabled = getenv("WINEWAYLAND_FOREIGN_CHILD");
++    return enabled && !strcmp(enabled, "1");
++}
+diff --git a/dlls/winewayland.drv/waylanddrv.h b/dlls/winewayland.drv/waylanddrv.h
+index 4429066..eb96026 100644
+--- a/dlls/winewayland.drv/waylanddrv.h
++++ b/dlls/winewayland.drv/waylanddrv.h
+@@ -278,12 +278,22 @@ struct wayland_shm_buffer
+     HRGN damage_region;
+ };
+ 
++struct wayland_foreign_surface
++{
++    struct wayland_client_surface client;
++    HWND child;
++    RECT window_rect;
++    HANDLE producer;
++    LONG ref;
++};
++
+ struct wayland_surface
+ {
+     HWND hwnd;
+     /* identifies this wayland_surface among those of the process (a counter) */
+     LONG id;
+ 
++    struct wayland_foreign_surface *foreign_frame;
+     struct wl_surface *wl_surface;
+     struct wp_viewport *wp_viewport;
+     struct wp_fractional_scale_v1 *wp_fractional_scale_v1;
+@@ -339,6 +349,8 @@ void wayland_output_use_xdg_extension(struct wayland_output *output);
+ extern const struct wp_color_manager_v1_listener color_manager_listener;
+ void color_management_init(void);
+ 
++BOOL wayland_foreign_frame_enabled(void);
++LRESULT wayland_foreign_frame(HWND root, const COPYDATASTRUCT *data_msg);
+ struct wayland_surface *wayland_surface_create(HWND hwnd);
+ void wayland_surface_destroy(struct wayland_surface *surface);
+ void wayland_surface_make_toplevel(struct wayland_surface *surface);
+diff --git a/dlls/winewayland.drv/window.c b/dlls/winewayland.drv/window.c
+index 40acb5b..764790e 100644
+--- a/dlls/winewayland.drv/window.c
++++ b/dlls/winewayland.drv/window.c
+@@ -525,6 +525,13 @@ void wayland_restack_client_surfaces(HWND toplevel)
+     below = surface->wl_surface;
+     for (i = 0; i < count; i++)
+     {
++        if (surface->foreign_frame && order[i] == surface->foreign_frame->child)
++        {
++            client = &surface->foreign_frame->client;
++            wl_subsurface_place_above(client->wl_subsurface, below);
++            below = client->wl_surface;
++            continue;
++        }
+         if (!(child = wayland_win_data_get(order[i]))) continue;
+         if ((client = child->client_surface) && client->wl_subsurface &&
+             client->toplevel == toplevel && client->toplevel_id == surface->id)
+@@ -833,6 +840,8 @@ LRESULT WAYLAND_WindowMessage(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
+ {
+     switch (msg)
+     {
++    case WM_WINE_FOREIGN_FRAME:
++        return wayland_foreign_frame(hwnd, (const COPYDATASTRUCT *)lp);
+     case WM_WAYLAND_INIT_DISPLAY_DEVICES:
+         NtUserCallNoParam(NtUserCallNoParam_DisplayModeChanged);
+         return 0;
+diff --git a/include/ntuser.h b/include/ntuser.h
+index 85cbf2b..ac72f8e 100644
+--- a/include/ntuser.h
++++ b/include/ntuser.h
+@@ -645,11 +645,22 @@ enum wine_internal_message
+     WM_WINE_SWAPCHAIN_INVALIDATE,
+     WM_WINE_SETPIXELFORMAT,
+     WM_WINE_FIRST_DRIVER_MSG = 0x80001000,  /* range of messages reserved for the USER driver */
++    WM_WINE_FOREIGN_FRAME = WM_WINE_FIRST_DRIVER_MSG + 0x40,
+     WM_WINE_CLIPCURSOR = 0x80001ff0, /* internal driver notification messages */
+     WM_WINE_SETCURSOR,
+     WM_WINE_LAST_DRIVER_MSG = 0x80001fff
+ };
+ 
++/* Experimental cross-process Wayland frame. The wire fields are fixed width. */
++#define WINE_FOREIGN_FRAME_MAX_EDGE 2048
++#define WINE_FOREIGN_FRAME_TIMER 0x5746
++struct wine_foreign_frame
++{
++    UINT child, producer, stamp, width, height, ready;
++    RECT window_rect, client_rect;
++    BYTE pixels[];
++};
++
+ /* internal IME message */
+ #define WM_IME_INTERNAL 0x287
+ #define IME_INTERNAL_ACTIVATE   0x17
+diff --git a/include/wine/gdi_driver.h b/include/wine/gdi_driver.h
+index efc43db..932ed59 100644
+--- a/include/wine/gdi_driver.h
++++ b/include/wine/gdi_driver.h
+@@ -224,7 +224,7 @@ struct gdi_dc_funcs
+ };
+ 
+ /* increment this when you change the DC function table */
+-#define WINE_GDI_DRIVER_VERSION 110
++#define WINE_GDI_DRIVER_VERSION 111
+ 
+ #define GDI_PRIORITY_NULL_DRV        0  /* null driver */
+ #define GDI_PRIORITY_FONT_DRV      100  /* any font driver */
+@@ -279,6 +279,7 @@ struct client_surface
+     LONG                               offscreen;      /* client window is offscreen */
+     RECT                               virtual_rect;   /* virtual size and position in the toplevel ancestor, relative to its visible rect */
+     RECT                               monitor_rect;   /* raw physical size and position in the toplevel ancestor, relative to its visible rect */
++    BOOL                               foreign_frame; /* Wayland diagnostic readback enabled */
+     BOOL                               raw;            /* use the raw physical position and size for the host client surface */
+ };
+ 
