@@ -88,7 +88,7 @@ Their own AGENTS.md / HANDOFF.md cover the programs; this file covers Wine.
 - A test in `dlls/<dll>/tests/` with `ok()` / `todo_wine` that fails on
   vanilla Wine and passes with the patch. The test describes Windows, so it
   must pass on Windows.
-- Header of every patch: `From: Harvi654 <...>`, a subject in Wine style,
+- Header of each original winum patch: `From: Harvi654 <...>`, a subject in Wine style,
   "AI-assisted (<assistant>), original code; LGPL-2.1-or-later. Not
   submitted upstream.", what Windows does (measured), what Wine did, why
   the change is limited the way it is, and a dated `vN` paragraph for every
@@ -150,6 +150,15 @@ Their own AGENTS.md / HANDOFF.md cover the programs; this file covers Wine.
 - AI may have seen other projects' code (Mesa, ReactOS, ...): write
   original code and say so in the patch; for a larger patch ask a second
   model whether it resembles a known project.
+
+## Backports from Wine
+
+For a patch taken from public Wine upstream, preserve the upstream author
+in `From:`, the original subject and the upstream license. Identify the
+full upstream commit SHA and link its public source. Describe any local
+adaptations in a separate paragraph. Use “AI-assisted, original code”
+only for original local work. Keep upstream attribution distinct from
+the authorship and co-author trailer of the winum packaging commit.
 
 ## Wine upstream
 - Patches here are written with AI help and are **not** sent to Wine:
