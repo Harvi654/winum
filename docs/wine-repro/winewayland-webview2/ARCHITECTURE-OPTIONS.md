@@ -30,11 +30,11 @@ author before tests that mix software painting and client subsurfaces.
 
 ## GPU delivery for a foreign child HWND
 
-The foreign Vulkan child is visible on Windows and XWayland and absent
-on both native Wayland builds. The baseline driver looks up top-level
-window data locally before creating the subsurface. The
-[attachment comparison](TEST-PLAN.md#b1-gpu-child-ownership-control) should
-confirm where the runtime path first diverges.
+The baseline attachment trace identifies the first GPU divergence.
+The helper updates its client surface 22 times and never reconfigures
+it because the top-level surface is owned by A. The helper's surface
+therefore remains roleless. A renderer-side reorder cannot address
+that boundary. [Measured attachment comparison](TEST-PLAN.md#b1-gpu-child-ownership-control)
 
 A core Wayland object ID is connection-local. The subcompositor takes
 two surfaces known to the same connection. XDG foreign can establish a
@@ -49,10 +49,12 @@ a cross-client subsurface nor Win32 child clipping and stacking.
 | B owns a separate Wayland connection and surface | Core Wayland cannot place this surface as a subsurface of A. Separate toplevels can approximate window placement on some compositors at the cost of clipping, input and ordering fidelity. A single shared or brokered Wayland connection would need to mediate object lifetimes, IDs, event dispatch and WSI access. | V3 cannot order objects across connections. A broker that owns both surfaces could use v3, but adds architectural scope even before frame synchronization. |
 | Offscreen render and copy in A | B renders offscreen. A consumes finished frames and copies or composites them into its backing or an owner-side child subsurface. A CPU readback and upload is a practical diagnostic, with bandwidth, stalls and latency costs. A GPU copy still requires a shareable resource or explicit transfer path. Neutron's Adobe bridge is a precedent for delivering completed pixels to the owner. X11 is the visible reference through its different windowing path. | Batch and bound queued frames. Track producer completion, damage, release, clipping and generation changes. Copying into A's base surface risks covering the child with A's GPU content, as observed in Neutron's Ableton case. A separate owner-side surface allows v3 to stack B but still needs correct clipping and lifetime. |
 
-The owner-side subsurface is the first design to evaluate if the trace
-confirms missing parent attachment. After that evidence, establish whether
-one offscreen image can be imported and released on the same GPU and
-compositor before designing a swapchain or multi-frame queue. A one-frame
+Evaluate the owner-side subsurface first. A supplies the role, geometry
+and v3 stacking keyed by the foreign HWND. B transfers a completed image.
+Establish one exported image, one visible owner-side attach and one release
+acknowledgment on the same GPU and compositor before designing swapchain
+semantics or a multi-frame queue. Bind the transfer to A's surface generation
+and tear it down when either process or the HWND disappears. A one-frame
 copy can establish correctness when export is unavailable. Leave the GDI
 surface lifetime and raster-operation question separate until the GPU
 boundary and the app's active presenter are known.

@@ -106,19 +106,24 @@ not establish API success, surface attachment or display.
 [Linux result](https://github.com/Harvi654/winum/commit/58b2040939aad5b03a3a17a1dadf9dcc5a1bc54a) ·
 [Windows and teardown record](https://github.com/Harvi654/winum/blob/dc5081cdfa3ff689ad925f2f6cb3a1c980e1d9f3/docs/wine-repro/winewayland-cad/README.md#start-page-and-cursor-two-cheap-measurements-2026-12-10)
 
-**Next measurement:** run `auto nested` and `auto foreign` once each
-on native Wayland with the same EXE and baseline. Keep the existing
-visible-color report and collect a bounded `WINEDEBUG=+pid,+waylanddrv`
-and `WAYLAND_DEBUG=client` excerpt around B's first present. Attribute
-Wayland objects to their process and connection. Compare B's surface
-creation, parent lookup or subsurface request, buffer attach and commit.
-Stop at the first missing or changed step. If the stock trace cannot
-associate B with its objects, use a debugger or a single GPU-specific
-diagnostic at `wayland_client_surface_attach` to record B's HWND, the
-resolved top HWND and whether local `toplevel_data` and a parent surface
-exist. The source detaches on a failed local lookup. A mapped, buffered
-B would instead point toward placement, damage or stacking. Keep the
-separate GDI diagnostic deferred.
+**Attachment result:** baseline `07e6450`, `WINEDEBUG=+pid,trace+waylanddrv`,
+one `auto nested` versus `auto foreign` comparison:
+
+| Mode and process | Client surface updates | Client reconfigures |
+| --- | ---: | ---: |
+| Nested, one process | 36 | 38 |
+| Foreign, parent A | 8 | 9 |
+| Foreign, helper B | 22 | 0 |
+
+B has no local top-level surface for A. The trace and the driver's
+detach path identify the missing subsurface attachment. B's frames
+go to a roleless `wl_surface`. [CAD attachment trace](https://github.com/Harvi654/winum/blob/e87f622/docs/wine-repro/winewayland-cad/README.md#start-page-and-cursor-two-cheap-measurements-2026-12-10)
+
+**Next GPU measurement:** establish one producer image handoff,
+one import/attach in a subsurface on A's connection, one visible color,
+and one release before reuse. Check chosen format, modifier and sync
+support first. Keep the existing Vulkan test as the end-to-end control.
+Defer the GDI probe.
 
 ### B2. Deferred GDI diagnostics
 

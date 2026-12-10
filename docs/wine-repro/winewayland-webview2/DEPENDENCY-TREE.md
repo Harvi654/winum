@@ -34,7 +34,7 @@ flowchart TD
 | A | HWND parent, owner, PID and visibility. User32, win32u and wineserver window tree. | UNKNOWN for current WebView2 host. | B/C and H depend on correct relationships. V3 reads HWND snapshots. | Compare parent/owner/PID and visible rect. Missing or unexpected HWND means inspect creation first. | Low to diagnose / high if common logic changes / only if an isolated mismatch. |
 | B | Paint cycle and same-process clipping. DCE binds local window surface. | CONFIRMED on the baseline driver pair and Windows. | Control for C. V3 could matter only where other client surfaces overlap. | Green pixel count and WM_PAINT on both builds. | Low / high if common behavior changes / no current rationale. |
 | C | Cross-process child surface. GDI uses a DCE backing target. Vulkan WSI uses a client surface and subsurface. | CONFIRMED visual deviation in both forms. Same failure on baseline and v3. | Both reach D through distinct paths. V3 alone cannot restore either control. | Compare successful Windows and XWayland controls with native Wayland protocol attachment and visible pixels. | High / high / independent of v3. |
-| D | DC destination and GPU parent identity. Process-local Wine surfaces and Wayland connection ownership. | CONFIRMED protocol constraint and source lookup restrictions. First runtime GPU divergence is unmeasured. | C gates D. E/F consume the resulting surfaces. | Check whether foreign B gets a subsurface role and buffer commit to A on the same connection. Defer the DCE/buffer trace. | High / high / design depends on first divergent boundary. |
+| D | DC destination and GPU parent identity. Process-local Wine surfaces and Wayland connection ownership. | CONFIRMED protocol constraint and source lookup restrictions. CONFIRMED missing GPU attachment for the synthetic foreign child. | C gates D. E/F consume the resulting surfaces. | Trace confirms B never reconfigures as a subsurface. Next measure one owner-side buffer import and release. Defer the DCE/buffer trace. | High / high / design depends on first divergent boundary. |
 | E | Update region, sibling/child clipping and DC overrides. Server region, Wine dirty rects and Wayland attach/damage. | UNKNOWN for current anomaly. | D/F/G can each lead here. Candidate affects occlusion. | Sample clipped overlap and two alternating colors, compare owner buffer to capture. | Medium / high / only for an isolated mismatch. |
 | F | Resize/reparent/destroy. Win32u refs and driver role/parent recreation. | CONFIRMED in candidate Vulkan churn scope. GDI interaction UNKNOWN. | D/E/G. Respect candidate identity and lock ordering. | Run existing churn control, then recreate parent after first visible GDI frame if warranted. Compare new generation and stale pixels/errors. | High / high / reuse candidate, separate fault only. |
 | G | HWND stacking and visibility. V3 sorts Wayland client subsurfaces and checks generation. | CONFIRMED protocol results and v2 physical Vulkan result. V3 physical Vulkan UNKNOWN. V3 GDI control still has zero blue pixels. | F/G/E. | Existing stack test plus overlap removal if destination pixels exist. A/B/B reference for Vulkan. | Medium / high / covered by active candidate. |
@@ -61,7 +61,9 @@ under C. The shared ownership constraint is established. The exact runtime
 failure and applicability to AutoCAD's presenter remain to be verified.
 [CAD record](https://github.com/Harvi654/winum/blob/dc5081cdfa3ff689ad925f2f6cb3a1c980e1d9f3/docs/wine-repro/winewayland-cad/README.md#start-page-and-cursor-two-cheap-measurements-2026-12-10)
 
-Critical path: run the bounded [native attachment comparison](TEST-PLAN.md#b1-gpu-child-ownership-control)
-with existing tracing. Locate the first D/E/G divergence before choosing a
-transfer design. The GDI tracing patch remains deferred. O proceeds
-independently using the [measured Windows reference](TEST-PLAN.md#windows-and-wine-reference-2026-12-10).
+Critical path: baseline `nested` produced 36 updates and 38 reconfigures.
+In `foreign`, A produced 8/9 and B produced 22/0. B has no parent
+surface on its Wayland connection, so its frames go to a roleless
+surface. Prioritize a parent-owned subsurface with buffer handoff.
+Check the real AutoCAD presenter separately. O remains independent.
+[CAD attachment trace](https://github.com/Harvi654/winum/blob/e87f622/docs/wine-repro/winewayland-cad/README.md#start-page-and-cursor-two-cheap-measurements-2026-12-10)
