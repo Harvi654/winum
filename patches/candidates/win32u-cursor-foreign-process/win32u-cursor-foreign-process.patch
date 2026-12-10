@@ -14,10 +14,25 @@ v1 (2026-12-10): First candidate, with a matching two-process cursoricon test.
 
 v2 (2026-12-10): Include ntstatus.h for STATUS_BUFFER_TOO_SMALL.
 
+v3 (2026-12-10): Promote the existing cross-process bitmap assertions from todo_wine after the v2 paired run.
+
 diff --git a/dlls/user32/tests/cursoricon.c b/dlls/user32/tests/cursoricon.c
-index c72c4e6..45f5c47 100644
+index c72c4e6..c6ddb5b 100644
 --- a/dlls/user32/tests/cursoricon.c
 +++ b/dlls/user32/tests/cursoricon.c
+@@ -320,9 +320,9 @@ static LRESULT CALLBACK callback_child(HWND hwnd, UINT msg, WPARAM wParam, LPARA
+ 
+             memset(&info, 0, sizeof(info));
+             ret = GetIconInfo(cursor, &info);
+-            todo_wine ok(ret, "GetIconInfoEx failed with error %lu\n", GetLastError());
+-            todo_wine ok(info.hbmColor != NULL, "info.hmbColor was not set\n");
+-            todo_wine ok(info.hbmMask != NULL, "info.hmbColor was not set\n");
++            ok(ret, "GetIconInfo failed with error %lu\n", GetLastError());
++            ok(info.hbmColor != NULL, "info.hbmColor was not set\n");
++            ok(info.hbmMask != NULL, "info.hbmMask was not set\n");
+             DeleteObject(info.hbmColor);
+             DeleteObject(info.hbmMask);
+ 
 @@ -3111,6 +3111,99 @@ static void test_copy_image(void)
      }
  }

@@ -24,7 +24,15 @@ general foreign icons, foreign resource names, and other cursor APIs
 remain outside this candidate's measured scope. Color cursor behavior
 needs L4 and a later differential test if it requires more coverage.
 
-L0, the strict L1 Wine test on Windows, paired L2, independent review
-and L4 remain pending. The initial standalone MEASURE above provides
-the expected values for the test. The candidate is separate from the
-normal patch series.
+## Validation
+
+| Level | Result |
+| --- | --- |
+| L0 | Trial v2 passed. The first run failed to compile because cursoricon.c did not include ntstatus.h. V2 adds that include. V3 changes test assertions only. [Trial build](https://github.com/Harvi654/winum/actions/runs/48450161596) |
+| L1 | Passed on the maintainer's offline Windows 10 VM on 2026-12-10, using the strict `cursoricon foreign-only` test from the v2 trial. Both x86_64 and i686 exited 0. Each had summaries of 20 and 13 executed checks, with zero failures, todos, flaky checks or skips. [Test executable build](https://github.com/Harvi654/winum/actions/runs/48450152084) |
+| L2 | V2: the strict foreign test fails with 1402 on vanilla and passes with the candidate on both architectures. The existing foreign color cursor assertions succeed on the candidate and still have todo_wine, so the comparator reports failures. V3 removes those markers on the candidate side. V3 paired CI pending. [V2 paired CI](https://github.com/Harvi654/winum/actions/runs/48450152065) |
+| Review and L4 | Independent review and physical compositor/application validation pending. |
+
+The initial standalone MEASURE supplies the expected values for the
+strict test. L1 validates those assertions on Windows. The candidate's
+behavior on Wine is assessed separately by the paired runs.
