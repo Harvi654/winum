@@ -21,6 +21,10 @@
  *           a later child is created below the earlier one, 2026-12-09);
  *   raise   B is a sibling of A, then SetWindowPos(B, HWND_TOP);
  *   nested  B is a child of A, covering A's client area.
+ *   foreign B as with nested, but B and its swap chain belong to a second
+ *           process (this program started with "helper"), as WebView2's
+ *           window under AutoCAD's or Inventor's window does. Use Space,
+ *           not a click, to add and remove B in this mode.
  *
  * "auto" as the first argument measures instead: B is created, presents
  * for 500 ms, then the pixel at the centre of the children is read from
@@ -32,7 +36,7 @@
  * follows present-lag-vk.c (docs/wine-repro/winex11-vulkan-offscreen-present/).
  * vulkan-1.dll is loaded at run time.
  *
- * Usage: present-stack-vk.exe [auto|manual] [raise|nested]
+ * Usage: present-stack-vk.exe [auto|manual] [raise|nested|foreign]
  */
 #define VK_USE_PLATFORM_WIN32_KHR
 #define VK_NO_PROTOTYPES
@@ -83,7 +87,9 @@ struct chain
 static struct chain a, b;
 static HWND top;
 static RECT child_rect;
-static enum { PLACE_SIBLING, PLACE_RAISE, PLACE_NESTED } place;
+static enum { PLACE_SIBLING, PLACE_RAISE, PLACE_NESTED, PLACE_FOREIGN } place;
+static PROCESS_INFORMATION helper;
+static BOOL helper_running;
 
 static const float red[4] = {0.8f, 0.1f, 0.1f, 1.0f};
 static const float green[4] = {0.1f, 0.7f, 0.1f, 1.0f};
@@ -367,10 +373,57 @@ static void pump(void)
     }
 }
 
+static HWND find_foreign_b(void)
+{
+    return FindWindowExA(a.hwnd, NULL, "present_stack_vk_helper", NULL);
+}
+
+static void foreign_start(void)
+{
+    char exe[MAX_PATH], cmd[MAX_PATH + 96];
+    STARTUPINFOA si;
+
+    if (helper_running) return;
+    GetModuleFileNameA(NULL, exe, sizeof(exe));
+    sprintf(cmd, "\"%s\" helper %llu %ld %ld", exe, (unsigned long long)(ULONG_PTR)a.hwnd,
+            child_rect.right - child_rect.left, child_rect.bottom - child_rect.top);
+    memset(&si, 0, sizeof(si));
+    si.cb = sizeof(si);
+    fflush(stdout);
+    if (!CreateProcessA(exe, cmd, NULL, NULL, TRUE, 0, NULL, NULL, &si, &helper))
+    {
+        printf("FAIL CreateProcess helper %lu\n", GetLastError());
+        fflush(stdout);
+        return;
+    }
+    helper_running = TRUE;
+    printf("helper process %lu started for child B under A %p\n", helper.dwProcessId, a.hwnd);
+    fflush(stdout);
+}
+
+static void foreign_end(void)
+{
+    DWORD code = 0;
+    HWND hwnd;
+
+    if (!helper_running) return;
+    if ((hwnd = find_foreign_b())) PostMessageA(hwnd, WM_CLOSE, 0, 0);
+    else printf("child B of the helper not found\n");
+    if (WaitForSingleObject(helper.hProcess, 5000)) TerminateProcess(helper.hProcess, 99);
+    GetExitCodeProcess(helper.hProcess, &code);
+    CloseHandle(helper.hProcess);
+    CloseHandle(helper.hThread);
+    helper_running = FALSE;
+    printf("helper process ended, exit code %lu\n", code);
+    fflush(stdout);
+    chain_present(&a, red);
+}
+
 static void b_start(void)
 {
     HWND hwnd;
 
+    if (place == PLACE_FOREIGN) { foreign_start(); return; }
     if (b.hwnd) return;
     if (place == PLACE_NESTED)
         hwnd = CreateWindowA("present_stack_vk_child", "B", WS_CHILD | WS_VISIBLE | WS_CLIPSIBLINGS,
@@ -401,6 +454,7 @@ static void b_end(void)
 {
     HWND hwnd = b.hwnd;
 
+    if (place == PLACE_FOREIGN) { foreign_end(); return; }
     if (!hwnd) return;
     KillTimer(top, 1);
     printf("child B destroyed after %u presents\n", b.frames);
@@ -415,13 +469,13 @@ static LRESULT CALLBACK top_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lpar
     switch (msg)
     {
     case WM_LBUTTONDOWN:
-        if (b.hwnd) b_end(); else b_start();
+        if (b.hwnd || helper_running) b_end(); else b_start();
         return 0;
     case WM_TIMER:
         if (wparam == 1 && b.hwnd) chain_present(&b, (b.frames & 1) ? blue : green);
         return 0;
     case WM_KEYDOWN:
-        if (wparam == VK_SPACE) { if (b.hwnd) b_end(); else b_start(); }
+        if (wparam == VK_SPACE) { if (b.hwnd || helper_running) b_end(); else b_start(); }
         else if (wparam == VK_ESCAPE) DestroyWindow(hwnd);
         return 0;
     case WM_DESTROY:
@@ -443,6 +497,73 @@ static LRESULT CALLBACK child_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lp
         return 0;
     }
     return DefWindowProcA(hwnd, msg, wparam, lparam);
+}
+
+static LRESULT CALLBACK helper_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
+{
+    switch (msg)
+    {
+    case WM_TIMER:
+        chain_present(&b, (b.frames & 1) ? blue : green);
+        return 0;
+    case WM_CLOSE:
+        KillTimer(hwnd, 1);
+        printf("helper: child B destroyed after %u presents\n", b.frames);
+        fflush(stdout);
+        chain_destroy(&b);
+        DestroyWindow(hwnd);
+        return 0;
+    case WM_DESTROY:
+        PostQuitMessage(0);
+        return 0;
+    case WM_ERASEBKGND:
+        return 1;
+    case WM_PAINT:
+    {
+        PAINTSTRUCT ps;
+        BeginPaint(hwnd, &ps);
+        EndPaint(hwnd, &ps);
+        return 0;
+    }
+    }
+    return DefWindowProcA(hwnd, msg, wparam, lparam);
+}
+
+/* second process: child B under the first process's child A */
+static int helper_main(int argc, char **argv)
+{
+    WNDCLASSA wc;
+    HWND parent, hwnd;
+    MSG msg;
+    int w, h;
+
+    if (argc < 5) return fail("helper arguments", argc);
+    parent = (HWND)(ULONG_PTR)_strtoui64(argv[2], NULL, 10);
+    w = atoi(argv[3]);
+    h = atoi(argv[4]);
+    SetProcessDPIAware();
+    memset(&wc, 0, sizeof(wc));
+    wc.lpfnWndProc = helper_proc;
+    wc.hInstance = GetModuleHandleA(NULL);
+    wc.hCursor = LoadCursorA(NULL, (LPCSTR)IDC_ARROW);
+    wc.lpszClassName = "present_stack_vk_helper";
+    RegisterClassA(&wc);
+    hwnd = CreateWindowA("present_stack_vk_helper", "B", WS_CHILD | WS_VISIBLE | WS_CLIPSIBLINGS,
+                         0, 0, w, h, parent, NULL, wc.hInstance, NULL);
+    if (!hwnd) return fail("helper CreateWindow child of the other process's window", (int)GetLastError());
+    if (init_instance() || chain_create(&b, hwnd)) return 1;
+    printf("helper: child B %p created as a child of A %p (other process)\n", hwnd, parent);
+    fflush(stdout);
+    chain_present(&b, green);
+    SetTimer(hwnd, 1, 50, NULL);
+    while (GetMessageA(&msg, NULL, 0, 0) > 0)
+    {
+        TranslateMessage(&msg);
+        DispatchMessageA(&msg);
+    }
+    if (device) pvkDestroyDevice(device, NULL);
+    if (instance) pvkDestroyInstance(instance, NULL);
+    return 0;
 }
 
 static const char *which(COLORREF c)
@@ -470,7 +591,14 @@ static int measure(void)
     printf("before B: screen at the centre shows %s\n", which(c));
 
     b_start();
-    if (!b.hwnd) return 1;
+    if (place == PLACE_FOREIGN)
+    {
+        if (!helper_running) return 1;
+        start = GetTickCount();
+        while (!find_foreign_b() && GetTickCount() - start < 5000) { pump(); Sleep(10); }
+        if (!find_foreign_b()) printf("child B of the helper did not appear within 5 s\n");
+    }
+    else if (!b.hwnd) return 1;
     start = GetTickCount();
     while (GetTickCount() - start < 500) { pump(); Sleep(5); }
     screen = GetDC(NULL);
@@ -490,7 +618,9 @@ int main(int argc, char **argv)
     MSG msg;
     int ret = 0;
 
+    if (argc > 1 && !strcmp(argv[1], "helper")) return helper_main(argc, argv);
     if (argc > 2 && !strcmp(argv[2], "raise")) place = PLACE_RAISE;
+    if (argc > 2 && !strcmp(argv[2], "foreign")) place = PLACE_FOREIGN;
     if (argc > 2 && !strcmp(argv[2], "nested")) place = PLACE_NESTED;
     SetProcessDPIAware();
     memset(&wc, 0, sizeof(wc));
@@ -538,6 +668,7 @@ int main(int argc, char **argv)
         TranslateMessage(&msg);
         DispatchMessageA(&msg);
     }
+    if (helper_running) foreign_end();
     chain_destroy(&b);
     chain_destroy(&a);
     if (device) pvkDestroyDevice(device, NULL);
