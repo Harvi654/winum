@@ -75,7 +75,52 @@ on exit. This is consistent with the child participating in hit testing at
 the expected geometry. It does not record delivery of pointer messages,
 the selected cursor handle, or pixels in a backing buffer.
 
-## B. One discriminating test per result
+## B. Locate the GPU child presentation boundary
+
+The AutoCAD v3 trace found no dcomp.dll load or fixme:dcomp. Treat
+DirectComposition as out of scope for this session. Loaded D3D11, DXGI,
+OpenGL and Vulkan DLLs alone do not identify which process presents to
+which HWND. Wayland surfaces used in a subsurface relationship must be
+on the same connection. The hypothesis is that Wine cannot attach the
+foreign GPU child's output to a usable parent in its connection. GDI and
+GPU may encounter that ownership boundary through different mechanisms.
+[AutoCAD measurement](https://github.com/Harvi654/winum/blob/4f4624d6bcadeb086d02725e86e22c92ea793f6c/docs/wine-repro/winewayland-cad/README.md#start-page-and-cursor-two-cheap-measurements-2026-12-10)
+
+### B1. GPU child ownership control
+
+Use the existing `present-stack-vk.exe nested` and
+`present-stack-vk.exe foreign` modes from the CAD topic. Both use a child
+B under A. In `foreign` the same executable starts a `helper` process
+that owns B and its Vulkan swapchain. Keep the executable, output, GPU
+and settings fixed across modes. Results are pending.
+[Source commit](https://github.com/Harvi654/winum/commit/61d1fab8ff9cf83b7aa1677e9dd571a459cf0b35) ·
+[Build 48438633271](https://github.com/Harvi654/winum/actions/runs/48438633271)
+
+Run both modes on the Windows Vulkan reference system, baseline XWayland,
+baseline native Wayland and native Wayland v3. Use the existing December 8
+Vulkan child-window reference arrangement and record Windows behavior
+first. Record process ownership, nested/foreign visible colors and which
+WSI operations succeeded where observable. A successful present or protocol
+commit alone does not establish visibility. Use a short WSI or Wayland trace
+only if a visible result needs localization.
+
+| Result | Next check |
+| --- | --- |
+| Local control fails on a platform | Treat its pair as inconclusive. Check Vulkan loader, WSI support and the first failed call. |
+| Windows foreign run differs from local | Characterize that result before declaring a Wine deviation. |
+| Windows/XWayland show both colors, native foreign run fails before Present | Inspect the first divergent WSI call and whether Wine resolves a parent surface in the presenter's connection. |
+| WSI calls succeed but only the foreign Wayland child is blank or stale | Compare a short Wayland trace for roles, parent connection, buffer attach and commit, then check visible output. An attached frame directs attention to placement, damage or stacking. |
+| Both native builds show both colors in both modes | The generic foreign HWND Vulkan test did not reproduce. Check the real presenter PID, HWND and API at the application boundary. If DXGI is implicated, repeat the same geometry and ownership control with a D3D11 HWND swapchain, rather than assuming a Vulkan result covers DXGI. |
+
+**Stop:** after the first repeatable divergence or a valid pass on both
+native builds. An isolated Vulkan failure establishes a GPU-side case.
+It does not establish that AutoCAD uses that route or that the GDI failure
+has the same implementation cause.
+
+### B2. Deferred GDI diagnostics
+
+Keep the existing DCE and owner-buffer probe as a fallback. Revisit it
+if B1 and the observed application path leave GDI on the critical path.
 
 | Result | Next check |
 | --- | --- |
@@ -92,7 +137,7 @@ the selected cursor handle, or pixels in a backing buffer.
 incomplete. **Stop:** once one boundary discriminates the result, stop
 collecting broad traces and document the smallest follow-up.
 
-### Next probe on the baseline
+### Deferred probe on the baseline
 
 Trace a single green and blue paint in the same synthetic run. At
 `win32u/dce.c:update_visible_region`, record the child and top HWNDs,
@@ -111,7 +156,7 @@ owner never flushes after the foreign paint, record that separately from a
 flush containing no blue. The cursor symptom can be investigated independently
 with hit-test and cursor messages if it still matters after localization.
 
-## C. Standalone WebView2, after the GDI result
+## C. Standalone WebView2, if the GPU control leaves the application path open
 
 Use an original host and local HTML page. Start with a windowed controller.
 Use a button, input field and repeating visible color marker with paired
@@ -154,3 +199,37 @@ alongside protocol evidence, and later L4/L5 as applicable. Driver-specific
 changes can use a documented l3-only reason. Common public API changes need
 L1 and proportionate differential coverage. Use DBCT for a measured high-risk
 contract, especially clipping or reentrancy, if the proposed fix changes it.
+
+## E. Foreign cursor L1
+
+The AutoCAD v3 trace recorded 80 foreign icon-handle warnings and 38
+Wayland cursor buffer lookup errors during about five seconds of pointer
+movement. This is the same failure signature documented for Premiere.
+Test OS-level cursor lookup independently from the Wayland visible
+cursor symptom. [Neutron precedent](https://github.com/Nico-LaFoucate/neutron-wine/commit/becf6b0)
+
+1. In the offline Windows 10 VM, process A creates a **private** cursor
+   with `CreateCursor`, a distinctive mask and a known hotspot. Pass the
+   numeric `HCURSOR` to same-bitness B over a controlled IPC channel.
+   Keep the source cursor live until B acknowledges the lookup.
+2. A calls `GetIconInfo` on its own cursor. B calls it on the foreign
+   live handle and on its own private cursor for a control. Record the
+   BOOL result, last error on failure, icon/cursor flag, hotspot and
+   dimensions plus a stable mask comparison on success. Delete returned
+   bitmap copies. A destroys its source cursor only after B is done.
+   Run x86_64 and i686 separately. Use the measured Windows values as
+   L1 expectations, then compare the same program on Wine. Mixed
+   bitness, stale handles and lifetime races can follow if a design
+   changes ownership or cleanup.
+3. If Windows lookup succeeds and Wine rejects the foreign handle,
+   investigate making resolved cursor image data available through the
+   existing cross-process USER handle path, with stable lifetime and
+   owned bitmap copies for the caller. Keep the API test with the common
+   change. Depending on the measured contract and cost, a separate
+   Wayland fallback could retain the last valid image when a non-null
+   handle cannot be resolved. Preserve explicit NULL and intentional
+   transparent cursors. Validate this fallback on a separate L3 pointer
+   enter/leave test with an actual Wayland cursor, independently of L1.
+
+**Stop:** once Windows reference behavior and Wine's first divergence are
+recorded. The public API result determines the scope of any common fix.
