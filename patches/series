@@ -138,3 +138,4 @@ d3dcompiler-blob-part-root-signature.patch
 win32u-blank-separator-chars.patch
 
 winewayland-client-subsurface-zorder.patch
+win32u-cursor-foreign-process.patch
