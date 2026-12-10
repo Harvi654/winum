@@ -515,3 +515,20 @@ index e87b30b..73e85ef 100644
 +    }
 +    release_object( desktop );
 +}
+diff --git a/dlls/user32/tests/cursoricon.c b/dlls/user32/tests/cursoricon.c
+index 45f5c47..c6ddb5b 100644
+--- a/dlls/user32/tests/cursoricon.c
++++ b/dlls/user32/tests/cursoricon.c
+@@ -320,9 +320,9 @@ static LRESULT CALLBACK callback_child(HWND hwnd, UINT msg, WPARAM wParam, LPARA
+ 
+             memset(&info, 0, sizeof(info));
+             ret = GetIconInfo(cursor, &info);
+-            todo_wine ok(ret, "GetIconInfoEx failed with error %lu\n", GetLastError());
+-            todo_wine ok(info.hbmColor != NULL, "info.hmbColor was not set\n");
+-            todo_wine ok(info.hbmMask != NULL, "info.hmbColor was not set\n");
++            ok(ret, "GetIconInfo failed with error %lu\n", GetLastError());
++            ok(info.hbmColor != NULL, "info.hbmColor was not set\n");
++            ok(info.hbmMask != NULL, "info.hbmMask was not set\n");
+             DeleteObject(info.hbmColor);
+             DeleteObject(info.hbmMask);
+ 
