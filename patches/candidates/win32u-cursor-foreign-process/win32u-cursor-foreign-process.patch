@@ -12,6 +12,8 @@ Limit v1 to static cursor data.
 
 v1 (2026-12-10): First candidate, with a matching two-process cursoricon test.
 
+v2 (2026-12-10): Include ntstatus.h for STATUS_BUFFER_TOO_SMALL.
+
 diff --git a/dlls/user32/tests/cursoricon.c b/dlls/user32/tests/cursoricon.c
 index c72c4e6..45f5c47 100644
 --- a/dlls/user32/tests/cursoricon.c
@@ -152,10 +154,18 @@ index c72c4e6..45f5c47 100644
 +    test_foreign_cursor();
  }
 diff --git a/dlls/win32u/cursoricon.c b/dlls/win32u/cursoricon.c
-index 1dfcb6e..dea3126 100644
+index 1dfcb6e..13acc81 100644
 --- a/dlls/win32u/cursoricon.c
 +++ b/dlls/win32u/cursoricon.c
-@@ -248,6 +248,65 @@ BOOL WINAPI NtUserDestroyCursor( HCURSOR cursor, ULONG arg )
+@@ -29,6 +29,7 @@
+ #endif
+ 
+ #include <assert.h>
++#include "ntstatus.h"
+ #include "ntgdi_private.h"
+ #include "ntuser_private.h"
+ #include "wine/server.h"
+@@ -248,6 +249,65 @@ BOOL WINAPI NtUserDestroyCursor( HCURSOR cursor, ULONG arg )
      return ret;
  }
  
@@ -221,7 +231,7 @@ index 1dfcb6e..dea3126 100644
  /***********************************************************************
   *	     NtUserSetCursorIconData (win32u.@)
   */
-@@ -348,6 +407,7 @@ BOOL WINAPI NtUserSetCursorIconData( HCURSOR cursor, UNICODE_STRING *module, UNI
+@@ -348,6 +408,7 @@ BOOL WINAPI NtUserSetCursorIconData( HCURSOR cursor, UNICODE_STRING *module, UNI
          }
      }
  
@@ -229,7 +239,7 @@ index 1dfcb6e..dea3126 100644
      release_user_handle_ptr( obj );
      return TRUE;
  }
-@@ -478,6 +538,55 @@ static HBITMAP copy_bitmap( HBITMAP bitmap, const SIZE *size )
+@@ -478,6 +539,55 @@ static HBITMAP copy_bitmap( HBITMAP bitmap, const SIZE *size )
      return new_bitmap;
  }
  
@@ -285,7 +295,7 @@ index 1dfcb6e..dea3126 100644
  /**********************************************************************
   *           NtUserGetIconInfo (win32u.@)
   */
-@@ -487,8 +596,20 @@ BOOL WINAPI NtUserGetIconInfo( HICON icon, ICONINFO *info, UNICODE_STRING *modul
+@@ -487,8 +597,20 @@ BOOL WINAPI NtUserGetIconInfo( HICON icon, ICONINFO *info, UNICODE_STRING *modul
      struct cursoricon_object *obj, *frame_obj;
      BOOL ret = TRUE;
  
