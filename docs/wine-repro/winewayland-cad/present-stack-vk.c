@@ -390,9 +390,9 @@ static void foreign_start(void)
     memset(&si, 0, sizeof(si));
     si.cb = sizeof(si);
     fflush(stdout);
-    if (!CreateProcessA(exe, cmd, NULL, NULL, TRUE, 0, NULL, NULL, &si, &helper))
+    if (!CreateProcessA(NULL, cmd, NULL, NULL, TRUE, 0, NULL, NULL, &si, &helper))
     {
-        printf("FAIL CreateProcess helper %lu\n", GetLastError());
+        printf("FAIL CreateProcess helper %lu, command line %s\n", GetLastError(), cmd);
         fflush(stdout);
         return;
     }
