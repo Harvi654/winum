@@ -477,17 +477,22 @@ control. KDE Plasma 6, exe SHA-256 `088663ee...270881803`, run
 | XWayland (`winex11`), v3 trial, fresh prefix | B visible (green/blue), 59 presents |
 | native Wayland, baseline `07e6450` | red only - B presents 44 times, never visible |
 | native Wayland, v3 trial | red only - 52 presents, never visible |
-| Windows 10 | open |
+| Windows 10 (dual boot, `auto foreign`, same exe) | **B visible** (green, rgb 26,178,26); `auto nested` control: B (blue) |
 
 A Vulkan child window that belongs to another process than its parent
 is never shown under winewayland, with or without the z-order
 candidate, while X11 shows it: the GPU form of the cross-process limit,
 next to the GDI form measured with `child-paint`, and the presumed
-mechanism of the blank WebView2 pages (Windows reference pending).
+mechanism of the blank WebView2 pages. **Deviation from Windows
+confirmed** (Windows 10, AMD Radeon RX 9060 XT, 2026-12-10): there the
+other process's child is shown over A, as under X11.
 
 The helper did not exit within 5 s after its window was closed and was
-terminated (exit code 99) in all three runs; the measurement is not
-affected.
+terminated (exit code 99) in every run, on Windows too - a fault of the
+test program, not of Wine: destroying a child window sends
+`WM_PARENTNOTIFY` to the parent's thread in the other process, which is
+blocked in `WaitForSingleObject` at that moment. The measurement is not
+affected; the wait should pump messages (`MsgWaitForMultipleObjects`).
 
 ## Next steps
 
