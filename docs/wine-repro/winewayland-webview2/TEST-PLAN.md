@@ -127,8 +127,18 @@ Defer the GDI probe.
 
 ### B2. Deferred GDI diagnostics
 
-Keep the existing DCE and owner-buffer probe as a fallback. Revisit it
-if B1 and the observed application path leave GDI on the critical path.
+Node Q tracks a separate future candidate for Inventor Home. Begin once
+the Vulkan experiment shows B in both manual and auto foreign mode on
+native Wayland with the Windows reference. Record the visible color
+before helper teardown. A successful build or an accepted Vulkan frame
+alone leaves this gate open.
+
+The Inventor renderer issued 153 GDI blits to HWND 4018e with 153 DC
+updates lacking a backing surface. First reproduce the missing blue
+pixels with child-paint, then examine one paint at the DC binding and
+owner backing buffer as described below. Keep the same-process green
+panel as the control. Validate the eventual GDI candidate separately
+on child-paint and Inventor Home. [Application trace](RESEARCH.md#application-presentation-trace-2026-12-10)
 
 | Result | Next check |
 | --- | --- |
