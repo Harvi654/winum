@@ -32,3 +32,22 @@ Windows reference measurements for cross-process GDI and WebView2 remain open. T
 - The CAD handoff identifies public neutron-wine as context for subsurface ordering. No neutron-wine changes were imported. Its implementation was outside this initial GDI source comparison. [CAD handoff](https://github.com/Harvi654/winum/blob/2254d7b/docs/wine-repro/winewayland-cad/HANDOFF-zorder.md)
 
 All source analysis used public documentation, Wine and repository materials. The historical draft and reproducer are archived in the Inventor repository. [Reproducer](https://github.com/Harvi654/Autodesk-Inventor-for-Linux/tree/efefac188c6a5faf4a76ba53398460174c4847e3/docs/wine-repro/winewayland-cross-process-gdi) · [Draft](https://github.com/Harvi654/Autodesk-Inventor-for-Linux/blob/efefac188c6a5faf4a76ba53398460174c4847e3/docs/archive/own-wine-build/patches/drafts/win32u-foreign-process-gdi.patch)
+
+## Application presentation trace, 2026-12-10
+
+AutoCAD WebView2 PID 8e4 creates a Vulkan client surface for HWND 301bc,
+which belongs to WebView2 PID 790. Its parent 301c2 and root 400cc are
+owned by acad.exe PID 35c. The renderer reports 663 client updates
+on that HWND, no client reconfigure, and 332 win32u queue-present calls
+across the process. PID 790 also logs 29 window-DC blits and 98 DC
+updates without a backing surface for the same HWND. Process-wide
+present counts are not per-swapchain success counts.
+
+Inventor's WebView2 presenter logs 153 GDI window-DC blits and 153
+updates without a backing surface against HWND 4018e. That window
+belongs to a different WebView2 process and has Inventor-owned parent
+50158. The observed Vulkan window has its own WebView2 root, only two
+client updates and no logged queue presents. The present evidence
+supports a Vulkan experiment for AutoCAD and a separate GDI
+investigation for Inventor. Both observations are from maintainer
+filtered traces and do not establish which individual pixels were drawn.
