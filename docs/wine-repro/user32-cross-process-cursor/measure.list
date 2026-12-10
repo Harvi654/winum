@@ -1,0 +1,1 @@
+cross-process-cursor | docs/wine-repro/user32-cross-process-cursor/measure.c | -luser32 -lgdi32 -static
