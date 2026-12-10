@@ -88,34 +88,37 @@ GPU may encounter that ownership boundary through different mechanisms.
 
 ### B1. GPU child ownership control
 
-Use the existing `present-stack-vk.exe nested` and
-`present-stack-vk.exe foreign` modes from the CAD topic. Both use a child
-B under A. In `foreign` the same executable starts a `helper` process
-that owns B and its Vulkan swapchain. Keep the executable, output, GPU
-and settings fixed across modes. Results are pending.
-[Source commit](https://github.com/Harvi654/winum/commit/61d1fab8ff9cf83b7aa1677e9dd571a459cf0b35) ·
-[Build 48438633271](https://github.com/Harvi654/winum/actions/runs/48438633271)
+The existing `nested` and `foreign` modes use B as a child of A. In
+`foreign`, a second process owns B and its Vulkan swapchain. The CAD
+record identifies the measured executable as SHA-256
+`088663ee...270881803` (run 48439517925).
 
-Run both modes on the Windows Vulkan reference system, baseline XWayland,
-baseline native Wayland and native Wayland v3. Use the existing December 8
-Vulkan child-window reference arrangement and record Windows behavior
-first. Record process ownership, nested/foreign visible colors and which
-WSI operations succeeded where observable. A successful present or protocol
-commit alone does not establish visibility. Use a short WSI or Wayland trace
-only if a visible result needs localization.
-
-| Result | Next check |
+| Environment | Result |
 | --- | --- |
-| Local control fails on a platform | Treat its pair as inconclusive. Check Vulkan loader, WSI support and the first failed call. |
-| Windows foreign run differs from local | Characterize that result before declaring a Wine deviation. |
-| Windows/XWayland show both colors, native foreign run fails before Present | Inspect the first divergent WSI call and whether Wine resolves a parent surface in the presenter's connection. |
-| WSI calls succeed but only the foreign Wayland child is blank or stale | Compare a short Wayland trace for roles, parent connection, buffer attach and commit, then check visible output. An attached frame directs attention to placement, damage or stacking. |
-| Both native builds show both colors in both modes | The generic foreign HWND Vulkan test did not reproduce. Check the real presenter PID, HWND and API at the application boundary. If DXGI is implicated, repeat the same geometry and ownership control with a D3D11 HWND swapchain, rather than assuming a Vulkan result covers DXGI. |
+| Windows 10 dual boot, same EXE | `auto foreign`: B visible, green (26,178,26). `auto nested`: B visible, blue. |
+| KDE XWayland, v3 trial | Foreign B visible, 59 reported presents. |
+| KDE native Wayland, baseline `07e6450` | Red only, 44 reported B presents. |
+| KDE native Wayland, v3 | Red only, 52 reported B presents. |
 
-**Stop:** after the first repeatable divergence or a valid pass on both
-native builds. An isolated Vulkan failure establishes a GPU-side case.
-It does not establish that AutoCAD uses that route or that the GDI failure
-has the same implementation cause.
+The helper timed out at teardown on all systems, including Windows
+(exit 99). Use the pre-teardown visual result. Present counts alone do
+not establish API success, surface attachment or display.
+[Linux result](https://github.com/Harvi654/winum/commit/58b2040939aad5b03a3a17a1dadf9dcc5a1bc54a) ·
+[Windows and teardown record](https://github.com/Harvi654/winum/blob/dc5081cdfa3ff689ad925f2f6cb3a1c980e1d9f3/docs/wine-repro/winewayland-cad/README.md#start-page-and-cursor-two-cheap-measurements-2026-12-10)
+
+**Next measurement:** run `auto nested` and `auto foreign` once each
+on native Wayland with the same EXE and baseline. Keep the existing
+visible-color report and collect a bounded `WINEDEBUG=+pid,+waylanddrv`
+and `WAYLAND_DEBUG=client` excerpt around B's first present. Attribute
+Wayland objects to their process and connection. Compare B's surface
+creation, parent lookup or subsurface request, buffer attach and commit.
+Stop at the first missing or changed step. If the stock trace cannot
+associate B with its objects, use a debugger or a single GPU-specific
+diagnostic at `wayland_client_surface_attach` to record B's HWND, the
+resolved top HWND and whether local `toplevel_data` and a parent surface
+exist. The source detaches on a failed local lookup. A mapped, buffered
+B would instead point toward placement, damage or stacking. Keep the
+separate GDI diagnostic deferred.
 
 ### B2. Deferred GDI diagnostics
 
@@ -233,3 +236,12 @@ cursor symptom. [Neutron precedent](https://github.com/Nico-LaFoucate/neutron-wi
 
 **Stop:** once Windows reference behavior and Wine's first divergence are
 recorded. The public API result determines the scope of any common fix.
+
+### Windows reference, 2026-12-10
+
+Both `cross-process-cursor` executables from build 48439177952 completed
+with exit 0. For A-local, B-foreign and B-local, both i686 and x86_64
+returned `GetIconInfo=1 icon=0 hotspot=7,13 color=0`, mask dimensions
+32 by 64, AND checksum `2156d97e` and XOR checksum `2cd3e08f`.
+This establishes successful lookup of the live private monochrome cursor
+from another same-bitness process. The Wine comparison is pending.
