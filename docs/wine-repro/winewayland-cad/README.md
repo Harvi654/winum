@@ -405,6 +405,30 @@ Same as v2 apart from the Start page colour, which is not attributed to
 v3 (WebView2 state varies between runs; see
 `docs/wine-repro/winewayland-webview2/` for that investigation).
 
+### Inventor 2027 L4 with v3 (2026-12-10)
+
+Copy `inv-wl-zorder` of the maintainer's fresh 2027 prefix,
+`Graphics=wayland`, trial build 48250110677 (v3), KDE Plasma 6.
+
+| | DirectX 12 | DirectX 11 |
+|---|---|---|
+| Orbit | works | works |
+| Home page | empty (WebView2) | same |
+| Popups, Extrude dialog | Extrude dialog in the middle of the screen; it disappears after clicking to select the sketch; Extrude only finishes with Enter | same |
+| Sketch rectangle | near the value boxes the yellow point leaves the cursor and jumps | same |
+| Browser pane | no resize handle on its right edge; with the Extrude dialog open a faint vertical line appears that can be dragged, without effect | same |
+| Frame Analysis | the UI is not repainted (ribbon and browser drawn twice, a white area) | the UI repaints normally |
+| Main window | a white strip around Inventor that stays after restore and minimise | Inventor cannot be stretched over the desktop; maximise does not fill the screen, parts are hidden |
+| CPU ray tracing | starts and runs | - |
+
+Not yet compared with the baseline (winum 11.23-2 trial `07e6450`,
+`Graphics=wayland`) on the same prefix copy: needed to tell which of
+these, if any, come from the candidate. Popups, dialog placement and the
+Home page were broken under winewayland before (2026-11-07,
+2026-12-03, `Autodesk-Inventor-for-Linux` `docs/arch-hyprland.md`); the
+DirectX 12 Frame Analysis repaint problem also occurs under X11 with
+vkd3d-proton (#59, #64 there).
+
 ## Next steps
 
 1. Run AutoCAD on the same copy with neutron-wine 11.10-231 and note
