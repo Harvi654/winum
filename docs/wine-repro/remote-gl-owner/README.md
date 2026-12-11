@@ -92,3 +92,11 @@ Start with the first demonstrated failure and its matching upstream change or
 local fix. Then select framebuffer GL for the foreign-root case, follow with
 Vulkan, and keep the Inventor GDI backing-surface case separate. The
 maintainer will cross-review the eventual candidate.
+
+For the proposed stacking candidate, check hide/show and sibling cover/uncover
+separately. A hidden child should disappear without mouse movement; a visible
+child behind the drawing should stay behind it. Show it again, resize it, then
+destroy it with queued frames. Check `present-stack-vk` nested/raise/plain
+and the existing layered control for changes to v3 order. The GL Windows
+reference provides two colors across resize; the AutoCAD tab sequence checks
+the application behavior.

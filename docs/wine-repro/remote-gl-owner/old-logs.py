@@ -46,6 +46,10 @@ for path in files:
                         obj, attach_size = attachments.pop((pid, tid), (None, 'unknown'))
                         extra = f' attach_size={attach_size} pixel_format={formats.get((pid, obj), "unknown")}'
                     counts[f'pid={pid} fbo={func} status={bad[1]} import_size={size}{extra}'] += 1
+            if 'Timed out waiting for the child process' in line:
+                counts['winetest_child_wait_timeout'] += 1
+            if wait := re.search(r'MsgWaitForMultipleObjects returned (0x[0-9a-f]+|0)\b', line, re.I):
+                counts['winetest_message_wait_return=' + wait[1]] += 1
             assertion_hit = assertion.search(line)
             if assertion_hit and 5577 <= int(assertion_hit[1]) < 6226:
                 counts[f'foreign_assertion_line={assertion_hit[1]}'] += 1

@@ -43,6 +43,7 @@ post_inflight, presenting = {}, {}
 retired = set()
 active = Counter()
 chain_target = {}
+slot_errors = Counter()
 latest = {}
 # Match the receive to the oldest slot submission. PostMessage may return after
 # PRESENT or even RELEASE. Keep producer and receiver boundaries independently.
@@ -63,10 +64,16 @@ for thread, e, d in events():
         else:
             chain_target[chain] = target
     elif e == 'destroy' and chain in chain_target:
-        active[chain_target.pop(chain)] -= 1
+        active[chain_target[chain]] -= 1
     detail = ' '.join(f'{k}={d[k]}' for k in ('status', 'ok', 'result', 'reason') if k in d)
     if e not in ('row', 'position', 'position_commit', 'visibility', 'attach', 'detach', 'scan', 'stack_commit'):
         counts[pid, e, detail] += 1
+    if g and slot is not None:
+        status = d.get('status', '0')
+        failed = (status != ('8cd5' if e == 'read_fbo' else '0')
+                  or d.get('ok') == '0' or e == 'present_missing')
+        if failed:
+            slot_errors[key, e, detail] += 1
     if e in ('create_send', 'create_receive'):
         pending[thread, e, root, hwnd] = e
     elif e in ('create_return', 'create_done'):
@@ -148,6 +155,13 @@ for thread, e, d in events():
                 desc = ' '.join(f'{k}={d[k]}' for k in ('visible', 'cause', 'hide', 'show', 'reorder', 'after') if k in d)
                 visibility[owner, owner_root, hwnd, f'{e} emitter={pid} {desc}'.strip()] += 1
 
+def owner_info(g, generation):
+    target = chain_target.get((g, generation))
+    return ' owner=%s root=%s hwnd=%s' % target if target else ''
+
+
+for ((g, generation, slot), e, detail), n in sorted(slot_errors.items()):
+    print(f'g={g}/{generation} slot={slot}{owner_info(g, generation)} {e} {detail} count={n}')
 for (pid, driver), n in sorted(drivers.items()):
     if pid in names:
         print(f'pid={pid} {names[pid]} driver={driver} count={n}')
@@ -155,13 +169,13 @@ for (pid, e, detail), n in sorted(counts.items()):
     print(f'pid={pid} {names.get(pid, "?")} {e} {detail} count={n}')
 for (thread, op, a, b), last in sorted(pending.items()):
     print(f'unmatched pid:tid={":".join(thread)} {op} ' +
-          (f'g={a}/{b}' if op == 'acquire' else f'root={a} hwnd={b}') + f' last={last}')
+          (f'g={a}/{b}{owner_info(a, b)}' if op == 'acquire' else f'root={a} hwnd={b}') + f' last={last}')
 for (thread, (g, generation, slot)), _ in post_inflight.items():
-    print(f'unmatched pid:tid={":".join(thread)} g={g}/{generation} slot={slot} last=queue_return_missing')
+    print(f'unmatched pid:tid={":".join(thread)} g={g}/{generation} slot={slot} last=queue_return_missing{owner_info(g, generation)}')
 for (g, generation, slot), group in sorted(frames.items()):
     if group:
         print(f'unmatched g={g}/{generation} slot={slot} count={len(group)} last={group[-1]["last"]}'
-              f' destroyed={int((g, generation) in retired)}')
+              f' destroyed={int((g, generation) in retired)}{owner_info(g, generation)}')
 for (pid, root, hwnd, result), n in sorted(visibility.items()):
     print(f'owner={pid} root={root} hwnd={hwnd} {result} count={n}')
 for (pid, root), children in sorted(targets.items()):
