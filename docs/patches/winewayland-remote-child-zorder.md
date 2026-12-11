@@ -20,10 +20,13 @@ Further details and reproduction are in the [candidate](../../patches/candidates
 
 | Check | Evidence or acceptance condition |
 | --- | --- |
-| Windows 10, x86_64 and i686 | Original green/blue resize measured. Extended reference bundle 48696991498. Record the eight phase lines and exit status per architecture. |
-| L0 and L2 | Trial workflow builds the release collection with the overlay, compares user32/win32u/opengl32 on X11, runs the v3 KWin controls and compares the Wayland units. |
-| L3, GL | Compare quiet hide/show and sibling cover/uncover with offline Windows; verify progress after seven hidden swaps and a subsequent visible swap. Record desktop observations if GetPixel is unavailable. |
-| L3, Vulkan controls | Compare present-stack-vk manual/plain, raise, nested and foreign and present-drag-vk child layered with the same EXEs and release base. The Vulkan foreign transport has its own existing baseline. |
+| Windows 10, x86_64 and i686 | Original green/blue resize measured. The eight-phase reference is pending. [Bundle 48734295768](https://github.com/Harvi654/winum/actions/runs/48734295768) counts GL errors and successful swaps independently. Record the eight phase lines and exit status per architecture. |
+| L0, 2026-12-11 | Both architectures built on release 144ea4e. The candidate package is `remote-child-order-wine`, commit e01445d. [Build and paired comparison](https://github.com/Harvi654/winum/actions/runs/48698137703) |
+| L2, X11 | All 58 paired user32/win32u/opengl32 units compared, zero changes. |
+| L2, native Wayland | KWin reported zero new failures. The two win32u units had baseline-only failures at known flaky locations. The four advisory user32 win/msg units did not finish on either side. |
+| L3, KWin v3 controls | Both builds gave A/B/B in the plain, raise and nested stack controls. Twelve reordering rounds completed on each. Churn produced 3357 baseline and 3369 candidate presents with zero acquire/present errors. |
+| L3, remote GL | In [paired Weston replay 48734426716](https://github.com/Harvi654/winum/actions/runs/48734426716), release and candidate on both architectures stopped after the first sample (exit 1). The first swap returned success, the draw reported GL_INVALID_FRAMEBUFFER_OPERATION (0x506), GetPixel was unavailable and the log counted three incomplete FBOs. Zero external swapchains were created. The hide, cover and slot-release phases remain unverified. |
+| L3, Vulkan controls | The same Weston replay sampled compositor pixels. On both runtimes, the center with B present was red (plain), blue (raise), green (nested), red (foreign). All four were red again 300 ms and 2 s after removal without mouse motion. The layered drag changed color on each runtime, with 176 baseline and 175 candidate popup updates. Strip/popup appearance on physical KDE remains a visual check. |
 | L4, AutoCAD | With ANGLE GL and app-specific EmulateModeset, Open exposes the drawing without mouse movement; selecting Start restores an interactive Home page while the drawing stays open. |
 | Review | Maintainer cross-review pending. |
 

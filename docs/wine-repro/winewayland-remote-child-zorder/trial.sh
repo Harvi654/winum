@@ -25,6 +25,7 @@ verify_info() {
 if [[ ${1:-} == prepare ]]; then
     gh run download "$run" -R "$repo" -n remote-child-order-wine -D package
     (cd package && sha256sum -c "$name.tar.xz.sha256")
+    (cd package && printf '%s  %s\n' 2abec8e4d5736fb74fc7a9e76456ddf62298b1a0b3378d9c1d390ab12af4dc72 "$name.tar.xz" | sha256sum -c -)
     tar -xf "package/$name.tar.xz"
     cmp "package/BUILDINFO" "$name/BUILDINFO"
     verify_info "$name/BUILDINFO"
@@ -55,9 +56,9 @@ if [[ $1 == gl || $1 == vk ]]; then
             cp "$ORDER_WORK/gl/visible-child-$arch.exe" visible-child.exe
             cp visible-child.exe order-helper.exe
             rc=0
-            WINEDEBUG='-all,+pid,trace+wgl' timeout -k 5 90 "$WINELOADER" 'C:\order\visible-child.exe' --separate-helper >"$WINEPREFIX/$arch.out" 2>"$WINEPREFIX/$arch.log" || rc=$?
+            WINEDEBUG='-all,+pid,trace+wgl,err+wgl' timeout -k 5 90 "$WINELOADER" 'C:\order\visible-child.exe' --separate-helper >"$WINEPREFIX/$arch.out" 2>"$WINEPREFIX/$arch.log" || rc=$?
             tr -d '\r' <"$WINEPREFIX/$arch.out" | grep -E '^(phase=|measurement=)' || true
-            printf '%s exit=%d hidden_drops=%d\n' "$arch" "$rc" "$(grep -cF 'Discarding hidden remote frame' "$WINEPREFIX/$arch.log" || true)"
+            printf '%s exit=%d hidden_drops=%d incomplete_fbo=%d\n' "$arch" "$rc" "$(grep -cF 'Discarding hidden remote frame' "$WINEPREFIX/$arch.log" || true)" "$(grep -cF 'glCheckFramebufferStatus returned' "$WINEPREFIX/$arch.log" || true)"
             "$WINESERVER" -k 2>/dev/null || true
             "$WINESERVER" -w
         done

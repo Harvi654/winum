@@ -25,4 +25,8 @@ already destroyed has no live slot to release.
 
 See the [measurement](../../../docs/wine-repro/winewayland-remote-child-zorder/README.md)
 and [validation page](../../../docs/patches/winewayland-remote-child-zorder.md).
-Maintainer cross-review and offline Windows measurements are pending.
+L0 and paired L2 completed in [run 48698137703](https://github.com/Harvi654/winum/actions/runs/48698137703).
+The Vulkan controls matched the release on Weston. The remote GL probe on
+both builds hit an incomplete framebuffer before the visibility phases.
+The offline Windows reference, physical KDE/AutoCAD checks and maintainer
+cross-review are pending. The validation page records the coverage of each run.
