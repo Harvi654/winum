@@ -26,3 +26,40 @@ HKCU\Software\Wine\AppDefaults\order-helper.exe\X11 Driver and launch
 override to the producer. The package job also runs both binaries on headless
 Weston and records the local GL FBO errors and the count of hidden frame drops.
 On KDE record the actual screen separately from the result of GetPixel.
+
+## Physical Wayland validation
+
+Candidate package job in run 48698137703, commit e01445d. Fetch after that
+job uploads remote-child-order-wine. Full release baseline package is in
+run 48474661274 at 144ea4e. Pair measurements on the same display and scale.
+Use Bash on the KDE desktop:
+
+```bash
+export ORDER_WORK="$(mktemp -d /mnt/nvme/remote-child-order.XXXXXX)"
+git clone -q --depth 1 -b topic/winewayland-remote-child-zorder https://github.com/Harvi654/winum.git "$ORDER_WORK/src"
+export ORDER_TEST="$ORDER_WORK/src/docs/wine-repro/winewayland-remote-child-zorder/trial.sh"
+bash "$ORDER_TEST" prepare
+bash "$ORDER_TEST" gl
+bash "$ORDER_TEST" vk
+bash "$ORDER_TEST" acad
+```
+
+GL and Vulkan use separate disposable prefixes on NVMe and start EXEs
+through C:\\. Compare GL sample lines and the actual desktop with Windows.
+For each manual stack placement (plain, raise, nested, foreign), press
+Space, wait, Space, then Esc. Note which color is visible at each step and
+whether A returns before moving the mouse. In the layered test drag for
+three seconds, release and press Esc. Compare the moving content, strip
+and popup with the same EXE on the release collection. For Vulkan foreign
+compare against native Wayland on that collection; Windows/XWayland remain
+the independent reference.
+
+Close other acad-wl sessions before the AutoCAD run. It uses
+/mnt/nvme/acad-wl with ANGLE GL, WebView2-specific EmulateModeset and the
+trial Wine. Open a drawing, leave the mouse still and observe the drawing
+area, then select Start while keeping that drawing open. Report visible and
+interactive Home, visible drawing and any freeze separately. The runner
+restores the original registry value on normal exit or a handled signal.
+If the wrapper itself is killed, use the generated restore-registry.sh in
+its acad.* log directory after AutoCAD exits. Return phase lines, filtered
+counts and physical observations.
