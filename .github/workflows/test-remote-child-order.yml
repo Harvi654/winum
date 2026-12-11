@@ -1,0 +1,161 @@
+name: Compare remote child order on the 11.23-2 collection
+on:
+  push:
+    branches: ['topic/winewayland-remote-child-zorder']
+    paths:
+      - 'patches/candidates/winewayland-remote-child-zorder/*.patch'
+      - '.github/workflows/test-remote-child-order.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  trial:
+    runs-on: ubuntu-24.04
+    container: archlinux:base-devel
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        kind: [package, baseline, candidate]
+    defaults:
+      run:
+        shell: bash
+    env:
+      KIND: ${{ matrix.kind }}
+      WORK: /tmp/remote-order
+      TESTS: user32 win32u opengl32
+      GROUP: remote-order
+      MAKE_L1: '0'
+      BASE: 144ea4e5aedb584794ced4f9b818ab5baf76158a
+    steps:
+      - name: Dependencies (official Arch repositories)
+        run: |
+          pacman-key --init
+          pacman -Syu --noconfirm --needed git python curl xz mingw-w64-gcc xorg-server-xvfb xorg-xauth \
+            alsa-lib libpulse gnutls krb5 dbus fontconfig freetype2 ttf-dejavu \
+            libx11 libxext libxi libxrandr libxrender libxcursor libxcomposite libxinerama libxxf86vm libxkbcommon \
+            wayland wayland-protocols mesa libglvnd vulkan-icd-loader vulkan-headers vulkan-swrast weston kwin \
+            gst-plugins-base-libs sdl2 libcups libgphoto2 sane libpcap v4l-utils pcsclite unixodbc ocl-icd opencl-headers giflib
+          pacman -S --noconfirm --needed wine-mono wine-gecko pcsclite
+          mkdir -p /tmp/vkinc
+          cp -r /usr/include/vulkan /usr/include/vk_video /tmp/vkinc/
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+
+      - name: Verify the base and insert the candidate after v3 in the trial checkout
+        run: |
+          set -euo pipefail
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git merge-base --is-ancestor "$BASE" HEAD
+          git diff --exit-code "$BASE" HEAD -- patches/series scripts/build-wine.sh wine/version.env 'patches/*.patch' ':!patches/candidates/**'
+          n=winewayland-remote-child-zorder
+          dir=patches/candidates/$n
+          mapfile -t pair < "$dir/series"
+          test "${#pair[@]}" = 2
+          test "${pair[0]}" = winewayland-client-subsurface-zorder.patch
+          test "${pair[1]}" = "$n.patch"
+          test "$(grep -Fxc "${pair[0]}" patches/series)" = 1
+          if [[ $KIND != baseline ]]; then
+              cp "$dir/${pair[1]}" patches/
+              sed -i "/^winewayland-client-subsurface-zorder[.]patch$/a $n.patch" patches/series
+          fi
+          sed -i "/^commit: /a trial-base:  $BASE" scripts/build-wine.sh
+      - name: Build or run paired X11 suites
+        run: |
+          export JOBS="$(nproc)"
+          if [[ $KIND == package ]]; then
+              bash scripts/build-wine.sh dist
+              cd dist
+              sha256sum -c winum-11.23-2-x86_64.tar.xz.sha256
+              tar -xOf winum-11.23-2-x86_64.tar.xz winum-11.23-2-x86_64/BUILDINFO > BUILDINFO
+              grep -Fx "trial-base:  $BASE" BUILDINFO
+              grep -A1 '  winewayland-client-subsurface-zorder.patch$' BUILDINFO | grep -F winewayland-remote-child-zorder.patch
+          else
+              bash scripts/test-series.sh series out
+          fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: success() && matrix.kind == 'package'
+        with:
+          name: remote-child-order-wine
+          path: dist/
+          if-no-files-found: error
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        if: success() && matrix.kind == 'package'
+        with:
+          github-token: ${{ github.token }}
+          run-id: 48696991498
+          name: measure-bundle
+          path: reference-exes
+      - name: Record remote GL on Weston with the Windows measurement binaries
+        if: success() && matrix.kind == 'package'
+        run: bash docs/wine-repro/winewayland-remote-child-zorder/ci-visible.sh "$WORK/winum-11.23-2-x86_64" reference-exes gl-observations
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always() && matrix.kind == 'package'
+        with:
+          name: remote-child-order-observations
+          path: gl-observations/*.summary
+          if-no-files-found: warn
+      - name: Existing KWin stack and churn controls on both variants
+        if: success() && matrix.kind != 'package'
+        run: |
+          git show e240a2c99c404bb55917e371289b00dfc3d11a9c:docs/wine-repro/winewayland-cad/present-stack-vk.c > docs/wine-repro/winewayland-cad/present-stack-vk.c
+          COMPOSITOR=kwin EXPECT='A B B' CHURN_CHECK=1 bash scripts/test-wayland-zorder.sh "$WORK/wine-11.23/build" out/wayland
+      - name: Failed build diagnostics
+        if: failure()
+        run: tail -80 "$WORK"/build.log || true
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always() && matrix.kind != 'package'
+        with:
+          name: order-l2-${{ matrix.kind }}
+          path: |
+            out/results-series-remote-order.json
+            out/wayland/results-wayland.json
+            out/wayland/*.out
+          if-no-files-found: error
+  compare:
+    needs: trial
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: order-l2-*
+          path: results
+      - name: Compare (X11 suites, then the Wayland units)
+        run: |
+          mkdir -p x11/baseline x11/candidate wl/baseline wl/candidate
+          for v in baseline candidate; do
+            cp results/order-l2-$v/results-series-remote-order.json x11/$v/ || true
+            cp results/order-l2-$v/wayland/results-wayland.json wl/$v/ || true
+          done
+          # the gate's own checks on synthetic logs first
+          bash scripts/selftest-zorder-gate.sh
+          # a regression, a missing side or an error of the comparison fails
+          # the job; so does an incomplete Wayland pair (compositor ended,
+          # timeout, missing unit): exit 2, re-run until every pair compares
+          # user32 win and msg do not finish under vanilla winewayland: their
+          # main process ends on a Wayland error (msg: wp_pointer_warp_v1
+          # warp_pointer with a null surface) on both sides, so they are
+          # compared where they can be but do not hold the gate; win32u does
+          # win32u.c:792 and :848 (NtUserBuildHimcList, default IME contexts)
+          # failed now only in vanilla, now only with the candidate, on both
+          # architectures, in six runs on 2026-12-09; the patch does not
+          # touch IME contexts
+          flaky="win32u.c:792 win32u.c:848"
+          units="" advisory=""
+          for arch in x86_64 i386; do
+            units="$units win32u.$arch.win32u user32.$arch.win user32.$arch.msg"
+            advisory="$advisory user32.$arch.win user32.$arch.msg"
+          done
+          echo "## X11 (Xvfb): user32, win32u" | tee -a "$GITHUB_STEP_SUMMARY"
+          x11=0; python3 scripts/compare-tests.py compare x11/baseline x11/candidate > x11.md || x11=$?
+          echo "## Wayland (KWin virtual backend): window units" > wl.md
+          wl=0; python3 scripts/compare-tests.py compare wl/baseline wl/candidate \
+            --require-complete --expect-units "$units" --advisory-units "$advisory" \
+            --known-flaky "$flaky" >> wl.md || wl=$?
+          cat x11.md wl.md | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "compare exit: X11 $x11, Wayland $wl"
+          [ "$x11" = 0 ] && [ "$wl" = 0 ]

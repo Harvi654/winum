@@ -1,0 +1,411 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] winewayland.drv: Track the root owner's foreign child drawable in painter order.
+
+AI-assisted (Codex), original code; LGPL-2.1-or-later. Not submitted upstream.
+
+Windows 10 (measured): visible-child displayed green, then blue after
+resizing a child GL window in a second process (both architectures).
+The new no-present hide/show and sibling cover/uncover samples are
+collected separately; their expected pixels are pending the VM run.
+
+Wine 11.23 with v3: AutoCAD completed 708 owner-side swaps and releases.
+The foreign HWND occurred in 34 applied painter lists. None found local
+win_data or placed its subsurface. Opening a drawing left Home covering
+it although Home had become inactive.
+
+Only a raw drawable of a foreign HWND on this process's Wayland root
+opts into order refresh. Use the existing invalidation message to carry
+an order-only change. Keep geometry invalidation for size/reparent.
+Release live slots even when dropping a hidden frame. Include the active
+remote drawable in v3's generation-checked order and unmap its transparent
+one-pixel parent on hide so its EGL content can be shown again without a
+producer swap. No image data crosses processes through this parent.
+diff --git a/dlls/win32u/message.c b/dlls/win32u/message.c
+index b6abebb..3d733c9 100644
+--- a/dlls/win32u/message.c
++++ b/dlls/win32u/message.c
+@@ -2270,7 +2270,7 @@ static LRESULT handle_internal_message( HWND hwnd, UINT msg, WPARAM wparam, LPAR
+     case WM_WINE_SWAPCHAIN_DESTROY:
+         return destroy_opengl_swapchain( hwnd, wparam );
+     case WM_WINE_SWAPCHAIN_INVALIDATE:
+-        return invalidate_opengl_swapchains( hwnd, (HWND)wparam );
++        return invalidate_opengl_swapchains( hwnd, (HWND)wparam, !!lparam );
+     case WM_WINE_SETPIXELFORMAT:
+         set_window_pixel_format( hwnd, wparam, lparam );
+         return 0;
+diff --git a/dlls/win32u/opengl.c b/dlls/win32u/opengl.c
+index 1068286..4b4a4d4 100644
+--- a/dlls/win32u/opengl.c
++++ b/dlls/win32u/opengl.c
+@@ -3954,6 +3954,14 @@ BOOL present_opengl_swapchain( HWND toplevel, D3DKMT_HANDLE global, UINT index )
+ 
+     if (!(swapchain = get_opengl_swapchain( toplevel, global, FALSE ))) return FALSE;
+ 
++    if (swapchain->drawable->client && swapchain->drawable->client->refresh_remote_order &&
++        !NtUserIsWindowVisible( swapchain->drawable->hwnd ))
++    {
++        client_surface_update( swapchain->drawable->client );
++        TRACE( "Discarding hidden remote frame %#x slot %u\n", global, index );
++        goto release;
++    }
++
+     image = d3dkmt_swapchain_get_image( swapchain->local, index, &src );
+     dst = swapchain->drawable->monitor_size;
+ 
+@@ -3980,6 +3988,7 @@ BOOL present_opengl_swapchain( HWND toplevel, D3DKMT_HANDLE global, UINT index )
+ 
+     make_client_context_current();
+ 
++release:
+     d3dkmt_swapchain_release_image( swapchain->local, index );
+     return TRUE;
+ }
+@@ -3996,21 +4005,28 @@ void free_opengl_swapchains( struct list *swapchains )
+     }
+ }
+ 
+-BOOL invalidate_opengl_swapchains( HWND toplevel, HWND hwnd )
++BOOL invalidate_opengl_swapchains( HWND toplevel, HWND hwnd, BOOL order_only )
+ {
++    void (*refresh)( HWND ) = NULL;
+     struct list swapchains = LIST_INIT(swapchains);
+     struct opengl_swapchain *swapchain, *next;
+     WND *win;
+ 
+     if (!(win = get_win_ptr( toplevel )) || win == WND_DESKTOP || win == WND_OTHER_PROCESS)
+     {
+-        if (win == WND_OTHER_PROCESS) NtUserPostMessage( toplevel, WM_WINE_SWAPCHAIN_INVALIDATE, (WPARAM)hwnd, 0 );
++        if (win == WND_OTHER_PROCESS) NtUserPostMessage( toplevel, WM_WINE_SWAPCHAIN_INVALIDATE, (WPARAM)hwnd, order_only );
+         return TRUE;
+     }
+ 
+     LIST_FOR_EACH_ENTRY_SAFE( swapchain, next, &win->opengl_swapchains, struct opengl_swapchain, entry )
+     {
+         struct opengl_drawable *drawable = swapchain->drawable;
++        /* A sibling/ancestor may change the order even when this drawable isn't invalidated. */
++        if (drawable->client && drawable->client->refresh_remote_order)
++        {
++            refresh = drawable->client->refresh_remote_order;
++            if (order_only) continue;
++        }
+         if (hwnd != drawable->hwnd && !is_child( hwnd, drawable->hwnd )) continue;
+         list_remove( &swapchain->entry );
+         list_add_tail( &swapchains, &swapchain->entry );
+@@ -4018,5 +4034,6 @@ BOOL invalidate_opengl_swapchains( HWND toplevel, HWND hwnd )
+     release_win_ptr( win );
+ 
+     free_opengl_swapchains( &swapchains );
++    if (refresh) refresh( toplevel );
+     return TRUE;
+ }
+diff --git a/dlls/win32u/win32u_private.h b/dlls/win32u/win32u_private.h
+index d2ddf12..5201af0 100644
+--- a/dlls/win32u/win32u_private.h
++++ b/dlls/win32u/win32u_private.h
+@@ -261,7 +261,7 @@ extern void cleanup_opengl_thread(void);
+ extern D3DKMT_HANDLE create_opengl_swapchain( HWND toplevel, HWND hwnd );
+ extern BOOL present_opengl_swapchain( HWND toplevel, D3DKMT_HANDLE global, UINT index );
+ extern BOOL destroy_opengl_swapchain( HWND toplevel, D3DKMT_HANDLE global );
+-extern BOOL invalidate_opengl_swapchains( HWND toplevel, HWND hwnd );
++extern BOOL invalidate_opengl_swapchains( HWND toplevel, HWND hwnd, BOOL order_only );
+ extern void free_opengl_swapchains( struct list *swapchains );
+ 
+ /* winstation.c */
+diff --git a/dlls/win32u/window.c b/dlls/win32u/window.c
+index 47df382..40defdd 100644
+--- a/dlls/win32u/window.c
++++ b/dlls/win32u/window.c
+@@ -501,6 +501,8 @@ void use_window_client_surface( struct client_surface *surface, BOOL use )
+     }
+     else
+     {
++        /* A cached remote surface must no longer contribute to the owner's stacking order. */
++        if (surface->refresh_remote_order) surface->funcs->detach( surface );
+         list_remove( &surface->entry ); /* remove it from client_surfaces, if it was used */
+         list_add_head( &unused_surfaces, &surface->entry ); /* add it to the head, so we discard older ones */
+         client_surface_add_ref( surface );
+@@ -794,7 +796,7 @@ HWND WINAPI NtUserSetParent( HWND hwnd, HWND parent )
+     old_toplevel = NtUserGetAncestor( old_parent, GA_ROOT );
+     if (new_toplevel != old_toplevel)
+     {
+-        invalidate_opengl_swapchains( old_toplevel, full_handle );
++        invalidate_opengl_swapchains( old_toplevel, full_handle, FALSE );
+         if (new_toplevel) update_window_state( new_toplevel );
+         if (old_toplevel) update_window_state( old_toplevel );
+     }
+@@ -2524,7 +2526,10 @@ static BOOL apply_window_pos( HWND hwnd, HWND insert_after, UINT swp_flags, stru
+ 
+         user_driver->pWindowPosChanged( hwnd, insert_after, owner_hint, swp_flags, &monitor_rects,
+                                         get_driver_window_surface( new_surface, scale ) );
+-        invalidate_opengl_swapchains( toplevel, hwnd );
++        invalidate_opengl_swapchains( toplevel, hwnd,
++                                      EqualRect( &old_rects.window, &new_rects->window ) &&
++                                      EqualRect( &old_rects.client, &new_rects->client ) &&
++                                      ((swp_flags & (SWP_HIDEWINDOW | SWP_SHOWWINDOW)) || !(swp_flags & SWP_NOZORDER)) );
+         update_client_surfaces( toplevel );
+     }
+ 
+diff --git a/dlls/winewayland.drv/opengl.c b/dlls/winewayland.drv/opengl.c
+index 6b4da34..9f5be71 100644
+--- a/dlls/winewayland.drv/opengl.c
++++ b/dlls/winewayland.drv/opengl.c
+@@ -106,7 +106,8 @@ static BOOL wayland_opengl_surface_create(struct client_surface *client, int for
+ 
+     if (!(gl->wl_egl_window = wl_egl_window_create(surface->wl_surface, size.cx, size.cy))) goto err;
+     if (!(gl->base.surface = funcs->p_eglCreateWindowSurface(egl->display, config, gl->wl_egl_window, attribs))) goto err;
+-    set_client_surface(hwnd, surface);
++    /* Select the owner-side remote drawable when it actually presents. */
++    if (!client->refresh_remote_order) set_client_surface(hwnd, surface);
+ 
+     TRACE("Created drawable %s with egl_surface %p\n", debugstr_opengl_drawable(&gl->base), gl->base.surface);
+ 
+diff --git a/dlls/winewayland.drv/wayland_surface.c b/dlls/winewayland.drv/wayland_surface.c
+index 883c5a8..4a4d371 100644
+--- a/dlls/winewayland.drv/wayland_surface.c
++++ b/dlls/winewayland.drv/wayland_surface.c
+@@ -1263,6 +1263,9 @@ static void wayland_client_surface_destroy(struct client_surface *client)
+         wp_viewport_destroy(surface->wp_viewport);
+     if (surface->wl_subsurface)
+         wl_subsurface_destroy(surface->wl_subsurface);
++    if (surface->content_role) wl_subsurface_destroy(surface->content_role);
++    if (surface->container) wl_surface_destroy(surface->container);
++    if (surface->map_buffer) wayland_shm_buffer_unref(surface->map_buffer);
+     if (surface->wl_surface)
+         wl_surface_destroy(surface->wl_surface);
+ }
+@@ -1272,6 +1275,11 @@ static void wayland_client_surface_detach(struct client_surface *client)
+     struct wayland_client_surface *surface = impl_from_client_surface(client);
+     struct wayland_win_data *data;
+ 
++    if (client->refresh_remote_order)
++    {
++        wayland_detach_remote_client(surface);
++        return;
++    }
+     if ((data = wayland_win_data_get(client->hwnd)))
+     {
+         if (data->client_surface == surface) data->client_surface = NULL;
+@@ -1288,6 +1296,11 @@ static void wayland_client_surface_update(struct client_surface *client)
+ 
+     TRACE("%s\n", debugstr_client_surface(client));
+ 
++    if (client->refresh_remote_order)
++    {
++        wayland_update_remote_client(surface, FALSE);
++        return;
++    }
+     if (toplevel) visible = NtUserIsWindowVisible(hwnd);
+ 
+     if (toplevel && visible)
+@@ -1386,6 +1399,7 @@ struct client_surface *WAYLAND_CreateClientSurface(HWND hwnd, int pixel_format,
+ {
+     struct wayland_client_surface *client;
+     struct wl_region *empty_region;
++    DWORD child_pid, root_pid;
+ 
+     if (!(client = client_surface_create(&wayland_client_surface_funcs, hwnd, pixel_format, raw))) return NULL;
+ 
+@@ -1406,6 +1420,28 @@ struct client_surface *WAYLAND_CreateClientSurface(HWND hwnd, int pixel_format,
+         goto err;
+     }
+     wl_surface_set_input_region(client->wl_surface, empty_region);
++    if (raw && client->client.toplevel != hwnd && NtUserGetWindowThread(hwnd, &child_pid) &&
++        child_pid != GetCurrentProcessId() && NtUserGetWindowThread(client->client.toplevel, &root_pid) &&
++        root_pid == GetCurrentProcessId())
++    {
++        /* Only the root process can place this drawable among its local subsurfaces. */
++        list_init(&client->remote_entry);
++        client->container = wl_compositor_create_surface(process_wayland.wl_compositor);
++        if (client->container)
++        {
++            wl_surface_set_input_region(client->container, empty_region);
++            client->content_role = wl_subcompositor_get_subsurface(process_wayland.wl_subcompositor,
++                                                                    client->wl_surface, client->container);
++        }
++        if (!client->content_role ||
++            !(client->map_buffer = wayland_shm_buffer_create(1, 1, WL_SHM_FORMAT_ARGB8888)))
++        {
++            wl_region_destroy(empty_region);
++            goto err;
++        }
++        wl_subsurface_set_desync(client->content_role);
++        client->client.refresh_remote_order = wayland_remote_order_changed;
++    }
+     wl_region_destroy(empty_region);
+ 
+     client->wp_viewport =
+@@ -1453,7 +1489,7 @@ void wayland_client_surface_attach(struct wayland_client_surface *client, HWND t
+     {
+         client->wl_subsurface =
+             wl_subcompositor_get_subsurface(process_wayland.wl_subcompositor,
+-                                            client->wl_surface,
++                                            client->container ? client->container : client->wl_surface,
+                                             surface->wl_surface);
+         if (!client->wl_subsurface) goto done;
+ 
+diff --git a/dlls/winewayland.drv/waylanddrv.h b/dlls/winewayland.drv/waylanddrv.h
+index 6183733..dc87b26 100644
+--- a/dlls/winewayland.drv/waylanddrv.h
++++ b/dlls/winewayland.drv/waylanddrv.h
+@@ -253,6 +253,12 @@ struct wayland_window_config
+ struct wayland_client_surface
+ {
+     struct client_surface client;
++    /* Remote child selected for its HWND, non-owning, protected by win_data_mutex. */
++    struct list remote_entry;
++    struct wl_surface *container;
++    struct wl_subsurface *content_role;
++    struct wayland_shm_buffer *map_buffer;
++    BOOL mapped;
+     HWND toplevel;
+     /* id of the toplevel wayland_surface the subsurface was created for */
+     LONG toplevel_id;
+@@ -411,6 +417,9 @@ struct wayland_client_surface *get_client_surface(HWND hwnd);
+ void set_client_surface(HWND hwnd, struct wayland_client_surface *client);
+ /* with the win_data mutex held, after the change */
+ void wayland_stacking_changed(void);
++void wayland_remote_order_changed(HWND toplevel);
++void wayland_update_remote_client(struct wayland_client_surface *client, BOOL select);
++void wayland_detach_remote_client(struct wayland_client_surface *client);
+ void wayland_restack_client_surfaces(HWND toplevel);
+ BOOL set_window_surface_contents(HWND hwnd, struct wayland_shm_buffer *shm_buffer, HRGN damage_region);
+ struct wayland_shm_buffer *get_window_surface_contents(HWND hwnd);
+diff --git a/dlls/winewayland.drv/window.c b/dlls/winewayland.drv/window.c
+index 9f75599..0a2855f 100644
+--- a/dlls/winewayland.drv/window.c
++++ b/dlls/winewayland.drv/window.c
+@@ -381,6 +381,78 @@ static BOOL has_owned_popups(HWND hwnd)
+  * its subsurfaces when the generation it was last stacked for is not the
+  * current one. */
+ static LONG stacking_serial = 1;
++static struct list remote_clients = LIST_INIT(remote_clients);
++
++/* Called with win_data_mutex held. Entries disappear before a client can be cached or freed. */
++static struct wayland_client_surface *find_remote_client(HWND hwnd)
++{
++    struct wayland_client_surface *client;
++    LIST_FOR_EACH_ENTRY(client, &remote_clients, struct wayland_client_surface, remote_entry)
++        if (client->client.hwnd == hwnd) return client;
++    return NULL;
++}
++
++void wayland_remote_order_changed(HWND toplevel)
++{
++    wayland_win_data_lock();
++    wayland_stacking_changed();
++    wayland_win_data_unlock();
++    /* Query visibility/geometry on this process's clients after releasing the driver lock. */
++    update_client_surfaces(toplevel);
++    wayland_restack_client_surfaces(toplevel);
++}
++
++void wayland_detach_remote_client(struct wayland_client_surface *client)
++{
++    wayland_win_data_lock();
++    if (!list_empty(&client->remote_entry))
++    {
++        list_remove(&client->remote_entry);
++        list_init(&client->remote_entry);
++        wayland_client_surface_attach(client, NULL, NULL);
++        /* The container may later be reused. Unmap before attaching it to a new root. */
++        wl_surface_attach(client->container, NULL, 0, 0);
++        wl_surface_commit(client->container);
++        client->mapped = FALSE;
++    }
++    wayland_win_data_unlock();
++    wl_display_flush(process_wayland.wl_display);
++}
++
++void wayland_update_remote_client(struct wayland_client_surface *client, BOOL select)
++{
++    HWND hwnd = client->client.hwnd, root = client->client.toplevel;
++    BOOL visible = root && NtUserIsWindowVisible(hwnd);
++    struct wayland_client_surface *old;
++    LONG previous_id;
++
++    wayland_win_data_lock();
++    if (list_empty(&client->remote_entry))
++    {
++        if (!select)
++        {
++            wayland_win_data_unlock();
++            return;
++        }
++        if ((old = find_remote_client(hwnd))) wayland_detach_remote_client(old);
++        list_add_tail(&remote_clients, &client->remote_entry);
++        wayland_stacking_changed();
++    }
++    previous_id = client->toplevel_id;
++    wayland_client_surface_attach(client, root, &client->client.monitor_rect);
++    if (client->mapped != visible || previous_id != client->toplevel_id)
++    {
++        /* Mapping the transparent parent controls the subtree without consuming the
++         * EGL surface's buffer. Showing the window needs no new producer swap. */
++        wl_surface_attach(client->container, visible ? client->map_buffer->wl_buffer : NULL, 0, 0);
++        wl_surface_damage(client->container, 0, 0, 1, 1);
++        wl_surface_commit(client->container);
++        client->mapped = visible;
++    }
++    wayland_win_data_unlock();
++    if (root) wayland_restack_client_surfaces(root);
++    wl_display_flush(process_wayland.wl_display);
++}
+ 
+ void wayland_stacking_changed(void)
+ {
+@@ -525,15 +597,16 @@ void wayland_restack_client_surfaces(HWND toplevel)
+     below = surface->wl_surface;
+     for (i = 0; i < count; i++)
+     {
+-        if (!(child = wayland_win_data_get(order[i]))) continue;
+-        if ((client = child->client_surface) && client->wl_subsurface &&
++        child = wayland_win_data_get(order[i]);
++        client = child ? child->client_surface : find_remote_client(order[i]);
++        if (client && client->wl_subsurface &&
+             client->toplevel == toplevel && client->toplevel_id == surface->id)
+         {
+             TRACE("client hwnd=%p above %p\n", order[i], below);
+             wl_subsurface_place_above(client->wl_subsurface, below);
+-            below = client->wl_surface;
++            below = client->container ? client->container : client->wl_surface;
+         }
+-        wayland_win_data_release(child);
++        if (child) wayland_win_data_release(child);
+     }
+ 
+     /* Owned windows, bottom first, above the topmost client subsurface. */
+@@ -1031,6 +1104,12 @@ void set_client_surface(HWND hwnd, struct wayland_client_surface *new_client)
+     struct wayland_win_data *data;
+     BOOL visible = FALSE, changed;
+ 
++    if (new_client->client.refresh_remote_order)
++    {
++        wayland_update_remote_client(new_client, TRUE);
++        return;
++    }
++
+     /* ownership is shared with the callers, the last caller to release
+      * its reference will also destroy it and clear our pointer. */
+     if(toplevel) visible = NtUserIsWindowVisible(hwnd);
+diff --git a/include/wine/gdi_driver.h b/include/wine/gdi_driver.h
+index efc43db..83d5d69 100644
+--- a/include/wine/gdi_driver.h
++++ b/include/wine/gdi_driver.h
+@@ -224,7 +224,7 @@ struct gdi_dc_funcs
+ };
+ 
+ /* increment this when you change the DC function table */
+-#define WINE_GDI_DRIVER_VERSION 110
++#define WINE_GDI_DRIVER_VERSION 111
+ 
+ #define GDI_PRIORITY_NULL_DRV        0  /* null driver */
+ #define GDI_PRIORITY_FONT_DRV      100  /* any font driver */
+@@ -279,6 +279,8 @@ struct client_surface
+     LONG                               offscreen;      /* client window is offscreen */
+     RECT                               virtual_rect;   /* virtual size and position in the toplevel ancestor, relative to its visible rect */
+     RECT                               monitor_rect;   /* raw physical size and position in the toplevel ancestor, relative to its visible rect */
++    /* Owner-side remote drawable able to follow a visibility/order change in place. */
++    void (*refresh_remote_order)( HWND toplevel );
+     BOOL                               raw;            /* use the raw physical position and size for the host client surface */
+ };
+ 
