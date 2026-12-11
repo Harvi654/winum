@@ -21,7 +21,7 @@ jobs:
       - name: Install runtime and nested compositor
         run: |
           pacman-key --init
-          pacman -Syu --noconfirm --needed git xorg-server-xvfb xorg-xauth xdotool weston wayland mesa libglvnd vulkan-icd-loader vulkan-swrast python-pillow xdg-utils fontconfig ttf-dejavu alsa-lib libpulse freetype2 gnutls libxrandr libxcursor libxcomposite libxi dbus
+          pacman -Syu --noconfirm --needed git xorg-server-xvfb xorg-xauth xorg-xwininfo xdotool weston wayland mesa libglvnd vulkan-icd-loader vulkan-swrast python-pillow xdg-utils fontconfig ttf-dejavu alsa-lib libpulse freetype2 gnutls libxrandr libxcursor libxcomposite libxi dbus
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
@@ -41,14 +41,23 @@ jobs:
           run-id: 48439517925
           name: measure-bundle
           path: controls
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 48734295768
+          name: measure-bundle
+          path: gl
       - name: Exercise both runtimes with compositor readback
         run: |
           set -euo pipefail
           name=winum-11.23-2-x86_64
+          controls_status=0
           for variant in base candidate; do
               (cd "$variant" && sha256sum -c "$name.tar.xz.sha256" && tar -xf "$name.tar.xz")
-              xvfb-run -a -s '-screen 0 1280x1024x24' bash docs/wine-repro/winewayland-remote-child-zorder/ci-controls.sh "$variant/$name" controls "observed/$variant"
+              bash docs/wine-repro/winewayland-remote-child-zorder/ci-visible.sh "$variant/$name" gl "observed/$variant/gl"
+              xvfb-run -a -s '-screen 0 1280x1024x24' bash docs/wine-repro/winewayland-remote-child-zorder/ci-controls.sh "$variant/$name" controls "observed/$variant" || controls_status=1
           done
+          test "$controls_status" = 0
           for variant in base candidate; do
               sed -nE '/^(plain|raise|nested|foreign) /{s/=(blue|green)$/=B/;p;}' "observed/$variant/controls.txt" > "observed/$variant/order.txt"
               test "$(wc -l < "observed/$variant/order.txt")" -eq 16
@@ -61,3 +70,4 @@ jobs:
           path: |
             observed/*/controls.txt
             observed/*/weston.log
+            observed/*/gl/*.summary

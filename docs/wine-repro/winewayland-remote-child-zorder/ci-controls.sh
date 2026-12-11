@@ -25,8 +25,13 @@ for n in {1..100}; do
     sleep 0.1
 done
 test -S "$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY"
-window="$(timeout 12 xdotool search --sync --onlyvisible --name 'Weston' | head -1)"
-timeout 12 xdotool windowfocus --sync "$window"
+# Weston sets WM_CLASS and _NET_WM_NAME. There is no EWMH window manager on Xvfb.
+window="$(timeout 10 xdotool search --sync --onlyvisible --classname '^weston-1$' | head -1)" || {
+    xwininfo -root -tree
+    tail -25 "$out/weston.log"
+    exit 1
+}
+xdotool windowfocus "$window"
 env -u DISPLAY wine reg add 'HKCU\Software\Wine\Drivers' /v Graphics /t REG_SZ /d wayland /f
 wineserver -w
 mkdir "$WINEPREFIX/drive_c/order"

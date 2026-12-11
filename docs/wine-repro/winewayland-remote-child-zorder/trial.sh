@@ -29,7 +29,7 @@ if [[ ${1:-} == prepare ]]; then
     cmp "package/BUILDINFO" "$name/BUILDINFO"
     verify_info "$name/BUILDINFO"
     echo "Verified run $run, release base $base and candidate overlay."
-    gh run download 48696991498 -R "$repo" -n measure-bundle -D gl
+    gh run download 48734295768 -R "$repo" -n measure-bundle -D gl
     gh run download 48439517925 -R "$repo" -n measure-bundle -D vk
     (cd gl && sha256sum -c SHA256SUMS)
     (cd vk && sha256sum -c SHA256SUMS)

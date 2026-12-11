@@ -1,11 +1,11 @@
 # Foreign child GL visibility and sibling order
 
 The measurement extends visible-child.c from the win32u-remote-gl diagnostic.
-Windows reference binaries: workflow 48696991498, commit 3fcbc15. In a new
+Windows reference binaries: workflow 48734295768, commit 11d28ae. In a new
 folder on the offline Windows 10 desktop run run-measure.bat. Leave the test
 uncovered for both architectures and return result-visible-child-x86_64.txt,
 result-visible-child-i686.txt and exitcodes.txt. Colors are observations.
-The original reference measured green then blue across a resize on both
+The initial extended bundle (48696991498) skipped SwapBuffers when glGetError was nonzero. The corrected probe always attempts the swap and reports GL errors separately. A prior Windows run with all swaps successful remains usable. The original reference measured green then blue across a resize on both
 architectures. The newly added phases require separate Windows measurements.
 
 The owner's GL child swaps red once. A second process owns a sibling and

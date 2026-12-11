@@ -36,13 +36,13 @@ for arch in x86_64 i686; do
     cp "$bundle/visible-child-$arch.exe" visible-child.exe
     cp visible-child.exe order-helper.exe
     rc=0
-    WINEDEBUG='-all,+pid,trace+wgl,trace+d3dkmt,trace+loaddll' timeout -k 5 90 wine 'C:\order\visible-child.exe' --separate-helper >"$out/$arch.out" 2>"$out/$arch.log" || rc=$?
+    WINEDEBUG='-all,+pid,trace+wgl,err+wgl,warn+wgl,trace+d3dkmt,trace+loaddll' timeout -k 5 90 wine 'C:\order\visible-child.exe' --separate-helper >"$out/$arch.out" 2>"$out/$arch.log" || rc=$?
     wineserver -k 2>/dev/null || true
     timeout 15 wineserver -w
     {
         tr -d '\r' <"$out/$arch.out" | grep -E '^(phase=|measurement=)' || true
         printf 'exit=%d\n' "$rc"
-        for term in 'winewayland.drv' 'winex11.drv' 'Created external swapchain' 'Discarding hidden remote frame' 'glCheckFramebufferStatus returned'; do
+        for term in 'winewayland.drv' 'winex11.drv' 'Using experimental framebuffer OpenGL surface' 'Created external swapchain' 'Discarding hidden remote frame' 'glCheckFramebufferStatus returned'; do
             printf '%s count=%d\n' "$term" "$(grep -icF "$term" "$out/$arch.log" || true)"
         done
     } | tee "$out/$arch.summary"
