@@ -12,11 +12,13 @@
 
 #define READY (WM_APP + 1)
 #define STEP  (WM_APP + 2)
+#define DRAW_ERROR (WM_APP + 3)
 enum phase { GREEN, BLUE, HIDDEN, SHOWN, COVERED, UNCOVERED, HIDDEN_SWAPS, REDRAW, FINISHED };
 static const char *names[] = {"green", "resize-blue", "hide-quiet", "show-quiet",
                               "cover-quiet", "uncover-quiet", "hidden-swaps", "show-redraw"};
 static HWND renderer, sibling;
-static unsigned phase, samples, attempts, successes;
+static unsigned phase, samples, attempts, successes, gl_errors;
+static GLenum last_gl_error;
 
 static BOOL setup_gl(HWND hwnd, HDC *dc, HGLRC *rc)
 {
@@ -33,11 +35,12 @@ static BOOL setup_gl(HWND hwnd, HDC *dc, HGLRC *rc)
            (*rc = wglCreateContext(*dc)) && wglMakeCurrent(*dc, *rc);
 }
 
-static BOOL draw(HDC dc, BOOL r, BOOL g, BOOL b)
+static BOOL draw(HDC dc, BOOL r, BOOL g, BOOL b, GLenum *error)
 {
     glClearColor(r, g, b, 1);
     glClear(GL_COLOR_BUFFER_BIT);
-    return !glGetError() && SwapBuffers(dc);
+    *error = glGetError();
+    return SwapBuffers(dc);
 }
 
 static BOOL sample(HWND owner)
@@ -55,10 +58,10 @@ static BOOL sample(HWND owner)
     pixel = GetPixel(screen, pt.x, pt.y);
     ReleaseDC(NULL, screen);
     hit = WindowFromPoint(pt);
-    printf("phase=%s child_visible=%d hit=%s child_swaps=%u/%u owner_swaps=1 size=%ldx%ld ",
+    printf("phase=%s child_visible=%d hit=%s child_swaps=%u/%u owner_swaps=1 gl_errors=%u last_gl_error=%#x size=%ldx%ld ",
            names[phase], !!IsWindowVisible(renderer), hit == renderer ? "child" :
            hit == sibling ? "sibling" : hit == owner ? "owner" : "other",
-           successes, attempts, rect.right, rect.bottom);
+           successes, attempts, gl_errors, last_gl_error, rect.right, rect.bottom);
     if (pixel == CLR_INVALID) puts("rgb=unavailable");
     else printf("rgb=%u,%u,%u\n", GetRValue(pixel), GetGValue(pixel), GetBValue(pixel));
     fflush(stdout);
@@ -67,6 +70,12 @@ static BOOL sample(HWND owner)
 
 static LRESULT CALLBACK owner_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
 {
+    if (msg == DRAW_ERROR)
+    {
+        gl_errors++;
+        last_gl_error = (GLenum)wp;
+        return 0;
+    }
     if (msg == READY)
     {
         if (phase != LOWORD(wp) || phase >= FINISHED) goto failed;
@@ -121,8 +130,10 @@ static int render_child(HWND owner, HINSTANCE inst)
         count = n == HIDDEN_SWAPS ? 7 : (n == GREEN || n == BLUE || n == REDRAW);
         for (i = 0; i < count; ++i)
         {
+            GLenum error;
             tried++;
-            if (draw(dc, FALSE, n == GREEN || n == REDRAW, n != GREEN && n != REDRAW)) ok++;
+            if (draw(dc, FALSE, n == GREEN || n == REDRAW, n != GREEN && n != REDRAW, &error)) ok++;
+            if (error && !PostMessageW(owner, DRAW_ERROR, error, 0)) return 1;
         }
         if (!PostMessageW(owner, READY, MAKELONG(n, MAKEWORD(ok, tried)), (LPARAM)child)) return 1;
         for (;;)
@@ -153,6 +164,7 @@ int main(int argc, char **argv)
     DWORD start, wait, status, len;
     MSG msg;
     int result = 1;
+    GLenum error;
     SetProcessDPIAware();
     cls.lpfnWndProc = DefWindowProcW;
     cls.lpszClassName = L"OrderGL";
@@ -170,7 +182,7 @@ int main(int argc, char **argv)
                           WS_VISIBLE | WS_CLIPCHILDREN, 60, 60, 340, 250, NULL, NULL, inst, NULL);
     sibling = CreateWindowW(L"OrderGL", NULL, WS_CHILD | WS_VISIBLE | WS_CLIPSIBLINGS, 0, 0,
                             420, 290, owner, NULL, inst, NULL);
-    if (!owner || !sibling || !setup_gl(sibling, &dc, &rc) || !draw(dc, TRUE, FALSE, FALSE)) return 1;
+    if (!owner || !sibling || !setup_gl(sibling, &dc, &rc) || !draw(dc, TRUE, FALSE, FALSE, &error) || error) return 1;
     len = GetModuleFileNameW(NULL, exe, MAX_PATH);
     if (!len || len >= MAX_PATH) return 1;
     /* Wine can apply EmulateModeset to a separately named copy of this EXE. */
@@ -182,7 +194,7 @@ int main(int argc, char **argv)
     }
     swprintf(cmd, sizeof(cmd) / sizeof(*cmd), L"\"%ls\" child %llx", exe, (unsigned long long)(uintptr_t)owner);
     si.cb = sizeof(si);
-    if (!CreateProcessW(exe, cmd, NULL, NULL, FALSE, 0, NULL, NULL, &si, &pi)) return 1;
+    if (!CreateProcessW(exe, cmd, NULL, NULL, TRUE, 0, NULL, NULL, &si, &pi)) return 1;
     CloseHandle(pi.hThread);
     start = GetTickCount();
     do
