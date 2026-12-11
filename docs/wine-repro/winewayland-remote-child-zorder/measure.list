@@ -1,0 +1,1 @@
+visible-child | docs/wine-repro/winewayland-remote-child-zorder/visible-child.c | -lopengl32 -lgdi32 -luser32
