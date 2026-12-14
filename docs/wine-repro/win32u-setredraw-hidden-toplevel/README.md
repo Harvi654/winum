@@ -56,7 +56,7 @@ On Wine: `wine measure-x86_64.exe`.
 | Run | Hidden window made visible by its style | Visible window, WM_SETREDRAW FALSE/TRUE |
 | --- | --- | --- |
 | winum-11.23-1 (`wine-2026-12-14/winum-11.23-1.txt`) | no update region, no WM_PAINT for window or child | no update region, no WM_PAINT |
-| winum-11.23-1 + candidate (output not saved yet; rerun) | whole window and child invalid; one WM_PAINT, WM_ERASEBKGND and WM_NCPAINT each | unchanged: no update region, no WM_PAINT |
+| winum-11.23-1 + candidate (`wine-2026-12-14/candidate.txt`) | whole window and child invalid; one WM_PAINT, WM_ERASEBKGND and WM_NCPAINT each | unchanged: no update region, no WM_PAINT |
 | Windows 10 x64 / i686 | to be measured | to be measured |
 
 Both Wine runs were on KDE Plasma 6 (KWin, Xwayland), in a fresh prefix.

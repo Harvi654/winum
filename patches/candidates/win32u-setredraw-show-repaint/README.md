@@ -59,7 +59,7 @@ Windows differs, the test is wrong and the patch with it.
 | --- | --- | --- |
 | L0 | official `wine-11.23.tar.xz` (SHA-256 checked) + `patches/series` of winum-11.23-1 + this patch, `--fuzz=0`; built x86_64 and i386 (WoW64) locally with clang as the PE compiler (no MinGW on that machine) - CI build pending | 2026-12-14 |
 | L1 | pending: `measure.c` and the user32 `win` test on the offline Windows 10 VM | - |
-| L2 | user32 `win`, paired (winum-11.23-1 vs + candidate, same prefix and desktop): the 6 new checks fail without and pass with the patch; no new failures (see below) | 2026-12-14 |
+| L2 | user32 `win`, `msg`, `dce`, paired (winum-11.23-1 vs + candidate, same prefix and desktop): the 6 new checks fail without and pass with the patch; no new failures (see below) | 2026-12-14 |
 | L3 | `docs/wine-repro/win32u-setredraw-hidden-toplevel`: without the patch no update region and no WM_PAINT in the four hidden cases; with it the window and child are painted once; the visible control case is unchanged | 2026-12-14 |
 | L4 | Inventor 2027.2, Graphics driver DirectX 12 (vkd3d-proton), Intel iGPU, copy of a user's prefix in a hidden KWin (Xwayland, scale 1.5): "Non-Unique Project File Names" drawn complete on first show; the following "Resolve Link" dialog drawn. Maintainer's smoke test (start, part, assembly, drawing, save/reopen, restart) pending | 2026-12-14 |
 | L5 | - | - |
@@ -77,4 +77,6 @@ hidden desktop - they also vary between runs without the patch). Present
 in both runs: activation/foreground checks 11827-11877 (focus on the
 hidden KWin desktop), only the handle values differ.
 
-user32 `msg` and `dce`: pending (the first paired run was disturbed by another Wine command in the same prefix; rerun needed).
+user32 `msg`: 0 failures without and with the candidate (30688 and 30687
+checks; the second `win` run of each side: 18 and 6 failures, the same
+pattern as above). user32 `dce`: 212 checks, 0 failures on both sides.
