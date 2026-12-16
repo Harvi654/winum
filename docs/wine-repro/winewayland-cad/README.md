@@ -641,9 +641,12 @@ Same build, same prefix, **without** `EmulateModeset` and without the
 ANGLE switch (2026-12-16): the Start page is blank as before, and
 everything else is normal - opening and closing drawings at normal
 speed, window selection with Esc without a hang, the bottom strip
-repainted. So the candidate alone changes nothing for the worse; the
-slow open/close, the hang and the unrepainted strip come with the
-remote OpenGL path that `EmulateModeset` switches on for WebView2.
+repainted. So the candidate changes nothing for the worse when no remote
+drawable exists. Without `EmulateModeset` the candidate's own code (order
+refresh for remote drawables) is not active either, so this run does not
+separate the candidate's refresh from the remote OpenGL path: the remote
+path without the candidate (`remote-gl-owner` trace build, release base
+`144ea4e`) or the candidate's trace answers that.
 
 Synthetic checks the same day: `visible-child` on Wayland completes 8
 phases on both architectures (7 hidden frames dropped, `0x506` after each
