@@ -616,6 +616,40 @@ problems seen after the page appeared:
 - After a while AutoCAD stopped responding (greyed out) and KDE offered
   to terminate it.
 
+## Remote child z-order candidate, AutoCAD L4 (2026-12-16)
+
+`winewayland-remote-child-zorder` (`e01445d` on `topic/winum-11.23-2`
+`144ea4e`, trial 48698137703), `acad-wl`, ANGLE on OpenGL and
+`EmulateModeset` for WebView2 (`trial.sh acad`): `incomplete_fbo=0`.
+
+- Fixed: after Open the drawing comes to the front without moving the
+  mouse; the Start tab brings back a usable Start page while drawings stay
+  open; switching between drawings works.
+- A strip at the bottom of the window is not repainted: the status bar
+  area stays dark, and with a drawing in front the Start page's bottom-left
+  corner ("What's new") shows through below the drawing; minimise,
+  restore and maximise do not repaint it.
+- Opening the first drawing takes about 10 s (the second opens fast);
+  closing takes 3-4 s per drawing; after closing all, opening one is slow
+  again.
+- A window selection (dragging the green area) cancelled with Esc makes
+  AutoCAD stop responding for a while, with a few repaints, then it
+  recovers; reproducible.
+
+Not yet attributed: the same steps without `EmulateModeset` and on the
+release base without the candidate decide which of these come from the
+candidate, from the remote GL path, or are older.
+
+Synthetic checks the same day: `visible-child` on Wayland completes 8
+phases on both architectures (7 hidden frames dropped, `0x506` after each
+swap, screen colours not readable there); the Windows 10 reference shows
+red, blue, then blue through hide, show, cover and uncover, and green
+after the redraw - the parent and the covering sibling do not paint, so
+stale pixels stay on Windows and those phases do not discriminate yet.
+`present-stack-vk` plain, raise, nested and `present-drag-vk` layered are
+unchanged; `foreign` worked once and then failed with error 1400 in the
+helper, a fault of the test program's blocking wait (below).
+
 ## Next steps
 
 1. Run AutoCAD on the same copy with neutron-wine 11.10-231 and note
