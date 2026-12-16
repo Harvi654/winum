@@ -492,7 +492,8 @@ terminated (exit code 99) in every run, on Windows too - a fault of the
 test program, not of Wine: destroying a child window sends
 `WM_PARENTNOTIFY` to the parent's thread in the other process, which is
 blocked in `WaitForSingleObject` at that moment. The measurement is not
-affected; the wait should pump messages (`MsgWaitForMultipleObjects`).
+affected. Fixed 2026-12-16: the wait pumps messages
+(`MsgWaitForMultipleObjects`), so the helper can exit on its own.
 
 Where the foreign child's frames stop (2026-12-10, native Wayland
 baseline `07e6450`, `WINEDEBUG=+pid,trace+waylanddrv`, `auto nested` and

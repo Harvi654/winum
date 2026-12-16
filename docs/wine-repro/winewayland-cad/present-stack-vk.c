@@ -403,13 +403,23 @@ static void foreign_start(void)
 
 static void foreign_end(void)
 {
-    DWORD code = 0;
+    DWORD code = 0, start;
     HWND hwnd;
 
     if (!helper_running) return;
     if ((hwnd = find_foreign_b())) PostMessageA(hwnd, WM_CLOSE, 0, 0);
     else printf("child B of the helper not found\n");
-    if (WaitForSingleObject(helper.hProcess, 5000)) TerminateProcess(helper.hProcess, 99);
+    /* Keep pumping: destroying the helper's child sends WM_PARENTNOTIFY to A's thread. */
+    start = GetTickCount();
+    while (MsgWaitForMultipleObjects(1, &helper.hProcess, FALSE, 100, QS_ALLINPUT) != WAIT_OBJECT_0)
+    {
+        pump();
+        if (GetTickCount() - start > 5000)
+        {
+            TerminateProcess(helper.hProcess, 99);
+            break;
+        }
+    }
     GetExitCodeProcess(helper.hProcess, &code);
     CloseHandle(helper.hProcess);
     CloseHandle(helper.hThread);
