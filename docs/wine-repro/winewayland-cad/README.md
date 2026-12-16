@@ -637,9 +637,13 @@ problems seen after the page appeared:
   AutoCAD stop responding for a while, with a few repaints, then it
   recovers; reproducible.
 
-Not yet attributed: the same steps without `EmulateModeset` and on the
-release base without the candidate decide which of these come from the
-candidate, from the remote GL path, or are older.
+Same build, same prefix, **without** `EmulateModeset` and without the
+ANGLE switch (2026-12-16): the Start page is blank as before, and
+everything else is normal - opening and closing drawings at normal
+speed, window selection with Esc without a hang, the bottom strip
+repainted. So the candidate alone changes nothing for the worse; the
+slow open/close, the hang and the unrepainted strip come with the
+remote OpenGL path that `EmulateModeset` switches on for WebView2.
 
 Synthetic checks the same day: `visible-child` on Wayland completes 8
 phases on both architectures (7 hidden frames dropped, `0x506` after each
