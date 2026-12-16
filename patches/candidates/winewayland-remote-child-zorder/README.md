@@ -28,5 +28,8 @@ and [validation page](../../../docs/patches/winewayland-remote-child-zorder.md).
 L0 and paired L2 completed in [run 48698137703](https://github.com/Harvi654/winum/actions/runs/48698137703).
 The Vulkan controls matched the release on Weston. The remote GL probe on
 both builds hit an incomplete framebuffer before the visibility phases.
-The offline Windows reference, physical KDE/AutoCAD checks and maintainer
-cross-review are pending. The validation page records the coverage of each run.
+The [review](cross-review-claude-2026-12-16.md) and offline Windows reference
+are in. Physical KDE reached seven hidden discards on each architecture.
+AutoCAD switched between Home and drawings, but the lower strip stayed
+stale and cancelling a selection stalled the application. Keep the
+candidate on hold. The validation page records the unresolved checks.

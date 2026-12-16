@@ -20,15 +20,40 @@ Further details and reproduction are in the [candidate](../../patches/candidates
 
 | Check | Evidence or acceptance condition |
 | --- | --- |
-| Windows 10, x86_64 and i686 | Original green/blue resize measured. The eight-phase reference is pending. [Bundle 48734295768](https://github.com/Harvi654/winum/actions/runs/48734295768) counts GL errors and successful swaps independently. Record the eight phase lines and exit status per architecture. |
+| Windows 10, x86_64 and i686 | Original green/blue resize measured. [Eight-phase reference](../wine-repro/winewayland-remote-child-zorder/README.md#results-from-2026-12-16) from [bundle 48734295768](https://github.com/Harvi654/winum/actions/runs/48734295768) matched across architectures. Hiding or covering changed the hit target to the sibling. The center stayed blue during both quiet transitions. Both runs completed with 10/10 child swaps and zero GL errors. |
 | L0, 2026-12-11 | Both architectures built on release 144ea4e. The candidate package is `remote-child-order-wine`, commit e01445d. [Build and paired comparison](https://github.com/Harvi654/winum/actions/runs/48698137703) |
 | L2, X11 | All 58 paired user32/win32u/opengl32 units compared, zero changes. |
 | L2, native Wayland | KWin reported zero new failures. The two win32u units had baseline-only failures at known flaky locations. The four advisory user32 win/msg units did not finish on either side. |
 | L3, KWin v3 controls | Both builds gave A/B/B in the plain, raise and nested stack controls. Twelve reordering rounds completed on each. Churn produced 3357 baseline and 3369 candidate presents with zero acquire/present errors. |
-| L3, remote GL | In [paired Weston replay 48734426716](https://github.com/Harvi654/winum/actions/runs/48734426716), release and candidate on both architectures stopped after the first sample (exit 1). The first swap returned success, the draw reported GL_INVALID_FRAMEBUFFER_OPERATION (0x506), GetPixel was unavailable and the log counted three incomplete FBOs. Zero external swapchains were created. The hide, cover and slot-release phases remain unverified. |
+| L3, remote GL | In [paired Weston replay 48734426716](https://github.com/Harvi654/winum/actions/runs/48734426716), release and candidate on both architectures stopped after the first sample (exit 1). The first swap returned success, the draw reported GL_INVALID_FRAMEBUFFER_OPERATION (0x506), GetPixel was unavailable and the log counted three incomplete FBOs. Zero external swapchains were created. This CI run stopped before hide and cover. |
 | L3, Vulkan controls | The same Weston replay sampled compositor pixels. On both runtimes, the center with B present was red (plain), blue (raise), green (nested), red (foreign). All four were red again 300 ms and 2 s after removal without mouse motion. The layered drag changed color on each runtime, with 176 baseline and 175 candidate popup updates. Strip/popup appearance on physical KDE remains a visual check. |
-| L4, AutoCAD | With ANGLE GL and app-specific EmulateModeset, Open exposes the drawing without mouse movement; selecting Start restores an interactive Home page while the drawing stays open. |
-| Review | Maintainer cross-review pending. |
+| L3, physical KDE, 2026-12-16 | On both architectures all eight visibility and hit results matched Windows. Seven drops and a successful final swap on each. All ten draws reported 0x506, with three incomplete FBOs and no RGB readback. Vulkan foreign helper exit 99 then 1400 on a second creation. Layered update count unavailable. [Details](../wine-repro/winewayland-remote-child-zorder/README.md#results-from-2026-12-16) |
+| L4, AutoCAD, 2026-12-16 | e01445d, KDE Plasma 6 Wayland, ANGLE GL and WebView2 EmulateModeset. Open brings the drawing in front without mouse motion. Returning to Start with a drawing open and switching drawings work. Hold for the bottom strip and reproducible stalls below. |
+| Review | [Claude, e36183e](../../patches/candidates/winewayland-remote-child-zorder/cross-review-claude-2026-12-16.md), no P1. Windows P2 measured. The physical run exercises hidden discards, with the synthetic GL pixel check still open. |
+
+## Physical desktop follow-up
+
+The lower strip did not repaint after minimizing, restoring or maximizing.
+One screenshot shows “What's new” in that strip below a drawing. A remote
+surface extending below a higher drawing client could leave the strip
+exposed. Check the client bounds and the order before changing clipping.
+
+Opening the first drawing took about 10 seconds, with or without mouse
+movement. A second drawing opened quickly. Closing each took 3–4 seconds.
+After all drawings closed the first-open delay returned. Pressing Esc while
+dragging a green crossing selection reproducibly stopped input. A few
+refreshes occurred before the application recovered. No crash was reported.
+Attribution to the candidate requires a comparable run or trace.
+
+The owner receives foreign position changes through win32u swapchain
+invalidation. The Wayland driver owns the surfaces. The optional callback
+in the shared client_surface layout (driver version 111) identifies the
+remote drawable and connects these two paths. On a local position change,
+apply_window_pos already updates client surfaces after invalidation. The
+remote callback can repeat that walk and advance the stacking generation
+again. Measure the frequency and matched frame times with the
+[diagnostic runner](../wine-repro/winewayland-remote-child-zorder/README.md#follow-up-with-the-existing-package).
+Keep the header and callback comment clarifications for the next patch revision.
 
 Open observations outside this candidate: cursor shape changed over active
 buttons but not over What's New. Button hover highlighting remains unverified.

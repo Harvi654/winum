@@ -6,7 +6,7 @@ folder on the offline Windows 10 desktop run run-measure.bat. Leave the test
 uncovered for both architectures and return result-visible-child-x86_64.txt,
 result-visible-child-i686.txt and exitcodes.txt. Colors are observations.
 The initial extended bundle (48696991498) skipped SwapBuffers when glGetError was nonzero. The corrected probe always attempts the swap and reports GL errors separately. A prior Windows run with all swaps successful remains usable. The original reference measured green then blue across a resize on both
-architectures. The newly added phases require separate Windows measurements.
+architectures. The extended Windows measurements are recorded below.
 
 The owner's GL child swaps red once. A second process owns a sibling and
 its GL context, and swaps green then blue after resize. It hides and shows
@@ -63,3 +63,67 @@ restores the original registry value on normal exit or a handled signal.
 If the wrapper itself is killed, use the generated restore-registry.sh in
 its acad.* log directory after AutoCAD exits. Return phase lines, filtered
 counts and physical observations.
+
+## Results from 2026-12-16
+
+The two Windows 10 offline VM result files have identical phase output.
+Both executables exited 0 with eight samples, ten successful child swaps,
+one owner swap and zero GL errors. The test records the screen center.
+A phase name describes an operation requested by the program.
+
+| Phase | Child visible | Hit | Child swaps | Windows center RGB |
+| --- | --- | --- | --- | --- |
+| green | 1 | child | 1/1 | 255,0,0 |
+| resize-blue | 1 | child | 2/2 | 0,0,255 |
+| hide-quiet | 0 | sibling | 2/2 | 0,0,255 |
+| show-quiet | 1 | child | 2/2 | 0,0,255 |
+| cover-quiet | 1 | sibling | 2/2 | 0,0,255 |
+| uncover-quiet | 1 | child | 2/2 | 0,0,255 |
+| hidden-swaps | 0 | sibling | 9/9 | 0,0,255 |
+| show-redraw | 1 | child | 10/10 | 0,255,0 |
+
+The child was 300x187 then 380x227 on Windows. The owner's only swap
+precedes the helper. In particular, changing the hit target without a new
+swap did not expose a red center in these Windows samples. A red result on
+hide or cover cannot be used as a Windows assertion. The earlier two-color
+probe had no overlapping red sibling.
+
+Physical KDE Plasma 6 on native Wayland, candidate e01445d, both architectures:
+308x192 then 388x232. Visibility, hit target and child swap counts matched
+every row. Both completed all eight samples with exit 0. Seven hidden drops
+followed by a successful tenth swap show progress beyond the three-slot
+pool. Each draw reported 0x506 (GL_INVALID_FRAMEBUFFER_OPERATION), three
+incomplete FBOs were logged per architecture and all screen reads were
+unavailable. The hidden path ran on this machine. A color comparison remains
+open. The repeated console transcript is counted once.
+
+Vulkan plain, raise, nested and layered returned 0. The filtered layered
+output had no popup update count. One foreign child reported 21 presents
+before shutdown. Code 99 is the probe's termination fallback after waiting
+for the helper. The next helper failed CreateWindow with 1400
+(ERROR_INVALID_WINDOW_HANDLE) and exited 1 despite the parent's exit 0.
+The manual loop can destroy the parent on Esc while a helper is starting.
+The log does not establish that timing. Keep the foreign control open.
+
+## Follow-up with the existing package
+
+From the same ORDER_WORK, use `bash "$ORDER_TEST" inspect` to read existing
+GL and Vulkan logs locally. The FBO check site separates allocation or
+resize of the producer's own framebuffer from the blit destination on the
+imported image. The hidden slot counts are observations of the discard path.
+
+For one short run use `bash "$ORDER_TEST" acad-trace` with acad-wl closed.
+Open one drawing, observe the bottom bar, start a green crossing selection
+and press Esc during the drag. Wait for recovery, switch to Start and back,
+then close the drawing and exit. Keep the same graphics settings. Return
+only the printed summary and observations. Window tracing adds overhead.
+
+The summary counts acad.exe NtUserSetWindowPos entries, client updates,
+restacks and the number of HWNDs in those lists. The peaks are per clock
+second. The rectangles are the latest raw client bounds in painter order
+and can include hidden windows. They describe potential overlap. Read
+`paired` as owner PRESENT entries matched to a RELEASE entry on the same
+thread, global swapchain and slot. The interval ends on entry to release.
+Only completed acquire calls with both trace lines contribute a duration.
+The busiest three tree walks by second and up to five seconds containing
+a long interval are shown relative to the first tracked event.

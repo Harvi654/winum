@@ -5,7 +5,11 @@ umask 077
 : "${ORDER_WORK:?Set ORDER_WORK to the new trial directory on /mnt/nvme}"
 ORDER_WORK="$(realpath -e "$ORDER_WORK")"
 [[ "$ORDER_WORK" == /mnt/nvme/* ]] || { echo "Use a directory on /mnt/nvme." >&2; exit 1; }
+diag="$(dirname "$(realpath "$0")")"
 cd "$ORDER_WORK"
+if [[ ${1:-} == inspect ]]; then
+    exec python3 "$diag/observations.py" "$ORDER_WORK"
+fi
 run=48698137703
 repo=Harvi654/winum
 base=144ea4e5aedb584794ced4f9b818ab5baf76158a
@@ -36,7 +40,7 @@ if [[ ${1:-} == prepare ]]; then
     (cd vk && sha256sum -c SHA256SUMS)
     exit
 fi
-case ${1:-} in gl|vk|acad) ;; *) echo 'Usage: trial.sh prepare|gl|vk|acad' >&2; exit 2 ;; esac
+case ${1:-} in gl|vk|acad|acad-trace) ;; *) echo 'Usage: trial.sh prepare|inspect|gl|vk|acad|acad-trace' >&2; exit 2 ;; esac
 verify_info "$name/BUILDINFO"
 : "${WAYLAND_DISPLAY:?Start this from the KDE Wayland session}"
 unset DISPLAY
@@ -91,6 +95,9 @@ export INV_EXPERIMENTAL_PRODUCTS=1
 export WINEDLLOVERRIDES='concrt140=native,builtin'
 export WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--use-angle=gl
 export WINEDEBUG='-all,+pid,trace+loaddll,err+wgl'
+if [[ $1 == acad-trace ]]; then
+    export WINEDEBUG="$WINEDEBUG,+timestamp,acad.exe:trace+win,acad.exe:trace+waylanddrv,acad.exe:trace+wgl,acad.exe:trace+d3dkmt,msedgewebview2.exe:trace+d3dkmt"
+fi
 test -d "$WINEPREFIX/drive_c"
 test -r "$HOME/inventor-on-linux/scripts/launch.sh"
 export INV_LOGDIR="$(mktemp -d "$ORDER_WORK/acad.XXXXXX")"
@@ -134,4 +141,7 @@ logs=("$INV_LOGDIR"/autocad-*.log)
 (( ${#logs[@]} == 1 )) || { echo "Expected one AutoCAD log, found ${#logs[@]}." >&2; exit 1; }
 printf 'launcher_exit=%d\n' "$rc" >"$ORDER_WORK/summary.txt"
 awk '/loaddll:.*winewayland\.drv/{w++} /loaddll:.*winex11\.drv/{x++} /glCheckFramebufferStatus returned/{f++} END{printf "winewayland_loads=%d x11_loads=%d incomplete_fbo=%d\n",w,x,f}' "${logs[0]}" >>"$ORDER_WORK/summary.txt"
+if [[ $1 == acad-trace ]]; then
+    python3 "$diag/observations.py" "${logs[0]}" >>"$ORDER_WORK/summary.txt"
+fi
 cat "$ORDER_WORK/summary.txt"
