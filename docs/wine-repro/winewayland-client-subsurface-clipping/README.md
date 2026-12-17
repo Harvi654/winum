@@ -86,7 +86,7 @@ sibling order, popup placement and the unclipped local control.
 [Weston run 50115484832](https://github.com/Harvi654/winum/actions/runs/50115484832)
 checked both executables and completed eight phases on both architectures
 with each runtime. All four sequences of compositor RGB and hit targets
-matched. The reference on physical Windows remains pending.
+matched. The Windows comparison follows below.
 
 | Phases | Outside samples (left, right, top, bottom) | Hit at these points | Displaced probe (228,72) |
 | --- | --- | --- | --- |
@@ -105,3 +105,19 @@ experiment. They do not measure the cause of the AutoCAD strip.
 
 SHA-256 of the bundle's SHA256SUMS file as checked in CI:
 `7de476102041f5caa1dfa7a0b4c2b725f46afd765462ace3ae337c68fa8e1ffc`.
+
+## Windows 10 offline VM, 2026-12-17
+
+Both results from 50115057738 were identical, with exit 0, RGBA8,
+depth 32, stencil 8, eight phases and four swaps. The outside samples
+were black on every phase. Move and shrink retained the pattern without
+another swap. Fully outside and quiet restore were entirely black,
+even though hit testing returned to the child at restore. The next
+draw restored the unscaled pattern.
+
+windows-reference.txt contains only phase, swap count, hit string and
+eleven measured colors. Run python3 compare.py PATH/TO/observations.txt
+on the output of ci.sh. On the recorded Weston baseline the comparator
+rejects seven phases per architecture. The full phase, hit strings and
+swap counts all matched. Changing the colors to the Windows fixture
+passes. This comparison checks the settled samples only.
