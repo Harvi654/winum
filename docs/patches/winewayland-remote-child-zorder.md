@@ -30,6 +30,7 @@ Further details and reproduction are in the [candidate](../../patches/candidates
 | L3, physical KDE, 2026-12-16 | On both architectures all eight visibility and hit results matched Windows. Seven drops and a successful final swap on each. All ten draws reported 0x506, with three incomplete FBOs and no RGB readback. Vulkan foreign helper exit 99 then 1400 on a second creation. Layered update count unavailable. [Details](../wine-repro/winewayland-remote-child-zorder/README.md#results-from-2026-12-16) |
 | L4, AutoCAD, 2026-12-16 | e01445d, KDE Plasma 6 Wayland, ANGLE GL and WebView2 EmulateModeset. Open brings the drawing in front without mouse motion. Returning to Start with a drawing open and switching drawings work. Hold for the bottom strip and reproducible stalls below. |
 | KDE follow-up, 2026-12-17 | On e01445d the initial drawing showed its panel. Home and back left it stale. Seven acquires took at least 100 ms (max 7342 ms), matched owner PRESENT to RELEASE entry took at most 2 ms. Peak 842 SetWindowPos calls and 261 restacks in one second. [Measured bounds, timings and producer FBO diagnosis](../wine-repro/winewayland-remote-child-zorder/README.md#kde-follow-up-2026-12-17). |
+| L3, physical RGBA8 on KDE | Both architectures completed 8 samples and 10 swaps with 7 hidden drops, 0 GL errors and 0 incomplete FBOs. The local red sibling crossed the window frame. Desktop RGB readback was unavailable. [Measurement and outstanding checks](../wine-repro/winewayland-remote-child-zorder/README.md#physical-rgba8-and-acquire-completion) |
 | Review | [Claude, e36183e](../../patches/candidates/winewayland-remote-child-zorder/cross-review-claude-2026-12-16.md), no P1. Windows P2 measured. The physical run exercises hidden discards, with the synthetic GL pixel check still open. |
 
 ## Physical desktop follow-up
@@ -46,7 +47,9 @@ movement. A second drawing opened quickly. Closing each took 3–4 seconds.
 After all drawings closed the first-open delay returned. Pressing Esc while
 dragging a green crossing selection reproducibly stopped input. A few
 refreshes occurred before the application recovered. No crash was reported.
-Attribution to the candidate requires a comparable run or trace.
+The longest acquire ended on swapchain destruction with 0xc01e0116.
+The trace lacks an Esc timestamp. Attribution of the selection stall
+requires a time-aligned observation of the owner thread.
 
 The owner receives foreign position changes through win32u swapchain
 invalidation. The Wayland driver owns the surfaces. The optional callback

@@ -242,6 +242,38 @@ verified both EXE checksums and selected 8/8/8/8 with depth 32, stencil 0
 on both builds and architectures. The first draw returned zero GL errors
 and all four runs had zero incomplete FBO messages. The headless probe
 still stopped after one sample with exit 1 and zero external swapchains.
-The physical KDE transport check remains open. Vulkan center samples with
+Vulkan center samples with
 B matched (red, blue, blue, red in plain, raise, nested and foreign).
 Layered changed colors with 38 baseline and 32 candidate popup updates.
+
+### Physical RGBA8 and acquire completion
+
+The maintainer ran bundle 50106415672 on KDE Plasma 6 with e01445d.
+Both architectures selected RGBA 8/8/8/8, depth 32, stencil 0. Both
+completed eight samples with exit 0, ten successful child swaps, seven
+hidden drops, zero GL errors and zero incomplete FBO messages. GetPixel
+returned unavailable throughout. There is still no per-phase desktop RGB
+comparison for this mode.
+
+The red client visibly extended outside the frame. It is the owner's
+local GL sibling, created at (0,0) with a fixed size of 420x290. The
+initial outer window measures 340x250. The helper's child is inset by
+12 pixels on each side. The oversized local client exposes a clipping
+problem independently of the remote producer. The AutoCAD strip may
+have a related cause, but raw placement bounds alone cannot confirm it.
+
+The extended timing pass on the same AutoCAD log identified one
+same-chain destroy and no release during the 7342 ms acquire. It returned
+0xc01e0116 (STATUS_GRAPHICS_ALLOCATION_CONTENT_LOST). The other six slow
+acquires succeeded. The 7331 ms owner trace gap was bounded by
+create_opengl_swapchain and nc_paint. Neither the duration of a specific
+call nor the time of Esc can be inferred from those two trace lines.
+
+For the next clipping check, compare the released collection and candidate
+using an oversized local child inside a smaller intermediate parent. Sample
+both sides of the parent edge in compositor output, then resize and move
+the parent without a child swap. A pattern with distinct edge markers can
+distinguish cropping from rescaling. Repeat with a foreign producer on a
+system with working cross-process GL transport. For the stall, capture
+the owner's thread state during the selection cancellation and align it
+with the key event before changing synchronization.
