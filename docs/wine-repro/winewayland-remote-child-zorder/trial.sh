@@ -10,6 +10,9 @@ cd "$ORDER_WORK"
 if [[ ${1:-} == inspect ]]; then
     exec python3 "$diag/observations.py" "$ORDER_WORK"
 fi
+if [[ ${1:-} == timing ]]; then
+    exec python3 "$diag/timing.py" "$ORDER_WORK"
+fi
 run=48698137703
 repo=Harvi654/winum
 base=144ea4e5aedb584794ced4f9b818ab5baf76158a
@@ -40,7 +43,7 @@ if [[ ${1:-} == prepare ]]; then
     (cd vk && sha256sum -c SHA256SUMS)
     exit
 fi
-case ${1:-} in gl|vk|acad|acad-trace) ;; *) echo 'Usage: trial.sh prepare|inspect|gl|vk|acad|acad-trace' >&2; exit 2 ;; esac
+case ${1:-} in gl|gl-rgba8|vk|acad|acad-trace) ;; *) echo 'Usage: trial.sh prepare|inspect|timing|gl|gl-rgba8|vk|acad|acad-trace' >&2; exit 2 ;; esac
 verify_info "$name/BUILDINFO"
 : "${WAYLAND_DISPLAY:?Start this from the KDE Wayland session}"
 unset DISPLAY
@@ -48,20 +51,28 @@ export PATH="$ORDER_WORK/$name/bin:$PATH"
 export WINELOADER="$ORDER_WORK/$name/bin/wine"
 export WINESERVER="$ORDER_WORK/$name/bin/wineserver"
 export WINEDEBUG=-all
-if [[ $1 == gl || $1 == vk ]]; then
+if [[ $1 == gl || $1 == gl-rgba8 || $1 == vk ]]; then
+    gl_args=(--separate-helper)
+    gl_bundle="$ORDER_WORK/gl"
+    if [[ $1 == gl-rgba8 ]]; then
+        gl_bundle="$(mktemp -d "$ORDER_WORK/rgba8-bundle.XXXXXX")"
+        gh run download 50106415672 -R "$repo" -n measure-bundle -D "$gl_bundle"
+        (cd "$gl_bundle" && sha256sum -c SHA256SUMS)
+        gl_args+=(--rgba8)
+    fi
     export WINEPREFIX="$(mktemp -d "$ORDER_WORK/$1-prefix.XXXXXX")"
     "$WINELOADER" reg add 'HKCU\Software\Wine\Drivers' /v Graphics /t REG_SZ /d wayland /f
     dir="$WINEPREFIX/drive_c/order"
     mkdir "$dir"
     cd "$dir"
-    if [[ $1 == gl ]]; then
+    if [[ $1 != vk ]]; then
         "$WINELOADER" reg add 'HKCU\Software\Wine\AppDefaults\order-helper.exe\X11 Driver' /v EmulateModeset /t REG_SZ /d y /f
         for arch in x86_64 i686; do
-            cp "$ORDER_WORK/gl/visible-child-$arch.exe" visible-child.exe
+            cp "$gl_bundle/visible-child-$arch.exe" visible-child.exe
             cp visible-child.exe order-helper.exe
             rc=0
-            WINEDEBUG='-all,+pid,trace+wgl,err+wgl' timeout -k 5 90 "$WINELOADER" 'C:\order\visible-child.exe' --separate-helper >"$WINEPREFIX/$arch.out" 2>"$WINEPREFIX/$arch.log" || rc=$?
-            tr -d '\r' <"$WINEPREFIX/$arch.out" | grep -E '^(phase=|measurement=)' || true
+            WINEDEBUG='-all,+pid,trace+wgl,err+wgl' timeout -k 5 90 "$WINELOADER" 'C:\order\visible-child.exe' "${gl_args[@]}" >"$WINEPREFIX/$arch.out" 2>"$WINEPREFIX/$arch.log" || rc=$?
+            tr -d '\r' <"$WINEPREFIX/$arch.out" | grep -E '^(phase=|measurement=|producer_format=)' || true
             printf '%s exit=%d hidden_drops=%d incomplete_fbo=%d\n' "$arch" "$rc" "$(grep -cF 'Discarding hidden remote frame' "$WINEPREFIX/$arch.log" || true)" "$(grep -cF 'glCheckFramebufferStatus returned' "$WINEPREFIX/$arch.log" || true)"
             "$WINESERVER" -k 2>/dev/null || true
             "$WINESERVER" -w

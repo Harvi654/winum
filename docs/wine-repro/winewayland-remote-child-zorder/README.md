@@ -127,3 +127,85 @@ thread, global swapchain and slot. The interval ends on entry to release.
 Only completed acquire calls with both trace lines contribute a duration.
 The busiest three tree walks by second and up to five seconds containing
 a long interval are shown relative to the first tracked event.
+
+## KDE follow-up, 2026-12-17
+
+The physical run on e01445d completed (launcher exit 0, 37 Wayland loads,
+zero X11 loads, zero incomplete AutoCAD FBOs). The bottom panel was present
+on the initial open, then stale after switching to Home and back. Recent
+took about 35 s for the first drawing. Opening a single drawing again took
+about 25 s even with a different file. Closing took about 9 s. Esc during
+a green crossing selection blocked interaction for about 8 s. The traced
+run took longer than the earlier light-logging run. Keep the two sets of
+timings separate.
+
+| Trace point | Total | Peak in a one-second bucket |
+| --- | ---: | ---: |
+| NtUserSetWindowPos | 7556 | 842 |
+| Applied painter lists | 2675 | 261 |
+| HWNDs across those lists | 71348 | 8091 |
+| Wayland client updates | 13777 | 728 |
+| Remote CREATE requests | 93 | 7 |
+| Owner creations | 67 | 7 |
+| Paired PRESENT and RELEASE entries | 436 | 38 |
+| Hidden discards | 34 | 18 |
+
+Of the completed acquires, seven took at least 100 ms and the longest took
+7342 ms. The longest matched owner PRESENT to RELEASE entry took 2 ms.
+The first summary printed only five slow seconds and bucketed them by
+completion time. The trace has no explicit Esc marker. A matching duration
+alone cannot identify which operation was on the UI thread's critical path.
+The busiest one-second bucket had 842 position calls and 261 restacks.
+Counts alone give no duration for building those lists.
+
+In 812 placements the last recorded remote bounds were (4,216)-(1916,1222)
+and a higher local client had (0,186)-(1920,1007). In another 32 the local
+bottom was 1040. The difference between those two local edges is 33 pixels.
+The raw 215-pixel remote overhang in the first case includes any portion
+beyond the root. The trace cannot establish mapping, ancestor clipping or
+the final visible region. A future clip must follow actual Win32 visibility
+and ancestor bounds. Clamping to the higher sibling's bottom would break
+valid partial overlaps.
+
+The saved Vulkan logs show two helper launches, one creation, one missing
+child at cleanup and one error 1400. Layered recorded zero drag frames and
+zero popup summaries. The earlier paired compositor drag remains the
+available positive control.
+
+### Reuse existing logs
+
+Run `bash "$ORDER_TEST" timing` to select the newest AutoCAD log with
+completed acquires. To analyze one specific file, pass its path directly
+to `python3 "$(dirname "$ORDER_TEST")/timing.py"`. Neither operation starts
+Wine. Only numeric summaries are printed. For each of the longest twelve
+acquires of at least 100 ms, the reducer reports the following.
+
+- `t` gives the start in milliseconds from the first parsed trace line.
+- `wait_to_retry_ms` accumulates intervals between CPU fence wait entries
+  and the following keyed mutex retries on the acquiring thread.
+- `max_queue_ms` measures producer queue entry to owner PRESENT entry,
+  matched by global swapchain and image slot, for overlapping frames.
+  This includes time before dispatch. `releases` counts entries on that
+  chain during the acquire.
+- `owner_gap_ms` measures the overlap with gaps of at least 100 ms between
+  trace lines on the matching presentation thread. Idle time and untraced
+  work can both create gaps. The window and restack counts cover acad.exe
+  across threads. An unmapped handle or missing frame pair is inconclusive.
+
+### Producer format check
+
+On both KDE architectures, the helper selected 10/10/10/0 with 32-bit
+depth and no stencil. FBO status 0x8cd6 occurred once in create_framebuffer
+and twice in resize_framebuffer. Both runs created two external chains,
+logged thirteen imports and seven drops of slot zero. Wine 11.23
+color_format_from_pfd handles RGB10 with two alpha bits and returns zero
+for this ten-bit layout without alpha. The first failing check is in the
+producer's own framebuffer setup. The owner-side import count cannot
+establish valid contents.
+
+Run `bash "$ORDER_TEST" gl-rgba8` in the same trial directory. It verifies
+[measurement bundle 50106415672](https://github.com/Harvi654/winum/actions/runs/50106415672)
+and uses a fresh prefix with the existing Wine build. Only the producer
+selects 8/8/8/8, preferring the original depth and stencil sizes. Record
+the format, per-phase GL errors, visible colors, hidden drops and incomplete
+FBO count. The original default mode remains available for comparison.

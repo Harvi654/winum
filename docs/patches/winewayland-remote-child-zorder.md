@@ -29,6 +29,7 @@ Further details and reproduction are in the [candidate](../../patches/candidates
 | L3, Vulkan controls | The same Weston replay sampled compositor pixels. On both runtimes, the center with B present was red (plain), blue (raise), green (nested), red (foreign). All four were red again 300 ms and 2 s after removal without mouse motion. The layered drag changed color on each runtime, with 176 baseline and 175 candidate popup updates. Strip/popup appearance on physical KDE remains a visual check. |
 | L3, physical KDE, 2026-12-16 | On both architectures all eight visibility and hit results matched Windows. Seven drops and a successful final swap on each. All ten draws reported 0x506, with three incomplete FBOs and no RGB readback. Vulkan foreign helper exit 99 then 1400 on a second creation. Layered update count unavailable. [Details](../wine-repro/winewayland-remote-child-zorder/README.md#results-from-2026-12-16) |
 | L4, AutoCAD, 2026-12-16 | e01445d, KDE Plasma 6 Wayland, ANGLE GL and WebView2 EmulateModeset. Open brings the drawing in front without mouse motion. Returning to Start with a drawing open and switching drawings work. Hold for the bottom strip and reproducible stalls below. |
+| KDE follow-up, 2026-12-17 | On e01445d the initial drawing showed its panel. Home and back left it stale. Seven acquires took at least 100 ms (max 7342 ms), matched owner PRESENT to RELEASE entry took at most 2 ms. Peak 842 SetWindowPos calls and 261 restacks in one second. [Measured bounds, timings and producer FBO diagnosis](../wine-repro/winewayland-remote-child-zorder/README.md#kde-follow-up-2026-12-17). |
 | Review | [Claude, e36183e](../../patches/candidates/winewayland-remote-child-zorder/cross-review-claude-2026-12-16.md), no P1. Windows P2 measured. The physical run exercises hidden discards, with the synthetic GL pixel check still open. |
 
 ## Physical desktop follow-up
@@ -36,7 +37,9 @@ Further details and reproduction are in the [candidate](../../patches/candidates
 The lower strip did not repaint after minimizing, restoring or maximizing.
 One screenshot shows “What's new” in that strip below a drawing. A remote
 surface extending below a higher drawing client could leave the strip
-exposed. Check the client bounds and the order before changing clipping.
+exposed. The follow-up found 812 placements with the remote bottom at 1222 and a
+higher local client ending at 1007. Ancestor clipping and whether that
+client was mapped still require verification.
 
 Opening the first drawing took about 10 seconds, with or without mouse
 movement. A second drawing opened quickly. Closing each took 3–4 seconds.
