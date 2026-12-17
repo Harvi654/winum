@@ -1,0 +1,1 @@
+client-clip | docs/wine-repro/winewayland-client-subsurface-clipping/client-clip.c | -lopengl32 -lgdi32 -luser32
