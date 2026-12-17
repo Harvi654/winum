@@ -15,7 +15,7 @@ same relevant cursor lookup as 11.23. The inspected commit history and
 WineHQ Bugzilla summary searches for GetIconInfo and cursor/other
 process did not identify a matching fix. These searches are bounded.
 
-V1 publishes a copy of static cursor bitmap data to the server, keyed
+The patch publishes a copy of static cursor bitmap data to the server, keyed
 by the full typed USER handle and its desktop. The owner alone can
 publish it. The server discards it at handle destruction or owner exit.
 Readers get new local GDI bitmaps. Bounds cap the resource cost. The
@@ -39,7 +39,7 @@ against its actual predecessor if another protocol change is inserted.
 | --- | --- |
 | L0 | Trial v2 passed. The first run failed to compile because cursoricon.c did not include ntstatus.h. V2 adds that include. V3 changes test assertions only. [Trial build](https://github.com/Harvi654/winum/actions/runs/48450161596) |
 | L1 | Passed on the maintainer's offline Windows 10 VM on 2026-12-10, using the strict `cursoricon foreign-only` test from the v2 trial. Both x86_64 and i686 exited 0. Each had summaries of 20 and 13 executed checks, with zero failures, todos, flaky checks or skips. [Test executable build](https://github.com/Harvi654/winum/actions/runs/48450152084) |
-| L2 | V2: the strict foreign test fails with 1402 on vanilla and passes with the candidate on both architectures. The existing foreign color cursor assertions succeed on the candidate and still have todo_wine, so the comparator reports failures. V3 removes those markers on the candidate side. The V3 rerun stopped while applying the test patch in the series job. The trial applies the regression test before promoting the older assertions in the same file. V4 has identical assertions and runtime code. A correctly ordered paired run is required. [V2 paired CI](https://github.com/Harvi654/winum/actions/runs/48450152065) · [Corrected paired CI](https://github.com/Harvi654/winum/actions/runs/48465046076) |
+| L2 | Passed on 2026-12-10 at `9b01d21`. The corrected user32/win32u pair ran the strict cross-process check on vanilla and the series. Across 84 units the comparator reported zero regressions, four fixes and two units with unchanged failures at shifted source lines. The cursoricon failure was fixed on both i386 and x86_64. [Paired CI and comparator](https://github.com/Harvi654/winum/actions/runs/48465046076/job/148902956660) |
 | Cross review | Claude reviewed v3, with no P1 or P2 findings. V4 addresses P3 only through the patch header, documentation and test comment. [Review](https://github.com/Harvi654/winum/commit/8b629a7) |
 | L4 Wayland, AutoCAD Start Page | Passed on KDE Plasma 6 with trial 48450161596. Cursor visible with arrow and hand over Recent items. Click opened a drawing and Search accepted text. `Failed to get icon info` 38 → 0, `from other process` 80 → 6. [AutoCAD record](https://github.com/Harvi654/winum/commit/5845683) |
 | L4 Wayland, Inventor Home | Passed on the same trial. Cursor visible, changed shape and clicks reached the page. Zero failed icon-info lookups and 20 foreign-handle warnings. [Inventor record](https://github.com/Harvi654/winum/commit/1d40d91) |
@@ -49,9 +49,7 @@ The initial standalone MEASURE supplies the expected values for the
 strict test. L1 validates those assertions on Windows. The candidate's
 behavior on Wine is assessed separately by the paired runs.
 
-Release handoff: the `topic/winum-11.23-2` collection at `68d1f20`
-already ends with the z-order patch. Append the cursor patch after it,
-keeping the existing order. The cursor patch regenerated over that
-collection advances the server protocol from 989 to 990. The combined
-source applied with `--fuzz=0`; verify against the current collection
-head at integration.
+The [11.23-2 collection at 144ea4e](https://github.com/Harvi654/winum/blob/144ea4e5aedb584794ced4f9b818ab5baf76158a/docs/patches/win32u-cursor-foreign-process.md) includes v4 immediately after the client
+subsurface z-order patch. The earlier token-integrity patch advances the
+server protocol to 989. The cursor patch advances it to 990.
+The full collection applies to Wine 11.23 with `--fuzz=0`.
