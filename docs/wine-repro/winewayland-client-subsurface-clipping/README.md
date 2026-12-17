@@ -51,3 +51,57 @@ Distinguish the old pixels left after a move from the result after redraw.
 A dash means unavailable desktop readback. On Wayland use compositor
 output independently of GetPixel and hit testing. Windows observations
 will supply the reference before any driver change.
+
+## Compositor comparison
+
+[Bundle 50115057738](https://github.com/Harvi654/winum/actions/runs/50115057738)
+was built from `d3f4dee`. The CI replay checks the bundle and Wine archives
+and records the same points with the same EXEs. It runs nested Weston on
+a private Xvfb display for host readback. Wine runs with DISPLAY unset and
+the Wayland driver selected. The two runtimes are the collection at
+`144ea4e` and the separate remote ordering experiment at `e01445d`.
+The measurement uses local GL in both. The CI color control requires a
+nonuniform pattern on the full-size child. The workflow records observations
+without assuming Windows pixel values.
+
+## Source boundary
+
+In Wine 11.23 and in the inspected upstream tree
+[`20985bcfce`](https://github.com/wine-mirror/wine/tree/20985bcfce5fe4721ede1617a1a3c0ad67b40b07),
+`get_client_surface_rects` in win32u/window.c maps the present or client
+rectangle relative to the root. It does not intersect each intermediate
+client rectangle there. In winewayland.drv/wayland_surface.c,
+`wayland_surface_reconfigure_client` positions the subsurface and sets its
+viewport destination. The source crop used for a window SHM buffer is
+separate. Changing destination size alone would scale the pattern.
+
+Any proposed fix must account for source bounds during resize, an empty
+intersection, reuse after a quiet restore and the parent's commit. Keep
+Win32 geometry queries and waits outside win_data_mutex. Verify actual
+buffer dimensions before setting a viewport source. Preserve existing
+sibling order, popup placement and the unclipped local control.
+
+## Observations on 2026-12-17
+
+[Weston run 50115484832](https://github.com/Harvi654/winum/actions/runs/50115484832)
+checked both executables and completed eight phases on both architectures
+with each runtime. All four sequences of compositor RGB and hit targets
+matched. The reference on physical Windows remains pending.
+
+| Phases | Outside samples (left, right, top, bottom) | Hit at these points | Displaced probe (228,72) |
+| --- | --- | --- | --- |
+| full | black on all four | root | red |
+| inset, move-quiet | red on all four | root | red |
+| shrink-quiet, shrink-draw | red on all four | root | red |
+| outside-quiet | black on all four | root | red, hit root |
+| restore-quiet, restore-draw | red on all four | root | red |
+
+In the six partially overlapping phases the first four samples were red,
+cyan, yellow and white. The stripes kept their source positions. In
+outside-quiet the child and parent rectangles are disjoint. The point
+(228,72) relative to the parent still showed the child. These observations
+establish a local overhang on Weston even without the remote ordering
+experiment. They do not measure the cause of the AutoCAD strip.
+
+SHA-256 of the bundle's SHA256SUMS file as checked in CI:
+`7de476102041f5caa1dfa7a0b4c2b725f46afd765462ace3ae337c68fa8e1ffc`.
