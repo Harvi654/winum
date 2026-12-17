@@ -6,8 +6,8 @@ commit. The collection includes d3dcompiler, blank separator characters,
 z-order v3 and foreign cursors. The diagnostic workflow overlays only
 `patches/debug/remote-gl-owner/remote-gl-owner-trace.patch`.
 
-The open question is which operation first stops completing, and whether the
-owner's drawable follows the foreign child on a tab switch. A successful
+The trace distinguishes stalled operations from missing owner placement.
+A successful
 texture import or swap is an API result. The maintainer observes the actual
 desktop. The Windows 10 visible-child reference showed green at 300x187
 and blue at 380x227 on both architectures.
@@ -26,12 +26,17 @@ using the AutoCAD prefix, then run:
 export GL_WORK="$(mktemp -d /mnt/nvme/remote-gl-owner.XXXXXX)"
 git clone --quiet --depth 1 --branch topic/win32u-remote-gl-owner-trace https://github.com/Harvi654/winum.git "$GL_WORK/src"
 export GL_DIAG="$GL_WORK/src/docs/wine-repro/remote-gl-owner"
-python3 "$GL_DIAG/old-logs.py" "$HOME"/remote-gl.qlj8rO/tests.*/{upstream,visible}.log
 bash "$GL_DIAG/trial.sh" prepare
 bash "$GL_DIAG/trial.sh" acad
 ```
 
-The Python command reads the existing Step 0 logs. It groups FBO status by PID
+Optional, only when `GL_PREVIOUS` points to the original Step 0 work directory:
+
+```bash
+python3 "$GL_DIAG/old-logs.py" "$GL_PREVIOUS"/tests.*/{upstream,visible}.log
+```
+
+This reads the existing Step 0 logs. It groups FBO status by PID
 and Wine function. A producer import size is available for the adjacent
 producer blit check. The existing trace cannot reconstruct the attachment
 format or context state at every failure. `0xdeadbeef` is the upstream GL
@@ -43,7 +48,7 @@ for five seconds in total, open a drawing and switch Start → Drawing2 → Star
 Wait at most two minutes after returning to Start, then close AutoCAD or end
 the frozen application in KDE. Report whether hover repainted, whether the
 page covered Drawing2 and whether returning to Start repainted it. Send only
-the two summaries and these observations. The package, temporary directory
+filtered counts and these observations. The package, temporary directory
 and output are under GL_WORK. The existing prefix is /mnt/nvme/acad-wl.
 The launcher receives system Wine from the trial, native Wayland, ANGLE GL,
 and the app-specific framebuffer setting. The runner restores the previous
@@ -73,30 +78,16 @@ actual placement above another client or the parent, and the parent commit.
 Incomplete scans cannot establish absence. Commit here means a Wayland
 request was issued. A physical observation on KDE supplies the display result.
 
-## Separate candidate after diagnosis
+## Findings and follow-up
 
-If the child is in v3's painter order but its active owner-side client surface
-is missing from the lookup, propose `winewayland-remote-child-zorder` as a
-separate candidate. Associate the owner-side client with its actual child
-HWND and live root-surface generation, and use that association in v3's
-existing placement pass. Define which drawable is active on replacement.
-Reevaluate the ancestor visibility and ordering on hide/show, tab switches or
-sibling reorder, including periods with no presents. Detach hidden content,
-reapply placement for a visible child and commit the affected parent. Keep
-queries outside win_data_mutex. Reuse v3 generation validation across
-reparent, destruction and resize. If placement and commit already follow the
-tab switch, isolate clipping/occlusion or a stale drawable before choosing a
-fix. A blocking exchange gets its own investigation from the last paired step.
+In run 48676761292, the owner completed 708 swaps and releases from
+738 posted presents. The other 30 referenced chains destroyed by the
+end of the capture. Nine CREATE calls timed out. All eleven observed
+fence waits returned. The short desktop run did not reproduce a freeze.
 
-Start with the first demonstrated failure and its matching upstream change or
-local fix. Then select framebuffer GL for the foreign-root case, follow with
-Vulkan, and keep the Inventor GDI backing-surface case separate. The
-maintainer will cross-review the eventual candidate.
-
-For the proposed stacking candidate, check hide/show and sibling cover/uncover
-separately. A hidden child should disappear without mouse movement; a visible
-child behind the drawing should stay behind it. Show it again, resize it, then
-destroy it with queued frames. Check `present-stack-vk` nested/raise/plain
-and the existing layered control for changes to v3 order. The GL Windows
-reference provides two colors across resize; the AutoCAD tab sequence checks
-the application behavior.
+The Home HWND occurred in 34 applied painter lists. None found local
+window data or placed its surface. The page stayed above the drawing.
+This lookup failure identified the scope of the [remote child ordering
+trial](https://github.com/Harvi654/winum/blob/topic/winewayland-remote-child-zorder/docs/wine-repro/winewayland-remote-child-zorder/README.md). That trial restored tab transitions but remains on
+hold for the bottom strip and pauses. The [build map](https://github.com/Harvi654/winum/blob/topic/winewayland-webview2-research/docs/wine-repro/winewayland-webview2/README.md) separates
+the GL diagnostics from default Vulkan and Inventor GDI.
