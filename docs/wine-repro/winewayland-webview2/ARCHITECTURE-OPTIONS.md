@@ -1,10 +1,21 @@
 # Architecture options
 
-Make the presenting process responsible for its Wayland objects. If the
-current GDI control reproduces and the owner never gets valid pixels, retain
-the existing Wine window-surface lifecycle and investigate how a foreign DC
-can draw into an owner-presentable destination. If valid pixels already
-reach the owner, focus on the observed clip, damage, commit or ordering fault.
+## Selected path for AutoCAD
+
+Wine 11.23 already presents framebuffer GL through a swapchain in the
+root owner. It exports texture storage and imports images through EGL.
+This path rendered a full Start page with ANGLE GL and WebView2
+`EmulateModeset=y`. Later resource allocation commits are unnecessary
+to reproduce that observation. No blanket backport follows from it.
+
+The [remote ordering trial](https://github.com/Harvi654/winum/blob/topic/winewayland-remote-child-zorder/docs/wine-repro/winewayland-remote-child-zorder/README.md) ties the owner's surface to the
+foreign HWND for ordering and handles hidden presents. Local v3
+ordering, ancestor clipping and transport are separate contracts.
+Keep waits outside `win_data_mutex`. Resolve the visible overhang and
+measure dispatch delays before replacing the diagnostic override with
+a targeted framebuffer choice. Evaluate Vulkan separately after GL.
+
+## Inventor GDI alternatives (Q)
 
 | Approach | Fidelity and clipping | Performance, lifetime and locking | Compatibility and testability |
 | --- | --- | --- | --- |
@@ -49,15 +60,14 @@ a cross-client subsurface nor Win32 child clipping and stacking.
 | B owns a separate Wayland connection and surface | Core Wayland cannot place this surface as a subsurface of A. Separate toplevels can approximate window placement on some compositors at the cost of clipping, input and ordering fidelity. A single shared or brokered Wayland connection would need to mediate object lifetimes, IDs, event dispatch and WSI access. | V3 cannot order objects across connections. A broker that owns both surfaces could use v3, but adds architectural scope even before frame synchronization. |
 | Offscreen render and copy in A | B renders offscreen. A consumes finished frames and copies or composites them into its backing or an owner-side child subsurface. A CPU readback and upload is a practical diagnostic, with bandwidth, stalls and latency costs. A GPU copy still requires a shareable resource or explicit transfer path. Neutron's Adobe bridge is a precedent for delivering completed pixels to the owner. X11 is the visible reference through its different windowing path. | Batch and bound queued frames. Track producer completion, damage, release, clipping and generation changes. Copying into A's base surface risks covering the child with A's GPU content, as observed in Neutron's Ableton case. A separate owner-side surface allows v3 to stack B but still needs correct clipping and lifetime. |
 
-Evaluate the owner-side subsurface first. A supplies the role, geometry
-and v3 stacking keyed by the foreign HWND. B transfers a completed image.
-Establish one exported image, one visible owner-side attach and one release
-acknowledgment on the same GPU and compositor before designing swapchain
-semantics or a multi-frame queue. Bind the transfer to A's surface generation
-and tear it down when either process or the HWND disappears. A one-frame
-copy can establish correctness when export is unavailable. Leave the GDI
-surface lifetime and raster-operation question separate until the GPU
-boundary and the app's active presenter are known.
+The [one-frame SHM proof](https://github.com/Harvi654/winum/blob/3b75ad8/patches/candidates/winewayland-foreign-child-surface/README.md) showed green B. Delayed removal and the
+cost of a second transport make it unsuitable as the production design.
+The table describes alternatives for future Vulkan work. Prefer reusing
+Wine's owner and synchronization machinery where supported. Verify two
+alternating colors, resize, hide, release before reuse and process exit
+with `present-stack-vk foreign` and a compositor capture. GDI destination
+semantics remain independent.
+
 [Linux DMA-BUF protocol](https://wayland.app/protocols/linux-dmabuf-v1) ·
 [Explicit synchronization protocol](https://wayland.app/protocols/linux-drm-syncobj-v1) ·
 [Neutron Adobe bridge](https://github.com/Nico-LaFoucate/neutron-wine/commit/7a59773)

@@ -16,5 +16,8 @@ is a measurement. Exit 2 signals an incomplete run, such as a failed
 local control, mask read, or helper launch.
 
 For Wine, run both executables under the same build and in a fresh prefix.
-Compare the three labels in each text result. Windows values determine
-the future L1 assertions.
+Compare the three labels in each text result.
+
+The [reference and baseline](../winewayland-webview2/TEST-PLAN.md#windows-and-wine-reference-2026-12-10)
+supplied the L1 expectations. [Cursor v4](https://github.com/Harvi654/winum/blob/144ea4e5aedb584794ced4f9b818ab5baf76158a/docs/patches/win32u-cursor-foreign-process.md) passed Windows L1 and
+paired CI. This probe measures lookup only.

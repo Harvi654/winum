@@ -41,7 +41,6 @@ comparison.
 and the green panel visible. **Failure:** invalid control (missing green/paint,
 wrong backend, compositor failure) or a reproducible mismatch in foreign
 blue visibility. **Stop:** classify the mismatch before adding a new test.
-A valid matched Linux comparison is actionable while the Windows run is pending.
 
 ### Stage A measurements, 2026-12-09
 
@@ -81,9 +80,8 @@ The AutoCAD v3 trace found no dcomp.dll load or fixme:dcomp. Treat
 DirectComposition as out of scope for this session. Loaded D3D11, DXGI,
 OpenGL and Vulkan DLLs alone do not identify which process presents to
 which HWND. Wayland surfaces used in a subsurface relationship must be
-on the same connection. The hypothesis is that Wine cannot attach the
-foreign GPU child's output to a usable parent in its connection. GDI and
-GPU may encounter that ownership boundary through different mechanisms.
+on the same connection. The attachment trace below isolates the Vulkan
+failure. The GDI control requires a separate DC destination check.
 [AutoCAD measurement](https://github.com/Harvi654/winum/blob/4f4624d6bcadeb086d02725e86e22c92ea793f6c/docs/wine-repro/winewayland-cad/README.md#start-page-and-cursor-two-cheap-measurements-2026-12-10)
 
 ### B1. GPU child ownership control
@@ -119,20 +117,17 @@ B has no local top-level surface for A. The trace and the driver's
 detach path identify the missing subsurface attachment. B's frames
 go to a roleless `wl_surface`. [CAD attachment trace](https://github.com/Harvi654/winum/blob/e87f622/docs/wine-repro/winewayland-cad/README.md#start-page-and-cursor-two-cheap-measurements-2026-12-10)
 
-**Next GPU measurement:** establish one producer image handoff,
-one import/attach in a subsurface on A's connection, one visible color,
-and one release before reuse. Check chosen format, modifier and sync
-support first. Keep the existing Vulkan test as the end-to-end control.
-Defer the GDI probe.
+The [v1 copy experiment](https://github.com/Harvi654/winum/blob/3b75ad8/patches/candidates/winewayland-foreign-child-surface/README.md) made B visibly green in manual mode.
+Removal lagged until pointer activity. An accepted frame or an unreadable
+GetPixel result does not establish a visual pass. The experiment is closed.
+For a future upstream Vulkan path, repeat the visible and teardown checks.
+The [helper change](https://github.com/Harvi654/winum/commit/9c5e863)
+pumps messages during teardown. The older bundle predates it. A separate
+CreateWindow error 1400 on KDE still requires a reproduction.
 
 ### B2. Deferred GDI diagnostics
 
-Node Q tracks a separate future candidate for Inventor Home. Begin once
-the Vulkan experiment shows B in both manual and auto foreign mode on
-native Wayland with the Windows reference. Record the visible color
-before helper teardown. A successful build or an accepted Vulkan frame
-alone leaves this gate open.
-
+Node Q tracks Inventor Home independently of AutoCAD GL and Vulkan.
 The Inventor renderer issued 153 GDI blits to HWND 4018e with 153 DC
 updates lacking a backing surface. First reproduce the missing blue
 pixels with child-paint, then examine one paint at the DC binding and
@@ -202,6 +197,20 @@ correct rendering with bad input/layout, log focus and bounds on one resize.
 
 ## D. Maintainer CAD integration
 
+The [AutoCAD runs](https://github.com/Harvi654/winum/blob/topic/winewayland-cad/docs/wine-repro/winewayland-cad/README.md) distinguish the default blank page from the
+working forced GL path. On `e01445d`, switching works, but the bottom
+strip can stay stale and the application can pause. Turning off both
+overrides also disables remote order refresh. To isolate its cost, keep
+forced GL on in a matched comparison with `144ea4e`. Time the first
+and subsequent opens, close and Esc separately, with the same logging.
+
+Use explicit RGBA8 for the GL control. The original KDE pixel format
+10/10/10/0 failed at producer FBO creation or resize. The RGBA8 run
+completed with zero GL errors, but desktop readback was unavailable.
+Windows quiet phases changed hit targets while the center stayed blue.
+Use external pixel samples for [edge clipping and visibility](https://github.com/Harvi654/winum/blob/topic/winewayland-remote-child-zorder/docs/wine-repro/winewayland-remote-child-zorder/README.md#physical-rgba8-and-acquire-completion).
+Keep local plain/raise/nested, layered drag and foreign transport results separate.
+
 With separate private disposable prefixes and matching runtime, graphics
 backend and DPI, measure Inventor Home and AutoCAD Start, Open/New, switching
 views, resize/maximize/restore, keyboard and mouse, and normal shutdown.
@@ -226,31 +235,11 @@ movement. This is the same failure signature documented for Premiere.
 Test OS-level cursor lookup independently from the Wayland visible
 cursor symptom. [Neutron precedent](https://github.com/Nico-LaFoucate/neutron-wine/commit/becf6b0)
 
-1. In the offline Windows 10 VM, process A creates a **private** cursor
-   with `CreateCursor`, a distinctive mask and a known hotspot. Pass the
-   numeric `HCURSOR` to same-bitness B over a controlled IPC channel.
-   Keep the source cursor live until B acknowledges the lookup.
-2. A calls `GetIconInfo` on its own cursor. B calls it on the foreign
-   live handle and on its own private cursor for a control. Record the
-   BOOL result, last error on failure, icon/cursor flag, hotspot and
-   dimensions plus a stable mask comparison on success. Delete returned
-   bitmap copies. A destroys its source cursor only after B is done.
-   Run x86_64 and i686 separately. Use the measured Windows values as
-   L1 expectations, then compare the same program on Wine. Mixed
-   bitness, stale handles and lifetime races can follow if a design
-   changes ownership or cleanup.
-3. If Windows lookup succeeds and Wine rejects the foreign handle,
-   investigate making resolved cursor image data available through the
-   existing cross-process USER handle path, with stable lifetime and
-   owned bitmap copies for the caller. Keep the API test with the common
-   change. Depending on the measured contract and cost, a separate
-   Wayland fallback could retain the last valid image when a non-null
-   handle cannot be resolved. Preserve explicit NULL and intentional
-   transparent cursors. Validate this fallback on a separate L3 pointer
-   enter/leave test with an actual Wayland cursor, independently of L1.
-
-**Stop:** once Windows reference behavior and Wine's first divergence are
-recorded. The public API result determines the scope of any common fix.
+The [same-bitness measurement](../user32-cross-process-cursor/README.md)
+supplied expectations for `cursoricon foreign-only`. Windows L1 passed
+on both architectures. [Paired CI](https://github.com/Harvi654/winum/actions/runs/48465046076)
+found zero regressions across 84 units. [V4 validation](https://github.com/Harvi654/winum/blob/144ea4e5aedb584794ced4f9b818ab5baf76158a/docs/patches/win32u-cursor-foreign-process.md) records
+the KDE and X11 checks, plus unmeasured icon and animated cursor cases.
 
 ### Windows and Wine reference, 2026-12-10
 

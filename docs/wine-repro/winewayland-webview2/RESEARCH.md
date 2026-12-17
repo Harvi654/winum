@@ -12,7 +12,7 @@ Use public documentation to choose observations. Obtain expected values from the
 | DirectComposition visual trees and surfaces, DXGI resource sharing | If implicated, measure creating the device, target, visual and surface, attaching content, commit and visible update. Test cross-device handle open and synchronized visibility separately. [Architecture](https://learn.microsoft.com/en-us/windows/win32/directcomp/architecture-and-components) · [Basic concepts](https://learn.microsoft.com/en-us/windows/win32/directcomp/basic-concepts) · [Shared handles](https://learn.microsoft.com/en-us/windows/win32/api/dxgi1_2/nf-dxgi1_2-idxgiresource1-createsharedhandle) |
 | WebView2 windowed, visual and window-to-visual hosting | Measure controller creation, navigation, repeated visible frames, input delivery, bounds and focus. A visual controller adds a host visual and explicit input routing. Measure rasterization and monitor transitions for the selected mode. [Hosting modes](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/windowed-vs-visual-hosting) · [Controller API](https://learn.microsoft.com/en-us/microsoft-edge/webview2/reference/win32/icorewebview2controller) |
 
-Windows reference measurements for cross-process GDI and WebView2 remain open. The existing Windows Vulkan child-stack measurement (A/B/B across the three scenarios) is a separate control.
+The [GDI reference](TEST-PLAN.md#stage-a-measurements-2026-12-09) is complete on Windows 10 for both architectures. A standalone WebView2 host remains optional. The existing Windows Vulkan child-stack measurement (A/B/B across the three scenarios) is a separate control.
 
 ## Wine and Wayland paths
 
@@ -47,7 +47,17 @@ Inventor's WebView2 presenter logs 153 GDI window-DC blits and 153
 updates without a backing surface against HWND 4018e. That window
 belongs to a different WebView2 process and has Inventor-owned parent
 50158. The observed Vulkan window has its own WebView2 root, only two
-client updates and no logged queue presents. The present evidence
-supports a Vulkan experiment for AutoCAD and a separate GDI
-investigation for Inventor. Both observations are from maintainer
+client updates and no logged queue presents. The default AutoCAD Vulkan and Inventor GDI
+paths need separate investigations. Both observations are from maintainer
 filtered traces and do not establish which individual pixels were drawn.
+
+## Follow-up under forced GL
+
+Wine 11.23 `dlls/win32u/opengl.c` allocates texture storage in
+`create_opengl_swapchain` and calls `p_texture_export`. The EGL
+export and import hooks can share that storage even with placeholder
+D3DKMT objects. [AutoCAD](https://github.com/Harvi654/winum/blob/topic/winewayland-cad/docs/wine-repro/winewayland-cad/README.md) rendered the full page in trial
+48585142143 with zero incomplete FBO messages. A later synthetic
+[RGBA8 comparison](https://github.com/Harvi654/winum/blob/topic/winewayland-remote-child-zorder/docs/wine-repro/winewayland-remote-child-zorder/README.md#paired-rgba8-results) isolated the producer
+format problem for `visible-child`. The interrupted upstream suite has
+no demonstrated hang cause. See [decisions](ARCHITECTURE-OPTIONS.md).
