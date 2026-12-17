@@ -25,6 +25,7 @@ def summarize(path):
     positions = []
     restacks = []
     releases = defaultdict(list)
+    destroyed = defaultdict(list)
     counts = Counter()
     origin = None
 
@@ -38,9 +39,11 @@ def summarize(path):
             if origin is None:
                 origin = now
             # A gap is silence on the traced channels. It can include idle time.
-            if thread in last and now - last[thread] >= 100:
-                gaps.append((last[thread], now, thread))
-            last[thread] = now
+            if thread in last:
+                previous, before = last[thread]
+                if now - previous >= 100:
+                    gaps.append((previous, now, thread, before, function))
+            last[thread] = (now, function)
             if function == "NtUserSetWindowPos":
                 positions.append(now)
             elif function == "wayland_restack_client_surfaces" and " windows=" in data:
@@ -65,6 +68,10 @@ def summarize(path):
                 chain = handles.get((pid, m[1]))
                 if chain:
                     releases[chain].append(now)
+            elif function == "d3dkmt_swapchain_destroy" and data.startswith("local "):
+                chain = handles.pop((pid, data.split()[1]), None)
+                if chain:
+                    destroyed[chain].append(now)
             elif function == "d3dkmt_swapchain_acquire_image":
                 if data.startswith("local "):
                     chain = handles.get((pid, data.split()[1]))
@@ -75,7 +82,10 @@ def summarize(path):
                     start, chain, waits = active.pop(thread)
                     counts["completed"] += 1
                     if now - start >= 100:
-                        slow.append((start, now, chain, waits, fence_time[thread]))
+                        status = data.split()[1]
+                        if not re.fullmatch(r"(?:0x)?[0-9a-f]+", status):
+                            status = "unknown"
+                        slow.append((start, now, chain, waits, fence_time[thread], status))
             elif function == "NtGdiDdDDIAcquireKeyedMutex2" and thread in wait_start:
                 # The acquire loop retries the keyed mutex just after the CPU wait.
                 fence_time[thread] += now - wait_start.pop(thread)
@@ -91,20 +101,22 @@ def summarize(path):
           f"unmapped={counts['unmapped']} queue_present_pairs={len(frames)} "
           f"max_queue_to_present_ms={max((b - a for a, b, _, _ in frames), default='unknown')}")
     slow.sort(key=lambda row: row[1] - row[0], reverse=True)
-    for start, end, chain, waits, wait_ms in slow[:12]:
+    for start, end, chain, waits, wait_ms, status in slow[:12]:
         # Include a late presentation that was queued before acquire began.
         overlap = [(a, b, owner) for a, b, global_id, owner in frames
                    if global_id == chain and a < end and b > start]
         owners = {owner for _, _, owner in overlap}
-        silence = max((min(b, end) - max(a, start) for a, b, thread in gaps
-                       if thread in owners and a < end and b > start), default=None)
-        if silence is None:
-            silence = 0 if owners else "unknown"
+        silence, before, after = max(
+            ((min(b, end) - max(a, start), before, after)
+             for a, b, thread, before, after in gaps if thread in owners and a < end and b > start),
+            default=(0 if owners else "unknown", "-", "-"))
+        destroy_count = sum(start <= t <= end for t in destroyed[chain])
         delay = max((b - a for a, b, _ in overlap), default="unknown")
         release_count = sum(start <= t <= end for t in releases[chain])
-        print(f"t=+{start - origin}ms acquire_ms={end - start} fence_entries={waits} wait_to_retry_ms={wait_ms} "
+        print(f"t=+{start - origin}ms acquire_ms={end - start} status={status} destroys={destroy_count} "
+              f"fence_entries={waits} wait_to_retry_ms={wait_ms} "
               f"mapped={int(chain is not None)} releases={release_count} "
-              f"overlap_frames={len(overlap)} max_queue_ms={delay} owner_gap_ms={silence} "
+              f"overlap_frames={len(overlap)} max_queue_ms={delay} owner_gap_ms={silence} edges={before}/{after} "
               f"pos={sum(start <= t <= end for t in positions)} "
               f"restacks={sum(start <= t <= end for t in restacks)}")
     return True

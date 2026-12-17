@@ -177,7 +177,7 @@ available positive control.
 Run `bash "$ORDER_TEST" timing` to select the newest AutoCAD log with
 completed acquires. To analyze one specific file, pass its path directly
 to `python3 "$(dirname "$ORDER_TEST")/timing.py"`. Neither operation starts
-Wine. Only numeric summaries are printed. For each of the longest twelve
+Wine. The output contains counters, timings, status and trace function names. For each of the longest twelve
 acquires of at least 100 ms, the reducer reports the following.
 
 - `t` gives the start in milliseconds from the first parsed trace line.
@@ -209,3 +209,39 @@ and uses a fresh prefix with the existing Wine build. Only the producer
 selects 8/8/8/8, preferring the original depth and stencil sizes. Record
 the format, per-phase GL errors, visible colors, hidden drops and incomplete
 FBO count. The original default mode remains available for comparison.
+
+### Saved trace timing results
+
+The first timing pass measured 567 acquires with return traces, seven
+at least 100 ms. All seven entered a CPU fence wait once and overlapped
+three queued frames each. Of 519 queue entries, all had a mapped chain,
+507 matched a presentation entry, and the maximum queue-to-entry interval
+was 8828 ms. The 436 earlier pairs cover a different interval, from the
+owner's presentation entry to release entry.
+
+The longest acquire started 452334 ms from the first parsed trace line.
+Of 7342 ms total, 7341 ms elapsed between wait entry and retry. The longest
+overlapping queue-to-presentation interval was 8472 ms. The presenting
+thread had a 7331 ms trace gap. Four position calls and four restacks
+occurred during the acquire. Zero releases on that chain were seen inside
+the interval. These observations locate backpressure before presentation
+dispatch. They do not prove which action blocked the owning thread or
+identify the Esc event.
+
+The extended timing filter prints the return status and same-chain
+destroy count. Wine 11.23 d3dkmt_swapchain_destroy sets free_mask to -1
+and signals the fence. An acquire observing that state returns
+STATUS_GRAPHICS_ALLOCATION_CONTENT_LOST (0xc01e0116). The edges field
+identifies the neighboring trace functions for the longest overlapping
+owner gap. A function adjacent to the gap need not be the blocking call.
+
+### Paired RGBA8 results
+
+[Weston run 50106719707](https://github.com/Harvi654/winum/actions/runs/50106719707)
+verified both EXE checksums and selected 8/8/8/8 with depth 32, stencil 0
+on both builds and architectures. The first draw returned zero GL errors
+and all four runs had zero incomplete FBO messages. The headless probe
+still stopped after one sample with exit 1 and zero external swapchains.
+The physical KDE transport check remains open. Vulkan center samples with
+B matched (red, blue, blue, red in plain, raise, nested and foreign).
+Layered changed colors with 38 baseline and 32 candidate popup updates.
