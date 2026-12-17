@@ -26,14 +26,28 @@ reference. GetDC(NULL)/GetPixel may differ from physical output on KDE.
 Keep the window uncovered and the pointer still. This tests orderly
 helper exit. Producer crash and GPU fence coverage belong to later stages.
 
-## Run
+## Results and scope
+
+Windows 10 showed green then blue across resize on both architectures.
+On KDE the original probe stopped without samples. The upstream suite
+was interrupted with 42 reported failures in the foreign tests. Its
+last assertion does not identify a blocking call. [Later RGBA8 results](https://github.com/Harvi654/winum/blob/topic/winewayland-remote-child-zorder/docs/wine-repro/winewayland-remote-child-zorder/README.md#producer-format-check)
+explain the producer FBO errors in the extended KDE probe.
+
+[AutoCAD Start](https://github.com/Harvi654/winum/blob/topic/winewayland-cad/docs/wine-repro/winewayland-cad/README.md) rendered fully after an initial white page in this
+trial with ANGLE GL plus WebView2 EmulateModeset. It reported zero
+incomplete FBOs. The page stayed above the drawing and AutoCAD later
+stopped responding. This build predates the cursor fix. See the
+[build map](https://github.com/Harvi654/winum/blob/topic/winewayland-webview2-research/docs/wine-repro/winewayland-webview2/README.md) for the later owner and ordering trials.
+
+## Reproduce the original trial
 
 Use the verified artifacts from the [debug trial](https://github.com/Harvi654/winum/actions/runs/48585142143)
 and the scripts in this directory:
 
 ```bash
-export GL_WORK="$(mktemp -d "$HOME/remote-gl.XXXXXX")"
-export GL_TRIAL="$HOME/winum-remote-gl-debug"
+export GL_WORK="$(mktemp -d "/mnt/nvme/remote-gl.XXXXXX")"
+export GL_TRIAL="$GL_WORK/winum-remote-gl-debug"
 gh repo clone Harvi654/winum "$GL_WORK/src" -- --depth 1 --branch topic/win32u-remote-swapchain-dmabuf
 export GL_DIAG="$GL_WORK/src/docs/wine-repro/win32u-remote-gl"
 bash "$GL_DIAG/trial.sh" prepare
@@ -54,5 +68,4 @@ For the offline Windows 10 reference, transfer only the SHA-verified
 remote-gl-windows folder to a fresh directory in the VM. Run
 `run-measure.bat` from that directory. Keep both windows uncovered, then
 return the two screen samples and completion/exit status per architecture.
-Use the same two-colour reading on Linux. Defer allocation, backports and
-Vulkan until this comparison identifies the first failing boundary.
+Use the same two-colour reading on Linux.
