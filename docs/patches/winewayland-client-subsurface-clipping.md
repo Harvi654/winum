@@ -19,7 +19,12 @@ discarded before remapping, as measured in the Windows quiet restore.
 | --- | --- |
 | Windows 10 reference | 50115057738, x86_64 and i686 identical, both exit 0 |
 | Weston before | 50115484832, seven phases differ on each architecture |
-| L0, paired L2, L3 | Pending candidate CI |
+| L0 | [50122134381](https://github.com/Harvi654/winum/actions/runs/50122134381), f0475d2 on 144ea4e, package built and verified. |
+| L2 X11 | 58 paired units, no changes. |
+| L2 KWin | No regressions in the two required win32u pairs. Baseline-only known flaky failures at win32u.c 792 and 848 on x86_64. Four advisory user32 win/msg units did not finish on either side. |
+| L3 KWin | A/B/B, 3441 churn presents with no acquire or present errors, 12/12 popup rounds in order. |
+| L3 Weston | All eight settled samples per architecture matched Windows, including all 88 RGB points, hit targets and swap counts per architecture. |
+| Physical KDE | Pending. Use the [isolated runner](../wine-repro/winewayland-client-subsurface-clipping/trial.sh). |
 | Review and L4 | Pending |
 
 This first experiment targets a fixed-size local GL buffer. It leaves

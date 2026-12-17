@@ -121,3 +121,27 @@ on the output of ci.sh. On the recorded Weston baseline the comparator
 rejects seven phases per architecture. The full phase, hit strings and
 swap counts all matched. Changing the colors to the Windows fixture
 passes. This comparison checks the settled samples only.
+
+## Candidate v1 on Weston and physical KDE
+
+[50122134381](https://github.com/Harvi654/winum/actions/runs/50122134381)
+built f0475d2. Each architecture matched Windows at all eleven points in
+each of the eight phases, including hits and swap counts. The six partly
+overlapping phases include restore-quiet, where all eleven points were
+black on Windows and the candidate. The earlier red overhang results
+above describe the two pre-clipping builds.
+
+For a physical check launch `bash trial.sh` from this directory in a
+Plasma 6 Wayland terminal. Each invocation downloads and verifies the
+candidate and probe into a new /mnt/nvme/clip-kde.* directory. It creates
+a disposable prefix, leaves CAD prefixes untouched and stops only the
+test server. The default is x86_64. The optional argument i686 repeats
+the same check for 32-bit GL. Leave the window visible and focused.
+
+Press Space once after each settled phase, including the last. Expect
+the red rectangle to get smaller, move, shrink again and stay the same
+during shrink-draw. Outside-quiet and restore-quiet should both leave
+only the magenta marker on black. Restore-draw should bring back the
+pattern. Note any flash, strip beyond the edge or change of scale. Report
+the display scale, the two final summary lines and any differing phase.
+GetPixel may be unavailable. No screenshots or logs are needed.
