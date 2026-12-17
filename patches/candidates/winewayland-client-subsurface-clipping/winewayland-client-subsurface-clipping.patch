@@ -1,0 +1,211 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] winewayland.drv: Clip local OpenGL client subsurfaces to ancestor clients.
+
+AI-assisted (Codex), original code; LGPL-2.1-or-later. Not submitted upstream.
+
+On Windows 10 both client-clip binaries measured black beyond the
+intermediate parent, including after a quiet shrink. A fully excluded
+child stayed black on return until redraw. Wine 11.23 with z-order v3
+showed red outside all four edges and redisplayed the old image.
+
+Use EGL attached dimensions to limit source cropping to matching
+unscaled GL clients. Keep the viewport destination and position in
+step with the source, including changes without another swap. Drop
+the subsurface role for an empty intersection. Leave Vulkan alone
+because its buffer extent is unknown to the driver here.
+
+diff --git a/dlls/winewayland.drv/opengl.c b/dlls/winewayland.drv/opengl.c
+--- a/dlls/winewayland.drv/opengl.c
++++ b/dlls/winewayland.drv/opengl.c
+@@ -137,15 +137,29 @@
+ 
+     /* Since context_flush is called from operations that may latch the native size,
+      * perform any pending resizes before calling them. */
+-    if (flags & GL_FLUSH_UPDATED) wl_egl_window_resize(gl->wl_egl_window, size.cx, size.cy, 0, 0);
++    if (flags & GL_FLUSH_UPDATED)
++    {
++        int width, height;
++
++        wl_egl_window_get_attached_size(gl->wl_egl_window, &width, &height);
++        if (width != size.cx || height != size.cy)
++            wayland_client_gl_size(base->client, 0, 0);
++        wl_egl_window_resize(gl->wl_egl_window, size.cx, size.cy, 0, 0);
++    }
+ }
+ 
+ static BOOL wayland_drawable_swap(struct opengl_drawable *base)
+ {
+     struct wayland_gl_drawable *gl = impl_from_opengl_drawable(base);
+ 
++    int width, height;
++
+     client_surface_present(base->client);
+-    funcs->p_eglSwapBuffers(egl->display, gl->base.surface);
++    if (funcs->p_eglSwapBuffers(egl->display, gl->base.surface))
++    {
++        wl_egl_window_get_attached_size(gl->wl_egl_window, &width, &height);
++        wayland_client_gl_size(base->client, width, height);
++    }
+ 
+     return TRUE;
+ }
+diff --git a/dlls/winewayland.drv/wayland_surface.c b/dlls/winewayland.drv/wayland_surface.c
+--- a/dlls/winewayland.drv/wayland_surface.c
++++ b/dlls/winewayland.drv/wayland_surface.c
+@@ -793,6 +793,35 @@
+ {
+     RECT rect = client_rect ? *client_rect : client->rect;
+ 
++    RECT src = {0};
++    BOOL changed;
++
++    /* Only use source coordinates verified against the attached EGL buffer.
++     * Vulkan WSI does not provide that size here. */
++    if (client->gl_size.cx == rect.right - rect.left &&
++        client->gl_size.cy == rect.bottom - rect.top && !IsRectEmpty(&client->gl_clip))
++    {
++        src = client->gl_clip;
++        OffsetRect(&src, rect.left, rect.top);
++        if (!EqualRect(&rect, &src))
++        {
++            rect = src;
++            src = client->gl_clip;
++        }
++        else SetRectEmpty(&src);
++    }
++    changed = !EqualRect(&client->gl_source, &src);
++    if (changed)
++    {
++        if (IsRectEmpty(&src))
++            wp_viewport_set_source(client->wp_viewport, -256, -256, -256, -256);
++        else
++            wp_viewport_set_source(client->wp_viewport, wl_fixed_from_int(src.left),
++                                   wl_fixed_from_int(src.top), wl_fixed_from_int(src.right - src.left),
++                                   wl_fixed_from_int(src.bottom - src.top));
++        client->gl_source = src;
++    }
++
+     /* The offset of the client area origin relatively to the window origin. */
+     rect = map_rect_to_surface(surface, rect);
+ 
+@@ -807,6 +836,8 @@
+     else /* We can't have a 0x0 destination, use 1x1 instead. */
+         wp_viewport_set_destination(client->wp_viewport, 1, 1);
+ 
++    /* A parent-only change need not be followed by an EGL swap. */
++    if (changed) wl_surface_commit(client->wl_surface);
+     client->rect = *client_rect;
+ }
+ 
+@@ -1280,10 +1311,59 @@
+     }
+ }
+ 
++/* Read the window tree outside win_data_mutex. Limit the first version to
++ * one-to-one client and monitor coordinates. */
++static BOOL get_gl_clip(struct client_surface *client, RECT *clip)
++{
++    HWND hwnd = client->hwnd, parent = hwnd;
++    UINT dpi = NtUserGetDpiForWindow(hwnd), depth = 0;
++    RECT bounds;
++
++    if (!dpi || !NtUserGetClientRect(hwnd, clip, dpi) ||
++        clip->right != client->monitor_rect.right - client->monitor_rect.left ||
++        clip->bottom != client->monitor_rect.bottom - client->monitor_rect.top)
++        return FALSE;
++    while (parent != client->toplevel)
++    {
++        if (++depth > 256 || !(parent = NtUserGetAncestor(parent, GA_PARENT)) ||
++            !NtUserGetClientRect(parent, &bounds, dpi)) return FALSE;
++        NtUserMapWindowPoints(parent, hwnd, (POINT *)&bounds, 2, dpi);
++        if (!intersect_rect(clip, clip, &bounds)) break;
++    }
++    return TRUE;
++}
++
++void wayland_client_gl_size(struct client_surface *client, int width, int height)
++{
++    struct wayland_client_surface *surface;
++    struct wayland_win_data *data;
++
++    if (!client) return;
++    surface = impl_from_client_surface(client);
++    wayland_win_data_lock();
++    if (surface->gl_size.cx != width || surface->gl_size.cy != height)
++    {
++        surface->gl_size.cx = width;
++        surface->gl_size.cy = height;
++        if (surface->wl_subsurface && (data = wayland_win_data_get(surface->toplevel)))
++        {
++            if (data->wayland_surface && surface->toplevel_id == data->wayland_surface->id)
++            {
++                wayland_surface_reconfigure_client(data->wayland_surface, surface, &surface->rect);
++                wl_surface_commit(data->wayland_surface->wl_surface);
++            }
++            wayland_win_data_release(data);
++        }
++    }
++    wayland_win_data_unlock();
++}
++
+ static void wayland_client_surface_update(struct client_surface *client)
+ {
+     struct wayland_client_surface *surface = impl_from_client_surface(client);
+     HWND hwnd = client->hwnd, toplevel = client->toplevel;
++    RECT clip = {0};
++    BOOL clipped_out = FALSE;
+     BOOL visible = FALSE;
+ 
+     TRACE("%s\n", debugstr_client_surface(client));
+@@ -1292,7 +1372,22 @@
+ 
+     if (toplevel && visible)
+     {
++        if (client->format && hwnd != toplevel)
++        {
++            if (get_gl_clip(client, &clip)) clipped_out = IsRectEmpty(&clip);
++            else SetRectEmpty(&clip);
++        }
++        wayland_win_data_lock();
++        surface->gl_clip = clip;
++        if (surface->gl_clipped_out && !clipped_out)
++        {
++            /* Discard the old image, including frames submitted while outside. */
++            wl_surface_attach(surface->wl_surface, NULL, 0, 0);
++            wl_surface_commit(surface->wl_surface);
++        }
++        surface->gl_clipped_out = clipped_out;
+         wayland_client_surface_attach(surface, toplevel, &client->monitor_rect);
++        wayland_win_data_unlock();
+         wayland_restack_client_surfaces(toplevel);
+     }
+     else
+@@ -1433,6 +1528,7 @@
+      * only, so that wayland_restack_client_surfaces never uses a stale one. */
+     wayland_win_data_lock();
+ 
++    if (client->gl_clipped_out) toplevel = NULL;
+     if (toplevel && (toplevel_data = wayland_win_data_get(toplevel)))
+         surface = toplevel_data->wayland_surface;
+ 
+diff --git a/dlls/winewayland.drv/waylanddrv.h b/dlls/winewayland.drv/waylanddrv.h
+--- a/dlls/winewayland.drv/waylanddrv.h
++++ b/dlls/winewayland.drv/waylanddrv.h
+@@ -256,6 +256,9 @@
+     HWND toplevel;
+     /* id of the toplevel wayland_surface the subsurface was created for */
+     LONG toplevel_id;
++    RECT gl_clip, gl_source;
++    SIZE gl_size;
++    BOOL gl_clipped_out;
+     RECT rect;
+     struct wl_surface *wl_surface;
+     struct wl_subsurface *wl_subsurface;
+@@ -355,6 +358,7 @@
+ POINT map_point_to_surface(struct wayland_surface *surface, POINT point);
+ RECT map_rect_from_surface(struct wayland_surface *surface, RECT rect);
+ POINT map_point_from_surface(struct wayland_surface *surface, POINT point);
++void wayland_client_gl_size(struct client_surface *client, int width, int height);
+ void wayland_client_surface_attach(struct wayland_client_surface *client, HWND toplevel, const RECT *rect);
+ void wayland_surface_ensure_contents(struct wayland_surface *surface);
+ void wayland_surface_set_title(struct wayland_surface *surface, LPCWSTR title);
