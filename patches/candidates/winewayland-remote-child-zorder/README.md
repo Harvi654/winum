@@ -26,8 +26,11 @@ already destroyed has no live slot to release.
 See the [measurement](../../../docs/wine-repro/winewayland-remote-child-zorder/README.md)
 and [validation page](../../../docs/patches/winewayland-remote-child-zorder.md).
 L0 and paired L2 completed in [run 48698137703](https://github.com/Harvi654/winum/actions/runs/48698137703).
-The Vulkan controls matched the release on Weston. The remote GL probe on
-both builds hit an incomplete framebuffer before the visibility phases.
+Paired Weston Vulkan controls matched. The default-format GL probe
+hit an incomplete framebuffer there. Explicit RGBA8 removed the error,
+but Weston stopped after one sample without an external chain. On physical
+KDE both RGBA8 runs completed eight samples with no GL errors. Desktop
+readback was unavailable. The local red sibling crossed the window frame.
 The [review](cross-review-claude-2026-12-16.md) and offline Windows reference
 are in. Physical KDE reached seven hidden discards on each architecture.
 AutoCAD switched between Home and drawings, but the lower strip stayed

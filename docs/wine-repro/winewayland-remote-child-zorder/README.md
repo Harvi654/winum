@@ -1,5 +1,10 @@
 # Foreign child GL visibility and sibling order
 
+**On hold.** In trial `e01445d`, AutoCAD switched between drawings and
+Start with forced GL. The lower strip and stalls remain open. See
+[paired controls](#paired-rgba8-results), [physical observations](#physical-rgba8-and-acquire-completion)
+and [other presentation paths](https://github.com/Harvi654/winum/blob/topic/winewayland-webview2-research/docs/wine-repro/winewayland-webview2/README.md).
+
 The measurement extends visible-child.c from the win32u-remote-gl diagnostic.
 Windows reference binaries: workflow 48734295768, commit 11d28ae. In a new
 folder on the offline Windows 10 desktop run run-measure.bat. Leave the test
@@ -29,8 +34,7 @@ On KDE record the actual screen separately from the result of GetPixel.
 
 ## Physical Wayland validation
 
-Candidate package job in run 48698137703, commit e01445d. Fetch after that
-job uploads remote-child-order-wine. Full release baseline package is in
+Candidate package `remote-child-order-wine` from run 48698137703, commit e01445d. Full release baseline package is in
 run 48474661274 at 144ea4e. Pair measurements on the same display and scale.
 Use Bash on the KDE desktop:
 
@@ -39,10 +43,15 @@ export ORDER_WORK="$(mktemp -d /mnt/nvme/remote-child-order.XXXXXX)"
 git clone -q --depth 1 -b topic/winewayland-remote-child-zorder https://github.com/Harvi654/winum.git "$ORDER_WORK/src"
 export ORDER_TEST="$ORDER_WORK/src/docs/wine-repro/winewayland-remote-child-zorder/trial.sh"
 bash "$ORDER_TEST" prepare
-bash "$ORDER_TEST" gl
+bash "$ORDER_TEST" gl-rgba8
 bash "$ORDER_TEST" vk
 bash "$ORDER_TEST" acad
 ```
+
+Use `gl` in place of `gl-rgba8` to replay the original default-format
+test. The Vulkan step uses the original bundle from 48439517925, before
+the [message-pumping teardown change](https://github.com/Harvi654/winum/commit/9c5e863).
+A helper timeout in that bundle and error 1400 on creation are distinct.
 
 GL and Vulkan use separate disposable prefixes on NVMe and start EXEs
 through C:\\. Compare GL sample lines and the actual desktop with Windows.
@@ -127,6 +136,15 @@ thread, global swapchain and slot. The interval ends on entry to release.
 Only completed acquire calls with both trace lines contribute a duration.
 The busiest three tree walks by second and up to five seconds containing
 a long interval are shown relative to the first tracked event.
+
+## AutoCAD control with both overrides off
+
+[Same trial and prefix](https://github.com/Harvi654/winum/commit/8553e495c071b011921a7cfc6743b27cffd6b35b), without ANGLE GL and without WebView2
+EmulateModeset. Start stayed blank. Drawings opened and closed normally,
+the bottom panel repainted and cancelling selection with Esc did not hang.
+This disables both remote GL and remote order refresh. To isolate the
+refresh cost, compare `144ea4e` with `e01445d` with forced GL enabled on
+both, using the same logging and workload.
 
 ## KDE follow-up, 2026-12-17
 
@@ -269,7 +287,7 @@ acquires succeeded. The 7331 ms owner trace gap was bounded by
 create_opengl_swapchain and nc_paint. Neither the duration of a specific
 call nor the time of Esc can be inferred from those two trace lines.
 
-For the next clipping check, compare the released collection and candidate
+For the next clipping check, compare the 144ea4e collection and candidate
 using an oversized local child inside a smaller intermediate parent. Sample
 both sides of the parent edge in compositor output, then resize and move
 the parent without a child swap. A pattern with distinct edge markers can

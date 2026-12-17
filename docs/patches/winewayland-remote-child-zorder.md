@@ -2,6 +2,9 @@
 
 <!-- winum-test: l3-only: Wayland subsurface mapping and stacking are host operations; visible-child measures the corresponding desktop behavior on Windows. -->
 
+**On hold.** The trial restores tab switching with forced GL. The bottom
+strip and input pauses remain unresolved.
+
 On KDE the AutoCAD Start page rendered after an initial white page. Open
 loaded a drawing behind the now inactive Home page. Closing the drawing
 made Home usable again. AutoCAD did not freeze during that run.
@@ -30,7 +33,9 @@ Further details and reproduction are in the [candidate](../../patches/candidates
 | L3, physical KDE, 2026-12-16 | On both architectures all eight visibility and hit results matched Windows. Seven drops and a successful final swap on each. All ten draws reported 0x506, with three incomplete FBOs and no RGB readback. Vulkan foreign helper exit 99 then 1400 on a second creation. Layered update count unavailable. [Details](../wine-repro/winewayland-remote-child-zorder/README.md#results-from-2026-12-16) |
 | L4, AutoCAD, 2026-12-16 | e01445d, KDE Plasma 6 Wayland, ANGLE GL and WebView2 EmulateModeset. Open brings the drawing in front without mouse motion. Returning to Start with a drawing open and switching drawings work. Hold for the bottom strip and reproducible stalls below. |
 | KDE follow-up, 2026-12-17 | On e01445d the initial drawing showed its panel. Home and back left it stale. Seven acquires took at least 100 ms (max 7342 ms), matched owner PRESENT to RELEASE entry took at most 2 ms. Peak 842 SetWindowPos calls and 261 restacks in one second. [Measured bounds, timings and producer FBO diagnosis](../wine-repro/winewayland-remote-child-zorder/README.md#kde-follow-up-2026-12-17). |
+| L3, RGBA8 on Weston | [50106719707](https://github.com/Harvi654/winum/actions/runs/50106719707) removed the FBO errors on both builds and architectures. All four stopped after one sample with no external swapchain. Remote visibility remains untested there. |
 | L3, physical RGBA8 on KDE | Both architectures completed 8 samples and 10 swaps with 7 hidden drops, 0 GL errors and 0 incomplete FBOs. The local red sibling crossed the window frame. Desktop RGB readback was unavailable. [Measurement and outstanding checks](../wine-repro/winewayland-remote-child-zorder/README.md#physical-rgba8-and-acquire-completion) |
+| Control on e01445d | [Both overrides off](https://github.com/Harvi654/winum/commit/8553e495c071b011921a7cfc6743b27cffd6b35b) in the same prefix. Start stayed blank, drawing speed and strip repaint were normal, and Esc did not stall. Remote GL and remote refresh were both inactive. |
 | Review | [Claude, e36183e](../../patches/candidates/winewayland-remote-child-zorder/cross-review-claude-2026-12-16.md), no P1. Windows P2 measured. The physical run exercises hidden discards, with the synthetic GL pixel check still open. |
 
 ## Physical desktop follow-up
@@ -57,9 +62,11 @@ in the shared client_surface layout (driver version 111) identifies the
 remote drawable and connects these two paths. On a local position change,
 apply_window_pos already updates client surfaces after invalidation. The
 remote callback can repeat that walk and advance the stacking generation
-again. Measure the frequency and matched frame times with the
-[diagnostic runner](../wine-repro/winewayland-remote-child-zorder/README.md#follow-up-with-the-existing-package).
-Keep the header and callback comment clarifications for the next patch revision.
+again. The [follow-up trace](../wine-repro/winewayland-remote-child-zorder/README.md#kde-follow-up-2026-12-17)
+counted 2675 applied lists. It cannot attribute a duration to duplicate
+work. Compare `144ea4e` and `e01445d` with the same forced GL settings,
+logging and action timing before changing refresh or synchronization.
+Retain the review's header and callback comment items for revision.
 
 Open observations outside this candidate: cursor shape changed over active
 buttons but not over What's New. Button hover highlighting remains unverified.
