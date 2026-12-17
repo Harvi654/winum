@@ -145,3 +145,18 @@ only the magenta marker on black. Restore-draw should bring back the
 pattern. Note any flash, strip beyond the edge or change of scale. Report
 the display scale, the two final summary lines and any differing phase.
 GetPixel may be unavailable. No screenshots or logs are needed.
+
+## Physical KDE result
+
+KDE Plasma 6 Wayland, x86_64, f0475d2 from 50122134381. The maintainer
+reported the expected appearance, including the black frame, magenta
+marker and marked red child. Eight phases and four swaps completed with
+exit 0. Hit targets matched the reference. RGBA8, depth and stencil zero.
+Desktop RGB was unavailable. The scale was not recorded.
+
+The original runner flagged four messages. All four reported limited
+clipboard functionality because optional zwlr_data_control_manager_v1
+was unavailable. Wine 11.23 emits this at wayland_process_init. The
+runner now reports this exact diagnostic separately. Other driver and
+protocol errors still fail the check. No CAD behavior follows from this
+local measurement.

@@ -24,7 +24,7 @@ discarded before remapping, as measured in the Windows quiet restore.
 | L2 KWin | No regressions in the two required win32u pairs. Baseline-only known flaky failures at win32u.c 792 and 848 on x86_64. Four advisory user32 win/msg units did not finish on either side. |
 | L3 KWin | A/B/B, 3441 churn presents with no acquire or present errors, 12/12 popup rounds in order. |
 | L3 Weston | All eight settled samples per architecture matched Windows, including all 88 RGB points, hit targets and swap counts per architecture. |
-| Physical KDE | Pending. Use the [isolated runner](../wine-repro/winewayland-client-subsurface-clipping/trial.sh). |
+| Physical KDE | x86_64, f0475d2. All eight hit strings and swap counts matched, exit 0. Visual check passed. GetPixel unavailable. All four driver diagnostics concerned the optional clipboard protocol. [Details](../wine-repro/winewayland-client-subsurface-clipping/README.md#physical-kde-result) |
 | Review and L4 | Pending |
 
 This first experiment targets a fixed-size local GL buffer. It leaves

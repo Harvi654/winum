@@ -50,7 +50,10 @@ done | tee phases.txt || rc=$?
 count() { grep -Eic "$1" driver.log || true; }
 wl="$(count 'winewayland[.]drv')"
 x11="$(count 'winex11[.]drv')"
-errors="$(count 'protocol error|no parent|out of buffer|err:waylanddrv:')"
-echo "arch=$arch exit=$rc wayland=$wl x11=$x11 errors=$errors"
+optional="err:waylanddrv:wayland_process_init Wayland compositor doesn't support optional zwlr_data_control_manager_v1 [(]clipboard functionality will be limited[)][[:space:]]*$"
+clipboard="$(count "$optional")"
+matches="$(count 'protocol error|no parent|out of buffer|err:waylanddrv:')"
+errors=$((matches - clipboard))
+echo "arch=$arch exit=$rc wayland=$wl x11=$x11 clipboard_optional=$clipboard errors=$errors"
 (( rc == 0 && wl > 0 && x11 == 0 && errors == 0 ))
 grep -Fxq 'measurement=complete samples=8 swaps=4' phases.txt
