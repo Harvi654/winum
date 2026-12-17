@@ -38,5 +38,6 @@ before presenting red again. Its “destroyed after” message precedes
 swapchain and HWND destruction. V1 also flushed the display before the
 timer dropped its temporary reference, which normally queued the actual
 Wayland destruction after the flush. V2 moves the flush to final
-destruction. Verify one manual add/remove cycle with the pointer still
-for ten seconds after the second Space and record when red returns.
+destruction. The planned idle-removal retest
+was withdrawn. V2 (`430321f`) remains unverified and the experiment is
+shelved. See the [subsequent GL investigation](https://github.com/Harvi654/winum/blob/topic/winewayland-webview2-research/docs/wine-repro/winewayland-webview2/README.md).
