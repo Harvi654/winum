@@ -1,9 +1,17 @@
 # Wine's Wayland driver (winewayland) for AutoCAD and Inventor
 
-Status: investigation started 2026-12-09 (the maintainer's decision: work
-on Wayland support instead of more rounds of the X11 present fix). Issue 6:
-candidate `winewayland-client-subsurface-zorder` (2026-12-09, below), L3
-and L4 pending.
+## Where the investigation stands
+
+| Area | Result |
+| --- | --- |
+| Local client z-order (issue 6) | [V3](https://github.com/Harvi654/winum/blob/topic/winewayland-client-subsurface-zorder/docs/patches/winewayland-client-subsurface-zorder.md) matched Windows A/B/B and passed physical KDE L3/L4. AutoCAD orbit and zoom work. Inventor orbit also worked on the matched baseline. |
+| Foreign cursor (issue 8) | [Cursor v4](https://github.com/Harvi654/winum/blob/144ea4e5aedb584794ced4f9b818ab5baf76158a/docs/patches/win32u-cursor-foreign-process.md) restored visibility over Start and Home. Both fixes are in the 11.23-2 collection at `144ea4e`. |
+| Embedded content (issue 3) | [WebView2 by presentation path](https://github.com/Harvi654/winum/blob/topic/winewayland-webview2-research/docs/wine-repro/winewayland-webview2/README.md). AutoCAD's default Vulkan path remains blank. Forced GL rendered Start. Inventor Home uses a separate GDI path. |
+| Remote GL order | [Trial e01445d](https://github.com/Harvi654/winum/blob/topic/winewayland-remote-child-zorder/docs/wine-repro/winewayland-remote-child-zorder/README.md) restored drawing and Start transitions. Held for stale pixels and pauses. |
+| Still separate | Owned popup geometry, individual hover and cursor states, Inventor UI problems and the selection stall require their own checks. |
+
+The dated sections below record each build's behavior. The issue numbers
+refer to the original observations, before the fixes.
 
 ## Why
 
@@ -12,13 +20,12 @@ area of AutoCAD and Inventor - is rendered off screen and copied to the
 window after the host present; the copy can take the previous frame, so
 AutoCAD's wheel zoom stops until the next mouse move with DXVK and
 vkd3d-proton
-([`winex11-vulkan-offscreen-present`](../winex11-vulkan-offscreen-present/README.md),
+([`winex11-vulkan-offscreen-present`](https://github.com/Harvi654/winum/blob/8bae910862ba32ade7b91f790293883d5aa8603e/docs/wine-repro/winex11-vulkan-offscreen-present/README.md),
 candidate `patches/candidates/win32u-vulkan-offscreen-present-wait/`,
 v1-v7, not in the series). winewayland gives the child window's Vulkan
 surface to the compositor as a `wl_subsurface` (desync,
-`dlls/winewayland.drv/wayland_surface.c`), so no copy is made. That
-blocks DXVK and vkd3d-proton as the default GPU setup; making winewayland
-work for the CAD programs fixes it and is where Linux desktops are going.
+`dlls/winewayland.drv/wayland_surface.c`), so no copy is made. The native path
+avoids the X11 copy timing problem for local children.
 
 Like the X11 driver, the Wayland driver has no Windows counterpart:
 patches for it are validated with reproducers and a written reason
@@ -43,18 +50,18 @@ Maintainer, KDE Plasma 6 Wayland, RX 9060 XT; copy `/mnt/nvme/acad-wl`
 of the AutoCAD test prefix with `HKCU\Software\Wine\Drivers`
 `Graphics=wayland`; DirectX 12 through vkd3d-proton 3.0.1-winum-1.
 
-| # | Symptom | Wine | First guess |
+| # | Symptom | Wine | Interpretation or follow-up |
 | --- | --- | --- | --- |
 | - | wheel zoom completes by itself (the X11 problem does not occur) | 11.23-1 | Vulkan subsurface, no copy |
 | - | assert `index < root_signature->parameter_count` at the start of an orbit | 11.23-1 | not Wayland: 11.23-1 lacks `d3dcompiler-blob-part-root-signature` (in 11.23-2) |
 | 1 | crash: `wl_subsurface#47: error 0: no parent`, then `wayland_read_events_thread Failed to read events from the compositor, terminating process` | 11.23-1 | a subsurface whose parent surface is gone |
 | 2 | after Open, the previous drawing stays drawn over the new one; minimizing does not help | 11.23-1 | stacking or hiding of the old Vulkan subsurface |
-| 3 | Start page (embedded browser) not drawn, grey | 11.23-1 | same class as Inventor's Home page (cross-process or offscreen rendering of an embedded browser) |
+| 3 | Start page (embedded browser) not drawn, grey | 11.23-1 | foreign Vulkan client under default AutoCAD settings, distinct from Inventor GDI |
 | 4 | command line disappears when the mouse moves over it | 11.23-1 | layered (translucent) window over the drawing area |
 | 5 | the dynamic input box (size and coordinates while drawing a circle) flickers | 11.23-1 | tooltip or layered window over the Vulkan subsurface |
-| 6 | orbit (Shift + wheel button) shows no intermediate frames: the view jumps once after the buttons are released; ViewCube edge clicks change the view in one jump after about 1 s | 11.23-2 trial | frames of the Vulkan subsurface not shown while dragging; to be measured (frame callbacks, FIFO, event handling during a button grab) |
+| 6 | orbit (Shift + wheel button) shows no intermediate frames: the view jumps once after the buttons are released; ViewCube edge clicks change the view in one jump after about 1 s | 11.23-2 trial | see the raised and nested controls below |
 | 7 | `Wayland compositor doesn't support optional zwlr_data_control_manager_v1 (clipboard functionality will be limited)` | 11.23-1 | KWin lacks the protocol; copy and paste to be checked |
-| 8 | `wayland_pointer_update_cursor_buffer Failed to get icon info for cursor=...` | 11.23-1 | cursor shapes; visible effect to be checked |
+| 8 | `wayland_pointer_update_cursor_buffer Failed to get icon info for cursor=...` | 11.23-1 | foreign cursor lookup, see L4 below |
 
 ## Issue 6 measurements (2026-12-09, Wine 11.23-2 trial without the present fix, DirectX 12)
 
@@ -110,8 +117,7 @@ window `0x500cc` at (0,186)-(1920,1007) - 1920x821, the size of
 vkd3d-proton's swap chain - on nearly every present, from the window's
 thread and from vkd3d-proton's present thread
 (`wayland_client_surface_update` 6858 times, `wayland_surface_reconfigure_client`
-6376 times in the run). The surface is attached, so why its frames do
-not show during a drag is still open. `present-drag-vk.c` separates it
+6376 times in the run). Attachment alone did not establish the visible order. `present-drag-vk.c` separates it
 from AutoCAD: while the left button is held, the colour changes every
 50 ms from a timer.
 
@@ -173,23 +179,16 @@ reproduced without AutoCAD.
 Result (2026-12-09, winum 11.23-2 trial, KDE Plasma 6, `acad-wl`):
 `child`, `child layered` and `top layered` all change colour while the
 button is held (143 and 147 `UpdateLayeredWindow` calls per drag). The
-layered windows alone do not stop the frames. Second attempt at
-reproducing issue 6 outside AutoCAD without a result; the third is a
-measurement in AutoCAD itself: `wl-commits.py` counts per second the
-dmabuf attaches, commits and frame callbacks of the Vulkan surface
-(`WAYLAND_DEBUG=1`), to see whether the frames leave the process during
-an orbit. If that does not narrow it down, the work on issue 6 stops
-there (three rounds) and the state is written down here.
+layered windows alone do not stop the frames. The next measurement used `wl-commits.py` to count dmabuf
+attaches, commits and frame callbacks (`WAYLAND_DEBUG=1`).
 
 Result (2026-12-09, AutoCAD on `acad-wl`, two orbits, `wl-commits.py`):
 during both orbits (seconds 23-26 and 40-43) no dmabuf buffer is
 attached to any surface; the drawing's buffers come again only after
 the release (17 attaches in one second on `wl_surface#39`, 1920x821).
 Meanwhile `wl_surface#33` gets about 60 commits a second without a new
-buffer. So the frames do not leave the process during the orbit: the
-cause is on the Wine / vkd3d-proton / Mesa side, not in KWin. This
-narrows it down; next is which surface `#33` is and what is sent with
-its commits.
+buffer. That run did not identify a separate orbit surface.
+A later trace captured buffers on a different child (`#139`).
 
 `#33` is the command line strip (`0x103f4`), a subsurface of the main
 window's surface `#55`; `#38` is the orbit popup (70x48), a subsurface of
@@ -197,11 +196,8 @@ window's surface `#55`; `#38` is the orbit popup (70x48), a subsurface of
 popup, a commit of `#33`, then the popup's shm buffer and commit - the
 60 commits a second are the popup, which `present-drag-vk layered`
 showed to be harmless. The drawing's Vulkan surface is `#39`, a
-subsurface of `#55`. So during the orbit Mesa does not attach to `#39`:
-either vkd3d-proton does not call vkQueuePresentKHR, or the host present
-(Mesa's Wayland WSI) blocks. `present-gaps.py` tells them apart from the
-traces winewayland leaves before and after the host present on the
-presenting thread.
+subsurface of `#55`. The absence of buffers on `#39` alone says nothing
+about another child's swapchain.
 
 ### Cause of issue 6 found: a new child's Vulkan subsurface is stacked under the old one (2026-12-09)
 
@@ -234,14 +230,12 @@ view's subsurface, which keeps showing the last frame; after the release
 AutoCAD destroys the orbit window and redraws the drawing view with the
 final view - the "jump".
 
-On Windows and under winex11 (child Vulkan windows are copied into the
-window with clipping) the newer child, at the top of the z-order, covers
-the older one. Upstream Wine master (checked 2026-12-09, `00bebd7f54`)
-still places every client subsurface right above the top-level surface.
+The decisive comparison is the HWND relationship and order. Creation
+time alone does not determine which sibling should cover the other.
 
 Reproducer: `present-stack-vk.c` - child A (red) and, on Space or a
 click, child B with the same rectangle and its own swap chain (green and
-blue every 50 ms). On Windows B is on top; `auto` reads the screen and
+blue every 50 ms). Mode `auto` reads the screen and
 prints which child is visible.
 
 Result under winewayland (2026-12-09, winum 11.23-2 trial, KDE Plasma 6,
@@ -260,11 +254,7 @@ Windows: `present-stack-vk` as written does not show a bug, and the
 "newer child under the older one" explanation of issue 6 is not proven.
 What is still true from the AutoCAD trace: the orbit is rendered into a
 new child window's surface (`#139`) during the orbit and does not show.
-Open: the z-order and visibility of AutoCAD's orbit window and of the
-drawing view window during the orbit (`WAYLAND_WindowPosChanged`
-`after`/flags, SWP_SHOWWINDOW/HIDEWINDOW), and `present-stack-vk` with
-B raised explicitly (`SetWindowPos(HWND_TOP)`) on Windows and Wayland.
-`HANDOFF-zorder.md` is on hold until this is settled.
+The next two placements test explicit ordering and parentage.
 
 Window positions during the orbit (same log, `WAYLAND_WindowPosChanged`
 and `wayland_client_surface_update` between press and release): the
@@ -278,9 +268,6 @@ winewayland places a child's client subsurface above the top-level
 surface like any other, so it can end up under its own parent's client
 subsurface. `present-stack-vk` got two more placements to compare with
 Windows: `raise` (sibling, then HWND_TOP) and `nested` (B a child of A).
-Open: the parent of AutoCAD's orbit window (`trace+win`,
-`NtUserCreateWindowEx`).
-
 `present-stack-vk manual raise` and `manual nested` under winewayland
 (winum 11.23-2 trial, KDE Plasma 6, exe SHA-256 `33a689b0...28864a9f`,
 run 48201092660, 2026-12-09): red only in both - B, raised to the top of
@@ -299,10 +286,8 @@ boot, Windows 10, AMD Radeon RX 9060 XT, same exe `33a689b0...28864a9f`,
 top of the z-order, and a Vulkan child window inside another one, are
 shown over the other window's frames; under winewayland both stay hidden
 under it. The plain sibling case (B created below A) shows A on both, and
-must stay that way. This is the deviation the fix addresses; AutoCAD's
-orbit window (moved to the bottom of its siblings, shown over the drawing
-view) is expected to be one of these two cases - its parent is checked in
-the L4 trace.
+must stay that way. The placement results establish the driver defect independently
+of AutoCAD's exact orbit window parentage.
 
 AutoCAD's window tree (first orbit trace, `parents.awk`): each drawing
 view is an `ACADDM_CHILD_DXGI_FLIP_MODE_VIEW_CLASS` window (style
@@ -318,9 +303,7 @@ Fix direction (own code, `l3-only`: the Wayland driver has no Windows
 counterpart; Windows behaviour from `present-stack-vk auto`): place the
 client subsurfaces of one top-level window in the Win32 z-order of their
 windows (lowest first, each above the previous one), and owned popups
-above the topmost client subsurface. Issues 4 and 5 (the command line and
-the dynamic input box over the drawing) are probably the same stacking
-problem and are checked again after the fix.
+above the topmost client subsurface. The physical checks below also cover layered windows and dynamic input.
 
 ## Candidate for issue 6: winewayland-client-subsurface-zorder (2026-12-09)
 
@@ -347,9 +330,7 @@ series, x86_64, Weston 13, llvmpipe):
 | `nested` | B | A | B |
 
 Vanilla matches the KDE observation above, the candidate matches Windows.
-Open: the same on KDE (`present-stack-vk manual ...`), `present-drag-vk`,
-and the L4 in AutoCAD and Inventor (`HANDOFF-zorder.md`, "Tests the
-maintainer runs").
+See [the completed handoff](HANDOFF-zorder.md) and physical results below.
 
 ## L3/L4 of the z-order candidate v2 (2026-12-09)
 
@@ -403,7 +384,7 @@ Candidate v3 (`6e474cb`, trial build 48250110677), same setup as v2
 
 Same as v2 apart from the Start page colour, which is not attributed to
 v3 (WebView2 state varies between runs; see
-`docs/wine-repro/winewayland-webview2/` for that investigation).
+[the WebView2 investigation](https://github.com/Harvi654/winum/blob/topic/winewayland-webview2-research/docs/wine-repro/winewayland-webview2/README.md)).
 
 ### Inventor 2027 L4 with v3 (2026-12-10)
 
@@ -444,11 +425,8 @@ Start page. Counts only.
 - DirectComposition: `dcomp.dll` is not loaded by any process and there
   is no `fixme:dcomp`. Loaded graphics DLLs: `d3d11.dll` native (DXVK),
   `dxgi.dll` builtin and twice native (DXVK), `opengl32.dll` builtin
-  twice, and WebView2's own `vulkan-1.dll` (Wine's builtin). So in this
-  setup WebView2 does not go through DirectComposition; its frames are
-  presumably presented with D3D11/DXGI (DXVK, Vulkan) or OpenGL into a
-  child window that belongs to the WebView2 process, under AutoCAD's
-  window (the parent belongs to another process).
+  twice, and WebView2's own `vulkan-1.dll` (Wine's builtin). This session showed no DirectComposition dependency.
+  DLL loads alone do not identify the presenting HWND.
 - Cursor: `warn:cursor:get_icon_ptr icon handle ... from other process`
   (80 times) and `err:cursor:wayland_pointer_update_cursor_buffer Failed
   to get icon info for cursor=...` (38 times). The process that has the
@@ -456,14 +434,11 @@ Start page. Counts only.
   read it and hides the cursor - the cause of the disappearing cursor
   over the Start page, as neutron-wine found for Premiere.
 
-Inference (not measured yet): a Wayland subsurface can only be made from
-surfaces of the same client connection, while under X11 a window of one
-process can be the child of another process's window. A Vulkan or GDI
-child window of the WebView2 process under AutoCAD's window therefore has
-no surface of its own process to attach to under winewayland. The
-cross-process GDI control (`child-paint`, 0 blue pixels on native
-Wayland, `docs/wine-repro/winewayland-webview2/`) is the GDI form of the
-same limit; the WebView2 page needs the GPU (DXGI/Vulkan) form as well.
+A Wayland subsurface and its parent must belong to the same connection.
+The [application trace](https://github.com/Harvi654/winum/blob/topic/winewayland-webview2-research/docs/wine-repro/winewayland-webview2/README.md) found 663 Vulkan client updates for
+AutoCAD's embedded HWND 301bc. For Inventor Home it recorded 153 GDI
+blits to HWND 4018e without a DC backing surface. The two applications
+share a cross-process boundary and use different graphics paths.
 
 `present-stack-vk foreign` (2026-12-10) checks the GPU form: B as in
 `nested`, but B and its Vulkan swap chain belong to a second process
@@ -479,21 +454,19 @@ control. KDE Plasma 6, exe SHA-256 `088663ee...270881803`, run
 | native Wayland, v3 trial | red only - 52 presents, never visible |
 | Windows 10 (dual boot, `auto foreign`, same exe) | **B visible** (green, rgb 26,178,26); `auto nested` control: B (blue) |
 
-A Vulkan child window that belongs to another process than its parent
-is never shown under winewayland, with or without the z-order
-candidate, while X11 shows it: the GPU form of the cross-process limit,
-next to the GDI form measured with `child-paint`, and the presumed
-mechanism of the blank WebView2 pages. **Deviation from Windows
-confirmed** (Windows 10, AMD Radeon RX 9060 XT, 2026-12-10): there the
-other process's child is shown over A, as under X11.
+**Deviation from Windows confirmed** for the measured baseline and v3.
+Windows 10 (AMD Radeon RX 9060 XT) and XWayland showed B. Native Wayland
+did not. The later opt-in SHM proof showed green B but removal lagged.
+It was shelved in favor of Wine's remote swapchain.
 
 The helper did not exit within 5 s after its window was closed and was
 terminated (exit code 99) in every run, on Windows too - a fault of the
 test program, not of Wine: destroying a child window sends
 `WM_PARENTNOTIFY` to the parent's thread in the other process, which is
-blocked in `WaitForSingleObject` at that moment. The measurement is not
-affected. Fixed 2026-12-16: the wait pumps messages
-(`MsgWaitForMultipleObjects`), so the helper can exit on its own.
+blocked in `WaitForSingleObject` at that moment. The visibility observations precede teardown. The
+[source change](https://github.com/Harvi654/winum/commit/9c5e863)
+uses `MsgWaitForMultipleObjects` to pump messages. Bundle 48439517925
+predates it. The separate CreateWindow error 1400 remains unclassified.
 
 Where the foreign child's frames stop (2026-12-10, native Wayland
 baseline `07e6450`, `WINEDEBUG=+pid,trace+waylanddrv`, `auto nested` and
@@ -566,14 +539,11 @@ AutoCAD on `acad-wl`, cursor trial build, `WINEDEBUG=+pid,trace+d3dkmt`:
   178 and queues 174 presents. The page turns from grey to white, but no
   content appears.
 
-So the remote mechanism runs end to end between the two processes, but
-the presented images carry no content. In 11.23 the swapchain images are
-placeholder D3DKMT resources ("Create some dummy resources for swapchain
-objects", `7ffaf92984`); the driver entry that creates real shareable
-images (`b99de3f7e8`, "Add a driver entry to create a D3DKMT resource")
-and the fd export (`6189051058`) came after 11.23, implemented so far
-only by winemac (IOSurface, `5cf8b2f7e3`, `cb666e1dde`), not by
-winewayland or winex11 (upstream master `00bebd7f54`, 2026-12-08).
+These counts establish remote activity. They do not measure image content.
+In Wine 11.23, `create_opengl_swapchain` allocates GL texture storage and
+calls `p_texture_export`. EGL can already share images on this path despite
+the placeholder D3DKMT objects in `7ffaf92984`. Later resource allocation
+and fd-export changes were unnecessary for the visible result below.
 
 Diagnostic trial (`topic/win32u-remote-swapchain-dmabuf`, run
 48585142143: 11.23 + z-order v3 + `win32u-remote-gl-trace`, 2026-12-10):
@@ -590,9 +560,9 @@ Diagnostic trial (`topic/win32u-remote-swapchain-dmabuf`, run
 - Windows 10 reference (offline VM, `visible-child`, x86_64 and i686,
   exit 0): green 0,255,0 at 300x187, then blue 0,0,255 at 380x227.
 
-So in 11.23 the image is exported and imported without an error, but the
-framebuffer built on the imported texture is incomplete, so nothing is
-drawn into the shared image - consistent with the white Start page.
+The failed synthetic draws do not establish why the earlier page
+was white. A later format comparison is recorded below. The interrupted
+upstream suite still has no identified blocking call.
 
 AutoCAD with the same diagnostic trial (`trial.sh acad`: ANGLE on OpenGL
 and `EmulateModeset=y` for `msedgewebview2.exe` only, 2026-12-10): **the
@@ -616,6 +586,11 @@ problems seen after the page appeared:
   swapchain's surface is not hidden when its window is hidden or covered.
 - After a while AutoCAD stopped responding (greyed out) and KDE offered
   to terminate it.
+
+In owner trace 48676761292 on `144ea4e`, all 34 applied painter lists
+containing Home missed its local window data. The owner completed 708
+swaps and releases. The page stayed above the drawing. This short run
+did not reproduce the freeze.
 
 ## Remote child z-order candidate, AutoCAD L4 (2026-12-16)
 
@@ -641,34 +616,32 @@ Same build, same prefix, **without** `EmulateModeset` and without the
 ANGLE switch (2026-12-16): the Start page is blank as before, and
 everything else is normal - opening and closing drawings at normal
 speed, window selection with Esc without a hang, the bottom strip
-repainted. So the candidate changes nothing for the worse when no remote
-drawable exists. Without `EmulateModeset` the candidate's own code (order
-refresh for remote drawables) is not active either, so this run does not
-separate the candidate's refresh from the remote OpenGL path: the remote
-path without the candidate (`remote-gl-owner` trace build, release base
-`144ea4e`) or the candidate's trace answers that.
+repainted. Both remote GL and remote order
+refresh were inactive.
+This comparison cannot isolate the cost of either one.
 
-Synthetic checks the same day: `visible-child` on Wayland completes 8
-phases on both architectures (7 hidden frames dropped, `0x506` after each
-swap, screen colours not readable there); the Windows 10 reference shows
-red, blue, then blue through hide, show, cover and uncover, and green
-after the redraw - the parent and the covering sibling do not paint, so
-stale pixels stay on Windows and those phases do not discriminate yet.
-`present-stack-vk` plain, raise, nested and `present-drag-vk` layered are
-unchanged; `foreign` worked once and then failed with error 1400 in the
-helper, a fault of the test program's blocking wait (below).
+With extra tracing, the strip was correct at first and stale after a
+round trip through Start. First open took about 35 s, repeat opens
+about 25 s, close about 9 s and Esc about 8 s. The longest acquire
+(7342 ms) ended on chain destruction. No key timestamp connects it
+to Esc. [Bounds and timing evidence](https://github.com/Harvi654/winum/blob/topic/winewayland-remote-child-zorder/docs/wine-repro/winewayland-remote-child-zorder/README.md#kde-follow-up-2026-12-17)
 
-## Next steps
+## Synthetic follow-up and open checks
 
-1. Run AutoCAD on the same copy with neutron-wine 11.10-231 and note
-   which of 1-8 it changes, as a guide to the driver areas (no code is
-   taken from it; a fix is our own patch with a test, crediting
-   neutron-wine where it showed the way).
-2. Issue 1 first (it ends the process): find which window's subsurface
-   loses its parent (`WINEDEBUG=+waylanddrv` around the action that
-   triggers it).
-3. Issue 6 next (it is the reason for this work): `present-stack-vk`
-   on Windows (L1 reference) and under winewayland, then a winewayland
-   patch that stacks client subsurfaces in the Win32 z-order; check 4
-   and 5 with it.
-4. Inventor on its own Wayland copy with 11.23-2, DirectX 11 and 12.
+- Windows 10, both architectures, eight-phase `visible-child` showed
+  red, then blue. Hide/show and cover/uncover changed the hit target
+  without changing the blue center. Hidden swaps left it blue. The
+  final redraw was green. Quiet pixels alone cannot validate visibility.
+- The initial physical KDE runs selected 10/10/10/0 and hit incomplete
+  producer FBOs. Explicit RGBA8 completed all eight samples with ten swaps,
+  seven hidden drops and zero GL errors on both architectures. GetPixel
+  was unavailable. The owner's oversized local red sibling crossed the
+  frame. [Compare ancestor clipping independently](https://github.com/Harvi654/winum/blob/topic/winewayland-remote-child-zorder/docs/wine-repro/winewayland-remote-child-zorder/README.md#physical-rgba8-and-acquire-completion)
+  before attributing the AutoCAD strip to the same cause.
+- Paired Weston Vulkan and layered controls matched across builds.
+  On physical KDE the layered run logged zero drag frames and the old
+  foreign helper timed out, then a second creation failed with 1400.
+  A zero parent exit does not validate those cases.
+- Keep remote GL enabled on both sides when comparing owner latency.
+  Align the input event with thread activity. Hover highlighting and the
+  What's New cursor remain open.
