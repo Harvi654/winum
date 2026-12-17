@@ -20,7 +20,26 @@ static HWND renderer, sibling;
 static unsigned phase, samples, attempts, successes, gl_errors;
 static GLenum last_gl_error;
 
-static BOOL setup_gl(HWND hwnd, HDC *dc, HGLRC *rc)
+/* Vary only the producer. Keep the chosen depth and stencil sizes when available. */
+static int choose_rgba8(HDC dc, DWORD required, const PIXELFORMATDESCRIPTOR *original)
+{
+    PIXELFORMATDESCRIPTOR pfd;
+    int i, fallback = 0, count = DescribePixelFormat(dc, 0, 0, NULL);
+
+    for (i = 1; i <= count; i++)
+    {
+        if (!DescribePixelFormat(dc, i, sizeof(pfd), &pfd)) continue;
+        if ((pfd.dwFlags & required) != required || (pfd.dwFlags & PFD_STEREO) ||
+            pfd.iPixelType != PFD_TYPE_RGBA || pfd.iLayerType != PFD_MAIN_PLANE ||
+            pfd.cRedBits != 8 || pfd.cGreenBits != 8 || pfd.cBlueBits != 8 || pfd.cAlphaBits != 8)
+            continue;
+        if (pfd.cDepthBits == original->cDepthBits && pfd.cStencilBits == original->cStencilBits) return i;
+        if (!fallback) fallback = i;
+    }
+    return fallback;
+}
+
+static BOOL setup_gl(HWND hwnd, HDC *dc, HGLRC *rc, BOOL rgba8)
 {
     PIXELFORMATDESCRIPTOR pfd = {0};
     int format;
@@ -31,7 +50,21 @@ static BOOL setup_gl(HWND hwnd, HDC *dc, HGLRC *rc)
     pfd.cColorBits = 24;
     if (!(*dc = GetDC(hwnd))) return FALSE;
     format = ChoosePixelFormat(*dc, &pfd);
-    return format && SetPixelFormat(*dc, format, &pfd) &&
+    if (!format) return FALSE;
+    if (rgba8)
+    {
+        if (!DescribePixelFormat(*dc, format, sizeof(pfd), &pfd)) return FALSE;
+        format = choose_rgba8(*dc, PFD_DRAW_TO_WINDOW | PFD_SUPPORT_OPENGL | PFD_DOUBLEBUFFER, &pfd);
+        if (!format || !DescribePixelFormat(*dc, format, sizeof(pfd), &pfd))
+        {
+            puts("producer_format=rgba8_unavailable");
+            return FALSE;
+        }
+        printf("producer_format=%u/%u/%u/%u depth=%u stencil=%u\n",
+               pfd.cRedBits, pfd.cGreenBits, pfd.cBlueBits, pfd.cAlphaBits, pfd.cDepthBits, pfd.cStencilBits);
+        fflush(stdout);
+    }
+    return SetPixelFormat(*dc, format, &pfd) &&
            (*rc = wglCreateContext(*dc)) && wglMakeCurrent(*dc, *rc);
 }
 
@@ -106,7 +139,7 @@ failed:
     return 0;
 }
 
-static int render_child(HWND owner, HINSTANCE inst)
+static int render_child(HWND owner, HINSTANCE inst, BOOL rgba8)
 {
     HWND child = CreateWindowW(L"OrderGL", NULL, WS_CHILD | WS_VISIBLE | WS_CLIPSIBLINGS,
                                12, 12, 100, 100, owner, NULL, inst, NULL);
@@ -115,7 +148,7 @@ static int render_child(HWND owner, HINSTANCE inst)
     MSG msg;
     RECT rect;
     unsigned n, i, count, tried = 0, ok = 0;
-    if (!child || !setup_gl(child, &dc, &rc)) return 1;
+    if (!child || !setup_gl(child, &dc, &rc, rgba8)) return 1;
     for (n = GREEN; n < FINISHED; n++)
     {
         if (n == GREEN || n == BLUE)
@@ -171,8 +204,8 @@ int main(int argc, char **argv)
     cls.style = CS_OWNDC;
     cls.hInstance = inst;
     if (!RegisterClassW(&cls)) return 1;
-    if (argc == 3 && !strcmp(argv[1], "child"))
-        return render_child((HWND)(uintptr_t)strtoull(argv[2], NULL, 16), inst);
+    if (argc == 3 && (!strcmp(argv[1], "child") || !strcmp(argv[1], "child-rgba8")))
+        return render_child((HWND)(uintptr_t)strtoull(argv[2], NULL, 16), inst, !strcmp(argv[1], "child-rgba8"));
     cls.lpfnWndProc = owner_proc;
     cls.lpszClassName = L"OrderOwner";
     cls.hbrBackground = (HBRUSH)GetStockObject(BLACK_BRUSH);
@@ -182,17 +215,19 @@ int main(int argc, char **argv)
                           WS_VISIBLE | WS_CLIPCHILDREN, 60, 60, 340, 250, NULL, NULL, inst, NULL);
     sibling = CreateWindowW(L"OrderGL", NULL, WS_CHILD | WS_VISIBLE | WS_CLIPSIBLINGS, 0, 0,
                             420, 290, owner, NULL, inst, NULL);
-    if (!owner || !sibling || !setup_gl(sibling, &dc, &rc) || !draw(dc, TRUE, FALSE, FALSE, &error) || error) return 1;
+    if (!owner || !sibling || !setup_gl(sibling, &dc, &rc, FALSE) || !draw(dc, TRUE, FALSE, FALSE, &error) || error) return 1;
     len = GetModuleFileNameW(NULL, exe, MAX_PATH);
     if (!len || len >= MAX_PATH) return 1;
     /* Wine can apply EmulateModeset to a separately named copy of this EXE. */
-    if (argc == 2 && !strcmp(argv[1], "--separate-helper"))
+    if (argc >= 2 && !strcmp(argv[1], "--separate-helper"))
     {
         WCHAR *tail = wcsrchr(exe, L'\\');
         if (!tail || tail - exe + 1 + wcslen(L"order-helper.exe") >= MAX_PATH) return 1;
         wcscpy(tail + 1, L"order-helper.exe");
     }
-    swprintf(cmd, sizeof(cmd) / sizeof(*cmd), L"\"%ls\" child %llx", exe, (unsigned long long)(uintptr_t)owner);
+    swprintf(cmd, sizeof(cmd) / sizeof(*cmd), L"\"%ls\" %ls %llx", exe,
+             argc > 1 && !strcmp(argv[argc - 1], "--rgba8") ? L"child-rgba8" : L"child",
+             (unsigned long long)(uintptr_t)owner);
     si.cb = sizeof(si);
     if (!CreateProcessW(exe, cmd, NULL, NULL, TRUE, 0, NULL, NULL, &si, &pi)) return 1;
     CloseHandle(pi.hThread);
