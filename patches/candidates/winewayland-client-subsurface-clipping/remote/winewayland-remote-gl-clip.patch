@@ -1,0 +1,83 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] winewayland.drv: Apply the GL ancestor clip to the root owner's remote drawable.
+
+AI-assisted (Codex), original code; LGPL-2.1-or-later. Not submitted upstream.
+
+Windows 10 client-clip showed black outside the intermediate client on
+both architectures. The local Wine path failed that check until cropped.
+The remote ordering experiment bypasses the local update, so combining
+the patches alone would leave the remote drawable without a clip.
+
+Trial only. Compute the same clip before entering the remote list lock.
+Unmap the existing transparent container on empty intersection, retaining
+the remote image for tab changes. Do not infer remote quiet restore
+behavior from a local GL sample. Count source changes separately from
+updates to identify whether the owner actually cropped a buffer.
+
+diff --git a/dlls/winewayland.drv/waylanddrv.h b/dlls/winewayland.drv/waylanddrv.h
+--- a/dlls/winewayland.drv/waylanddrv.h
++++ b/dlls/winewayland.drv/waylanddrv.h
+@@ -264,7 +264,7 @@
+     LONG toplevel_id;
+     RECT gl_clip, gl_source;
+     SIZE gl_size;
+-    BOOL gl_clipped_out;
++    BOOL gl_clipped_out, remote_excluded;
+     RECT rect;
+     struct wl_surface *wl_surface;
+     struct wl_subsurface *wl_subsurface;
+diff --git a/dlls/winewayland.drv/wayland_surface.c b/dlls/winewayland.drv/wayland_surface.c
+--- a/dlls/winewayland.drv/wayland_surface.c
++++ b/dlls/winewayland.drv/wayland_surface.c
+@@ -33,6 +33,7 @@
+ #include "wine/server.h"
+ 
+ WINE_DEFAULT_DEBUG_CHANNEL(waylanddrv);
++WINE_DECLARE_DEBUG_CHANNEL(clientclip);
+ 
+ static struct wp_image_description_v1 *scrgb_desc;
+ static struct wp_image_description_v1 *bt2100_desc;
+@@ -819,6 +820,9 @@
+             wp_viewport_set_source(client->wp_viewport, wl_fixed_from_int(src.left),
+                                    wl_fixed_from_int(src.top), wl_fixed_from_int(src.right - src.left),
+                                    wl_fixed_from_int(src.bottom - src.top));
++        if (client->container)
++            TRACE_(clientclip)("remote viewport %s source %s\n",
++                               IsRectEmpty(&src) ? "reset" : "crop", wine_dbgstr_rect(&src));
+         client->gl_source = src;
+     }
+ 
+@@ -1378,6 +1382,22 @@
+ 
+     if (client->refresh_remote_order)
+     {
++        /* The first update precedes selection in client_surface_present.
++         * Save the clip even when this drawable is not on the active list yet. */
++        if (toplevel && get_gl_clip(client, &clip))
++        {
++            clipped_out = IsRectEmpty(&clip);
++            TRACE_(clientclip)("remote bounds %s\n", clipped_out ? "empty" : "visible");
++        }
++        else
++        {
++            SetRectEmpty(&clip);
++            TRACE_(clientclip)("remote bounds unavailable\n");
++        }
++        wayland_win_data_lock();
++        surface->gl_clip = clip;
++        surface->remote_excluded = clipped_out;
++        wayland_win_data_unlock();
+         wayland_update_remote_client(surface, FALSE);
+         return;
+     }
+diff --git a/dlls/winewayland.drv/window.c b/dlls/winewayland.drv/window.c
+--- a/dlls/winewayland.drv/window.c
++++ b/dlls/winewayland.drv/window.c
+@@ -438,6 +438,7 @@
+         list_add_tail(&remote_clients, &client->remote_entry);
+         wayland_stacking_changed();
+     }
++    if (client->remote_excluded) visible = FALSE;
+     previous_id = client->toplevel_id;
+     wayland_client_surface_attach(client, root, &client->client.monitor_rect);
+     if (client->mapped != visible || previous_id != client->toplevel_id)

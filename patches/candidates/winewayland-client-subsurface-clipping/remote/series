@@ -1,0 +1,4 @@
+winewayland-client-subsurface-zorder.patch
+winewayland-remote-child-zorder.patch
+winewayland-client-subsurface-clipping.patch
+winewayland-remote-gl-clip.patch
