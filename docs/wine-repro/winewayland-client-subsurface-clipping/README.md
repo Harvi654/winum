@@ -227,3 +227,28 @@ An active sample has a positive CPU tick delta from the previous sample.
 ntsync counts sampled sleep locations. Neither metric counts wait calls.
 Trace counts cover all chains and count entries, including unsuccessful
 create attempts. Clip counts remote bounds checks.
+
+### Wait results for one idle Esc
+
+Run `bash acad.sh waits` in the same setup. This mode enables verbose
+AutoCAD sync, key, WGL and Wayland tracing. Allow disk space for the
+local log. Do not type private text. Do not share raw logs. Open a drawing
+from Recent, let it settle for ten seconds, press Esc once, leave it alone
+for at least 15 seconds and until responsive, then close normally. Report
+the duration separately. Omit the command line click for this run.
+
+Reprocess with `python3 -B waits.py /path/to/autocad-TIMESTAMP.log`.
+The four-second bins use the first AutoCAD Wayland Esc press as zero.
+First load is a proxy for the startup thread. The other roles identify
+the threads with the most GL owner create entries and restack snapshots
+observed up to the analysis cutoff. Roles can coincide. A restack snapshot
+can occur without a visible change.
+
+Wine 11.23 ntdll logs NtWaitForSingleObject and NtWaitForMultipleObjects
+entries and returns on the sync channel. Count returns by completion time,
+including immediate polls. Timeout means STATUS_TIMEOUT (0x102). Split
+elapsed time of paired calls across bins. The top field groups the largest
+total by wait function, argument group and status without printing handles.
+Durations use millisecond timestamps and include scheduling and tracing
+overhead. Nested calls can overlap. Unpaired waits at cutoff have no
+duration attributed. Zero counters cannot rule out other blocking paths.

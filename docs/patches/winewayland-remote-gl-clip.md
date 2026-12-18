@@ -55,3 +55,14 @@ or distinguish a message loop from a blocked call.
 The launcher returned 1302 ms after the last leader sample. There was no
 close input marker identified for measuring application shutdown. The
 registry was restored and the launcher exited successfully.
+
+The saved trace comparison found zero remote create requests, GL owner
+creates, queues, presents, releases or remote bounds checks in the first
+eight seconds after either input. With Esc, 80/80 samples were in ntsync
+and 22 sampling intervals gained CPU ticks (310 ms total). With the click
+the counts were 75/79 and 29 (510 ms total). Even before the click 40/40
+samples were in ntsync. From +8 to +12 seconds after the click there was
+one create request, one owner create, two queues, two presents, two
+releases and six bounds checks. These bins cannot order recovery relative
+to those events. The leader accumulated CPU time throughout both pauses.
+Check individual waits and restacks before changing synchronization.
