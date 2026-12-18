@@ -25,7 +25,11 @@ bar sometimes appeared only after a delay. The previous persistent stale
 strip did not recur in this session. The maintainer timed drawing open at
 roughly 25 seconds or more, drawing close at about 9 seconds and application
 shutdown at about 105 seconds. Slow shutdown also occurred in earlier runs.
-Esc latency and KDE scale were not reported for this run.
+KDE scale was 100%. The maintainer also reproduced the pause with a
+single Esc while idle and reported clicking the AutoCAD command line as
+a trigger. No crossing selection is required. Neither trigger was timed
+separately. The earlier 7342 ms acquire had no Esc marker, so it cannot
+be assigned to either action.
 
 The runner restored the registry and returned launcher exit 0. It counted
 42 Wayland and zero X11 driver loads, zero incomplete FBO messages and

@@ -178,6 +178,10 @@ if that file remains. Keep the runtime until recovery completes.
 
 Open a drawing from Recent. Check the status strip before moving the mouse
 and again after Start → drawing. Look for leftover Home pixels. Time the
-first open, Esc during a crossing selection, and close. Report KDE scale
+first open and close. With the drawing idle, press Esc once without a
+selection or active command. Wait for recovery. Separately click the
+AutoCAD command line without pressing Esc. Time each pause independently.
+For a diagnostic run, align each input with the owner thread state and
+swapchain events. The clipping counters alone cannot do this. Report KDE scale
 and the final counts only. Crop events record viewport changes, not visible
 pixels. Compare on the same display and scale.
