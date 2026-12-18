@@ -252,3 +252,17 @@ total by wait function, argument group and status without printing handles.
 Durations use millisecond timestamps and include scheduling and tracing
 overhead. Nested calls can overlap. Unpaired waits at cutoff have no
 duration attributed. Zero counters cannot rule out other blocking paths.
+
+For a longer pause, pass the saved waits directory to
+`python3 -B waits.py /path/to/acad.RUN`. The report now covers up to
+32 seconds after the first Esc. It prints whole completed calls of at
+least 250 ms overlapping that interval, up to 12 groups and 32 examples
+per group. The first number in each pair is the signed offset from Esc
+and the second is elapsed time, both in milliseconds. Slot labels are
+per-thread aliases for numeric handles, which can be reused. pre_calls
+counts returns on the same argument group in the preceding four seconds,
+including polls. with_signal counts calls overlapping a same-process
+NtSetEvent, NtReleaseSemaphore or NtReleaseMutant entry on a matching
+handle after Esc. This does not identify a kernel object or prove which
+operation woke the thread. Signals through aliases, other processes and
+server-side changes may be invisible.

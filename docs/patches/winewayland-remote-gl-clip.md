@@ -66,3 +66,21 @@ one create request, one owner create, two queues, two presents, two
 releases and six bounds checks. These bins cannot order recovery relative
 to those events. The leader accumulated CPU time throughout both pauses.
 Check individual waits and restacks before changing synchronization.
+
+## Verbose sync trace on ac9f5f3
+
+Idle Esc paused AutoCAD for about 25 seconds with sync and Wayland tracing
+enabled. This run took longer than the earlier eight-second observation.
+The initial report covered only the first 12 seconds. The startup, GL
+owner and restack heuristics selected the same thread. Across the three
+four-second bins its paired waits covered 3959, 3998 and 3975 ms, with a
+maximum slice of 2000 ms in each. The dominant multi-object waits returned
+zero. None of the 56 completed waits returned STATUS_TIMEOUT. Restack
+counts were 13, 0 and 13. One wait was open at the analysis cutoff.
+
+A bin slice can truncate a call. Check whole intervals before inferring
+a two-second cadence. In Wine 11.23 win32u/message.c wait_message_reply
+can wait indefinitely on a single server queue handle while the server
+enforces a separate message deadline. A successful wait alone cannot
+identify a message, hook or timeout. No synchronization change is justified
+by these counts alone.
