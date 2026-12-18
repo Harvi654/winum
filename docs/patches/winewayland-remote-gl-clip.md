@@ -121,3 +121,14 @@ Before changing behavior, identify the recipients and check Windows
 activation with a controlled WM_QUERYNEWPALETTE return value and a
 responsive observer on a true-color desktop. Keep the palette issue
 separate from viewport clipping and preserve existing timeouts for now.
+
+Whole-run analysis of that messages log found 14 timeouts among 134
+inter-thread palette replies before Esc (28001 ms summed on the startup
+thread). The four handle aliases had 3, 3, 4 and 4 timeouts respectively.
+Each timed out once among 34 replies in the first ten seconds from Esc
+(8000 ms total). No later palette replies were recorded. No ordinary
+dequeue identified any of the four recipients. No inter-thread palette
+query reply was seen, which leaves same-thread queries unobserved.
+The 36001 ms total spans the session. The pre-Esc period includes startup
+and cannot be assigned to document loading alone. This run provides no
+evidence of a palette stall during its quick shutdown.

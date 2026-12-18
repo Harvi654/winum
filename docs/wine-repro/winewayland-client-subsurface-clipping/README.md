@@ -304,3 +304,14 @@ numeric window throughout the log. A match with a WebView2 executable
 load is a lead. It cannot prove ownership at send time, since handles can
 be reused. Unknown includes windows whose process or queue was not traced.
 Share only the summary.
+
+Use `python3 -B palette.py --compare /path/to/acad.ORIGINAL` to read that
+run and the sibling with the next later summary.txt modification time.
+Both must be messages runs. If Esc is absent, a unique acad.exe load
+identifies the process and the whole run is summarized. Aliases start over
+for each run. Times are milliseconds from the first selected log record.
+Bursts group paired startup-thread palette timeouts with gaps up to 250 ms.
+The last twelve dequeued left clicks and close requests (WM_CLOSE or
+SC_CLOSE) are timing hints. A marker need not be a document or application
+close and same-thread sends can be absent. The last msg trace is not an
+exit marker.

@@ -29,3 +29,35 @@ class Palette(unittest.TestCase):
         self.assertIn('W2 before=1 first10=1 later=0 dequeued_in=unknown', text)
         for token in ('0xabc', '1234', 'private'):
             self.assertNotIn(token, text)
+
+    def test_followup_without_esc(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        import os
+        from palette import compare
+
+        with TemporaryDirectory() as work:
+            for n in (1, 2):
+                run = Path(work) / f'acad.{n}'
+                run.mkdir()
+                stamp = run / 'summary.txt'
+                stamp.touch()
+                os.utime(stamp, (n, n))
+                log = ['  1.000:01:02:trace:loaddll:build_module Loaded L"X:/private/acad.exe" at 0x1234']
+                if n == 1:
+                    log.append('  1.100:01:03:trace:key:keyboard_handle_key serial=1 hwnd=0x5 key=1 scan=0x1 state=0x1')
+                log.append('  1.900:01:02:trace:msg:peek_message got type 6 msg 112 (WM_SYSCOMMAND) hwnd 0x123 wp f060 lp 0')
+                for t in (2, 4):
+                    msg = 'hwnd 0xdef msg 310 (WM_PALETTEISCHANGING) wp 1234 lp 0'
+                    log.append(f'{t}.000:01:02:trace:msg:send_inter_thread_message ' + msg)
+                    log.append(f'{t+2}.000:01:02:trace:msg:retrieve_reply ' + msg + ' got reply 0 (err=258)')
+                (run / 'autocad-test.log').write_text('\n'.join(log))
+            output = StringIO()
+            with redirect_stdout(output):
+                compare(Path(work) / 'acad.1')
+            text = output.getvalue()
+            self.assertIn('next\nesc_ms=none', text)
+            self.assertIn('W1 whole=2', text)
+            self.assertEqual(text.count('burst_ms=1000..5000 count=2 wait_ms=4000'), 2)
+            self.assertEqual(text.count('close@900'), 2)
+            self.assertNotIn('private', text)
