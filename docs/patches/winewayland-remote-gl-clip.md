@@ -15,7 +15,23 @@ Vulkan, the Inventor GDI destination or swapchain synchronization.
 | [Combined trial 50168231548](https://github.com/Harvi654/winum/actions/runs/50168231548) | Built ac9f5f3 over 144ea4e. Weston matched all eight local Windows phases on x86_64 and i686. |
 | Paired checks | X11 unchanged. No new required win32u failures on KWin. Four advisory user32 msg/win runs were incomplete on both sides. |
 | Vulkan controls | Stack A/B/B, 3361 presents, popup order 12/12. |
-| Remote GL in AutoCAD and independent review | Pending |
+| AutoCAD on Plasma 6 Wayland | Partial improvement on ac9f5f3. The lower strip repainted after returning from Start. Some later opens still showed a delay. |
+| Independent review, resize, remapping and scaling checks | Pending |
 
-Hold for resize, remapping and scaling checks. Prior local results cannot
-establish remote tab behavior or the cause of the stale status bar.
+## Physical AutoCAD run
+
+The first drawing showed the status bar immediately. On later opens the
+bar sometimes appeared only after a delay. The previous persistent stale
+strip did not recur in this session. The maintainer timed drawing open at
+roughly 25 seconds or more, drawing close at about 9 seconds and application
+shutdown at about 105 seconds. Slow shutdown also occurred in earlier runs.
+Esc latency and KDE scale were not reported for this run.
+
+The runner restored the registry and returned launcher exit 0. It counted
+42 Wayland and zero X11 driver loads, zero incomplete FBO messages and
+zero protocol error matches. Remote bounds checks returned 5570 nonempty,
+46 empty and zero unavailable results. The viewport source changed to a
+crop 137 times and reset 40 times. These counts establish that the remote
+path ran. They cannot identify which changes affected the strip or time
+the repaint. Investigate long waits separately before attributing them
+to the swapchain or the launcher.
