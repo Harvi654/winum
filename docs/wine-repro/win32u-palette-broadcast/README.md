@@ -26,3 +26,12 @@ notification. Exit zero checks the direct control and active transitions.
 The program asserts no expected palette outcome. It does not identify
 AutoCAD recipients or simulate hung windows. An upstream-style regression
 test requires observed Windows behavior and a paired Wine comparison.
+
+## Windows 10 offline result
+
+Both architectures exited 0 on a 32 bpp display with RC_PALETTE clear.
+Each direct control recorded local=1 peer=1 sent=1. In all five phases
+per architecture from_base=active=foreground=1, with query, self, local,
+peer and sent all zero. All elapsed values were 0 ms at tick resolution.
+No query reached the procedure, so the requested TRUE answer was never
+used. No behavior on an actual palette device was measured.

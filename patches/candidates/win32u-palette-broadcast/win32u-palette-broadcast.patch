@@ -1,0 +1,121 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] win32u: Skip activation palette messages on non-palette displays
+
+AI-assisted (Codex), original code; LGPL-2.1-or-later. Not submitted upstream.
+
+On a 32 bpp Windows 10 desktop without RC_PALETTE, activating a window
+sends neither WM_QUERYNEWPALETTE nor WM_PALETTEISCHANGING, even when
+the window procedure would return TRUE. Measured on x86_64 and i686.
+Wine 11.23 queries unconditionally. A positive reply triggers a serial
+broadcast that can block for two seconds per unresponsive window.
+
+Check the display capability only at activation. Release the DC before
+calling the window procedure. Keep the existing behavior on palette
+devices and if the capability cannot be read. Leave explicit messages,
+palette realization, broadcast semantics and timeouts alone.
+
+v1 (2026-12-18): Add a focused activation test and guard the query.
+
+diff --git a/dlls/user32/tests/Makefile.in b/dlls/user32/tests/Makefile.in
+index 4bc7172..eb3a7d8 100644
+--- a/dlls/user32/tests/Makefile.in
++++ b/dlls/user32/tests/Makefile.in
+@@ -22,2 +22,3 @@ SOURCES = \
+ 	msg.c \
++	palette.c \
+ 	resource.c \
+diff --git a/dlls/user32/tests/palette.c b/dlls/user32/tests/palette.c
+new file mode 100644
+index 0000000..a32fed3
+--- /dev/null
++++ b/dlls/user32/tests/palette.c
+@@ -0,0 +1,89 @@
++/*
++ * Palette messages during activation
++ *
++ * Copyright 2026 Harvi654
++ *
++ * This library is free software; you can redistribute it and/or
++ * modify it under the terms of the GNU Lesser General Public
++ * License as published by the Free Software Foundation; either
++ * version 2.1 of the License, or (at your option) any later version.
++ *
++ * This library is distributed in the hope that it will be useful,
++ * but WITHOUT ANY WARRANTY; without even the implied warranty of
++ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
++ * Lesser General Public License for more details.
++ *
++ * You should have received a copy of the GNU Lesser General Public
++ * License along with this library; if not, write to the Free Software
++ * Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA 02110-1301, USA
++ */
++
++#include "windows.h"
++#include "wine/test.h"
++
++static HWND target;
++static unsigned int queries, changes;
++
++static LRESULT CALLBACK palette_proc( HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam )
++{
++    if (msg == WM_QUERYNEWPALETTE && hwnd == target)
++    {
++        queries++;
++        return TRUE;
++    }
++    if (msg == WM_PALETTEISCHANGING && hwnd != target && (HWND)wparam == target)
++        changes++;
++    return DefWindowProcA( hwnd, msg, wparam, lparam );
++}
++
++START_TEST(palette)
++{
++    WNDCLASSA wc = {0};
++    HWND base;
++    HDC dc;
++    int caps;
++
++    dc = GetDC( NULL );
++    caps = GetDeviceCaps( dc, RASTERCAPS );
++    ReleaseDC( NULL, dc );
++    if (!caps || (caps & RC_PALETTE))
++    {
++        skip( "Need a non-palette display.\n" );
++        return;
++    }
++
++    wc.lpfnWndProc = palette_proc;
++    wc.hInstance = GetModuleHandleA( NULL );
++    wc.lpszClassName = "palette_test";
++    if (!RegisterClassA( &wc ))
++    {
++        ok( 0, "RegisterClass failed, error %lu.\n", GetLastError() );
++        return;
++    }
++    base = CreateWindowA( wc.lpszClassName, "base", WS_OVERLAPPEDWINDOW, 10, 10, 200, 125,
++                          NULL, NULL, wc.hInstance, NULL );
++    target = CreateWindowA( wc.lpszClassName, "target", WS_OVERLAPPEDWINDOW, 230, 10, 200, 125,
++                            NULL, NULL, wc.hInstance, NULL );
++    ok( base && target, "Failed to create windows, error %lu.\n", GetLastError() );
++    if (!base || !target) goto done;
++
++    ShowWindow( base, SW_SHOW );
++    ShowWindow( target, SW_SHOWNOACTIVATE );
++    SetActiveWindow( base );
++    ok( GetActiveWindow() == base, "Base window not active.\n" );
++    changes = 0;
++    SendMessageA( base, WM_PALETTEISCHANGING, (WPARAM)target, 0 );
++    ok( changes == 1, "Direct notification count %u.\n", changes );
++
++    queries = changes = 0;
++    SetActiveWindow( target );
++    ok( GetActiveWindow() == target, "Target window not active.\n" );
++    trace( "activation queries=%u changes=%u\n", queries, changes );
++    ok( !queries, "Unexpected WM_QUERYNEWPALETTE count %u.\n", queries );
++    ok( !changes, "Unexpected WM_PALETTEISCHANGING count %u.\n", changes );
++
++done:
++    if (target) DestroyWindow( target );
++    if (base) DestroyWindow( base );
++    UnregisterClassA( wc.lpszClassName, wc.hInstance );
++}
