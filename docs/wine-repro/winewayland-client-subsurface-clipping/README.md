@@ -160,3 +160,24 @@ was unavailable. Wine 11.23 emits this at wayland_process_init. The
 runner now reports this exact diagnostic separately. Other driver and
 protocol errors still fail the check. No CAD behavior follows from this
 local measurement.
+
+### AutoCAD remote GL check on KDE
+
+Close all sessions using /mnt/nvme/acad-wl. From the repository root run
+
+```bash
+unset GH_TOKEN
+export CLIP_WORK="$(mktemp -d /mnt/nvme/remote-clip.XXXXXX)"
+bash docs/wine-repro/winewayland-client-subsurface-clipping/acad.sh
+```
+
+The runner verifies remote-clip-wine from 50168231548, selects ANGLE GL,
+and temporarily enables EmulateModeset for msedgewebview2.exe. After a
+forced termination close the session and run `bash "$CLIP_WORK/restore-registry.sh"`
+if that file remains. Keep the runtime until recovery completes.
+
+Open a drawing from Recent. Check the status strip before moving the mouse
+and again after Start → drawing. Look for leftover Home pixels. Time the
+first open, Esc during a crossing selection, and close. Report KDE scale
+and the final counts only. Crop events record viewport changes, not visible
+pixels. Compare on the same display and scale.

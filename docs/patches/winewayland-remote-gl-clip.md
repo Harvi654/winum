@@ -12,7 +12,9 @@ Vulkan, the Inventor GDI destination or swapchain synchronization.
 | --- | --- |
 | Local GL | [Windows and KDE control](winewayland-client-subsurface-clipping.md) |
 | Trial assembly | Four Wayland entries applied with zero fuzz to the affected Wine 11.23 sources |
-| Combined build, paired tests and local replay | Pending |
+| [Combined trial 50168231548](https://github.com/Harvi654/winum/actions/runs/50168231548) | Built ac9f5f3 over 144ea4e. Weston matched all eight local Windows phases on x86_64 and i686. |
+| Paired checks | X11 unchanged. No new required win32u failures on KWin. Four advisory user32 msg/win runs were incomplete on both sides. |
+| Vulkan controls | Stack A/B/B, 3361 presents, popup order 12/12. |
 | Remote GL in AutoCAD and independent review | Pending |
 
 Hold for resize, remapping and scaling checks. Prior local results cannot

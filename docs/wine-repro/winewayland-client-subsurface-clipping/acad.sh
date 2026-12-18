@@ -1,0 +1,117 @@
+#!/usr/bin/env bash
+# Based on winum's remote order runner. AI-assisted (Codex), LGPL-2.1-or-later.
+set -euo pipefail
+umask 077
+unset GH_TOKEN
+: "${WAYLAND_DISPLAY:?Use a Plasma Wayland terminal}"
+: "${CLIP_WORK:?Set CLIP_WORK to the trial directory}"
+work="$(realpath -e "$CLIP_WORK")"
+[[ $work == /mnt/nvme/* ]] || exit 2
+cd "$work"
+name=winum-11.23-2-x86_64
+archive="$name.tar.xz"
+restore="$work/restore-registry.sh"
+if [[ -f $restore ]]; then
+    echo "Close AutoCAD and run bash $restore before another trial." >&2
+    exit 1
+fi
+mkdir -p tmp
+export TMPDIR="$work/tmp"
+if [[ ! -f package/$archive ]]; then
+    gh run download 50168231548 -R Harvi654/winum -n remote-clip-wine -D package
+fi
+echo "fed83e980cbf49f2247d4538ffb4e3a58539c982f04345c35fbf67c3536dcb96  package/$archive" | sha256sum -c -
+runtime="$(mktemp -d "$work/runtime.XXXXXX")"
+tar -xf "package/$archive" -C "$runtime"
+info="$runtime/$name/BUILDINFO"
+grep -E '^commit: +ac9f5f3[0-9a-f]*$' "$info"
+grep -Fx 'trial-base:  144ea4e5aedb584794ced4f9b818ab5baf76158a' "$info"
+cat > "$runtime/expected" <<'END'
+winewayland-client-subsurface-zorder.patch
+winewayland-remote-child-zorder.patch
+winewayland-client-subsurface-clipping.patch
+winewayland-remote-gl-clip.patch
+win32u-cursor-foreign-process.patch
+END
+grep -A4 '  winewayland-client-subsurface-zorder.patch$' "$info" | awk '{print $2}' | diff -u "$runtime/expected" -
+unset DISPLAY WINEARCH WINEDLLPATH WINEPATH
+export PATH="$runtime/$name/bin:$PATH"
+export WINELOADER="$runtime/$name/bin/wine"
+export WINESERVER="$runtime/$name/bin/wineserver"
+export WINEPREFIX=/mnt/nvme/acad-wl
+export INV_PREFIX="$WINEPREFIX"
+export INV_WINE=system
+export INV_PRODUCT=autocad
+export INV_APP=autocad
+export INV_EXPERIMENTAL_PRODUCTS=1
+export WINEDLLOVERRIDES='concrt140=native,builtin'
+export WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--use-angle=gl
+export WINEDEBUG='-all,+pid,trace+loaddll,err+wgl,trace+clientclip,err+waylanddrv'
+test -d "$WINEPREFIX/drive_c"
+test -r "$HOME/inventor-on-linux/scripts/launch.sh"
+export INV_LOGDIR="$(mktemp -d "$work/acad.XXXXXX")"
+key='HKCU\Software\Wine\AppDefaults\msedgewebview2.exe\X11 Driver'
+reg() { LC_ALL=C WINEDEBUG=-all "$WINELOADER" reg "$@"; }
+# The launcher runs its own prefix shutdown on exit. Do not mix live sessions.
+timeout 5s "$WINESERVER" -w || { echo 'Close the previous acad-wl session first.' >&2; exit 1; }
+echo "logs=$INV_LOGDIR"
+restore_setting() {
+    if bash "$restore"; then
+        mv "$restore" "$INV_LOGDIR/restored.sh"
+        echo 'registry=restored'
+    else
+        echo "Registry restore failed. Close AutoCAD and run bash $restore" >&2
+        return 1
+    fi
+}
+if value="$(reg query "$key" /v EmulateModeset 2>&1)"; then
+    value="${value//$'\r'/}"
+    if ! grep -Eq '^[[:space:]]*EmulateModeset[[:space:]]+REG_SZ([[:space:]]|$)' <<<"$value"; then
+        echo 'Cannot preserve the existing registry type.' >&2; exit 1
+    fi
+    prior="$(sed -nE 's/^[[:space:]]*EmulateModeset[[:space:]]+REG_SZ([[:space:]]+(.*))?$/\2/p' <<<"$value")"
+    restore_cmd=(add "$key" /v EmulateModeset /t REG_SZ /d "$prior" /f)
+elif [[ "$value" == *'Unable to find the specified registry value'* || "$value" == *'Unable to find the specified registry key'* ]]; then
+    restore_cmd=(delete "$key" /v EmulateModeset /f)
+else
+    echo 'Could not establish the previous registry state.' >&2; exit 1
+fi
+if [[ ${prior:-} != y ]]; then
+    {
+        printf '#!/usr/bin/env bash\nset -eu\nunset DISPLAY\n'
+        printf 'export WINEPREFIX=%q WINESERVER=%q WINELOADER=%q WINEDEBUG=-all\n' "$WINEPREFIX" "$WINESERVER" "$WINELOADER"
+        printf '%q ' "$WINELOADER" reg "${restore_cmd[@]}"
+        printf '\n'
+    } >"$restore"
+    trap restore_setting EXIT
+    trap 'exit 130' INT
+    trap 'exit 143' TERM
+    reg add "$key" /v EmulateModeset /t REG_SZ /d y /f >/dev/null
+else
+    echo 'registry=unchanged'
+fi
+rc=0
+bash "$HOME/inventor-on-linux/scripts/launch.sh" >"$INV_LOGDIR/launcher.txt" 2>&1 || rc=$?
+if [[ -f $restore ]]; then
+    trap - EXIT INT TERM
+    restore_setting
+fi
+echo "launcher_exit=$rc"
+shopt -s nullglob
+logs=("$INV_LOGDIR"/autocad-*.log)
+(( ${#logs[@]} == 1 )) || { echo "Expected one AutoCAD log in $INV_LOGDIR" >&2; exit 1; }
+awk '
+/loaddll:.*winewayland[.]drv/{wl++}
+/loaddll:.*winex11[.]drv/{x++}
+/glCheckFramebufferStatus returned/{f++}
+/protocol error|no parent|out of buffer|wp_viewport.*error/{err++}
+/:clientclip:.*remote bounds visible/{v++}
+/:clientclip:.*remote bounds empty/{e++}
+/:clientclip:.*remote bounds unavailable/{u++}
+/:clientclip:.*remote viewport crop/{c++}
+/:clientclip:.*remote viewport reset/{r++}
+END {
+    printf "wayland=%d x11=%d incomplete_fbo=%d protocol_matches=%d\n",wl,x,f,err
+    printf "bounds_visible=%d bounds_empty=%d bounds_unavailable=%d crop=%d reset=%d\n",v,e,u,c,r
+}' "${logs[0]}" | tee "$INV_LOGDIR/summary.txt"
+exit "$rc"
