@@ -1,0 +1,28 @@
+name: Measure win32u palette activation
+on:
+  push:
+    branches: ['topic/win32u-palette-broadcast']
+    paths:
+      - 'docs/wine-repro/win32u-palette-broadcast/measure.*'
+      - '.github/workflows/build-palette-measure.yml'
+permissions:
+  contents: read
+jobs:
+  bundle:
+    runs-on: ubuntu-24.04
+    container: archlinux:base-devel
+    steps:
+      - run: pacman -Syu --noconfirm --needed git mingw-w64-gcc
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Build both architectures
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          bash scripts/build-measure-bundle.sh out docs/wine-repro/win32u-palette-broadcast/measure.list
+          cd out
+          sha256sum -c SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: measure-bundle
+          path: out/
+          if-no-files-found: error
+          retention-days: 30
