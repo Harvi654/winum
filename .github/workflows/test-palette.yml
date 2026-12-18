@@ -1,0 +1,134 @@
+name: Test palette activation on the 11.23-2 collection
+on:
+  push:
+    branches: ['topic/win32u-palette-broadcast']
+    paths:
+      - 'patches/candidates/win32u-palette-broadcast/*.patch'
+      - '.github/workflows/test-palette.yml'
+      - 'scripts/palette-*.sh'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  l1:
+    runs-on: ubuntu-24.04
+    container: archlinux:base-devel
+    steps:
+      - run: pacman -Syu --noconfirm --needed git mingw-w64-gcc
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Build both architectures
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          bash scripts/palette-l1.sh
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: palette-l1
+          path: out/
+          if-no-files-found: error
+          retention-days: 30
+  trial:
+    runs-on: ubuntu-24.04
+    container: archlinux:base-devel
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        kind: [package, baseline, candidate, vanilla]
+    defaults:
+      run:
+        shell: bash
+    env:
+      KIND: ${{ matrix.kind }}
+      WORK: /tmp/palette
+      TESTS: user32 win32u gdi32
+      GROUP: palette
+      MAKE_L1: '0'
+      BASE: 144ea4e5aedb584794ced4f9b818ab5baf76158a
+    steps:
+      - name: Dependencies (official Arch repositories)
+        run: |
+          pacman-key --init
+          pacman -Syu --noconfirm --needed git python curl xz mingw-w64-gcc xorg-server-xvfb xorg-xauth xorg-xwininfo xdotool python-pillow \
+            alsa-lib libpulse gnutls krb5 dbus fontconfig freetype2 ttf-dejavu \
+            libx11 libxext libxi libxrandr libxrender libxcursor libxcomposite libxinerama libxxf86vm libxkbcommon \
+            wayland wayland-protocols mesa libglvnd vulkan-icd-loader vulkan-headers vulkan-swrast weston kwin \
+            gst-plugins-base-libs sdl2 libcups libgphoto2 sane libpcap v4l-utils pcsclite unixodbc ocl-icd opencl-headers giflib
+          pacman -S --noconfirm --needed wine-mono wine-gecko pcsclite
+          mkdir -p /tmp/vkinc
+          cp -r /usr/include/vulkan /usr/include/vk_video /tmp/vkinc/
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+
+      - name: Assemble disposable inputs
+        run: |
+          set -euo pipefail
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git merge-base --is-ancestor "$BASE" HEAD
+          git diff --exit-code "$BASE" HEAD -- patches/series scripts/build-wine.sh wine/version.env 'patches/*.patch' ':!patches/candidates/**'
+          if [[ $KIND == vanilla ]]; then
+              bash scripts/palette-trial.sh trial baseline
+              cp trial/win32u-palette-broadcast.patch patches/tests-first/
+              echo win32u-palette-broadcast.patch > patches/tests-first/series
+              sed -i 's/for u in \$units; do/for u in palette; do/' scripts/test-series.sh
+          else
+              bash scripts/palette-trial.sh trial "$KIND"
+          fi
+          sed -i 's|^wine_apply_patches "\$SRC" "\$HERE/patches"|wine_apply_patches "$SRC" "$HERE/trial"|' scripts/build-wine.sh
+          sed -i 's|    wine_apply_patches "\$SRC" "\$HERE/patches"|    wine_apply_patches "$SRC" "$HERE/trial"|' scripts/test-series.sh
+          sed -i "/^commit: /a trial-base:  $BASE" scripts/build-wine.sh
+      - name: Combined package or paired tests
+        run: |
+          set -euo pipefail
+          export JOBS="$(nproc)"
+          if [[ $KIND == package ]]; then
+              bash scripts/build-wine.sh dist
+              cd dist
+              sha256sum -c winum-11.23-2-x86_64.tar.xz.sha256
+              tar -xOf winum-11.23-2-x86_64.tar.xz winum-11.23-2-x86_64/BUILDINFO > BUILDINFO
+              grep -Fx "trial-base:  $BASE" BUILDINFO
+              grep -A5 '  winewayland-client-subsurface-zorder.patch$' BUILDINFO | awk '{print $2}' | diff -u <(tail -6 ../trial/series) -
+          else
+              if [[ $KIND == vanilla ]]; then
+                  TESTS=user32 bash scripts/test-series.sh vanilla out
+              else
+                  bash scripts/test-series.sh series out
+              fi
+              for arch in x86_64 i386; do
+                  log="out/logs/user32.$arch.palette.log"
+                  cat "$log"
+                  if [[ $KIND == candidate ]]; then
+                      grep -F 'activation queries=0 changes=0' "$log"
+                      grep -E '0 failures?\), 0 skipped' "$log"
+                  else
+                      grep -F 'Unexpected WM_QUERYNEWPALETTE' "$log"
+                      grep -F 'Unexpected WM_PALETTEISCHANGING' "$log"
+                  fi
+              done
+          fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: success() && matrix.kind == 'package'
+        with:
+          name: palette-wine
+          path: dist/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always() && matrix.kind != 'package'
+        with:
+          name: palette-${{ matrix.kind }}
+          path: |
+            out/results-*.json
+            out/logs/user32.*.palette.log
+          if-no-files-found: error
+  compare:
+    needs: trial
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: palette-*
+          path: results
+      - run: python3 scripts/compare-tests.py compare results/palette-baseline results/palette-candidate --expect-units 'user32.x86_64.palette user32.i386.palette'

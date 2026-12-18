@@ -119,3 +119,34 @@ index 0000000..a32fed3
 +    if (base) DestroyWindow( base );
 +    UnregisterClassA( wc.lpszClassName, wc.hInstance );
 +}
+diff --git a/dlls/win32u/input.c b/dlls/win32u/input.c
+index 721fe5d..e27fae3 100644
+--- a/dlls/win32u/input.c
++++ b/dlls/win32u/input.c
+@@ -2116,6 +2116,17 @@ static HWND set_focus_window( HWND hwnd )
+     return previous;
+ }
+
++static BOOL display_uses_palette(void)
++{
++    HDC hdc;
++    int caps;
++
++    if (!(hdc = NtUserGetDC( 0 ))) return TRUE;
++    caps = NtGdiGetDeviceCaps( hdc, RASTERCAPS );
++    NtUserReleaseDC( 0, hdc );
++    return !caps || (caps & RC_PALETTE);
++}
++
+ /*******************************************************************
+  *		set_active_window
+  */
+@@ -2163,7 +2174,7 @@ BOOL set_active_window( HWND hwnd, HWND *prev, BOOL mouse, BOOL focus, DWORD new
+         NtUserNotifyWinEvent( EVENT_SYSTEM_FOREGROUND, hwnd, 0, 0 );
+
+         /* send palette messages */
+-        if (send_message( hwnd, WM_QUERYNEWPALETTE, 0, 0 ))
++        if (display_uses_palette() && send_message( hwnd, WM_QUERYNEWPALETTE, 0, 0 ))
+             send_message_timeout( HWND_BROADCAST, WM_PALETTEISCHANGING, (WPARAM)hwnd, 0,
+                                   SMTO_ABORTIFHUNG, 2000, FALSE );
+         if (!is_window(hwnd)) return FALSE;
