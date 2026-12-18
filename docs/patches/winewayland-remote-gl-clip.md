@@ -39,3 +39,19 @@ crop 137 times and reset 40 times. These counts establish that the remote
 path ran. They cannot identify which changes affected the strip or time
 the repaint. Investigate long waits separately before attributing them
 to the swapchain or the launcher.
+
+## Idle input follow-up on ac9f5f3
+
+Both idle Esc and a separate command line click caused about eight seconds
+of unresponsiveness. In the ten seconds after each input the Linux process
+leader was sampled in ntsync_schedule 98/100 and 93/99 times respectively.
+It accumulated 520 and 670 ms of CPU time. Neither window contained an
+owner destroy entry or overlapped a completed acquire of at least 100 ms
+or a matched queue-to-present interval. The whole run recorded 155 completed
+acquires, five slow ones and 136 matched frames. Unfinished operations and
+other threads remain possible. A wait channel cannot identify the object
+or distinguish a message loop from a blocked call.
+
+The launcher returned 1302 ms after the last leader sample. There was no
+close input marker identified for measuring application shutdown. The
+registry was restored and the launcher exited successfully.

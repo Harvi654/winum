@@ -5,10 +5,23 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from pause import MASK, report
+from pause import MASK, compare, report
 
 
 class Timing(unittest.TestCase):
+    def test_comparison(self):
+        samples = [(i*100, int(i >= 1), 'S', 'ntsync_schedule.isra.0') for i in range(-41, 120)]
+        output = StringIO()
+        with redirect_stdout(output):
+            compare(samples, [(-1, 'queue'), (0, 'present'), (4000, 'release'), (8000, 'clip')], 0, 12000)
+        before, first, second, after = output.getvalue().splitlines()
+        self.assertIn('ntsync=40/40', before)
+        self.assertIn('queue=1 present=0', before)
+        self.assertIn('active_samples=1', first)
+        self.assertIn('present=1 release=0', first)
+        self.assertIn('release=1 clip=0', second)
+        self.assertIn('clip=1', after)
+
     def test_wrap_and_independent_inputs(self):
         with TemporaryDirectory() as work:
             folder = Path(work)

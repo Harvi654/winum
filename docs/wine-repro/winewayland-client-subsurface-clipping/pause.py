@@ -73,7 +73,24 @@ def launch(folder, script):
 prefix = re.compile(r'\s*(\d+)\.(\d{3}):([\da-f]+):([\da-f]+):trace:\w+:(\w+) (.*)')
 
 
-def report(folder, path):
+def compare(samples, activity, t, end):
+    # Attribute CPU tick deltas to the later sample. Bin edges have ~100 ms uncertainty.
+    for lo, hi in [(-4, 0), (0, 4), (4, 8), (8, 12)]:
+        start, stop = t + lo*1000, min(end, t + hi*1000)
+        if start >= stop:
+            continue
+        selected = [(a, b) for a, b in zip(samples, samples[1:]) if start <= b[0] < stop]
+        counts = Counter(name for ts, name in activity if start <= ts < stop)
+        cpu = [b[1]-a[1] for a, b in selected]
+        ntsync = sum(b[3].startswith('ntsync_schedule') for _, b in selected)
+        print(f'  offset_s={lo:+d} span_ms={stop-start} ntsync={ntsync}/{len(cpu)} '
+              f'cpu_ms={round(sum(cpu)*1000/HZ) if cpu else "?"} active_samples={sum(x>0 for x in cpu)} '
+              f'create_req={counts["request"]} owner_create={counts["create"]} '
+              f'queue={counts["queue"]} present={counts["present"]} release={counts["release"]} '
+              f'clip={counts["clip"]}')
+
+
+def report(folder, path, detail=False):
     rows = (folder / 'leader.tsv').read_text().splitlines()
     # Use relative times to tolerate GetTickCount wrapping during the run.
     origin = int(rows[0].split()[0])
@@ -84,6 +101,10 @@ def report(folder, path):
                if len(row.split()) == 4 for t, cpu, state, wait in [row.split()]]
     events, slow, frames, destroys = [], [], [], []
     active, handles, pending = {}, {}, {}
+    activity = []
+    markers = {'d3dkmt_swapchain_create_remote': 'request', 'create_opengl_swapchain': 'create',
+               'd3dkmt_swapchain_queue_present': 'queue', 'present_opengl_swapchain': 'present',
+               'd3dkmt_swapchain_release_image': 'release'}
     total = unmapped = 0
     with path.open(errors='replace') as lines:
         for line in lines:
@@ -93,6 +114,10 @@ def report(folder, path):
             sec, ms, pid, tid, fn, data = m.groups()
             t = delta(int(sec) * 1000 + int(ms))
             thread = pid, tid
+            if detail and fn in markers and (fn != 'create_opengl_swapchain' or data.startswith('toplevel ')):
+                activity.append((t, markers[fn]))
+            if detail and data.startswith('remote bounds '):
+                activity.append((t, 'clip'))
             if fn == 'keyboard_handle_key' and re.search(r' key=1 scan=\S+ state=0x1\b', data):
                 events.append((t, 'Esc'))
             elif fn == 'pointer_handle_button' and 'button=0x110 state=1' in data:
@@ -136,11 +161,15 @@ def report(folder, path):
         selected.update(range(max(0, len(events)-5), len(events)))
     for i in sorted(selected)[-12:]:
         t, key = events[i]
-        end = t + 10000
+        end = t + (12000 if detail else 10000)
         if i+1 < len(events):
             end = min(end, events[i+1][0])
         if len(rows[-1].split()) == 1:
             end = min(end, delta(int(rows[-1])))
+        if detail:
+            print(f'{key} t_ms={t}')
+            compare(samples, activity, t, end)
+            continue
         window = [s for s in samples if t <= s[0] < end]
         waits = Counter(state if state == 'R' else state + '/' + wait for _, _, state, wait in window)
         cpu = round((window[-1][1] - window[0][1]) * 1000 / HZ) if len(window) >= 2 else '?'
@@ -156,6 +185,13 @@ def report(folder, path):
 
 
 if __name__ == '__main__':
+    if len(sys.argv) == 3 and sys.argv[1] == 'compare':
+        folder = Path(sys.argv[2])
+        paths = list(folder.glob('autocad-*.log'))
+        if len(paths) != 1 or not (folder / 'leader.tsv').is_file():
+            sys.exit('Expected one AutoCAD log and leader.tsv in the pause directory.')
+        report(folder, paths[0], detail=True)
+        sys.exit(0)
     mode, directory, source = sys.argv[1:]
     if mode == 'launch':
         sys.exit(launch(Path(directory), source))

@@ -215,3 +215,15 @@ freeze duration. The longest overlapping completed acquire of at least
 100 ms and matched queue-to-present interval are reported across chains.
 A negative start delta means the interval began before input. A destroy
 entry can involve any chain. Temporal overlap alone cannot establish cause.
+
+### Compare a saved pause run
+
+Run `python3 pause.py compare /path/to/acad.RUN` on the same host. This
+reads leader.tsv and the application log without launching Wine. Offsets
+are relative to each driver input. Compare four seconds before input,
+two four-second intervals during the reported pause, and four seconds
+afterwards. These reference intervals may include other application work.
+An active sample has a positive CPU tick delta from the previous sample.
+ntsync counts sampled sleep locations. Neither metric counts wait calls.
+Trace counts cover all chains and count entries, including unsuccessful
+create attempts. Clip counts remote bounds checks.
