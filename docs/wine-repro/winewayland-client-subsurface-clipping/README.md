@@ -287,3 +287,20 @@ from Esc and estimated call duration. A question mark means no matching send.
 First load is a startup thread proxy. Window aliases are local to the run.
 seen_in uses the last observed ordinary message dequeue for that numeric
 window as a hint only. Handle reuse or missing traces can mislead it.
+
+### Palette timeouts across a saved messages run
+
+Run `python3 -B palette.py /path/to/acad.RUN` on the existing messages
+directory. Reply times define the periods before Esc, the first ten
+seconds from Esc and the remainder. These are not markers for file open
+or shutdown. The sum of paired timeout durations across sender threads
+can include overlap. Only inter-thread palette queries appear here.
+A same-thread WM_QUERYNEWPALETTE can be absent even when it triggered
+the broadcast. Distinct wParam counts refer to timed-out notifications.
+
+The report labels targets in order of timeouts in the first ten seconds
+and then adds other targets. It looks for ordinary dequeues for the same
+numeric window throughout the log. A match with a WebView2 executable
+load is a lead. It cannot prove ownership at send time, since handles can
+be reused. Unknown includes windows whose process or queue was not traced.
+Share only the summary.

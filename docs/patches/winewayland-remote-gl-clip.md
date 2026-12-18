@@ -98,3 +98,26 @@ server/queue.c result_timeout stores STATUS_TIMEOUT, which can be
 distinguished from a successful queue wake via win32u retrieve_reply.
 The sync trace did not enable msg. The responsible operation is still
 unknown.
+
+## Message trace on ac9f5f3
+
+On the separate messages run the startup thread sent WM_PALETTEISCHANGING
+(0x310) to four distinct window handles. Each returned STATUS_TIMEOUT
+(0x102) after 2000 ms. Replies arrived 2035, 4035, 6036 and 8039 ms after
+idle Esc. The four waits account for 8000 ms of the 8004 ms span. A later
+WM_KILLFOCUS failure (STATUS_ACCESS_DENIED, 4 ms at +35847 ms) was outside
+the pause. Drawing and application close were quick in this run. Opening
+still felt slow. The effect of logging on those timings is unknown.
+
+Wine 11.23 dlls/win32u/input.c set_active_window broadcasts this message
+after a nonzero WM_QUERYNEWPALETTE result. dlls/win32u/message.c
+broadcast_message iterates eligible windows with a separate 2000 ms
+SMTO_ABORTIFHUNG deadline for each in this path. This fits the observed
+sequence. The log does not prove which caller initiated the broadcast or
+which processes owned the four windows. The earlier twelve sync waits
+were from a different run without message IDs.
+
+Before changing behavior, identify the recipients and check Windows
+activation with a controlled WM_QUERYNEWPALETTE return value and a
+responsive observer on a true-color desktop. Keep the palette issue
+separate from viewport clipping and preserve existing timeouts for now.
