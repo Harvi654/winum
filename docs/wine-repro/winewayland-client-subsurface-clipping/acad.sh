@@ -2,6 +2,12 @@
 # Based on winum's remote order runner. AI-assisted (Codex), LGPL-2.1-or-later.
 set -euo pipefail
 umask 077
+case ${1:-} in
+    pause) diag="$(realpath -e "$(dirname "$0")/pause.py")"
+           command -v python3 >/dev/null ;;
+    '') ;;
+    *) echo "Usage: acad.sh [pause]" >&2; exit 2 ;;
+esac
 unset GH_TOKEN
 : "${WAYLAND_DISPLAY:?Use a Plasma Wayland terminal}"
 : "${CLIP_WORK:?Set CLIP_WORK to the trial directory}"
@@ -91,7 +97,13 @@ else
     echo 'registry=unchanged'
 fi
 rc=0
-bash "$HOME/inventor-on-linux/scripts/launch.sh" >"$INV_LOGDIR/launcher.txt" 2>&1 || rc=$?
+if [[ ${1:-} == pause ]]; then
+    echo 'AutoCAD input trace enabled. Only use test clicks and Esc, no private text.'
+    export WINEDEBUG="$WINEDEBUG,+timestamp,acad.exe:trace+key,acad.exe:trace+cursor,acad.exe:trace+wgl,acad.exe:trace+d3dkmt,msedgewebview2.exe:trace+d3dkmt"
+    python3 "$diag" launch "$INV_LOGDIR" "$HOME/inventor-on-linux/scripts/launch.sh" 2>"$INV_LOGDIR/launcher.txt" || rc=$?
+else
+    bash "$HOME/inventor-on-linux/scripts/launch.sh" >"$INV_LOGDIR/launcher.txt" 2>&1 || rc=$?
+fi
 if [[ -f $restore ]]; then
     trap - EXIT INT TERM
     restore_setting
@@ -114,4 +126,7 @@ END {
     printf "wayland=%d x11=%d incomplete_fbo=%d protocol_matches=%d\n",wl,x,f,err
     printf "bounds_visible=%d bounds_empty=%d bounds_unavailable=%d crop=%d reset=%d\n",v,e,u,c,r
 }' "${logs[0]}" | tee "$INV_LOGDIR/summary.txt"
+if [[ ${1:-} == pause ]]; then
+    python3 "$diag" report "$INV_LOGDIR" "${logs[0]}" | tee -a "$INV_LOGDIR/summary.txt"
+fi
 exit "$rc"

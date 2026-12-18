@@ -185,3 +185,33 @@ For a diagnostic run, align each input with the owner thread state and
 swapchain events. The clipping counters alone cannot do this. Report KDE scale
 and the final counts only. Crop events record viewport changes, not visible
 pixels. Compare on the same display and scale.
+
+### Idle Esc and command line timing
+
+Run `bash acad.sh pause` with the same CLIP_WORK and pinned package.
+Keep the session short. AutoCAD key and cursor tracing may log typed input
+locally. Do not type private text or sign in during this run. Share only
+the filtered summary.txt. The ordinary acad.sh mode keeps its previous
+debug channels.
+
+Open a drawing from Recent, wait for idle, then press Esc once without
+a selection. Leave the mouse still. After at least 12 seconds and full
+recovery make the very next left click in the AutoCAD command line.
+Wait another 12 seconds or until recovery, whichever is later, then close
+normally. Report observed durations separately.
+
+Wine 11.23 timestamps come from the low 32 bits of the server tick count
+(CLOCK_BOOTTIME in ms on Linux). pause.py samples the Linux process leader
+of the launcher's acad.exe child every 100 ms using procfs. This does not
+prove that this thread owns a particular HWND. A missing wchan is unknown.
+The interval from the last sample to launcher return includes cleanup and
+sampling error. It excludes registry restoration and log analysis.
+
+The report selects Esc down and the next left down at the Wayland driver.
+It cannot identify the clicked control or when a window procedure ran.
+Each window ends at the next selected input type, ten seconds or launcher
+exit. CPU time and kernel wait samples describe that window, not measured
+freeze duration. The longest overlapping completed acquire of at least
+100 ms and matched queue-to-present interval are reported across chains.
+A negative start delta means the interval began before input. A destroy
+entry can involve any chain. Temporal overlap alone cannot establish cause.
