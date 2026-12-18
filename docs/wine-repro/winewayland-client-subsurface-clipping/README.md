@@ -266,3 +266,24 @@ NtSetEvent, NtReleaseSemaphore or NtReleaseMutant entry on a matching
 handle after Esc. This does not identify a kernel object or prove which
 operation woke the thread. Signals through aliases, other processes and
 server-side changes may be invisible.
+
+### Identify delayed message replies
+
+Use `bash acad.sh messages` with the same package and a settled drawing.
+Press Esc once, wait for at least 30 seconds and full recovery, then close.
+This mode enables msg on acad.exe and msedgewebview2.exe and key on
+acad.exe. It omits verbose sync tracing. The logs can be large and contain
+input and message data. Do not enter private text. Share only the summary.
+
+`python3 -B messages.py /path/to/autocad-TIMESTAMP.log` reads the saved log.
+The first AutoCAD Wayland Esc starts a window of about 40 seconds. Wine
+11.23 win32u/message.c logs the send and retrieve_reply on the sending
+thread. Pair by the latest identical thread, window, message and parameters.
+Nested identical sends and sends without replies can make timing ambiguous.
+The reply status is read directly even for unpaired replies. 0x102 is
+STATUS_TIMEOUT. The output shows errors and successful pairs taking at
+least 250 ms, up to 20 groups with 24 examples each. Times are reply offset
+from Esc and estimated call duration. A question mark means no matching send.
+First load is a startup thread proxy. Window aliases are local to the run.
+seen_in uses the last observed ordinary message dequeue for that numeric
+window as a hint only. Handle reuse or missing traces can mislead it.

@@ -84,3 +84,17 @@ can wait indefinitely on a single server queue handle while the server
 enforces a separate message deadline. A successful wait alone cannot
 identify a message, hook or timeout. No synchronization change is justified
 by these counts alone.
+
+Reprocessing the same trace through +32 s identified 12 completed waits
+of exactly 2000 ms each. They used WaitAny with the same single numeric
+handle and an infinite deadline. All returned success. The first started
+at +44 ms and the last ended at +24124 ms. Their combined 24000 ms cover
+all but 80 ms of that span. No matching same-process signal was traced.
+The same argument group had 1122 returns in the preceding four seconds.
+The longest wait slice fell to 124 ms in the +24 to +28 s bin.
+
+This pattern fits a thread waiting for message replies. Wine 11.23
+server/queue.c result_timeout stores STATUS_TIMEOUT, which can be
+distinguished from a successful queue wake via win32u retrieve_reply.
+The sync trace did not enable msg. The responsible operation is still
+unknown.

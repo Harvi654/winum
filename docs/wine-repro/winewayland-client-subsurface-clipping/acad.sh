@@ -3,10 +3,10 @@
 set -euo pipefail
 umask 077
 case ${1:-} in
-    pause|waits) diag="$(realpath -e "$(dirname "$0")/pause.py")"
+    pause|waits|messages) diag="$(realpath -e "$(dirname "$0")/pause.py")"
            command -v python3 >/dev/null ;;
     '') ;;
-    *) echo "Usage: acad.sh [pause|waits]" >&2; exit 2 ;;
+    *) echo "Usage: acad.sh [pause|waits|messages]" >&2; exit 2 ;;
 esac
 unset GH_TOKEN
 : "${WAYLAND_DISPLAY:?Use a Plasma Wayland terminal}"
@@ -100,7 +100,9 @@ rc=0
 if [[ -n ${1:-} ]]; then
     echo 'AutoCAD input trace enabled. Only use test clicks and Esc, no private text.'
     export WINEDEBUG="$WINEDEBUG,+timestamp,acad.exe:trace+key,acad.exe:trace+cursor,acad.exe:trace+wgl,acad.exe:trace+d3dkmt,msedgewebview2.exe:trace+d3dkmt"
-    if [[ $1 == waits ]]; then
+    if [[ $1 == messages ]]; then
+        export WINEDEBUG='-all,+pid,+timestamp,trace+loaddll,err+wgl,trace+clientclip,err+waylanddrv,acad.exe:trace+key,acad.exe:trace+msg,msedgewebview2.exe:trace+msg'
+    elif [[ $1 == waits ]]; then
         export WINEDEBUG='-all,+pid,+timestamp,trace+loaddll,err+wgl,trace+clientclip,acad.exe:trace+key,acad.exe:trace+sync,acad.exe:trace+wgl,acad.exe:trace+waylanddrv,err+waylanddrv'
     fi
     python3 "$diag" launch "$INV_LOGDIR" "$HOME/inventor-on-linux/scripts/launch.sh" 2>"$INV_LOGDIR/launcher.txt" || rc=$?
@@ -134,5 +136,8 @@ if [[ ${1:-} == pause ]]; then
 fi
 if [[ ${1:-} == waits ]]; then
     python3 -B "$(dirname "$diag")/waits.py" "${logs[0]}" | tee -a "$INV_LOGDIR/summary.txt"
+fi
+if [[ ${1:-} == messages ]]; then
+    python3 -B "$(dirname "$diag")/messages.py" "${logs[0]}" | tee -a "$INV_LOGDIR/summary.txt"
 fi
 exit "$rc"
