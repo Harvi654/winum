@@ -35,3 +35,13 @@ per architecture from_base=active=foreground=1, with query, self, local,
 peer and sent all zero. All elapsed values were 0 ms at tick resolution.
 No query reached the procedure, so the requested TRUE answer was never
 used. No behavior on an actual palette device was measured.
+
+## Windows 10 L1 result
+
+The maintainer ran the standalone assertions from the palette-l1 artifact
+of [50321031532](https://github.com/Harvi654/winum/actions/runs/50321031532)
+at 264edca in the offline VM. Both x86_64 and i686 reported
+`activation queries=0 changes=0`, `failures=0` and exit 0. The wrapper
+counts skips as failures. The base and target activation checks and the
+direct notification control passed. This validates the regression test
+on Windows. Wine and AutoCAD require separate runs.

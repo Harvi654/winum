@@ -18,7 +18,7 @@ review. No behavior on a palette device was measured.
 | Check | Evidence |
 | --- | --- |
 | Windows 10 MEASURE | Both widths, 32 bpp, RC_PALETTE clear, ten active transitions without either message |
-| Standalone L1 assertions | Pending VM run |
+| [Standalone L1](https://github.com/Harvi654/winum/actions/runs/50321031532) | Windows 10 offline VM, x86_64 and i686 passed at 264edca. Both reported queries=0, changes=0, failures=0 and exit 0. |
 | Wine tests | Pending vanilla and paired user32, win32u and gdi32 |
 | CAD trial | Pending combined build and desktop check |
 | Independent review | Pending |
