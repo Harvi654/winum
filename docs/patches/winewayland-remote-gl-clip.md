@@ -132,3 +132,17 @@ query reply was seen, which leaves same-thread queries unobserved.
 The 36001 ms total spans the session. The pre-Esc period includes startup
 and cannot be assigned to document loading alone. This run provides no
 evidence of a palette stall during its quick shutdown.
+
+The second saved session also contained an Esc marker. It had 15 palette
+timeouts before the marker (30000 ms), four in the next ten seconds
+(8001 ms), then eight more (16002 ms). The last 12 formed a single burst
+from 54773 to 78857 ms. The final clicks came at 80735, 81332 and 84425
+ms and a close request at 84557 ms. Both drawing close and application
+exit were quick according to the maintainer. The last timeout preceded
+the close marker by 5700 ms. Close markers alone cannot identify the
+document or application. These sessions do not explain earlier slow exits.
+
+One timed-out handle in the second session also appeared in a WebView2
+dequeue. The other three remain unknown. Aliases do not carry across
+sessions. Follow-up measurement lives on topic/win32u-palette-broadcast,
+commit bdd51d6. No Wine behavior changed here.
