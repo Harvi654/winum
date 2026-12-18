@@ -315,3 +315,19 @@ The last twelve dequeued left clicks and close requests (WM_CLOSE or
 SC_CLOSE) are timing hints. A marker need not be a document or application
 close and same-thread sends can be absent. The last msg trace is not an
 exit marker.
+
+### Activation palette candidate
+
+After the package job of [50321031532](https://github.com/Harvi654/winum/actions/runs/50321031532)
+succeeds, use `bash acad.sh palette` with the same CLIP_WORK and idle prefix.
+This selects palette-wine from 264edca in a separate package directory.
+It verifies the archive against the CI checksum and matches six patch
+hash prefixes in BUILDINFO. The earlier messages mode remains the control.
+The same input and message trace precautions apply.
+
+Open a drawing from Recent. After ten seconds idle press Esc once and wait
+at least twelve seconds, longer if needed. Click the command line, wait for
+recovery, switch Start → drawing and check the status strip. Close normally.
+Report the summary and perceived delays separately. Check the Esc marker,
+native driver, registry restoration, Home rendering and palette timeouts.
+Zero replies without a working message trace are inconclusive.

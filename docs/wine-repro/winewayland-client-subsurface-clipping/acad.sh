@@ -3,10 +3,10 @@
 set -euo pipefail
 umask 077
 case ${1:-} in
-    pause|waits|messages) diag="$(realpath -e "$(dirname "$0")/pause.py")"
+    pause|waits|messages|palette) diag="$(realpath -e "$(dirname "$0")/pause.py")"
            command -v python3 >/dev/null ;;
     '') ;;
-    *) echo "Usage: acad.sh [pause|waits|messages]" >&2; exit 2 ;;
+    *) echo "Usage: acad.sh [pause|waits|messages|palette]" >&2; exit 2 ;;
 esac
 unset GH_TOKEN
 : "${WAYLAND_DISPLAY:?Use a Plasma Wayland terminal}"
@@ -23,23 +23,37 @@ if [[ -f $restore ]]; then
 fi
 mkdir -p tmp
 export TMPDIR="$work/tmp"
-if [[ ! -f package/$archive ]]; then
-    gh run download 50168231548 -R Harvi654/winum -n remote-clip-wine -D package
+if [[ ${1:-} == palette ]]; then
+    pkg=palette-50321031532
+    if [[ ! -f $pkg/$archive || ! -f $pkg/$archive.sha256 ]]; then
+        gh run download 50321031532 -R Harvi654/winum -n palette-wine -D "$pkg"
+    fi
+    (cd "$pkg" && grep -Ex "[0-9a-f]{64}  winum-11[.]23-2-x86_64[.]tar[.]xz" "$archive.sha256" | sha256sum -c -)
+    commit=264edca
+else
+    pkg=package
+    if [[ ! -f package/$archive ]]; then
+        gh run download 50168231548 -R Harvi654/winum -n remote-clip-wine -D package
+    fi
+    echo "fed83e980cbf49f2247d4538ffb4e3a58539c982f04345c35fbf67c3536dcb96  package/$archive" | sha256sum -c -
+    commit=ac9f5f3
 fi
-echo "fed83e980cbf49f2247d4538ffb4e3a58539c982f04345c35fbf67c3536dcb96  package/$archive" | sha256sum -c -
 runtime="$(mktemp -d "$work/runtime.XXXXXX")"
-tar -xf "package/$archive" -C "$runtime"
+tar -xf "$pkg/$archive" -C "$runtime"
 info="$runtime/$name/BUILDINFO"
-grep -E '^commit: +ac9f5f3[0-9a-f]*$' "$info"
+grep -E "^commit: +${commit}[0-9a-f]*$" "$info"
 grep -Fx 'trial-base:  144ea4e5aedb584794ced4f9b818ab5baf76158a' "$info"
 cat > "$runtime/expected" <<'END'
-winewayland-client-subsurface-zorder.patch
-winewayland-remote-child-zorder.patch
-winewayland-client-subsurface-clipping.patch
-winewayland-remote-gl-clip.patch
-win32u-cursor-foreign-process.patch
+dc35aa6f5f142777 winewayland-client-subsurface-zorder.patch
+f167465fb7688b04 winewayland-remote-child-zorder.patch
+cb72ccfb0ca6df17 winewayland-client-subsurface-clipping.patch
+32b48819c5867265 winewayland-remote-gl-clip.patch
+6f6d0e4bb2d038ff win32u-cursor-foreign-process.patch
 END
-grep -A4 '  winewayland-client-subsurface-zorder.patch$' "$info" | awk '{print $2}' | diff -u "$runtime/expected" -
+if [[ ${1:-} == palette ]]; then
+    echo '0c93a76f7fef85e8 win32u-palette-broadcast.patch' >> "$runtime/expected"
+fi
+awk '/  winewayland-client-subsurface-zorder.patch$/ {show=1} show && /^[0-9a-f]+  .*\.patch$/ {print $1, $2}' "$info" | diff -u "$runtime/expected" -
 unset DISPLAY WINEARCH WINEDLLPATH WINEPATH
 export PATH="$runtime/$name/bin:$PATH"
 export WINELOADER="$runtime/$name/bin/wine"
@@ -100,7 +114,7 @@ rc=0
 if [[ -n ${1:-} ]]; then
     echo 'AutoCAD input trace enabled. Only use test clicks and Esc, no private text.'
     export WINEDEBUG="$WINEDEBUG,+timestamp,acad.exe:trace+key,acad.exe:trace+cursor,acad.exe:trace+wgl,acad.exe:trace+d3dkmt,msedgewebview2.exe:trace+d3dkmt"
-    if [[ $1 == messages ]]; then
+    if [[ $1 == messages || $1 == palette ]]; then
         export WINEDEBUG='-all,+pid,+timestamp,trace+loaddll,err+wgl,trace+clientclip,err+waylanddrv,acad.exe:trace+key,acad.exe:trace+msg,msedgewebview2.exe:trace+msg'
     elif [[ $1 == waits ]]; then
         export WINEDEBUG='-all,+pid,+timestamp,trace+loaddll,err+wgl,trace+clientclip,acad.exe:trace+key,acad.exe:trace+sync,acad.exe:trace+wgl,acad.exe:trace+waylanddrv,err+waylanddrv'
@@ -137,7 +151,10 @@ fi
 if [[ ${1:-} == waits ]]; then
     python3 -B "$(dirname "$diag")/waits.py" "${logs[0]}" | tee -a "$INV_LOGDIR/summary.txt"
 fi
-if [[ ${1:-} == messages ]]; then
+if [[ ${1:-} == messages || ${1:-} == palette ]]; then
     python3 -B "$(dirname "$diag")/messages.py" "${logs[0]}" | tee -a "$INV_LOGDIR/summary.txt"
+fi
+if [[ ${1:-} == palette ]]; then
+    python3 -B "$(dirname "$diag")/palette.py" "$INV_LOGDIR" | tee -a "$INV_LOGDIR/summary.txt"
 fi
 exit "$rc"
