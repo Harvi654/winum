@@ -1,0 +1,94 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] winewayland: Keep active borderless menus on their owner surface
+
+AI-assisted (Codex), original code; LGPL-2.1-or-later. Not submitted upstream.
+
+On Windows 10, activating and restacking an owned strip preserves its
+position and edit focus. Both an owned popup and a borderless system
+menu stay active at their requested positions. Wine 11.23 promotes the
+strip to a toplevel and the menus can lose activation after mapping.
+
+Let activation alone leave these windows on a visible enabled owner
+with a local toplevel role. Check the actual owner before taking the
+window data lock. Keep independent framed and modal windows managed.
+Leave Win32 activation, keyboard events and stacking unchanged.
+
+v1 (2026-12-19): Trial on the 11.23-2 client subsurface ordering patch.
+
+diff --git a/dlls/winewayland.drv/window.c b/dlls/winewayland.drv/window.c
+--- a/dlls/winewayland.drv/window.c
++++ b/dlls/winewayland.drv/window.c
+@@ -573,16 +573,27 @@
+  *
+  * Check if a given window should be managed
+  */
+-static BOOL is_window_managed(HWND hwnd, UINT swp_flags, BOOL fullscreen)
+-{
++static BOOL is_window_managed(HWND hwnd, UINT swp_flags, BOOL fullscreen,
++                              HWND owner_hint, BOOL *check_owner)
++{
++    BOOL activated;
+     DWORD style, ex_style;
+
+     /* child windows are not managed */
+     style = NtUserGetWindowLongW(hwnd, GWL_STYLE);
+     if ((style & (WS_CHILD|WS_POPUP)) == WS_CHILD) return FALSE;
+-    /* activated windows are managed */
+-    if (!(swp_flags & (SWP_NOACTIVATE|SWP_HIDEWINDOW))) return TRUE;
+-    if (hwnd == get_active_window()) return TRUE;
++    activated = !(swp_flags & (SWP_NOACTIVATE|SWP_HIDEWINDOW)) || hwnd == get_active_window();
++    if (activated)
++    {
++        /* Only a real owner can anchor an active window. win32u can also
++         * supply a hint based on the window under the top left corner. */
++        if (!owner_hint || owner_hint == hwnd || fullscreen ||
++            (style & (WS_CHILD|WS_CAPTION|WS_THICKFRAME|WS_MINIMIZE|WS_MAXIMIZE)) ||
++            !(style & (WS_POPUP|WS_SYSMENU))) return TRUE;
++        if (NtUserGetWindowRelative(hwnd, GW_OWNER) != owner_hint ||
++            !NtUserIsWindowVisible(owner_hint) ||
++            (NtUserGetWindowLongW(owner_hint, GWL_STYLE) & (WS_DISABLED|WS_MINIMIZE))) return TRUE;
++    }
+     /* windows with caption are managed */
+     if ((style & WS_CAPTION) == WS_CAPTION) return TRUE;
+     /* windows with thick frame are managed */
+@@ -597,8 +608,11 @@
+     /* application windows are managed */
+     ex_style = NtUserGetWindowLongW(hwnd, GWL_EXSTYLE);
+     if (ex_style & WS_EX_APPWINDOW) return TRUE;
++    if (activated && (ex_style & (WS_EX_DLGMODALFRAME|WS_EX_WINDOWEDGE|WS_EX_CLIENTEDGE))) return TRUE;
+     /* windows that own popups are managed */
+     if (has_owned_popups(hwnd)) return TRUE;
++    /* Keep Win32 activation independent of compositor placement. */
++    *check_owner = activated;
+     /* default: not managed */
+     return FALSE;
+ }
+@@ -641,7 +655,7 @@
+     HWND owner = NtUserGetAncestor(hwnd, GA_ROOT);
+     struct wayland_surface *owner_surface;
+     struct wayland_win_data *data, *owner_data;
+-    BOOL managed, restack, fullscreen = swp_flags & WINE_SWP_FULLSCREEN;
++    BOOL managed, restack, check_owner = FALSE, fullscreen = swp_flags & WINE_SWP_FULLSCREEN;
+     LONG serial;
+
+     TRACE("hwnd %p new_rects %s after %p flags %08x\n", hwnd, debugstr_window_rects(new_rects), insert_after, swp_flags);
+@@ -649,11 +663,18 @@
+     /* Get the managed state with win_data unlocked, as is_window_managed
+      * may need to query win_data information about other HWNDs and thus
+      * acquire the lock itself internally. */
+-    if (!(managed = is_window_managed(hwnd, swp_flags, fullscreen)) && surface) owner = owner_hint;
++    if (!(managed = is_window_managed(hwnd, swp_flags, fullscreen, owner_hint, &check_owner)) && surface) owner = owner_hint;
+
+     if (!(data = wayland_win_data_get(hwnd))) return;
+     owner_data = owner && owner != hwnd ? wayland_win_data_get(owner) : NULL;
+     owner_surface = owner_data ? owner_data->wayland_surface : NULL;
++    if (check_owner && (!owner_surface || owner_surface->role != WAYLAND_SURFACE_ROLE_TOPLEVEL ||
++                        !owner_surface->xdg_toplevel))
++    {
++        /* The owner might have been unmapped or belong to another process. */
++        owner_surface = NULL;
++        managed = TRUE;
++    }
+     serial = get_stacking_serial();
+
+     data->rects = *new_rects;

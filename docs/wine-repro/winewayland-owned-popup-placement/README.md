@@ -63,7 +63,7 @@ It can miss brief flashes and child-only UI. The filter reports distinct
 states and possible driver roles at matching rectangles across the run.
 Multiple matches are ambiguous. A configure or a Win32 rectangle cannot
 establish where KWin displayed a top-level window. Keep activation and
-placement separate until measured. No driver change is included.
+placement separate until measured. The observer itself makes no driver changes.
 
 ## First measurements and follow-up
 
@@ -85,8 +85,17 @@ managed. The Command Line strip in this run had 96000000/00080000.
 
 The original owned-menu probe has WS_POPUP. W8 has WS_SYSMENU but
 neither WS_POPUP nor WS_CAPTION. The eighth phase sets that style
-before showing the window and reports the resulting bits. Its Windows
-reference is pending. No user-specific identifiers are used in the test.
+before showing the window and reports the resulting bits. Windows 10 returned 16080000/00000000 on both widths.
+The eight-phase outputs match byte for byte, both exit codes are zero.
+The two owned menus were active at (62,92), with hit_self=1 and
+pixel_bgr=005ab420. The active strip retained edit focus and length one.
+
+On the combined native Wayland baseline both widths promoted the strip
+on active-restack. Both owned menus went top then sub and reported
+active=root focus=root. The captioned and unowned windows stayed top
+and active. All requested rectangles matched and all hit tests passed.
+GetPixel returned ffffffff throughout, so the baseline supplies no
+pixel evidence. No physical location was reported for the last phase. No user-specific identifiers are used in the test.
 
 Use `bash baseline.sh bundle` for the eight-phase [bundle at edf2c6c](https://github.com/Harvi654/winum/actions/runs/50489041148).
 Copy only the new bundle directory to the offline VM. Run the batch
