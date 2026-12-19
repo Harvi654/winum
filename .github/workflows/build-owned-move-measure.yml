@@ -5,6 +5,7 @@ on:
     branches: ['topic/winewayland-owned-popup-placement']
     paths:
       - 'docs/wine-repro/winewayland-owned-subsurface-move/measure*'
+      - 'docs/wine-repro/winewayland-owned-subsurface-move/alpha.*'
       - '.github/workflows/build-owned-move-measure.yml'
   workflow_dispatch:
 
@@ -22,7 +23,7 @@ jobs:
       - name: Build
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          bash scripts/build-measure-bundle.sh out docs/wine-repro/winewayland-owned-subsurface-move/measure.list
+          bash scripts/build-measure-bundle.sh out docs/wine-repro/winewayland-owned-subsurface-move/alpha.list
           cd out
           sha256sum -c SHA256SUMS
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
