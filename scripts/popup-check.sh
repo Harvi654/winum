@@ -52,16 +52,19 @@ move_check i686 || rc=1
 
 modal_check()
 {
-    local arch=$1 log="$OUTDIR/modal-$1.out" result=0
-    start_compositor "modal-$arch" || return 1
+    local arch=$1 probe=$2 log="$OUTDIR/$2-$1.out" result=0
+    start_compositor "$probe-$arch" || return 1
     WINEDEBUG='-all,+pid,trace+loaddll,trace+waylanddrv' timeout -k 5 60 ./wine \
-        "$HERE/probes/owned-modal-$arch.exe" > "$log" 2>&1 || result=1
+        "$HERE/probes/owned-$probe-$arch.exe" > "$log" 2>&1 || result=1
     ./server/wineserver -w
-    stop_compositor "modal-$arch"
+    stop_compositor "$probe-$arch"
     tr -d '\r' < "$log" | grep -E '^case=|^phase=|^measurement='
     grep -q 'winewayland[.]drv' "$log" || result=1
     grep -q 'measurement=complete samples=10' "$log" || result=1
     if grep -Ei 'protocol error|no parent|out of buffer' "$log"; then result=1; fi
+    if [[ $probe == cancel ]]; then
+        [[ $(grep -c '^phase=hidden-live owner=strip ' "$log") == 2 ]] || result=1
+    fi
     awk -v variant="$VARIANT" '
         /:WAYLAND_WindowPosChanged hwnd / {
             split($0,a," hwnd "); split(a[2],b," ")
@@ -77,8 +80,10 @@ modal_check()
             printf "strip_sub=%d strip_top=%d dialog_top=%d\n", length(sub_seen),promoted,length(top_seen)
             if (length(sub_seen)!=2 || length(top_seen)!=2 || (variant=="candidate" && promoted)) exit 1
         }' "$log" || result=1
-    echo "$arch modal result=$result compositor_ended=$COMP_ENDED"
+    echo "$arch $probe result=$result compositor_ended=$COMP_ENDED"
     [[ $result == 0 && $COMP_ENDED == 0 ]]
 }
-modal_check x86_64 || rc=1
-modal_check i686 || rc=1
+for probe in modal cancel; do
+    modal_check x86_64 "$probe" || rc=1
+    modal_check i686 "$probe" || rc=1
+done

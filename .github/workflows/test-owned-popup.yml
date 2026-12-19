@@ -1,5 +1,5 @@
 # Based on the existing paired z-order workflow. Disposable trial only.
-name: Disabled owned popup on the move trial
+name: Dialog teardown on the modal trial
 on:
   push:
     branches: ['topic/winewayland-owned-popup-placement']
@@ -9,6 +9,8 @@ on:
       - 'docs/wine-repro/winewayland-owned-subsurface-move/measure*'
       - 'patches/candidates/winewayland-disabled-owned-popup/*'
       - 'docs/wine-repro/winewayland-owned-popup-placement/modal.*'
+      - 'patches/candidates/winewayland-popup-dialog-hide/*'
+      - 'docs/wine-repro/winewayland-owned-popup-placement/cancel.*'
       - '.github/workflows/test-owned-popup.yml'
       - 'scripts/popup-*.sh'
   workflow_dispatch:
@@ -58,8 +60,11 @@ jobs:
           dir=patches/candidates/winewayland-owned-subsurface-move
           cp "$dir"/*.patch trial/
           cat "$dir/series" >> trial/series
+          dir=patches/candidates/winewayland-disabled-owned-popup
+          cp "$dir"/*.patch trial/
+          cat "$dir/series" >> trial/series
           if [[ $VARIANT != baseline ]]; then
-            dir=patches/candidates/winewayland-disabled-owned-popup
+            dir=patches/candidates/winewayland-popup-dialog-hide
             cp "$dir"/*.patch trial/
             cat "$dir/series" >> trial/series
           fi
@@ -74,11 +79,11 @@ jobs:
           sha256sum -c winum-11.23-2-x86_64.tar.xz.sha256
           tar -xOf winum-11.23-2-x86_64.tar.xz winum-11.23-2-x86_64/BUILDINFO > BUILDINFO
           grep -Fx "trial-base:  $BASE" BUILDINFO
-          grep -A8 '  winewayland-client-subsurface-zorder.patch$' BUILDINFO | awk '{print $2}' | diff -u <(tail -9 ../trial/series) -
+          grep -A9 '  winewayland-client-subsurface-zorder.patch$' BUILDINFO | awk '{print $2}' | diff -u <(tail -10 ../trial/series) -
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: matrix.variant == 'package'
         with:
-          name: popup-modal-wine
+          name: popup-cancel-wine
           path: dist/
           if-no-files-found: error
       - name: Verify the KWin test sources before building the suites
@@ -96,7 +101,7 @@ jobs:
         if: always() && matrix.variant != 'package'
         run: |
           cat docs/wine-repro/winewayland-{owned-popup-placement,owned-subsurface-move}/measure.list > popup.list
-          cat docs/wine-repro/winewayland-owned-popup-placement/modal.list >> popup.list
+          cat docs/wine-repro/winewayland-owned-popup-placement/{modal,cancel}.list >> popup.list
           bash scripts/build-measure-bundle.sh probes popup.list
           sed -i '/^rc=0 incomplete=0$/a source "$HERE/scripts/popup-check.sh"' scripts/test-wayland-zorder.sh
           grep -F 'popup-check.sh' scripts/test-wayland-zorder.sh

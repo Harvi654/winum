@@ -1,0 +1,92 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] winewayland: Keep an owned popup in place while its dialog is hidden
+
+AI-assisted (Codex), original code; LGPL-2.1-or-later. Not submitted upstream.
+
+On Windows the modal probe keeps its strip at the bottom. In two Wine
+traces the first Cancel promoted the re-enabled strip two milliseconds
+after the dialog hid and before its destruction. Geometry did not change.
+
+Extend the existing live attachment check to unchanged geometry during
+dialog teardown. Require a managed owned popup and reject the exception
+if any managed owned window is visible. Keep the disabled path unchanged.
+The extended hide-before-destroy probe still needs Windows confirmation.
+
+v1 (2026-12-19): Incremental trial on the disabled owned popup candidate.
+
+diff --git a/dlls/winewayland.drv/window.c b/dlls/winewayland.drv/window.c
+--- a/dlls/winewayland.drv/window.c
++++ b/dlls/winewayland.drv/window.c
+@@ -357,7 +357,7 @@
+     }
+ }
+
+-static BOOL has_owned_popups(HWND hwnd)
++static BOOL has_owned_popups(HWND hwnd, BOOL hidden_only)
+ {
+     HWND *list;
+     UINT i;
+@@ -369,7 +369,14 @@
+     {
+         if (list[i] == hwnd) break;  /* popups are always above owner */
+         if (NtUserGetWindowRelative(list[i], GW_OWNER) != hwnd) continue;
+-        if ((ret = is_managed(list[i]))) break;
++        if (!is_managed(list[i])) continue;
++        ret = TRUE;
++        if (!hidden_only) break;
++        if (NtUserIsWindowVisible(list[i]))
++        {
++            ret = FALSE;
++            break;
++        }
+     }
+
+     free(list);
+@@ -686,7 +693,7 @@
+     if (ex_style & WS_EX_APPWINDOW) return TRUE;
+     if (activated && (ex_style & (WS_EX_DLGMODALFRAME|WS_EX_WINDOWEDGE|WS_EX_CLIENTEDGE))) return TRUE;
+     /* windows that own popups are managed */
+-    if (has_owned_popups(hwnd)) return TRUE;
++    if (has_owned_popups(hwnd, FALSE)) return TRUE;
+     /* Keep Win32 activation independent of compositor placement. */
+     *check_owner = activated;
+     /* default: not managed */
+@@ -695,19 +702,26 @@
+
+ /* Disabling an owned popup for a modal dialog can make it managed,
+  * first while it is still active, then because it owns the dialog. */
+-static BOOL is_disabled_owned_popup(HWND hwnd, HWND owner)
++static BOOL keep_owned_popup(HWND hwnd, HWND owner, UINT swp_flags)
+ {
+     DWORD style, owner_style, ex_style;
+
+     if (!owner || owner == hwnd) return FALSE;
+     style = NtUserGetWindowLongW(hwnd, GWL_STYLE);
+-    if ((style & (WS_POPUP|WS_VISIBLE|WS_DISABLED)) != (WS_POPUP|WS_VISIBLE|WS_DISABLED) ||
++    if ((style & (WS_POPUP|WS_VISIBLE)) != (WS_POPUP|WS_VISIBLE) ||
+         (style & (WS_CHILD|WS_CAPTION|WS_THICKFRAME|WS_SYSMENU|WS_MINIMIZE|WS_MAXIMIZE))) return FALSE;
+     ex_style = NtUserGetWindowLongW(hwnd, GWL_EXSTYLE);
+     if (ex_style & (WS_EX_APPWINDOW|WS_EX_DLGMODALFRAME|WS_EX_WINDOWEDGE|WS_EX_CLIENTEDGE)) return FALSE;
+     if (NtUserGetWindowRelative(hwnd, GW_OWNER) != owner) return FALSE;
+     owner_style = NtUserGetWindowLongW(owner, GWL_STYLE);
+-    return (owner_style & (WS_VISIBLE|WS_DISABLED|WS_MINIMIZE)) == (WS_VISIBLE|WS_DISABLED);
++    if ((owner_style & (WS_VISIBLE|WS_MINIMIZE)) != WS_VISIBLE) return FALSE;
++    if (style & WS_DISABLED) return !!(owner_style & WS_DISABLED);
++
++    /* A dialog may re-enable its owner after hiding but before destruction.
++     * Keep its existing position during a no-op activation restack. */
++    if (swp_flags & (SWP_HIDEWINDOW|SWP_SHOWWINDOW|SWP_FRAMECHANGED)) return FALSE;
++    if ((swp_flags & (SWP_NOMOVE|SWP_NOSIZE)) != (SWP_NOMOVE|SWP_NOSIZE)) return FALSE;
++    return has_owned_popups(hwnd, TRUE);
+ }
+
+ /***********************************************************************
+@@ -758,7 +772,7 @@
+      * may need to query win_data information about other HWNDs and thus
+      * acquire the lock itself internally. */
+     managed = is_window_managed(hwnd, swp_flags, fullscreen, owner_hint, &check_owner);
+-    keep_popup = managed && surface && !fullscreen && is_disabled_owned_popup(hwnd, owner_hint);
++    keep_popup = managed && surface && !fullscreen && keep_owned_popup(hwnd, owner_hint, swp_flags);
+     if ((!managed && surface) || keep_popup) owner = owner_hint;
+
+     if (!(data = wayland_win_data_get(hwnd))) return;

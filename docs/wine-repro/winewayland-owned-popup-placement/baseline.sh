@@ -13,6 +13,7 @@ case ${2:-popup} in
     move) run=50504957504 commit=83f958c probe=owned-move samples=3 ;;
     alpha) run=50505905218 commit=f200e72 probe=owned-alpha samples=3 ;;
     modal) run=50519424525 commit=4665a19 probe=owned-modal samples=10 ;;
+    cancel) run=50529679802 commit=29c303c probe=owned-cancel samples=10 ;;
     *) exit 2 ;;
 esac
 bundle="$work/popup-$run"
