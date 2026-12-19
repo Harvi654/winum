@@ -8,11 +8,16 @@ unset GH_TOKEN
 work=$(realpath -e "$CLIP_WORK")
 [[ $work == /mnt/nvme/* ]] || exit 2
 cd "$work"
-bundle="$work/popup-50489041148"
+case ${2:-popup} in
+    popup) run=50489041148 commit=edf2c6c probe=owned-popup samples=8 ;;
+    move) run=50504957504 commit=83f958c probe=owned-move samples=3 ;;
+    *) exit 2 ;;
+esac
+bundle="$work/popup-$run"
 if [[ ! -f $bundle/SHA256SUMS ]]; then
-    gh run download 50489041148 -R Harvi654/winum -n measure-bundle -D "$bundle"
+    gh run download "$run" -R Harvi654/winum -n measure-bundle -D "$bundle"
 fi
-(cd "$bundle" && sha256sum -c SHA256SUMS && grep -F 'commit edf2c6c' README.txt)
+(cd "$bundle" && sha256sum -c SHA256SUMS && grep -F "commit $commit" README.txt)
 echo "bundle=$bundle"
 if [[ ${1:-} == bundle ]]; then exit 0; fi
 : "${WAYLAND_DISPLAY:?Use a Plasma Wayland terminal}"
@@ -37,12 +42,12 @@ stop_server
 cd "$WINEPREFIX/drive_c"
 failed=0
 for arch in x86_64 i686; do
-    cp "$bundle/owned-popup-$arch.exe" .
+    cp "$bundle/$probe-$arch.exe" .
     log="$trial/$arch.log"
     rc=0
-    WINEDEBUG='-all,+pid,trace+loaddll,trace+waylanddrv' timeout 90s "$WINELOADER" "C:\\owned-popup-$arch.exe" >"$log" 2>&1 || rc=$?
+    WINEDEBUG='-all,+pid,trace+loaddll,trace+waylanddrv' timeout 90s "$WINELOADER" "C:\\$probe-$arch.exe" >"$log" 2>&1 || rc=$?
     echo "$arch exit=$rc"
-    awk '
+    awk -v samples="$samples" '
       /:loaddll:.*winewayland[.]drv/{wl++}
       /:loaddll:.*winex11[.]drv/{x++}
       /protocol error|no parent|out of buffer/{err++}
@@ -60,7 +65,10 @@ for arch in x86_64 i686; do
           }
       }
       /^(phase=|application_style=|measurement=)/{sub(/\r$/,""); print}
-      /^measurement=complete samples=8/{done=1}
+      samples==3 && /:wayland_surface_reconfigure_subsurface hwnd=/ {
+          if (match($0,/rect=[(][^ ]+/)) print "send " substr($0,RSTART,RLENGTH)
+      }
+      $1=="measurement=complete" && $2==("samples=" samples){done=1}
       END{printf "wayland=%d x11=%d protocol_matches=%d\n",wl,x,err; if(!wl||x||err||!done)exit 1}
     ' "$log" || failed=1
     if (( rc )); then failed=1; fi

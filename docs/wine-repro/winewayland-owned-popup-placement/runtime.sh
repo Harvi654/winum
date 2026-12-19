@@ -6,7 +6,8 @@ popup_runtime() {
     case "$mode" in
         baseline) run=50321031532 artifact=palette-wine commit=264edca pkg=palette-50321031532 ;;
         candidate) run=50490039904 artifact=popup-wine commit=0f42b82 pkg=popup-wine-50490039904 ;;
-        *) echo "Use baseline or candidate." >&2; return 2 ;;
+        move) run=50505100670 artifact=popup-move-wine commit=2b0f1e5 pkg=popup-move-50505100670 ;;
+        *) echo "Use baseline, candidate or move." >&2; return 2 ;;
     esac
     file="$name.tar.xz"
     if [[ ! -f $pkg/$file ]]; then
@@ -29,8 +30,11 @@ cb72ccfb0ca6df17 winewayland-client-subsurface-clipping.patch
 6f6d0e4bb2d038ff win32u-cursor-foreign-process.patch
 0c93a76f7fef85e8 win32u-palette-broadcast.patch
 END
-    if [[ $mode == candidate ]]; then
+    if [[ $mode != baseline ]]; then
         echo '5012204b6b5c9965 winewayland-owned-popup-placement.patch' >> "$dest/expected"
+    fi
+    if [[ $mode == move ]]; then
+        echo '457db848dcbe744d winewayland-owned-subsurface-move.patch' >> "$dest/expected"
     fi
     awk '/  winewayland-client-subsurface-zorder.patch$/ {show=1} show && /^[0-9a-f]+  .*\.patch$/ {print $1, $2}' "$info" | diff -u "$dest/expected" -
     echo "verified=$mode run=$run"
