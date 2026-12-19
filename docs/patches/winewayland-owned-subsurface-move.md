@@ -24,5 +24,6 @@ Mapping, resize, role selection and client clipping remain separate.
 | [MEASURE 83f958c](https://github.com/Harvi654/winum/actions/runs/50504957504) | Windows 10 offline VM, x86_64 and i686, both exit 0. Identical samples. Green moved from below to above without another upload. |
 | Paired CI | Popup v1 vs v1 plus move. Check both X11 and KWin including popup activation. |
 | KDE baseline 0f42b82 | Both widths exit 0. No green in any phase. Final position request missing. Pixel validation blocked. |
+| [Alpha control f200e72](https://github.com/Harvi654/winum/actions/runs/50505905218) | Both widths. Windows showed both halves immediately and moved the rectangle. KDE 0f42b82 showed one half, then both, then no motion. Check the last transition for movement. Alpha and activation remain separate. |
 | AutoCAD | Type a prefix with the pointer still. Check immediate alignment, Esc, A menu, edit focus and drawing switches. |
 | Review | Pending. Also check non-layered owned windows, scaling and moves across monitors. |

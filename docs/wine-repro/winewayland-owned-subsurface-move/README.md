@@ -62,3 +62,29 @@ bash "$PROBE" move alpha
 
 The last command needs the move trial package. Keep the original move
 probe as a separate regression case.
+
+### Alpha control results, f200e72
+
+Both Windows 10 offline VM executables returned 0 with identical results.
+Both KDE Plasma 6 runs on 0f42b82 returned 0 using only winewayland.drv
+and had no protocol matches. Windows kept activation and edit focus in
+all phases. Both indicators stayed zero on KDE. The KDE color readbacks
+were CLR_INVALID, so the visual observations below are the maintainer's.
+
+| Phase | Windows BGR left, right | Windows BGR above, below | KDE observation |
+| --- | --- | --- | --- |
+| split | 0050c800, 0050c800 | 00696969, 0050c800 | One square visible. Side not recorded. |
+| opaque | 0050c800, 0050c800 | 00696969, 0050c800 | The other half appeared alongside it. |
+| move-quiet | 0050c800, 0050c800 | 0050c800, 00696969 | Full rectangle stayed put. |
+
+The window bottom delta was 112, 112 and 0 on both platforms. On KDE
+both uploads sent (0,-48)-(320,112). Neither architecture sent the
+final (0,-160)-(320,0). Use the opaque-to-move transition as the
+visible position check, independent of the first frame's alpha issue.
+
+Track source alpha separately. With AlphaFormat zero the Windows samples
+agree despite different high bytes. Wine 11.23 NtUserUpdateLayeredWindow
+uses SourceConstantAlpha and a fixed internal blend, then sets a
+0xff000000 surface alpha mask. This is a lead for a separate win32u
+investigation. The probe does not establish which backend is responsible.
+Keep focus differences separate too.
