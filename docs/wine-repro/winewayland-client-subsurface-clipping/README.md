@@ -377,3 +377,20 @@ are local to each run. A later request's previous HWND can help
 confirm a successful activation. If the sequence remains ambiguous,
 trace the actual managed branch and owner surface before changing
 policy. Preserve normal activation, keyboard focus and real dialogs.
+
+The activation run at 264edca saw W1 to W2 requests on T1 before both
+owned moves and promotions. T6 restored the subsurface after 11 and
+41 ms. On the first Esc this preceded T1 requesting W1 with W2 as
+previous by 3 ms. Wine checks the calling thread's active window.
+Thread input can be shared, so the trace alone cannot identify the
+return branch. Group repeated moves to keep later requests visible.
+The style fallback uses the position trace or the Wayland config
+inside a matching surface update. Extended style can remain unknown.
+
+Proposed winewayland-owned-popup-placement test: activate a borderless
+owned popup with a focused edit, restack its owner, then return focus.
+Check geometry, focus and typing, including an owned nested popup.
+Compare with a captioned dialog and an unowned window. Measure Windows
+first. If activation alone promotes the strip, preserve an existing
+subsurface with the same live owner during a no-activate restack while
+keeping the other management criteria and normal Win32 activation.
