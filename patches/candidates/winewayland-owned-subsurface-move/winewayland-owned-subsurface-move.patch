@@ -1,0 +1,87 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] winewayland: Position an existing owned subsurface on a move
+
+AI-assisted (Codex), original code; LGPL-2.1-or-later. Not submitted upstream.
+
+On Windows the suggestions align above the input without pointer motion.
+On Wine a position-only change can leave them overlapping it until the
+next content update. The window rectangle already has the right origin.
+
+Apply the pending position before flushing the display for a move on
+the same parent. Reuse the usual coordinate conversion and parent
+commit. Keep mapping, resizing and buffer handling on their usual path.
+
+v1 (2026-12-19): Trial on the owned popup placement candidate.
+
+diff --git a/dlls/winewayland.drv/wayland_surface.c b/dlls/winewayland.drv/wayland_surface.c
+--- a/dlls/winewayland.drv/wayland_surface.c
++++ b/dlls/winewayland.drv/wayland_surface.c
+@@ -893,7 +893,7 @@
+  * Reconfigures the subsurface as needed to match the latest requested
+  * state.
+  */
+-static void wayland_surface_reconfigure_subsurface(struct wayland_surface *surface)
++void wayland_surface_reconfigure_subsurface(struct wayland_surface *surface)
+ {
+     struct wayland_win_data *owner_data;
+     struct wayland_surface *owner_surface;
+diff --git a/dlls/winewayland.drv/waylanddrv.h b/dlls/winewayland.drv/waylanddrv.h
+--- a/dlls/winewayland.drv/waylanddrv.h
++++ b/dlls/winewayland.drv/waylanddrv.h
+@@ -357,6 +357,7 @@
+ void wayland_surface_attach_shm(struct wayland_surface *surface,
+                                 struct wayland_shm_buffer *shm_buffer,
+                                 HRGN surface_damage_region);
++void wayland_surface_reconfigure_subsurface(struct wayland_surface *surface);
+ BOOL wayland_surface_reconfigure(struct wayland_surface *surface);
+ BOOL wayland_surface_config_is_compatible(struct wayland_surface_config *conf, RECT rect,
+                                           enum wayland_surface_config_state state);
+diff --git a/dlls/winewayland.drv/window.c b/dlls/winewayland.drv/window.c
+--- a/dlls/winewayland.drv/window.c
++++ b/dlls/winewayland.drv/window.c
+@@ -307,7 +307,7 @@
+     }
+ }
+
+-static void wayland_win_data_update_wayland_state(struct wayland_win_data *data)
++static void wayland_win_data_update_wayland_state(struct wayland_win_data *data, BOOL move_only)
+ {
+     struct wayland_surface *surface = data->wayland_surface;
+
+@@ -325,6 +325,8 @@
+          * we use the config fields to mark them as updated. */
+         surface->processing.serial = 1;
+         surface->processing.processed = TRUE;
++        /* A move need not be followed by a window surface flush. */
++        if (move_only && surface->wl_subsurface) wayland_surface_reconfigure_subsurface(surface);
+         break;
+     }
+
+@@ -729,6 +731,7 @@
+     HWND owner = NtUserGetAncestor(hwnd, GA_ROOT);
+     struct wayland_surface *owner_surface;
+     struct wayland_win_data *data, *owner_data;
++    BOOL move_only;
+     BOOL managed, restack, check_owner = FALSE, fullscreen = swp_flags & WINE_SWP_FULLSCREEN;
+     LONG serial;
+
+@@ -751,6 +754,10 @@
+     }
+     serial = get_stacking_serial();
+
++    move_only = (swp_flags & (SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW | SWP_HIDEWINDOW | SWP_FRAMECHANGED)) == SWP_NOSIZE &&
++                owner_surface && data->wayland_surface &&
++                data->wayland_surface->role == WAYLAND_SURFACE_ROLE_SUBSURFACE &&
++                data->wayland_surface->wl_subsurface && data->wayland_surface->owner_id == owner_surface->id;
+     data->rects = *new_rects;
+     data->is_fullscreen = fullscreen;
+     data->resizeable = swp_flags & WINE_SWP_RESIZABLE;
+@@ -766,7 +773,7 @@
+     }
+     else if (wayland_win_data_create_wayland_surface(data, owner_surface))
+     {
+-        wayland_win_data_update_wayland_state(data);
++        wayland_win_data_update_wayland_state(data, move_only);
+     }
+
+     /* The generation is raised after the surface changes above, which may

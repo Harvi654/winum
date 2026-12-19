@@ -24,3 +24,28 @@ popup_check()
 }
 popup_check x86_64 || rc=1
 popup_check i686 || rc=1
+
+move_check()
+{
+    local arch=$1 log="$OUTDIR/move-$1.out" result=0
+    start_compositor "move-$arch" || return 1
+    WINEDEBUG='-all,+pid,trace+loaddll,trace+waylanddrv' timeout -k 5 60 ./wine \
+        "$HERE/probes/owned-move-$arch.exe" > "$log" 2>&1 || result=1
+    ./server/wineserver -w
+    stop_compositor "move-$arch"
+    tr -d '\r' < "$log" | grep -E '^phase=|^measurement=|:wayland_surface_reconfigure_subsurface hwnd='
+    grep -q 'winewayland[.]drv' "$log" || result=1
+    grep -q 'measurement=complete samples=3 uploads=2' "$log" || result=1
+    if grep -Ei 'protocol error|no parent|out of buffer' "$log"; then result=1; fi
+    # This is a driver request check at scale 1, not a pixel measurement.
+    if [[ $VARIANT == candidate ]]; then
+        awk '/^phase=grow / {grow=1}
+             grow && /:wayland_surface_reconfigure_subsurface hwnd=.* rect=\(0,-160\)-\(320,0\)/ {sent=1}
+             /^phase=move-quiet / {ok=sent; grow=0}
+             END {exit !ok}' "$log" || result=1
+    fi
+    echo "$arch move result=$result compositor_ended=$COMP_ENDED"
+    [[ $result == 0 && $COMP_ENDED == 0 ]]
+}
+move_check x86_64 || rc=1
+move_check i686 || rc=1

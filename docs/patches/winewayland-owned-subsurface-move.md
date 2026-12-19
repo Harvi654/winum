@@ -1,0 +1,28 @@
+# Move a suggestion list without another paint
+
+<!-- winum-test: l3-only: winewayland.drv parent commits have no Windows API equivalent. Measure Win32 geometry and pixels separately. -->
+
+On KDE Plasma 6 at 100%, AutoCAD suggestions overlap the edit until
+pointer movement. The Windows screenshot shows the list above the edit.
+On 0f42b82 the A menu and Esc already work. This is a separate issue.
+
+In the second desktop log the 214-pixel list initially extended 146 pixels
+below the strip's top. At +30 ms Win32 already aligned its bottom with the
+strip. The driver traced the matching relative position at +1713 ms.
+Two other matched moves took 666 and 1865 ms. The trace precedes the
+Wayland request and parent commit. It cannot establish presentation time
+or which input event prompted a subsequent flush.
+
+A move can leave a pending configuration without new content to flush.
+For a move with unchanged size and an existing subsurface on the same
+owner, apply its position before the existing display flush. Reuse the
+owner identity check and scale conversion. No round trip or new wait.
+Mapping, resize, role selection and client clipping remain separate.
+
+| Check | State |
+| --- | --- |
+| [MEASURE 83f958c](https://github.com/Harvi654/winum/actions/runs/50504957504) | Both widths built. Windows 10 offline VM samples pending. |
+| Paired CI | Popup v1 vs v1 plus move. Check both X11 and KWin including popup activation. |
+| KDE | Check the exposed area and list position without input on both builds. A Wayland GetPixel failure is inconclusive. |
+| AutoCAD | Type a prefix with the pointer still. Check immediate alignment, Esc, A menu, edit focus and drawing switches. |
+| Review | Pending. Also check non-layered owned windows, scaling and moves across monitors. |
