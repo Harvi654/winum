@@ -69,6 +69,14 @@ jobs:
           name: popup-wine
           path: dist/
           if-no-files-found: error
+      - name: Verify the KWin test sources before building the suites
+        if: matrix.variant != 'package'
+        run: |
+          # The release collection only includes the churn and unit probes.
+          cad=docs/wine-repro/winewayland-cad
+          git show "9c5e863abe38824c352b685efc52e0643f3090b0:$cad/present-stack-vk.c" > "$cad/present-stack-vk.c"
+          echo "7ef74cbccb6fe2484ea2814c70d3d145164d82588c10ef8b14bbc68e1847cc9c  $cad/present-stack-vk.c" | sha256sum -c -
+          for file in present-churn-vk.c unit-launch.c wl-stack.py; do test -s "$cad/$file"; done
       - name: X11 user32 and win32u
         if: matrix.variant != 'package'
         run: bash scripts/test-series.sh series out
