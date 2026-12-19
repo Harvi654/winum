@@ -23,6 +23,24 @@ only a live attachment with the same owner and generation. No change
 to HWND ownership, focus or the framed dialog. Review ordering against
 other managed popups and teardown during modality.
 
-L0, paired L2, KWin role checks, physical KDE, AutoCAD, other consumer
-and independent review pending. Keep the known menu activation mismatch
-visible. No claim about shutdown or bitmap alpha.
+## Trial d2569db
+
+[Run 50520123223](https://github.com/Harvi654/winum/actions/runs/50520123223)
+built the package. Paired comparison reported no regressions in 58 X11
+units or the comparable Wayland units (four advisory, one known flaky
+change). On both architectures KWin strip top requests went from six to
+zero. Both framed dialogs remained toplevels. The candidate job failed
+the existing application-menu activation check, also observed on baseline.
+
+On physical KDE both probe widths matched Windows visually with zero exit
+and no protocol matches. In AutoCAD the strip no longer remained centered
+during Start Open, drawing Open or Save As. The first Start Cancel still
+flashed. Driver D5 switched from sub to top at y=1010 with flags 0x3c17,
+2050 ms after D6 mapped. The second Start dialog did not show this change.
+Observer W2 was enabled again before W1 in consecutive samples. The two
+clocks are independent. Verify the strip style and dialog teardown order
+before relaxing either disabled-state check.
+
+Repeated Start Open/Cancel sometimes briefly exposed gray behind the
+dialog. No compositor frame capture identifies the cause. Other consumer,
+independent review and the remaining activation discrepancy are open.

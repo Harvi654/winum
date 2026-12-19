@@ -229,3 +229,17 @@ does not timestamp the user's close request. Do not equate silence with
 a specific timeout. Dialog runs now sample the launcher child's leader
 every 200 ms after the observer finishes. Close promptly then. This is
 a thread-state summary, not an identification of the blocking call.
+
+### First Cancel and slow shutdown on d2569db
+
+Run `python3 -B modal-tail.py /path/to/slow-trial` here to compare the
+first two file-sized dialogs with the next observed trial by windows.txt
+mtime. An explicit second directory overrides discovery. This reads saved
+logs only. Negative times precede the first matching toplevel event.
+Disabled is the strip's own style when available, not its owner's.
+Role requests and HWND destruction do not timestamp compositor presentation.
+
+The slow session sampled the process leader in ntsync_schedule 490/502
+times over 100320 ms with 3970 ms CPU. The interval starts after the watch,
+not at the close click. This cannot identify the waited object or establish
+one uninterrupted wait. The maintainer reported a normal second shutdown.
