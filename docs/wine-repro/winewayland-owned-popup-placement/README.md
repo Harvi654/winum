@@ -191,3 +191,25 @@ open for about two seconds. Do not save. Report the filtered output and
 which dialogs showed a centered strip. Size classes are approximate.
 The filter also includes the likely main window and foreground framed
 windows so the observed owner and enabled state can be checked.
+
+### Dialog ownership control, 2b0f1e5
+
+Start Open showed the centered strip. The observer saw root W1 owning
+strip W2 owning dialog W3. The strip was initially foreground and disabled.
+The driver recorded one strip sub to top transition with flags 0x1c
+at y=1010, 5 ms before a 650x472 toplevel. Drawing Open and Save As
+both had W1 as direct owner in this run. The strip stayed at y=977.
+Root and strip were disabled in all three cases. Save As was intermittent
+across runs. The driver and observer do not share window aliases.
+
+Inspect both the active-window disabled-owner check and has_owned_popups
+in is_window_managed. The latter requires an already managed owned window.
+The trace alone does not establish which test returned true.
+Run baseline.sh move modal on KDE and run-measure.bat from the same
+50519424525 bundle on Windows. The two cases use the same disable sequence.
+Compare placement while disabled and after mapping the framed popup.
+
+For slow exits run exit-timing.py on saved trial directories. File write
+intervals include user time after the watch. Trace gaps include inactivity.
+A root-sized HWND is a heuristic at 1920x1040. None of these markers
+is the close click or proof of a wait inside a particular component.

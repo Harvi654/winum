@@ -12,6 +12,7 @@ case ${2:-popup} in
     popup) run=50489041148 commit=edf2c6c probe=owned-popup samples=8 ;;
     move) run=50504957504 commit=83f958c probe=owned-move samples=3 ;;
     alpha) run=50505905218 commit=f200e72 probe=owned-alpha samples=3 ;;
+    modal) run=50519424525 commit=4665a19 probe=owned-modal samples=10 ;;
     *) exit 2 ;;
 esac
 bundle="$work/popup-$run"
@@ -65,7 +66,7 @@ for arch in x86_64 i686; do
               last[hwnd]=role
           }
       }
-      /^(phase=|application_style=|measurement=)/{sub(/\r$/,""); print}
+      /^(phase=|case=|application_style=|measurement=)/{sub(/\r$/,""); print}
       samples==3 && /:wayland_surface_reconfigure_subsurface hwnd=/ {
           if (match($0,/rect=[(][^ ]+/)) print "send " substr($0,RSTART,RLENGTH)
       }
