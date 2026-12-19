@@ -331,3 +331,18 @@ recovery, switch Start → drawing and check the status strip. Close normally.
 Report the summary and perceived delays separately. Check the Esc marker,
 native driver, registry restoration, Home rendering and palette timeouts.
 Zero replies without a working message trace are inconclusive.
+
+### Command Line flash after Esc
+
+Run `bash "$CLIP_TEST" popup` with the same CLIP_WORK as the palette
+trial. This reuses the 264edca combined package. In a test drawing let
+the UI settle, tap Esc twice at least three seconds apart, wait three
+seconds and exit. Use no private text. Keep raw logs local.
+
+The summary reports the first occurrence of each distinct position,
+show/hide, role update or configure per window in the two seconds after
+each Esc. Window labels are local to the run. The previous role is the
+last observed update and can be stale across hide or destruction.
+A top-level configure does not report the compositor's screen position.
+Compare the requested window rectangle with the observed flash and look
+for a temporary top-level or an owner change before proposing a fix.

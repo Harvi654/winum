@@ -3,10 +3,10 @@
 set -euo pipefail
 umask 077
 case ${1:-} in
-    pause|waits|messages|palette) diag="$(realpath -e "$(dirname "$0")/pause.py")"
+    pause|waits|messages|palette|popup) diag="$(realpath -e "$(dirname "$0")/pause.py")"
            command -v python3 >/dev/null ;;
     '') ;;
-    *) echo "Usage: acad.sh [pause|waits|messages|palette]" >&2; exit 2 ;;
+    *) echo "Usage: acad.sh [pause|waits|messages|palette|popup]" >&2; exit 2 ;;
 esac
 unset GH_TOKEN
 : "${WAYLAND_DISPLAY:?Use a Plasma Wayland terminal}"
@@ -23,7 +23,7 @@ if [[ -f $restore ]]; then
 fi
 mkdir -p tmp
 export TMPDIR="$work/tmp"
-if [[ ${1:-} == palette ]]; then
+if [[ ${1:-} == palette || ${1:-} == popup ]]; then
     pkg=palette-50321031532
     if [[ ! -f $pkg/$archive || ! -f $pkg/$archive.sha256 ]]; then
         gh run download 50321031532 -R Harvi654/winum -n palette-wine -D "$pkg"
@@ -50,7 +50,7 @@ cb72ccfb0ca6df17 winewayland-client-subsurface-clipping.patch
 32b48819c5867265 winewayland-remote-gl-clip.patch
 6f6d0e4bb2d038ff win32u-cursor-foreign-process.patch
 END
-if [[ ${1:-} == palette ]]; then
+if [[ ${1:-} == palette || ${1:-} == popup ]]; then
     echo '0c93a76f7fef85e8 win32u-palette-broadcast.patch' >> "$runtime/expected"
 fi
 awk '/  winewayland-client-subsurface-zorder.patch$/ {show=1} show && /^[0-9a-f]+  .*\.patch$/ {print $1, $2}' "$info" | diff -u "$runtime/expected" -
@@ -114,7 +114,9 @@ rc=0
 if [[ -n ${1:-} ]]; then
     echo 'AutoCAD input trace enabled. Only use test clicks and Esc, no private text.'
     export WINEDEBUG="$WINEDEBUG,+timestamp,acad.exe:trace+key,acad.exe:trace+cursor,acad.exe:trace+wgl,acad.exe:trace+d3dkmt,msedgewebview2.exe:trace+d3dkmt"
-    if [[ $1 == messages || $1 == palette ]]; then
+    if [[ $1 == popup ]]; then
+        export WINEDEBUG='-all,+pid,+timestamp,trace+loaddll,err+wgl,trace+clientclip,err+waylanddrv,acad.exe:trace+key,acad.exe:trace+waylanddrv'
+    elif [[ $1 == messages || $1 == palette ]]; then
         export WINEDEBUG='-all,+pid,+timestamp,trace+loaddll,err+wgl,trace+clientclip,err+waylanddrv,acad.exe:trace+key,acad.exe:trace+msg,msedgewebview2.exe:trace+msg'
     elif [[ $1 == waits ]]; then
         export WINEDEBUG='-all,+pid,+timestamp,trace+loaddll,err+wgl,trace+clientclip,acad.exe:trace+key,acad.exe:trace+sync,acad.exe:trace+wgl,acad.exe:trace+waylanddrv,err+waylanddrv'
@@ -153,6 +155,9 @@ if [[ ${1:-} == waits ]]; then
 fi
 if [[ ${1:-} == messages || ${1:-} == palette ]]; then
     python3 -B "$(dirname "$diag")/messages.py" "${logs[0]}" | tee -a "$INV_LOGDIR/summary.txt"
+fi
+if [[ ${1:-} == popup ]]; then
+    python3 -B "$(dirname "$diag")/popup.py" "${logs[0]}" | tee -a "$INV_LOGDIR/summary.txt"
 fi
 if [[ ${1:-} == palette ]]; then
     python3 -B "$(dirname "$diag")/palette.py" "$INV_LOGDIR" | tee -a "$INV_LOGDIR/summary.txt"
