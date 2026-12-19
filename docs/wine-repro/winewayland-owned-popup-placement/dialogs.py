@@ -14,9 +14,9 @@ gone = re.compile(r't=(\d+) (W\d+) absent')
 def kind(box):
     x, y, right, bottom = box
     w, h = right - x, bottom - y
-    if 1100 <= w <= 1200 and 24 <= h <= 36:
+    if 800 <= w <= 1500 and 22 <= h <= 42:
         return 'strip'
-    if 620 <= w <= 690 and 440 <= h <= 510:
+    if 540 <= w <= 1050 and 360 <= h <= 800:
         return 'dialog'
     return None
 
@@ -28,19 +28,30 @@ def analyze(samples, lines):
     for line in samples:
         line = line.strip()
         m = row.fullmatch(line)
-        if m and (tag := kind(tuple(map(int, m.groups())))):
+        if line.startswith('watch_events=') and re.fullmatch(r'watch_events=\d+ capped=[01]', line):
+            print(line)
+        if m:
+            box = tuple(map(int, m.groups()))
+            tag = kind(box)
+            style = int(line.split('style=')[1][:8], 16)
+            if 'owner=W0 ' in line and box[2]-box[0] >= 1200 and box[3]-box[1] >= 800:
+                tag = 'root'
+            elif not tag and style & 0x00c00000 == 0x00c00000 and 'fg=1 ' in line:
+                tag = 'framed'
+            if not tag:
+                continue
             t, alias, action, owner, fg, enabled = watch.match(line).groups()
             visible[alias] = tag
-            event = f'{tag} {action} owner={owner} fg={fg} enabled={enabled}'
+            event = f'{tag} {action} owner={owner} fg={fg} enabled={enabled} y={box[1]} size={box[2]-box[0]}x{box[3]-box[1]}'
         elif (m := gone.fullmatch(line)) and m[2] in visible:
             t, alias = m.groups()
             event = visible.pop(alias) + ' absent'
         else:
             continue
-        if count < 30:
+        if count < 65:
             print(f'watch_ms={t} {alias} {event}')
         count += 1
-    print(f'watch_matches={count} omitted={max(0,count-30)}')
+    print(f'watch_matches={count} omitted={max(0,count-65)}')
 
     locations, names, previous = {}, {}, {}
     start = None
@@ -68,17 +79,17 @@ def analyze(samples, lines):
             continue
         role = 'top' if s[2] == 'window_state=' else 'sub'
         old = previous.get(key)
-        if old == (tag, role):
+        if old == (tag, role, box[1]):
             continue
-        previous[key] = tag, role
+        previous[key] = tag, role, box[1]
         alias = names.setdefault(key, len(names)+1)
         tick = int(ts[1])*1000 + int(ts[2])
         if start is None:
             start = tick
         prior = old[1] if old and old[0] == tag else '?'
-        tops += tag == 'strip' and role == 'top'
+        tops += tag == 'strip' and role == 'top' and prior != 'top'
         if changes < 40:
-            print(f'driver_ms={(tick-start)%2**32} D{alias} {tag} {prior}->{role} win_y={box[1]} flags={swp}')
+            print(f'driver_ms={(tick-start)%2**32} D{alias} {tag} {prior}->{role} win_y={box[1]} size={box[2]-box[0]}x{box[3]-box[1]} flags={swp}')
         changes += 1
     print(f'role_events={changes} strip_top_entries={tops} omitted={max(0,changes-40)}')
 

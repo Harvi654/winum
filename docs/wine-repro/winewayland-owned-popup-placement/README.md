@@ -181,3 +181,13 @@ had no matching file dialog. Check the full trace for strip promotion even
 when Win32 y stays near the bottom. If needed, repeat with Start Open,
 drawing Open and Save As in order, cancelling each. Check the dialog owner
 and whether the root is disabled before changing managed-window rules.
+
+The first 2b0f1e5 summary had six strip-sized driver aliases, all sub,
+and no matching file dialog. The disabled strip alone did not establish
+promotion. Use `bash acad.sh move dialogs` with Start ready and no drawing
+open. Press Enter in the terminal and within 45 seconds use Start Open,
+Cancel, New, drawing Open, Cancel, Save As and Cancel. Leave each dialog
+open for about two seconds. Do not save. Report the filtered output and
+which dialogs showed a centered strip. Size classes are approximate.
+The filter also includes the likely main window and foreground framed
+windows so the observed owner and enabled state can be checked.

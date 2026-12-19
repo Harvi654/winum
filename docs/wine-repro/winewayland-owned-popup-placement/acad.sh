@@ -4,6 +4,8 @@ set -euo pipefail
 umask 077
 here=$(cd "$(dirname "$0")" && pwd)
 unset GH_TOKEN
+mode=${2:-menu}
+[[ $mode == menu || $mode == dialogs ]] || exit 2
 : "${WAYLAND_DISPLAY:?Use a Plasma Wayland terminal}"
 : "${CLIP_WORK:?Set CLIP_WORK to the trial directory}"
 work="$(realpath -e "$CLIP_WORK")"
@@ -91,11 +93,19 @@ fi
 export WINEDEBUG='-all,+pid,+timestamp,trace+loaddll,err+waylanddrv,acad.exe:trace+waylanddrv'
 bash "$HOME/inventor-on-linux/scripts/launch.sh" >"$INV_LOGDIR/launcher.txt" 2>&1 &
 launcher=$!
-echo "When the drawing is ready, return here and press Enter. Do not enter private data."
+if [[ $mode == dialogs ]]; then
+    echo "When Start is ready with no drawing open, return here and press Enter."
+else
+    echo "When the drawing is ready, return here and press Enter. Do not enter private data."
+fi
 read -r || true
 watch_rc=0
 if kill -0 "$launcher" 2>/dev/null; then
-    echo "45 seconds. Switch to AutoCAD, open A, then Options, then Cancel."
+    if [[ $mode == dialogs ]]; then
+        echo "45 seconds. Start Open, Cancel, new blank drawing, Open, Cancel, Save As, Cancel. Do not save."
+    else
+        echo "45 seconds. Switch to AutoCAD, open A, then Options, then Cancel."
+    fi
     (cd "$folder" && WINEDEBUG=-all "$WINELOADER" "$exe" watch) >"$INV_LOGDIR/windows.txt" 2>"$INV_LOGDIR/watch.err" || watch_rc=$?
     echo "Watch finished. Close AutoCAD."
 else
@@ -112,7 +122,9 @@ shopt -s nullglob
 logs=("$INV_LOGDIR"/autocad-*.log)
 (( ${#logs[@]} == 1 )) || { echo "Expected one AutoCAD log in $INV_LOGDIR" >&2; exit 1; }
 echo "watch_exit=$watch_rc"
-if [[ -f $INV_LOGDIR/windows.txt ]]; then
+if [[ $mode == dialogs && -f $INV_LOGDIR/windows.txt ]]; then
+    python3 -B "$here/dialogs.py" "$INV_LOGDIR" | tee "$INV_LOGDIR/dialogs.txt"
+elif [[ -f $INV_LOGDIR/windows.txt ]]; then
     python3 -B "$here/roles.py" "$INV_LOGDIR/windows.txt" "${logs[0]}" | tee "$INV_LOGDIR/summary.txt"
 fi
 exit "$((rc || watch_rc))"
