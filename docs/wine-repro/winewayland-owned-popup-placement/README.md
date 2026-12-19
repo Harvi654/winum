@@ -163,3 +163,21 @@ distinct matching position, not a protocol acknowledgement. A trace
 can end or a window disappear before a send. launcher_minus_log_s
 compares file modification times only. It cannot time the user's
 close request or place a thread in a particular wait.
+
+### File dialogs on the move trial
+
+On 2b0f1e5 the maintainer confirmed the suggestions align and the A menu
+opens correctly. The suggestion bottom and strip top both measured 977.
+Start > Open, Save As and Save showed a centered command strip behind the
+dialog. Open from a drawing kept it at the bottom. KDE showed a separate
+strip thumbnail. Do not infer the driver role from the thumbnail alone.
+
+Run `python3 -B dialogs.py /path/to/acad.run` from this directory. At 100%
+scale this selects approximate strip and file dialog sizes. W aliases are
+observer samples during 45 seconds. D aliases group driver events by PID
+and HWND over the whole trace. Their clocks and numbering are independent.
+A missing observed window does not imply destruction. The original watch
+had no matching file dialog. Check the full trace for strip promotion even
+when Win32 y stays near the bottom. If needed, repeat with Start Open,
+drawing Open and Save As in order, cancelling each. Check the dialog owner
+and whether the root is disabled before changing managed-window rules.
