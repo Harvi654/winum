@@ -44,3 +44,9 @@ before relaxing either disabled-state check.
 Repeated Start Open/Cancel sometimes briefly exposed gray behind the
 dialog. No compositor frame capture identifies the cause. Other consumer,
 independent review and the remaining activation discrepancy are open.
+
+The second, normally closing run reproduced one promotion among 21
+file-sized dialogs. Both first Cancel traces showed promotion 2 ms after
+hide with the strip enabled, 10–11 ms before dialog destruction. See the
+[comparison](../wine-repro/winewayland-owned-popup-placement/README.md#first-cancel-comparison-on-d2569db).
+This transition alone cannot account for the difference in shutdown time.

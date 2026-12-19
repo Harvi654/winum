@@ -102,14 +102,15 @@ read -r || true
 watch_rc=0
 if kill -0 "$launcher" 2>/dev/null; then
     if [[ $mode == dialogs ]]; then
+        python3 -B "$here/exit-sample.py" "$launcher" "$INV_LOGDIR" > "$INV_LOGDIR/exit-summary.txt" &
+        sampler=$!
         echo "45 seconds. Start Open, Cancel, new blank drawing, Open, Cancel, Save As, Cancel. Do not save."
     else
         echo "45 seconds. Switch to AutoCAD, open A, then Options, then Cancel."
     fi
     (cd "$folder" && WINEDEBUG=-all "$WINELOADER" "$exe" watch) >"$INV_LOGDIR/windows.txt" 2>"$INV_LOGDIR/watch.err" || watch_rc=$?
-    if [[ $mode == dialogs && $watch_rc == 0 ]]; then
-        python3 -B "$here/exit-sample.py" "$launcher" "$INV_LOGDIR" > "$INV_LOGDIR/exit-summary.txt" &
-        sampler=$!
+    if [[ $mode == dialogs ]]; then
+        touch "$INV_LOGDIR/watch-finished"
     fi
     echo "Watch finished. Close AutoCAD."
 else

@@ -243,3 +243,26 @@ The slow session sampled the process leader in ntsync_schedule 490/502
 times over 100320 ms with 3970 ms CPU. The interval starts after the watch,
 not at the close click. This cannot identify the waited object or establish
 one uninterrupted wait. The maintainer reported a normal second shutdown.
+
+### First Cancel comparison on d2569db
+
+Both sessions showed a single strip promotion. The slow session had four
+file-sized dialog handles, the fast one 21. Times below are driver event
+deltas in milliseconds from the first dialog's hide request.
+
+| Run | Strip top, enabled | Dialog destroy | Strip hide | Strip destroy |
+| --- | ---: | ---: | ---: | ---: |
+| Slow | 2 | 13 | 47 | 56 |
+| Fast | 2 | 12 | 46 | 54 |
+
+Both promotions used 0x3c17. The strip already lacked WS_DISABLED, so
+the first candidate's guard no longer applied. The parent style at that
+exact instant is unknown. The second Cancel in each trace had no promotion.
+The short interval until strip hide is not a measurement of displayed frames.
+A focused test should hide the framed dialog, re-enable the strip while the
+dialog still exists, then destroy the dialog. The existing modal probe
+destroys it first. Do not remove the disabled-owner guard globally.
+
+The fast run returned exit_leader=unavailable. The observer now looks up
+the leader during the watch and separates an early exit from missing samples.
+Counts still only cover the post-watch interval, not the exact close click.

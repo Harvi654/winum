@@ -54,14 +54,27 @@ def sample(proc):
 
 
 def monitor(pid, folder):
-    proc = leader(pid, folder)
+    marker = folder / 'watch-finished'
+    proc = None
+    launcher = Path(f'/proc/{pid}')
+    while launcher.exists():
+        if proc is None:
+            proc = leader(pid, folder)
+        if marker.exists():
+            break
+        if proc and not proc.exists():
+            print('exit_leader=ended_before_watch_finish')
+            return
+        time.sleep(.1 if proc else .4)
+    if not marker.exists() or not launcher.exists():
+        print('exit_launcher=ended_before_sampling')
+        return
     if not proc:
         print('exit_leader=unavailable')
         return
-    start = ticks()
     states = Counter()
     count = 0
-    while proc.exists() and Path(f'/proc/{pid}').exists():
+    while proc.exists() and launcher.exists():
         try:
             tick, cpu, state, wait = sample(proc)
         except (OSError, IndexError):
@@ -69,14 +82,16 @@ def monitor(pid, folder):
         if state == 'Z':
             break
         if not count:
+            start = tick
             first = cpu
+        last_tick = tick
         last = cpu
         states[state, wait] += 1
         count += 1
         time.sleep(.2)
     if count:
         print('post_watch_samples=%d span_ms=%d leader_cpu_ms=%d' %
-              (count, (tick-start) & MASK, (last-first)*1000//HZ))
+              (count, (last_tick-start) & MASK, (last-first)*1000//HZ))
         print('leader_states=' + ','.join(f'{a}/{b}={n}' for (a,b),n in states.most_common(5)))
     else:
         print('post_watch_samples=0')
