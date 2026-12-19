@@ -1,0 +1,205 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] win32u: Keep a remote child frame through a short GL drawable handoff.
+
+AI-assisted (Codex), original code. LGPL-2.1-or-later. Not submitted upstream.
+
+Windows 10 visible-child showed the foreign GL child in green and then
+blue after resize. The owner-side drawable cache is internal to Wine.
+On the Wayland Cancel trial, three visible flashes coincided with
+286-358 ms between detach and reselect of the same visible surface.
+The child HWND and 1920x854 dimensions did not change.
+
+Limit deferral to surfaces opting into remote order refresh. Leave
+the cached frame mapped, cancel retirement on presentation, and detach
+on visibility loss or root change. Use a root system timer as a fallback
+if no replacement arrives. Its 500 ms interval is experimental and
+requires message dispatch. No frame slot or drawable reference is held.
+--- a/dlls/win32u/message.c
++++ b/dlls/win32u/message.c
+@@ -4069,6 +4069,10 @@
+     {
+         switch (msg->wParam)
+         {
++            case SYSTEM_TIMER_REMOTE_FRAME:
++                check_remote_handoffs( msg->hwnd, TRUE );
++                return 0;
++
+             case SYSTEM_TIMER_CARET:
+                 toggle_caret( msg->hwnd );
+                 return 0;
+--- a/dlls/win32u/ntuser_private.h
++++ b/dlls/win32u/ntuser_private.h
+@@ -34,6 +34,7 @@
+ 
+ enum system_timer_id
+ {
++    SYSTEM_TIMER_REMOTE_FRAME = 0xfff9,
+     SYSTEM_TIMER_TRACK_MOUSE = 0xfffa,
+     SYSTEM_TIMER_CARET = 0xffff,
+ };
+--- a/dlls/win32u/opengl.c
++++ b/dlls/win32u/opengl.c
+@@ -4034,6 +4034,7 @@
+     release_win_ptr( win );
+ 
+     free_opengl_swapchains( &swapchains );
++    check_remote_handoffs( toplevel, FALSE );
+     if (refresh) refresh( toplevel );
+     return TRUE;
+ }
+--- a/dlls/win32u/win32u_private.h
++++ b/dlls/win32u/win32u_private.h
+@@ -352,6 +352,7 @@
+ extern void client_surface_update( struct client_surface *surface );
+ extern BOOL client_surface_set_color_space( struct client_surface *surface, VkColorSpaceKHR color_space );
+ extern BOOL client_surface_get_size( struct client_surface *surface, SIZE *virtual_size, SIZE *monitor_size );
++extern void check_remote_handoffs( HWND root, BOOL expire );
+ extern void use_window_client_surface( struct client_surface *surface, BOOL use );
+ extern struct client_surface *get_unused_client_surface( HWND hwnd, int format, BOOL raw );
+ extern SIZE get_client_swapchain_size( HWND toplevel, HWND hwnd );
+--- a/dlls/win32u/window.c
++++ b/dlls/win32u/window.c
+@@ -293,10 +293,93 @@
+ static struct list client_surfaces = LIST_INIT( client_surfaces ); /* non-owning used client surfaces */
+ static struct list unused_surfaces = LIST_INIT( unused_surfaces ); /* owning unused client surfaces */
+ 
++/* Weak references, protected by surfaces_lock. The cache and the drawable
++ * continue to own the surface. Neither the swapchain nor a slot is held. */
++struct remote_handoff
++{
++    struct list entry;
++    struct client_surface *surface;
++    HWND root;
++};
++
++static struct list remote_handoffs = LIST_INIT( remote_handoffs );
++
++static void end_handoff( struct remote_handoff *hold, BOOL detach )
++{
++    struct remote_handoff *other;
++    HWND root = hold->root;
++
++    list_remove( &hold->entry );
++    if (detach) hold->surface->funcs->detach( hold->surface );
++    free( hold );
++    LIST_FOR_EACH_ENTRY( other, &remote_handoffs, struct remote_handoff, entry )
++        if (other->root == root) return;
++    NtUserKillSystemTimer( root, SYSTEM_TIMER_REMOTE_FRAME );
++}
++
++static void forget_handoff( struct client_surface *surface )
++{
++    struct remote_handoff *hold;
++
++    LIST_FOR_EACH_ENTRY( hold, &remote_handoffs, struct remote_handoff, entry )
++        if (hold->surface == surface)
++        {
++            end_handoff( hold, FALSE );
++            return;
++        }
++}
++
++static BOOL can_hold_frame( struct client_surface *surface )
++{
++    return surface->toplevel && surface->toplevel != surface->hwnd &&
++           NtUserGetAncestor( surface->hwnd, GA_ROOT ) == surface->toplevel &&
++           NtUserIsWindowVisible( surface->hwnd );
++}
++
++static BOOL begin_handoff( struct client_surface *surface )
++{
++    struct remote_handoff *hold;
++    BOOL armed = FALSE;
++
++    if (!can_hold_frame( surface ))
++    {
++        forget_handoff( surface );
++        return FALSE;
++    }
++    LIST_FOR_EACH_ENTRY( hold, &remote_handoffs, struct remote_handoff, entry )
++    {
++        if (hold->surface == surface) return TRUE;
++        if (hold->root == surface->toplevel) armed = TRUE;
++    }
++    if (!(hold = malloc( sizeof(*hold) ))) return FALSE;
++    /* Bound a batch from its first retirement. Never postpone expiry on churn. */
++    if (!armed && !NtUserSetSystemTimer( surface->toplevel, SYSTEM_TIMER_REMOTE_FRAME, 500 ))
++    {
++        free( hold );
++        return FALSE;
++    }
++    hold->root = surface->toplevel;
++    hold->surface = surface;
++    list_add_tail( &remote_handoffs, &hold->entry );
++    return TRUE;
++}
++
++void check_remote_handoffs( HWND root, BOOL expire )
++{
++    struct remote_handoff *hold, *next;
++
++    pthread_mutex_lock( &surfaces_lock );
++    LIST_FOR_EACH_ENTRY_SAFE( hold, next, &remote_handoffs, struct remote_handoff, entry )
++        if (hold->root == root && (expire || !can_hold_frame( hold->surface )))
++            end_handoff( hold, TRUE );
++    pthread_mutex_unlock( &surfaces_lock );
++}
++
+ static void client_surface_detach_locked( struct client_surface *surface )
+ {
+     if (!surface->hwnd) return;
+ 
++    if (surface->refresh_remote_order) forget_handoff( surface );
+     list_remove( &surface->entry );
+     surface->funcs->detach( surface );
+     surface->toplevel = NULL;
+@@ -319,8 +402,11 @@
+ void detach_client_surfaces( HWND hwnd )
+ {
+     struct client_surface *surface, *next;
++    struct remote_handoff *hold, *tmp;
+ 
+     pthread_mutex_lock( &surfaces_lock );
++    LIST_FOR_EACH_ENTRY_SAFE( hold, tmp, &remote_handoffs, struct remote_handoff, entry )
++        if (hold->root == hwnd || hold->surface->hwnd == hwnd) end_handoff( hold, TRUE );
+ 
+     LIST_FOR_EACH_ENTRY_SAFE( surface, next, &client_surfaces, struct client_surface, entry )
+         if (surface->hwnd == hwnd) client_surface_detach_locked( surface );
+@@ -365,6 +451,19 @@
+ 
+     TRACE( "updating %s, toplevel %p, virtual_rect %s, monitor_rect %s\n", debugstr_client_surface( surface ), surface->toplevel,
+            wine_dbgstr_rect( &surface->virtual_rect ), wine_dbgstr_rect( &surface->monitor_rect ) );
++    if (surface->refresh_remote_order && !list_empty( &remote_handoffs ))
++    {
++        struct remote_handoff *hold;
++
++        LIST_FOR_EACH_ENTRY( hold, &remote_handoffs, struct remote_handoff, entry )
++            if (hold->surface == surface)
++            {
++                if (surface->toplevel != hold->root || !EqualRect( &surface->monitor_rect, &monitor_rect ) ||
++                    !NtUserIsWindowVisible( surface->hwnd ))
++                    end_handoff( hold, TRUE );
++                break;
++            }
++    }
+     surface->funcs->update( surface );
+ 
+     surface->updated = surface->updated || surface->toplevel != toplevel ||
+@@ -435,6 +534,7 @@
+     {
+         client_surface_update_locked( surface );
+         if (surface->offscreen) hdc = NtUserGetDCEx( hwnd, 0, DCX_CACHE | DCX_USESTYLE );
++        if (surface->refresh_remote_order) forget_handoff( surface );
+         surface->funcs->present( surface, hdc );
+         if (hdc) NtUserReleaseDC( hwnd, hdc );
+     }
+@@ -501,8 +601,7 @@
+     }
+     else
+     {
+-        /* A cached remote surface must no longer contribute to the owner's stacking order. */
+-        if (surface->refresh_remote_order) surface->funcs->detach( surface );
++        if (surface->refresh_remote_order && !begin_handoff( surface )) surface->funcs->detach( surface );
+         list_remove( &surface->entry ); /* remove it from client_surfaces, if it was used */
+         list_add_head( &unused_surfaces, &surface->entry ); /* add it to the head, so we discard older ones */
+         client_surface_add_ref( surface );
