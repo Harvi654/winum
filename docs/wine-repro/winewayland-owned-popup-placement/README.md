@@ -213,3 +213,19 @@ For slow exits run exit-timing.py on saved trial directories. File write
 intervals include user time after the watch. Trace gaps include inactivity.
 A root-sized HWND is a heuristic at 1920x1040. None of these markers
 is the close click or proof of a wait inside a particular component.
+
+### Modal candidate and shutdown observations
+
+Trial [50520123223](https://github.com/Harvi654/winum/actions/runs/50520123223)
+adds winewayland-disabled-owned-popup after the move patch. After the
+package succeeds, run baseline.sh modal modal, then acad.sh modal dialogs.
+Check both strips stay at the bottom and framed windows remain separate.
+
+In the slow move trial a gap of 82690 ms between driver events ended
+1664 ms before the last timestamp. A root-sized destroy followed 506 ms
+after the gap. Both runs had about 1.1 s between final log and launcher
+writes. The slow interval precedes that teardown marker, but the trace
+does not timestamp the user's close request. Do not equate silence with
+a specific timeout. Dialog runs now sample the launcher child's leader
+every 200 ms after the observer finishes. Close promptly then. This is
+a thread-state summary, not an identification of the blocking call.

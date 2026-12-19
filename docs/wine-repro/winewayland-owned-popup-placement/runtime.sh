@@ -7,7 +7,8 @@ popup_runtime() {
         baseline) run=50321031532 artifact=palette-wine commit=264edca pkg=palette-50321031532 ;;
         candidate) run=50490039904 artifact=popup-wine commit=0f42b82 pkg=popup-wine-50490039904 ;;
         move) run=50505100670 artifact=popup-move-wine commit=2b0f1e5 pkg=popup-move-50505100670 ;;
-        *) echo "Use baseline, candidate or move." >&2; return 2 ;;
+        modal) run=50520123223 artifact=popup-modal-wine commit=d2569db pkg=popup-modal-50520123223 ;;
+        *) echo "Use baseline, candidate, move or modal." >&2; return 2 ;;
     esac
     file="$name.tar.xz"
     if [[ ! -f $pkg/$file ]]; then
@@ -33,8 +34,11 @@ END
     if [[ $mode != baseline ]]; then
         echo '5012204b6b5c9965 winewayland-owned-popup-placement.patch' >> "$dest/expected"
     fi
-    if [[ $mode == move ]]; then
+    if [[ $mode == move || $mode == modal ]]; then
         echo '457db848dcbe744d winewayland-owned-subsurface-move.patch' >> "$dest/expected"
+    fi
+    if [[ $mode == modal ]]; then
+        echo '78c4d3525cbcd79d winewayland-disabled-owned-popup.patch' >> "$dest/expected"
     fi
     awk '/  winewayland-client-subsurface-zorder.patch$/ {show=1} show && /^[0-9a-f]+  .*\.patch$/ {print $1, $2}' "$info" | diff -u "$dest/expected" -
     echo "verified=$mode run=$run"

@@ -107,6 +107,10 @@ if kill -0 "$launcher" 2>/dev/null; then
         echo "45 seconds. Switch to AutoCAD, open A, then Options, then Cancel."
     fi
     (cd "$folder" && WINEDEBUG=-all "$WINELOADER" "$exe" watch) >"$INV_LOGDIR/windows.txt" 2>"$INV_LOGDIR/watch.err" || watch_rc=$?
+    if [[ $mode == dialogs && $watch_rc == 0 ]]; then
+        python3 -B "$here/exit-sample.py" "$launcher" "$INV_LOGDIR" > "$INV_LOGDIR/exit-summary.txt" &
+        sampler=$!
+    fi
     echo "Watch finished. Close AutoCAD."
 else
     watch_rc=2
@@ -118,6 +122,10 @@ if [[ -f $restore ]]; then
     restore_setting
 fi
 echo "launcher_exit=$rc"
+if [[ -n ${sampler:-} ]]; then
+    wait "$sampler" || echo 'exit sampling unavailable'
+    cat "$INV_LOGDIR/exit-summary.txt"
+fi
 shopt -s nullglob
 logs=("$INV_LOGDIR"/autocad-*.log)
 (( ${#logs[@]} == 1 )) || { echo "Expected one AutoCAD log in $INV_LOGDIR" >&2; exit 1; }
