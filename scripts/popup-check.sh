@@ -49,3 +49,36 @@ move_check()
 }
 move_check x86_64 || rc=1
 move_check i686 || rc=1
+
+modal_check()
+{
+    local arch=$1 log="$OUTDIR/modal-$1.out" result=0
+    start_compositor "modal-$arch" || return 1
+    WINEDEBUG='-all,+pid,trace+loaddll,trace+waylanddrv' timeout -k 5 60 ./wine \
+        "$HERE/probes/owned-modal-$arch.exe" > "$log" 2>&1 || result=1
+    ./server/wineserver -w
+    stop_compositor "modal-$arch"
+    tr -d '\r' < "$log" | grep -E '^case=|^phase=|^measurement='
+    grep -q 'winewayland[.]drv' "$log" || result=1
+    grep -q 'measurement=complete samples=10' "$log" || result=1
+    if grep -Ei 'protocol error|no parent|out of buffer' "$log"; then result=1; fi
+    awk -v variant="$VARIANT" '
+        /:WAYLAND_WindowPosChanged hwnd / {
+            split($0,a," hwnd "); split(a[2],b," ")
+            strip[b[1]]=index($0,"window (120,440)-(600,476)")
+            dialog[b[1]]=index($0,"window (240,160)-(500,340)")
+        }
+        /:wayland_surface_update_state_toplevel hwnd=|:wayland_win_data_update_wayland_state hwnd=.* subsurface owner=/ {
+            split($0,a," hwnd="); split(a[2],b," "); h=b[1]
+            if ($0 ~ /subsurface owner=/) {if (strip[h]) sub_seen[h]=1}
+            else {if (strip[h]) promoted++; if (dialog[h]) top_seen[h]=1}
+        }
+        END {
+            printf "strip_sub=%d strip_top=%d dialog_top=%d\n", length(sub_seen),promoted,length(top_seen)
+            if (length(sub_seen)!=2 || length(top_seen)!=2 || (variant=="candidate" && promoted)) exit 1
+        }' "$log" || result=1
+    echo "$arch modal result=$result compositor_ended=$COMP_ENDED"
+    [[ $result == 0 && $COMP_ENDED == 0 ]]
+}
+modal_check x86_64 || rc=1
+modal_check i686 || rc=1

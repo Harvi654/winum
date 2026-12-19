@@ -1,0 +1,82 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] winewayland: Keep disabled borderless popups attached during modal dialogs
+
+AI-assisted (Codex), original code; LGPL-2.1-or-later. Not submitted upstream.
+
+On Windows 10 the disabled strip stays at the bottom whether the strip
+or its owner owns the dialog. Wine 11.23 with the placement trial keeps
+the Win32 position but promotes the strip to a toplevel. It can stay
+there for the lifetime of a dialog that it owns.
+
+Preserve a live subsurface only while both windows are disabled. Verify
+the real owner before locking and the surface generation under the lock.
+Leave the dialog, framed windows and newly created surfaces alone.
+
+v1 (2026-12-19): Trial after owned popup placement and position-only moves.
+
+diff --git a/dlls/winewayland.drv/window.c b/dlls/winewayland.drv/window.c
+--- a/dlls/winewayland.drv/window.c
++++ b/dlls/winewayland.drv/window.c
+@@ -693,6 +693,23 @@
+     return FALSE;
+ }
+
++/* Disabling an owned popup for a modal dialog can make it managed,
++ * first while it is still active, then because it owns the dialog. */
++static BOOL is_disabled_owned_popup(HWND hwnd, HWND owner)
++{
++    DWORD style, owner_style, ex_style;
++
++    if (!owner || owner == hwnd) return FALSE;
++    style = NtUserGetWindowLongW(hwnd, GWL_STYLE);
++    if ((style & (WS_POPUP|WS_VISIBLE|WS_DISABLED)) != (WS_POPUP|WS_VISIBLE|WS_DISABLED) ||
++        (style & (WS_CHILD|WS_CAPTION|WS_THICKFRAME|WS_SYSMENU|WS_MINIMIZE|WS_MAXIMIZE))) return FALSE;
++    ex_style = NtUserGetWindowLongW(hwnd, GWL_EXSTYLE);
++    if (ex_style & (WS_EX_APPWINDOW|WS_EX_DLGMODALFRAME|WS_EX_WINDOWEDGE|WS_EX_CLIENTEDGE)) return FALSE;
++    if (NtUserGetWindowRelative(hwnd, GW_OWNER) != owner) return FALSE;
++    owner_style = NtUserGetWindowLongW(owner, GWL_STYLE);
++    return (owner_style & (WS_VISIBLE|WS_DISABLED|WS_MINIMIZE)) == (WS_VISIBLE|WS_DISABLED);
++}
++
+ /***********************************************************************
+  *           WAYLAND_DestroyWindow
+  */
+@@ -731,7 +748,7 @@
+     HWND owner = NtUserGetAncestor(hwnd, GA_ROOT);
+     struct wayland_surface *owner_surface;
+     struct wayland_win_data *data, *owner_data;
+-    BOOL move_only;
++    BOOL move_only, keep_popup;
+     BOOL managed, restack, check_owner = FALSE, fullscreen = swp_flags & WINE_SWP_FULLSCREEN;
+     LONG serial;
+
+@@ -740,11 +757,28 @@
+     /* Get the managed state with win_data unlocked, as is_window_managed
+      * may need to query win_data information about other HWNDs and thus
+      * acquire the lock itself internally. */
+-    if (!(managed = is_window_managed(hwnd, swp_flags, fullscreen, owner_hint, &check_owner)) && surface) owner = owner_hint;
++    managed = is_window_managed(hwnd, swp_flags, fullscreen, owner_hint, &check_owner);
++    keep_popup = managed && surface && !fullscreen && is_disabled_owned_popup(hwnd, owner_hint);
++    if ((!managed && surface) || keep_popup) owner = owner_hint;
+
+     if (!(data = wayland_win_data_get(hwnd))) return;
+     owner_data = owner && owner != hwnd ? wayland_win_data_get(owner) : NULL;
+     owner_surface = owner_data ? owner_data->wayland_surface : NULL;
++    if (keep_popup)
++    {
++        struct wayland_surface *popup = data->wayland_surface;
++
++        /* Keep only an existing attachment to the same live owner. */
++        if (owner_surface && owner_surface->role == WAYLAND_SURFACE_ROLE_TOPLEVEL &&
++            owner_surface->xdg_toplevel && popup && popup->role == WAYLAND_SURFACE_ROLE_SUBSURFACE &&
++            popup->wl_subsurface && popup->owner_hwnd == owner && popup->owner_id == owner_surface->id)
++            managed = FALSE;
++        else
++        {
++            owner_surface = NULL;
++            owner = hwnd;
++        }
++    }
+     if (check_owner && (!owner_surface || owner_surface->role != WAYLAND_SURFACE_ROLE_TOPLEVEL ||
+                         !owner_surface->xdg_toplevel))
+     {
