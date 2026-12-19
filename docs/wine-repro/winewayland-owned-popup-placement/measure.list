@@ -1,0 +1,1 @@
+owned-popup | docs/wine-repro/winewayland-owned-popup-placement/measure.c | -luser32 -lgdi32
