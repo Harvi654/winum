@@ -138,8 +138,9 @@ for this assertion. The focus helper labels a panel as "other".
 
 In two real AutoCAD samples the foreground A menu at (0,28)-(424,596)
 matched a single subsurface. The observed Options dialog in the first
-run matched a top-level. Physical menu placement and any transient
-Esc flash require independent visual confirmation. Drawing open and
+run matched a top-level. The maintainer confirmed the A menu now
+opens in the upper left. Esc records Cancel in the command history
+at the bottom without a center flash, matching Windows. Drawing open and
 close were responsive. Application exit was slow once and normal on
 the second run. Both launchers and observers exited zero.
 
