@@ -19,9 +19,15 @@ review. No behavior on a palette device was measured.
 | --- | --- |
 | Windows 10 MEASURE | Both widths, 32 bpp, RC_PALETTE clear, ten active transitions without either message |
 | [Standalone L1](https://github.com/Harvi654/winum/actions/runs/50321031532) | Windows 10 offline VM, x86_64 and i686 passed at 264edca. Both reported queries=0, changes=0, failures=0 and exit 0. |
-| Wine tests | Pending vanilla and paired user32, win32u and gdi32 |
-| CAD trial | Pending combined build and desktop check |
+| Wine tests | 2026-12-18, 264edca, both widths. Vanilla and baseline failed both new assertions as expected. The candidate passed palette. [L2 comparison](https://github.com/Harvi654/winum/actions/runs/50321031532/job/155276356758) failed on ten unexpected todo successes per width in user32.msg. |
+| CAD trial | Combined build passed at 264edca. Desktop check pending. |
 | Independent review | Pending |
+
+On 2026-12-19 v2 updates only existing msg expectations. The minimized
+restore sequence now matches, and two popup sequences can reach
+WM_ACTIVATEAPP without WM_QUERYNEWPALETTE. Both sides of L2 get the
+same tests. The standalone palette assertions and win32u code are
+unchanged. Paired verification remains pending.
 
 For upstream, report the generic activation test separately from the
 application timing. Do not assume every slow exit has this cause.

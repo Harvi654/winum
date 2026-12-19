@@ -14,6 +14,10 @@ calling the window procedure. Keep the existing behavior on palette
 devices and if the capability cannot be read. Leave explicit messages,
 palette realization, broadcast semantics and timeouts alone.
 
+v2 (2026-12-19): Drop the now passing restore sequence todo. Allow the
+Wine-only query to be absent in two popup sequences, keeping the other
+Wine-only activation events and the strict non-palette test intact.
+
 v1 (2026-12-18): Add a focused activation test and guard the query.
 
 diff --git a/dlls/user32/tests/Makefile.in b/dlls/user32/tests/Makefile.in
@@ -24,6 +28,30 @@ index 4bc7172..eb3a7d8 100644
  	msg.c \
 +	palette.c \
  	resource.c \
+diff --git a/dlls/user32/tests/msg.c b/dlls/user32/tests/msg.c
+--- a/dlls/user32/tests/msg.c
++++ b/dlls/user32/tests/msg.c
+@@ -1333,5 +1333,5 @@
+     { HCBT_ACTIVATE, hook|wine_only },
+     { EVENT_SYSTEM_FOREGROUND, winevent_hook|wparam|lparam|wine_only, 0, 0 },
+-    { WM_QUERYNEWPALETTE, sent|wine_only },
++    { WM_QUERYNEWPALETTE, sent|optional|wine_only },
+     { WM_ACTIVATEAPP, sent|wine_only },
+     { WM_NCACTIVATE, sent|wine_only },
+@@ -1410,5 +1410,5 @@
+     { HCBT_ACTIVATE, hook|wine_only },
+     { EVENT_SYSTEM_FOREGROUND, winevent_hook|wparam|lparam|wine_only, 0, 0 },
+-    { WM_QUERYNEWPALETTE, sent|wine_only },
++    { WM_QUERYNEWPALETTE, sent|optional|wine_only },
+     { WM_ACTIVATEAPP, sent|wine_only },
+     { WM_NCACTIVATE, sent|wine_only },
+@@ -5304,5 +5304,5 @@
+     flush_events();
+     ok_sequence(WmShowRestoreMinimizedOverlappedSeq,
+-                "ShowWindow(hwnd, SW_RESTORE): minimized overlapped", TRUE);
++                "ShowWindow(hwnd, SW_RESTORE): minimized overlapped", FALSE);
+
+     ShowWindow(hwnd, SW_MINIMIZE);
 diff --git a/dlls/user32/tests/palette.c b/dlls/user32/tests/palette.c
 new file mode 100644
 index 0000000..a32fed3
