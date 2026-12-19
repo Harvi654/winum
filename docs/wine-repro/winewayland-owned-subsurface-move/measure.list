@@ -1,0 +1,1 @@
+owned-move | docs/wine-repro/winewayland-owned-subsurface-move/measure.c | -luser32 -lgdi32
