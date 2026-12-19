@@ -10,7 +10,59 @@ prefix = re.compile(r'\s*(\d+)\.(\d{3}):([a-f0-9]+):([a-f0-9]+):trace:(\w+):(\w+
 result = re.compile(r'-> ((?:0x)?[0-9a-f]+)$')
 
 
-def summarize(lines, marker):
+def report_handoff(events, at, case):
+    # Preserve log order for events in the same millisecond. Refuse ambiguous
+    # pairings instead of attributing another WebView's frame to the page.
+    def field(data, name):
+        m = re.search(r'(?:^| )' + name + r'=([a-f0-9x]+)(?: |$)', data)
+        return m[1] if m else None
+
+    def matches(tag):
+        return [i for i,(t,data) in enumerate(events)
+                if -500 <= t-at <= 500 and data.startswith(tag + ' ')]
+
+    old, new = matches('detach'), matches('select')
+    if len(old) != 1 or len(new) != 1 or old[0] >= new[0]:
+        print(f'case={case} unpaired detach={len(old)} select={len(new)}')
+        return
+    a,b = old[0],new[0]
+    start, prev = events[a]
+    end, nxt = events[b]
+    h,k = field(prev,'child'),field(nxt,'child')
+    p,q = field(prev,'client'),field(nxt,'client')
+    if not all((h,k,p,q)):
+        print(f'case={case} missing_id')
+        return
+
+    def frame(seq, child):
+        return next(((t,data) for t,data in seq
+                     if data.startswith('swap ') and field(data,'child') == child), None)
+
+    before = frame(reversed(events[:a]), h)
+    after = frame(((t,data) for t,data in events[a+1:] if t <= at+500), k)
+    same_chain = '?'
+    if before and after and field(before[1],'chain') and field(after[1],'chain'):
+        same_chain = int(field(before[1],'chain') == field(after[1],'chain'))
+
+    def size(event):
+        m = event and re.search(r' size=(\d+x\d+)$', event[1])
+        return m[1] if m else '?'
+
+    gap = events[a+1:b]
+    destroyed = any(data == 'destroy client=' + p for _,data in gap)
+    commits = sum(data.startswith('commit ') for _,data in gap)
+    updated = sum(data.startswith('update client=' + p) for _,data in gap)
+    mapped = next((t for t,data in events[b+1:] if t <= at+500 and data.startswith('map ')
+                   and field(data,'client') == q and field(data,'child') == k
+                   and field(data,'visible') == '1' and field(data,'attached') == '1'), None)
+    print(f'case={case} gap_ms={end-start} same_hwnd={int(h==k)} same_ptr={int(p==q)} '
+          f'old_mapped={int(field(prev,"mapped")=="1")} destroyed_in_gap={int(destroyed)} '
+          f'updates_in_gap={updated} commits_all={commits} same_chain_id={same_chain} '
+          f'size={size(before)}->{size(after)} map_ms={mapped-start if mapped is not None else "?"} '
+          f'swap_ms={after[0]-start if after else "?"}')
+
+
+def summarize(lines, marker, handoff=False):
     first, roots, boxes, live = {}, Counter(), {}, {}
     interactions, clips = [], []
     stacks, waits = defaultdict(list), defaultdict(Counter)
@@ -23,7 +75,7 @@ def summarize(lines, marker):
     client_rect = re.compile(r'hwnd=(0x[0-9a-f]+) rect=\((-?\d+),(-?\d+)\)-\((-?\d+),(-?\d+)\)')
     promotions = 0
     for line in lines:
-        if not any(x in line for x in (':openflash:', ':NtWaitFor', ':clientclip:', ':WAYLAND_WindowPosChanged ',
+        if not any(x in line for x in (':wayland_client_surface_destroy ', ':wayland_client_surface_update ', ':openflash:', ':NtWaitFor', ':clientclip:', ':WAYLAND_WindowPosChanged ',
                                        ':wayland_surface_reconfigure_client ', ':wayland_restack_client_surfaces ',
                                        ':wayland_surface_attach_shm ', ':wayland_surface_update_state_toplevel ', ':loaddll:', ':WAYLAND_DestroyWindow ')):
             continue
@@ -34,6 +86,9 @@ def summarize(lines, marker):
         key = pid, tid
         if channel == 'openflash':
             flash[pid].append((t, data.strip()))
+        elif handoff and fn in ('wayland_client_surface_destroy', 'wayland_client_surface_update'):
+            if m := re.search(r'/((?:0x)?[a-f0-9]+)$', data.strip()):
+                flash[pid].append((t, fn.rsplit('_',1)[1] + ' client=' + m[1]))
         elif channel == 'loaddll':
             first.setdefault(pid, key)
         elif channel == 'clientclip' and data.startswith('remote bounds '):
@@ -98,6 +153,10 @@ def summarize(lines, marker):
                         stats['timeout'] += int(s[1],16) == 0x102
                         stats['infinite'] += limit == 'infinite'
     print(f'dialogs={len(interactions)} strip_top_requests={promotions} last_wait_event_ms={last}')
+    if handoff:
+        for i,(start,_,pid) in enumerate(interactions[:10],1):
+            report_handoff(flash[pid], start, i)
+        return
     for i,(start,end,pid) in enumerate(interactions[:10],1):
         def counts(at):
             if at is None:
@@ -174,7 +233,8 @@ def report_flash(events, at):
 
 
 if __name__ == '__main__':
-    folder = Path(sys.argv[1])
+    handoff = sys.argv[1] == '--handoff'
+    folder = Path(sys.argv[2 if handoff else 1])
     log, = folder.glob('autocad-*.log')
     with log.open(errors='replace') as lines:
-        summarize(lines, int((folder/'watch-finished').read_text()))
+        summarize(lines, int((folder/'watch-finished').read_text()), handoff)

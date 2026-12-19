@@ -336,3 +336,25 @@ within +/-500 ms of its first top-level request. Large placements are
 at least 1500 by 600. Changes include up to twelve timestamped events
 across the process, including small remote windows. An unmatched swap
 at a window boundary can simply have returned outside it.
+
+KDE trial ec0b75e (50537552413), seven Start Open/Cancel cycles.
+The observed grey flashes on 1, 4 and 6 coincide with process-wide
+detach to select gaps of 358, 286 and 309 ms. The four clean cycles
+had gaps of 2, 3, 3 and 3 ms. No strip promotions, remote frame drops
+or viewport changes were seen in the sampled intervals. Exit felt
+normal. The 17.4 s sampler span starts at watch completion, not Close.
+
+Run `python3 -B close-summary.py --handoff "$LOG_DIR"` on that saved
+flash run. Compare the old and new child handles, client addresses,
+last swap before detach and first swap after detach through +500 ms
+from the dialog request. Map and swap offsets are from detach.
+Commits cover all traced restacks in the process. Address equality
+alone cannot exclude allocator reuse. Destroy and update counts use
+driver records strictly between detach and select in log order.
+
+In this trial wayland_update_remote_client logs select *before* evicting
+a previous client. Detach first suggests checking the separate path
+through use_window_client_surface(FALSE), which detaches a remote surface
+even when caching it. Confirm the window and surface lifetime before
+changing this path. A true hide, destruction or reparent must still
+remove the obsolete content.
