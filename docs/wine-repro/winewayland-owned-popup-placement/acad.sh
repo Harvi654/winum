@@ -5,6 +5,11 @@ umask 077
 here=$(cd "$(dirname "$0")" && pwd)
 unset GH_TOKEN
 mode=${2:-menu}
+diagnose=0
+if [[ $mode == diagnose ]]; then
+    mode=dialogs
+    diagnose=1
+fi
 [[ $mode == menu || $mode == dialogs ]] || exit 2
 : "${WAYLAND_DISPLAY:?Use a Plasma Wayland terminal}"
 : "${CLIP_WORK:?Set CLIP_WORK to the trial directory}"
@@ -91,6 +96,10 @@ else
     echo 'registry=unchanged'
 fi
 export WINEDEBUG='-all,+pid,+timestamp,trace+loaddll,err+waylanddrv,acad.exe:trace+waylanddrv'
+if (( diagnose )); then
+    export WINEDEBUG="$WINEDEBUG,acad.exe:trace+clientclip,acad.exe:trace+sync"
+    echo "Local sync trace can be large. Use only a blank drawing. Share summaries only."
+fi
 bash "$HOME/inventor-on-linux/scripts/launch.sh" >"$INV_LOGDIR/launcher.txt" 2>&1 &
 launcher=$!
 if [[ $mode == dialogs ]]; then
@@ -104,13 +113,17 @@ if kill -0 "$launcher" 2>/dev/null; then
     if [[ $mode == dialogs ]]; then
         python3 -B "$here/exit-sample.py" "$launcher" "$INV_LOGDIR" > "$INV_LOGDIR/exit-summary.txt" &
         sampler=$!
-        echo "45 seconds. Start Open, Cancel, new blank drawing, Open, Cancel, Save As, Cancel. Do not save."
+        if (( diagnose )); then
+            echo "45 seconds. Start Open and Cancel six times, new blank drawing, Open, Cancel, Save As, Cancel. Do not save."
+        else
+            echo "45 seconds. Start Open, Cancel, new blank drawing, Open, Cancel, Save As, Cancel. Do not save."
+        fi
     else
         echo "45 seconds. Switch to AutoCAD, open A, then Options, then Cancel."
     fi
     (cd "$folder" && WINEDEBUG=-all "$WINELOADER" "$exe" watch) >"$INV_LOGDIR/windows.txt" 2>"$INV_LOGDIR/watch.err" || watch_rc=$?
     if [[ $mode == dialogs ]]; then
-        touch "$INV_LOGDIR/watch-finished"
+        python3 -c 'import time; print(time.clock_gettime_ns(time.CLOCK_BOOTTIME)//1000000)' > "$INV_LOGDIR/watch-finished"
     fi
     echo "Watch finished. Close AutoCAD."
 else
@@ -131,7 +144,9 @@ shopt -s nullglob
 logs=("$INV_LOGDIR"/autocad-*.log)
 (( ${#logs[@]} == 1 )) || { echo "Expected one AutoCAD log in $INV_LOGDIR" >&2; exit 1; }
 echo "watch_exit=$watch_rc"
-if [[ $mode == dialogs && -f $INV_LOGDIR/windows.txt ]]; then
+if (( diagnose )) && [[ -s $INV_LOGDIR/watch-finished ]]; then
+    python3 -B "$here/close-summary.py" "$INV_LOGDIR" | tee "$INV_LOGDIR/close-summary.txt"
+elif [[ $mode == dialogs && -f $INV_LOGDIR/windows.txt ]]; then
     python3 -B "$here/dialogs.py" "$INV_LOGDIR" | tee "$INV_LOGDIR/dialogs.txt"
 elif [[ -f $INV_LOGDIR/windows.txt ]]; then
     python3 -B "$here/roles.py" "$INV_LOGDIR/windows.txt" "${logs[0]}" | tee "$INV_LOGDIR/summary.txt"

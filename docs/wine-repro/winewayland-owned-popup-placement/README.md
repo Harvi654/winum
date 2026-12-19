@@ -266,3 +266,29 @@ destroys it first. Do not remove the disabled-owner guard globally.
 The fast run returned exit_leader=unavailable. The observer now looks up
 the leader during the watch and separates an early exit from missing samples.
 Counts still only cover the post-watch interval, not the exact close click.
+
+### Cancel control and optional close diagnostics
+
+Run baseline.sh modal cancel with the current modal build. The last
+argument selects [29c303c](https://github.com/Harvi654/winum/actions/runs/50529679802).
+Use the same fresh bundle in the offline Windows VM. Each hidden-live
+sample is taken while the dialog HWND still exists. Root-first and
+strip-first cover the two owner enable orders. The 700 ms observation
+deliberately extends the original interval. Check the strip visually.
+
+After [the new package](https://github.com/Harvi654/winum/actions/runs/50529789772)
+is available, compare baseline.sh cancel cancel and run acad.sh cancel
+diagnose. Use only a blank drawing. Repeat Start Open and Cancel six times,
+then check drawing Open and Save As without saving. Close promptly after
+the observer ends. Local sync logs can be large and affect timing. Share
+only summaries, never raw logs. The original dialogs mode remains available.
+
+The summary counts remote bound updates as visible/empty/unavailable in
+the range from 100 ms before to 250 ms after each map and hide. These are
+process-wide hints, not compositor frames. The strip counter counts top
+requests, not distinct transitions. Waits are paired per thread and API.
+The post-watch portion of returned waits of at least 100 ms is aggregated.
+A pending wait has no matching return. Nested calls can overlap. The
+root-position thread is estimated from 1920x1040 window events. Compare
+it with first load and the separate Linux leader samples. The marker is
+the watch end, not the close request. This mode does not trace keystrokes.
