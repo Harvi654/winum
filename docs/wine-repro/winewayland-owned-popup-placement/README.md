@@ -310,3 +310,19 @@ count restacks/client placements/retry exhaustion, large client geometry
 updates on a root-sized window/large shared-memory attachments, and
 remote viewport crops/resets. These process-level proxies cannot establish
 a display frame, a specific WebView or actual container mapping.
+
+### Intermittent grey background during Open
+
+On KDE with 2c34475, the first and approximately sixth Open flashed.
+All first seven dialog maps had only visible remote bounds, no exhausted
+restack retries and no viewport changes in the -100..+250 ms window.
+Cases 4/5/6 had 14/14/15 restacks and identical placement, large geometry
+and large SHM counts (2/12/2). These counts cannot identify a lost frame.
+The main window was destroyed 2316 ms before the observer finished.
+Of 41711 paired waits on the root thread, the longest in the final window
+was 1680 ms, ending 64092 ms before destruction. No long timeout was
+observed there. This fast exit does not explain the separate slow exits.
+
+The isolated open-flash debug workflow adds owner map, detach, painter
+order and GL swap events to the Cancel build. No pixel capture. Keep all
+raw traces local. The trace is excluded from release builds.

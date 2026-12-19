@@ -1,0 +1,100 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [DEBUG] Trace owner GL swaps and remote surface mapping during dialog transitions
+
+AI-assisted (Codex), original code. LGPL-2.1-or-later. Not submitted upstream.
+
+On the Cancel trial a brief grey background can appear during Open
+despite nonempty clipping bounds. Log local state on the existing paths.
+This adds no queries or waits. A swap return does not prove display.
+Diagnostic only, after 2c34475. Never in the release series.
+
+--- a/dlls/win32u/opengl.c
++++ b/dlls/win32u/opengl.c
+@@ -38,6 +38,7 @@
+ #include "dibdrv/dibdrv.h"
+ 
+ WINE_DEFAULT_DEBUG_CHANNEL(wgl);
++WINE_DECLARE_DEBUG_CHANNEL(openflash);
+ 
+ struct opengl_thread_data
+ {
+@@ -3958,6 +3959,7 @@
+         !NtUserIsWindowVisible( swapchain->drawable->hwnd ))
+     {
+         client_surface_update( swapchain->drawable->client );
++        TRACE_(openflash)( "drop child=%p chain=%#x slot=%u\n", swapchain->drawable->hwnd, global, index );
+         TRACE( "Discarding hidden remote frame %#x slot %u\n", global, index );
+         goto release;
+     }
+@@ -3984,7 +3986,10 @@
+     funcs->p_glDeleteFramebuffers( 1, &fbo );
+     funcs->p_glDeleteTextures( 1, &tex );
+ 
++    TRACE_(openflash)( "swap child=%p chain=%#x slot=%u size=%dx%d\n", swapchain->drawable->hwnd,
++                       global, index, (int)dst.cx, (int)dst.cy );
+     opengl_drawable_swap( swapchain->drawable );
++    TRACE_(openflash)( "returned child=%p chain=%#x slot=%u\n", swapchain->drawable->hwnd, global, index );
+ 
+     make_client_context_current();
+ 
+--- a/dlls/winewayland.drv/window.c
++++ b/dlls/winewayland.drv/window.c
+@@ -34,6 +34,7 @@
+ #include "wine/debug.h"
+ 
+ WINE_DEFAULT_DEBUG_CHANNEL(waylanddrv);
++WINE_DECLARE_DEBUG_CHANNEL(openflash);
+ 
+ 
+ static int wayland_win_data_cmp_rb(const void *key,
+@@ -416,6 +417,7 @@
+     wayland_win_data_lock();
+     if (!list_empty(&client->remote_entry))
+     {
++        TRACE_(openflash)("detach child=%p client=%p mapped=%d\n", client->client.hwnd, client, client->mapped);
+         list_remove(&client->remote_entry);
+         list_init(&client->remote_entry);
+         wayland_client_surface_attach(client, NULL, NULL);
+@@ -443,6 +445,7 @@
+             wayland_win_data_unlock();
+             return;
+         }
++        TRACE_(openflash)("select child=%p client=%p\n", hwnd, client);
+         if ((old = find_remote_client(hwnd))) wayland_detach_remote_client(old);
+         list_add_tail(&remote_clients, &client->remote_entry);
+         wayland_stacking_changed();
+@@ -457,6 +460,9 @@
+         wl_surface_attach(client->container, visible ? client->map_buffer->wl_buffer : NULL, 0, 0);
+         wl_surface_damage(client->container, 0, 0, 1, 1);
+         wl_surface_commit(client->container);
++        TRACE_(openflash)("map child=%p client=%p visible=%d excluded=%d root_change=%d attached=%d\n",
++                          hwnd, client, visible, client->remote_excluded, previous_id != client->toplevel_id,
++                          !!client->wl_subsurface);
+         client->mapped = visible;
+     }
+     wayland_win_data_unlock();
+@@ -613,6 +619,9 @@
+             client->toplevel == toplevel && client->toplevel_id == surface->id)
+         {
+             TRACE("client hwnd=%p above %p\n", order[i], below);
++            TRACE_(openflash)("place child=%p remote=%d mapped=%d rect=%s\n", order[i],
++                              !!client->container, client->container && client->mapped,
++                              wine_dbgstr_rect(&client->client.monitor_rect));
+             wl_subsurface_place_above(client->wl_subsurface, below);
+             below = client->container ? client->container : client->wl_surface;
+         }
+@@ -628,12 +637,14 @@
+             owned->wl_subsurface && owned->owner_hwnd == toplevel && owned->owner_id == surface->id)
+         {
+             TRACE("owned hwnd=%p above %p\n", popups[i], below);
++            TRACE_(openflash)("owned child=%p rect=%s\n", popups[i], wine_dbgstr_rect(&child->rects.visible));
+             wl_subsurface_place_above(owned->wl_subsurface, below);
+             below = owned->wl_surface;
+         }
+         wayland_win_data_release(child);
+     }
+ 
++    TRACE_(openflash)("commit root=%p\n", toplevel);
+     surface->stacking_serial = serial;
+     /* Subsurface stacking is applied on the parent's commit. */
+     wl_surface_commit(surface->wl_surface);
