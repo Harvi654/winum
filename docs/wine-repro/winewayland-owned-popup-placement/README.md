@@ -369,3 +369,20 @@ ec0b75e baseline. Check the physical image even if the gap check passes.
 Keeping a container attached cannot guarantee that EGL keeps the pixels.
 After the watch, also check opening a blank drawing, Start and back to the
 drawing before closing without saving. The sampler includes that time.
+
+KDE results for the same Start Open/Cancel sequence with WebView2 on GL
+
+| Instrumented run | Visible flashes | Long gaps (at least 100 ms) | Strip top-level requests |
+| --- | --- | --- | --- |
+| 50537552413 (ec0b75e) | 3/7 | 3/7 | 0 |
+| 50543201010 (d13a6ba) | 0/7 | 0/7 | 0 |
+
+On the candidate, cases 2 and 6 had no mapping transitions in the
+sampled window. The other five selected the replacement, detached the
+old surface and mapped the new one within the same timestamp millisecond.
+All seven swap calls returned. The checker reports zero for a detach
+at or after the swap request. Physical observation confirms no grey
+flash. The new drawing opened and switching back to Start worked.
+The launcher exited with status 0 and the registry was restored.
+The 36.453 s post-watch span includes manual checks and cannot measure
+shutdown latency. The sync trace was disabled.

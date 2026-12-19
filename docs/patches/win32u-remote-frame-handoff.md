@@ -28,9 +28,11 @@ Wayland mutex. No change to release of the D3DKMT slots.
 | Level | Evidence |
 | --- | --- |
 | Reference | Windows 10 visible-child on both widths displayed green then blue on resize. No Windows timing assertion for a Wine cache. |
-| L0/L2 | Dedicated build and paired X11/KWin suites pending. |
+| L0 | 2026-12-19, d13a6ba, [run 50543201010](https://github.com/Harvi654/winum/actions/runs/50543201010). Package, baseline and candidate builds succeeded. |
+| L2 | [Comparison](https://github.com/Harvi654/winum/actions/runs/50543201010/job/155974766811) exited 0 on both backends. X11 had 58 units and zero regressions. KWin had six units and zero classified regressions. Four advisory user32 win/msg units failed to finish on both sides across both widths. Two changes were classified as known flaky. |
 | Local | Applied with fuzz zero. Extracted helper checks with synthetic callbacks under ASan/UBSan covered reuse, shared expiry, hide, reparent and failed timer setup. |
-| L3/L4 | See winewayland-owned-popup-placement/handoff-check.py. Six or more same-size chain changes, no long gaps and no grey flash by physical observation. Check Start to drawing, resize, hide, close and helper loss. Pending. |
+| L3 | d13a6ba, KDE Plasma 6. All seven same-size chain changes returned. The checker found zero gaps of 100 ms or more and exited 0. No command strip top-level requests. |
+| L4 (targeted) | AutoCAD Start Open/Cancel flashed on 3 of 7 attempts with ec0b75e and 0 of 7 with d13a6ba. A new drawing and return to Start worked. This covers the WebView2 ANGLE GL trial with EmulateModeset. Default Vulkan and the other consumers remain unverified. |
 
 Run the checker on a saved flash trial with the log directory as argument.
 Exit 1 means a gap of at least 100 ms, 2 incomplete and 0 no long gap.

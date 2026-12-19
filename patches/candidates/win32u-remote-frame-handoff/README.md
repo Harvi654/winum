@@ -10,5 +10,9 @@ surface presents again it takes over without a detach. Selection of another
 client continues to evict the previous one in the driver. The system timer
 is a fallback for an abandoned frame. It never waits for a new frame.
 
-Still needed: CI, desktop comparison, hide/resize and process exit under
-churn, review of timer lifetime and independent cross review. Do not promote.
+Run 50543201010 passed the paired comparison with the limitations on
+the patch page. The KDE desktop trial had zero visible flashes in seven
+Opens, down from three. See docs/patches/win32u-remote-frame-handoff.md.
+
+Still needed are resize and process exit under churn, review of timer
+lifetime and independent cross review. Do not promote.
