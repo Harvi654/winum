@@ -87,3 +87,16 @@ The original owned-menu probe has WS_POPUP. W8 has WS_SYSMENU but
 neither WS_POPUP nor WS_CAPTION. The eighth phase sets that style
 before showing the window and reports the resulting bits. Its Windows
 reference is pending. No user-specific identifiers are used in the test.
+
+Use `bash baseline.sh bundle` for the eight-phase [bundle at edf2c6c](https://github.com/Harvi654/winum/actions/runs/50489041148).
+Copy only the new bundle directory to the offline VM. Run the batch
+file again in that fresh directory. Compare application-menu, the
+actual style bits and the completion lines on both widths. The older
+watch runner remains pinned to the original bundle.
+
+Use `bash baseline.sh` for the same EXEs with the verified 264edca
+Wine package under KDE. It creates a separate prefix, prints role
+transitions and stores logs outside the source tree. No CAD launch
+is involved. Record whether the last green rectangle appears at the
+owner's upper left or in the center. Win32 hit tests and GetPixel
+alone do not establish physical placement on Wayland.
