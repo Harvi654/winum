@@ -361,3 +361,19 @@ the early managed branch because neither SWP_NOACTIVATE nor
 SWP_HIDEWINDOW is set. Zero leaves the active HWND, styles, managed
 owned windows and owner surface availability to investigate. The last
 position is a correlation, not a call stack.
+
+Both Esc events had 0x3c17 on promotion and 0x1c on return. Both
+include SWP_NOACTIVATE. Neither requests fullscreen. The separate
+hwnd == get_active_window() check can still succeed. Wine 11.23
+win32u/window.c also moves owned windows with flags compatible with
+0x3c17 after redundant z-order and client changes are suppressed.
+
+Run `bash "$CLIP_TEST" activation` with the same two taps. This adds
+acad.exe trace+win to the popup trial. Use only a test drawing, no
+private input, and keep logs local. The summary shows per-thread
+set_active_window requests (previous to requested, success unknown),
+owned-window moves and the last observed style/ex-style. Labels
+are local to each run. A later request's previous HWND can help
+confirm a successful activation. If the sequence remains ambiguous,
+trace the actual managed branch and owner surface before changing
+policy. Preserve normal activation, keyboard focus and real dialogs.

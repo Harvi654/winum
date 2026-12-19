@@ -1,7 +1,6 @@
 """Summarize Wine 11.23 Wayland window state around Esc without logging titles."""
 from collections import Counter
 import re
-import sys
 
 from pause import MASK, prefix
 
@@ -9,7 +8,10 @@ position = re.compile(r'hwnd (0x[0-9a-f]+) new_rects \{ window (\(-?\d+,-?\d+\)-
 state = re.compile(r'hwnd=(0x[0-9a-f]+) (?:window_state=|subsurface owner=(0x[0-9a-f]+))')
 
 
-def report(lines, changes_only=False):
+def report(lines, changes_only=False, activation=False):
+    styles = {}
+    threads = {}
+    extra = Counter()
     positions = {}
     ids, rects, roles = {}, {}, {}
     events = Counter()
@@ -17,10 +19,13 @@ def report(lines, changes_only=False):
     markers = 0
 
     def label(hwnd):
+        if hwnd in ('(nil)', '0x0'):
+            return 'none'
         return ids.setdefault(hwnd, 'W%d' % (len(ids) + 1))
 
     for line in lines:
         if not any(k in line for k in (' new_rects ', ' subsurface owner=', ' window_state=',
+                                       ':set_active_window ', ' owned by ', ' ex_style ',
                                        ':keyboard_handle_key ', ':xdg_toplevel_handle_configure ')):
             continue
         m = prefix.match(line)
@@ -34,6 +39,22 @@ def report(lines, changes_only=False):
             continue
         if esc is not None and (pid != app or (tick - esc) & MASK > 2000):
             continue
+        if activation:
+            if m := re.match(r'hwnd (0x[0-9a-f]+), rects .*?, style (0x[0-9a-f]+|0), ex_style (0x[0-9a-f]+|0) ->', data):
+                styles[pid, m[1]] = m[2] + '/' + m[3]
+                continue
+            thread = threads.setdefault((pid, tid), len(threads) + 1)
+            if esc is not None:
+                event = None
+                if fn == 'set_active_window' and (m := re.match(r'hwnd (0x[0-9a-f]+|\(nil\)), previous (0x[0-9a-f]+|\(nil\)),', data)):
+                    event = f'active_request={label(m[2])}->{label(m[1])}'
+                elif m := re.match(r'moving (0x[0-9a-f]+) owned by (0x[0-9a-f]+) after ', data):
+                    event = f'move_owned={label(m[1])} owner={label(m[2])}'
+                if event:
+                    extra[markers] += 1
+                    if extra[markers] <= 20:
+                        print(f'esc={markers} +{(tick-esc)&MASK}ms T{thread} {event}')
+                    continue
         transition = False
         if fn == 'WAYLAND_WindowPosChanged' and (m := position.match(data)):
             hwnd, rect, flags = m.groups()
@@ -67,6 +88,8 @@ def report(lines, changes_only=False):
                 activates = int(not (bits & (0x10 | 0x80)))
                 suffix = (f'last_pos_ms_before={(tick-when)&MASK} flags=0x{bits:08x} '
                           f'activation_rule={activates} fullscreen={bits >> 31}')
+            if activation:
+                suffix += f' T{thread} style/ex={styles.get((pid, hwnd), "?")}'
             print(f'esc={markers} +{(tick-esc)&MASK}ms {label(hwnd)} {detail} {suffix}')
             events[markers] += 1
         elif esc is not None:
@@ -76,6 +99,8 @@ def report(lines, changes_only=False):
                 if len(events) <= 40:
                     print(f'esc={markers} +{(tick-esc)&MASK}ms {key[1]} {detail}')
             events[key] += 1
+    if activation:
+        print(f'activation_or_move={sum(extra.values())} omitted={sum(max(0, n-20) for n in extra.values())}')
     if changes_only:
         print(f'esc_markers={markers} transitions={sum(events.values())}')
         return
@@ -86,7 +111,8 @@ if __name__ == '__main__':
     import argparse
     parser = argparse.ArgumentParser()
     parser.add_argument('--roles', action='store_true')
+    parser.add_argument('--activation', action='store_true')
     parser.add_argument('log')
     args = parser.parse_args()
     with open(args.log, errors='replace') as stream:
-        report(stream, args.roles)
+        report(stream, args.roles or args.activation, args.activation)
