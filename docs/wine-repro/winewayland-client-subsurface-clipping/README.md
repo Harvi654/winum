@@ -346,3 +346,18 @@ last observed update and can be stale across hide or destruction.
 A top-level configure does not report the compositor's screen position.
 Compare the requested window rectangle with the observed flash and look
 for a temporary top-level or an owner change before proposing a fix.
+
+In the 264edca trial the 1154x27 strip at (383,980) switched from
+subsurface to top-level and back at +12/+35 ms and +5/+33 ms after
+two Esc events. Its rectangle stayed fixed. The smaller popup kept
+the strip as its parent. The two top-level configure sequences support
+the placement hypothesis but do not report the physical position.
+
+Use `python3 -B popup.py --roles /path/to/autocad-run.log` on an existing
+popup trace. It includes the last same-thread WindowPosChanged flags
+for that window since Esc, even if the rectangle did not change.
+For a non-child window, activation_rule=1 means Wine 11.23 would take
+the early managed branch because neither SWP_NOACTIVATE nor
+SWP_HIDEWINDOW is set. Zero leaves the active HWND, styles, managed
+owned windows and owner surface availability to investigate. The last
+position is a correlation, not a call stack.
