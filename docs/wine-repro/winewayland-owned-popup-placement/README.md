@@ -326,3 +326,13 @@ observed there. This fast exit does not explain the separate slow exits.
 The isolated open-flash debug workflow adds owner map, detach, painter
 order and GL swap events to the Cancel build. No pixel capture. Keep all
 raw traces local. The trace is excluded from release builds.
+
+Use `bash "$POPUP_TEST" flash flash` with run 50537552413 (ec0b75e).
+Start with no drawing. After Enter, repeat Open, wait two seconds,
+Cancel, wait two seconds, up to eight times. Note the Open numbers
+with grey backgrounds. Close after the watch ends. There is no +sync
+in this trial. For each file dialog the indented line counts events
+within +/-500 ms of its first top-level request. Large placements are
+at least 1500 by 600. Changes include up to twelve timestamped events
+across the process, including small remote windows. An unmatched swap
+at a window boundary can simply have returned outside it.

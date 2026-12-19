@@ -9,7 +9,8 @@ popup_runtime() {
         move) run=50505100670 artifact=popup-move-wine commit=2b0f1e5 pkg=popup-move-50505100670 ;;
         modal) run=50520123223 artifact=popup-modal-wine commit=d2569db pkg=popup-modal-50520123223 ;;
         cancel) run=50529789772 artifact=popup-cancel-wine commit=2c34475 pkg=popup-cancel-50529789772 ;;
-        *) echo "Use baseline, candidate, move, modal or cancel." >&2; return 2 ;;
+        flash) run=50537552413 artifact=popup-flash-debug commit=ec0b75e pkg=popup-flash-50537552413 ;;
+        *) echo "Use baseline, candidate, move, modal, cancel or flash." >&2; return 2 ;;
     esac
     file="$name.tar.xz"
     if [[ ! -f $pkg/$file ]]; then
@@ -35,14 +36,17 @@ END
     if [[ $mode != baseline ]]; then
         echo '5012204b6b5c9965 winewayland-owned-popup-placement.patch' >> "$dest/expected"
     fi
-    if [[ $mode == move || $mode == modal || $mode == cancel ]]; then
+    if [[ $mode == move || $mode == modal || $mode == cancel || $mode == flash ]]; then
         echo '457db848dcbe744d winewayland-owned-subsurface-move.patch' >> "$dest/expected"
     fi
-    if [[ $mode == modal || $mode == cancel ]]; then
+    if [[ $mode == modal || $mode == cancel || $mode == flash ]]; then
         echo '78c4d3525cbcd79d winewayland-disabled-owned-popup.patch' >> "$dest/expected"
     fi
-    if [[ $mode == cancel ]]; then
+    if [[ $mode == cancel || $mode == flash ]]; then
         echo '146249393f796172 winewayland-popup-dialog-hide.patch' >> "$dest/expected"
+    fi
+    if [[ $mode == flash ]]; then
+        echo '28ead97c669a8265 open-flash.patch' >> "$dest/expected"
     fi
     awk '/  winewayland-client-subsurface-zorder.patch$/ {show=1} show && /^[0-9a-f]+  .*\.patch$/ {print $1, $2}' "$info" | diff -u "$dest/expected" -
     echo "verified=$mode run=$run"

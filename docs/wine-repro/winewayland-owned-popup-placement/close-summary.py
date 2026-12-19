@@ -17,12 +17,13 @@ def summarize(lines, marker):
     last = None
     roots_seen, destroyed = set(), {}
     activity = defaultdict(list)
+    flash = defaultdict(list)
     slow = defaultdict(list)
     returned = Counter()
     client_rect = re.compile(r'hwnd=(0x[0-9a-f]+) rect=\((-?\d+),(-?\d+)\)-\((-?\d+),(-?\d+)\)')
     promotions = 0
     for line in lines:
-        if not any(x in line for x in (':NtWaitFor', ':clientclip:', ':WAYLAND_WindowPosChanged ',
+        if not any(x in line for x in (':openflash:', ':NtWaitFor', ':clientclip:', ':WAYLAND_WindowPosChanged ',
                                        ':wayland_surface_reconfigure_client ', ':wayland_restack_client_surfaces ',
                                        ':wayland_surface_attach_shm ', ':wayland_surface_update_state_toplevel ', ':loaddll:', ':WAYLAND_DestroyWindow ')):
             continue
@@ -31,7 +32,9 @@ def summarize(lines, marker):
         sec, ms, pid, tid, channel, fn, data = m.groups()
         t = (int(sec)*1000 + int(ms) - marker + 2**31) % 2**32 - 2**31
         key = pid, tid
-        if channel == 'loaddll':
+        if channel == 'openflash':
+            flash[pid].append((t, data.strip()))
+        elif channel == 'loaddll':
             first.setdefault(pid, key)
         elif channel == 'clientclip' and data.startswith('remote bounds '):
             clips.append((pid, t, data.split()[-1]))
@@ -105,8 +108,13 @@ def summarize(lines, marker):
         print(f'case={i} open_bounds={counts(start)} hide_bounds={counts(end)} '
               f"stack/client/retry={c['stack']}/{c['client']}/{c['retry']} "
               f"large/shm={c['large']}/{c['shm']} crop/reset={c['crop']}/{c['reset']}")
+        if flash[pid]:
+            report_flash(flash[pid], start)
     if not roots:
         print('root_thread=unknown')
+        return
+    if last is None:
+        print('wait_trace=unavailable_or_disabled')
         return
     root = roots.most_common(1)[0][0]
     for label,key in [('root_pos',root),('first_load',first.get(root[0]))]:
@@ -131,6 +139,38 @@ def summarize(lines, marker):
         pending = sum(len(v) for (thread,_),v in stacks.items() if thread==key)
         print(f"role={label} returns={w['returns']} long={w['long']} timeout_long={w['timeout']} "
               f"infinite_long={w['infinite']} sum_long_ms={w['sum']} max_ms={w['max']} pending={pending}")
+
+
+def report_flash(events, at):
+    # Scope the summary to the dialog's process. Only emit known labels and offsets.
+    relevant = [(t-at, data) for t,data in events if -500 <= t-at <= 500]
+    counts = Counter()
+    changes = []
+    for dt,data in relevant:
+        tag = data.split(' ',1)[0]
+        if tag == 'map':
+            tag = 'on' if 'visible=1' in data else 'off'
+            counts['excluded'] += 'excluded=1' in data
+            counts['unattached'] += 'attached=0' in data
+            counts['reparent'] += 'root_change=1' in data
+        elif tag in ('place','owned'):
+            box = re.search(r'rect=\((-?\d+),(-?\d+)\)-\((-?\d+),(-?\d+)\)', data)
+            if not box:
+                counts['unknown_rect'] += 1
+                continue
+            x,y,r,b = map(int,box.groups())
+            if r-x < 1500 or b-y < 600:
+                continue
+            if tag == 'place':
+                tag = 'local' if 'remote=0' in data else ('mapped' if 'mapped=1' in data else 'unmapped')
+        if tag in ('select','detach','on','off','drop','owned','local','unmapped'):
+            changes.append(f'{tag}@{dt:+d}')
+        counts[tag] += 1
+    def totals(keys):
+        return '/'.join(str(counts[k]) for k in keys.split())
+    print(f"  commits={counts['commit']} large_mapped/unmapped/local/owned={totals('mapped unmapped local owned')} "
+          f"swap/return/drop={totals('swap returned drop')} excluded/unattached/root_change={totals('excluded unattached reparent')} "
+          f"unknown_rect={counts['unknown_rect']} changes={len(changes)} " + ' '.join(changes[:12]))
 
 
 if __name__ == '__main__':

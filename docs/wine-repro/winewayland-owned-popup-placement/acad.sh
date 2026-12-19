@@ -6,6 +6,12 @@ here=$(cd "$(dirname "$0")" && pwd)
 unset GH_TOKEN
 mode=${2:-menu}
 diagnose=0
+flash=0
+if [[ $mode == flash ]]; then
+    [[ ${1:-} == flash ]] || exit 2
+    mode=dialogs
+    flash=1
+fi
 if [[ $mode == diagnose ]]; then
     mode=dialogs
     diagnose=1
@@ -96,7 +102,9 @@ else
     echo 'registry=unchanged'
 fi
 export WINEDEBUG='-all,+pid,+timestamp,trace+loaddll,err+waylanddrv,acad.exe:trace+waylanddrv'
-if (( diagnose )); then
+if (( flash )); then
+    export WINEDEBUG="$WINEDEBUG,acad.exe:trace+clientclip,acad.exe:trace+openflash"
+elif (( diagnose )); then
     export WINEDEBUG="$WINEDEBUG,acad.exe:trace+clientclip,acad.exe:trace+sync"
     echo "Local sync trace can be large. Use only a blank drawing. Share summaries only."
 fi
@@ -113,7 +121,10 @@ if kill -0 "$launcher" 2>/dev/null; then
     if [[ $mode == dialogs ]]; then
         python3 -B "$here/exit-sample.py" "$launcher" "$INV_LOGDIR" > "$INV_LOGDIR/exit-summary.txt" &
         sampler=$!
-        if (( diagnose )); then
+        if (( flash )); then
+            echo "45 seconds. Start only. Open, wait 2 seconds, Cancel, wait 2 seconds. Repeat up to 8 times."
+            echo "Count grey flashes by Open number. Stop if the watch ends. Close AutoCAD only after Watch finished."
+        elif (( diagnose )); then
             echo "45 seconds. Start Open and Cancel six times, new blank drawing, Open, Cancel, Save As, Cancel. Do not save."
         else
             echo "45 seconds. Start Open, Cancel, new blank drawing, Open, Cancel, Save As, Cancel. Do not save."
@@ -144,7 +155,7 @@ shopt -s nullglob
 logs=("$INV_LOGDIR"/autocad-*.log)
 (( ${#logs[@]} == 1 )) || { echo "Expected one AutoCAD log in $INV_LOGDIR" >&2; exit 1; }
 echo "watch_exit=$watch_rc"
-if (( diagnose )) && [[ -s $INV_LOGDIR/watch-finished ]]; then
+if (( diagnose || flash )) && [[ -s $INV_LOGDIR/watch-finished ]]; then
     python3 -B "$here/close-summary.py" "$INV_LOGDIR" | tee "$INV_LOGDIR/close-summary.txt"
 elif [[ $mode == dialogs && -f $INV_LOGDIR/windows.txt ]]; then
     python3 -B "$here/dialogs.py" "$INV_LOGDIR" | tee "$INV_LOGDIR/dialogs.txt"
