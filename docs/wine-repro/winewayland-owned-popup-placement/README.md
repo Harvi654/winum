@@ -386,3 +386,31 @@ flash. The new drawing opened and switching back to Start worked.
 The launcher exited with status 0 and the registry was restored.
 The 36.453 s post-watch span includes manual checks and cannot measure
 shutdown latency. The sync trace was disabled.
+
+### Repeated desktop sessions and intermittent shutdown
+
+From a Plasma terminal with CLIP_WORK and POPUP_TEST set as above, use
+`bash "$POPUP_TEST" handoff repeat 5` for up to five launches (1–20).
+This reuses the verified d13a6ba handoff runtime within the batch, preserves
+the existing acad-wl prefix and uses the same ANGLE GL setup. The binary
+includes the debug patch. Only error channels are enabled for the launcher.
+There is no timed observer, screenshot, keyboard trace or sync trace.
+
+Work normally on test copies, save and resolve prompts first. Just before
+closing the application, switch to the terminal, press Enter, then immediately
+switch back and exit AutoCAD. The marker includes focus switching and any
+later prompts. Leave the script running during a long shutdown. It never
+issues a Close request. Wait for registry restoration. Press Enter at the
+next-session prompt to restart or q and Enter to stop. A nonzero launcher
+exit stops the batch. After a machine restart use the same command for a new
+batch. If interrupted, follow the pending restore instruction before reuse.
+
+Under CLIP_WORK each repeat.*/summary.txt contains the shareable timings.
+Keep all individual acad.* logs private. marker_to_launcher_ms covers the
+whole interval. When the leader can be identified, marker_to_leader_end_ms
+and leader_end_to_launcher_ms separate the two parts to about one sample
+(200 ms). Unknown or missing means no reliable endpoint. Without a marker,
+only the session duration and unmarked tail are available. Leader CPU and
+wait states cover up to the last 600 samples. A sleeping leader alone cannot
+identify a blocking Wine call. Record the session index, test activity and
+any visible wait or prompt, including a fast control for comparison.

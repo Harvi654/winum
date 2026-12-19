@@ -16,7 +16,13 @@ if [[ $mode == diagnose ]]; then
     mode=dialogs
     diagnose=1
 fi
-[[ $mode == menu || $mode == dialogs ]] || exit 2
+[[ $mode == menu || $mode == dialogs || $mode == repeat ]] || exit 2
+if [[ $mode == repeat ]]; then
+    runs=${3:-5}
+    [[ ${1:-} == handoff && $runs =~ ^([1-9]|1[0-9]|20)$ ]] || { echo "Use handoff repeat [1-20]"; exit 2; }
+    command -v flock >/dev/null
+    test -r "$here/repeat-exit.py"
+fi
 : "${WAYLAND_DISPLAY:?Use a Plasma Wayland terminal}"
 : "${CLIP_WORK:?Set CLIP_WORK to the trial directory}"
 work="$(realpath -e "$CLIP_WORK")"
@@ -32,11 +38,13 @@ fi
 mkdir -p tmp
 export TMPDIR="$work/tmp"
 source "$here/runtime.sh"
-bundle="$work/popup-50487893530"
-if [[ ! -f $bundle/SHA256SUMS ]]; then
-    gh run download 50487893530 -R Harvi654/winum -n measure-bundle -D "$bundle"
+if [[ $mode != repeat ]]; then
+    bundle="$work/popup-50487893530"
+    if [[ ! -f $bundle/SHA256SUMS ]]; then
+        gh run download 50487893530 -R Harvi654/winum -n measure-bundle -D "$bundle"
+    fi
+    (cd "$bundle" && sha256sum -c SHA256SUMS && grep -F 'commit 50a0787' README.txt)
 fi
-(cd "$bundle" && sha256sum -c SHA256SUMS && grep -F 'commit 50a0787' README.txt)
 runtime="$(mktemp -d "$work/runtime.XXXXXX")"
 popup_runtime "${1:-baseline}" "$runtime"
 unset DISPLAY WINEARCH WINEDLLPATH WINEPATH
@@ -54,7 +62,11 @@ export WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--use-angle=gl
 export WINEDEBUG='-all,+pid,trace+loaddll,err+wgl,trace+clientclip,err+waylanddrv'
 test -d "$WINEPREFIX/drive_c"
 test -r "$HOME/inventor-on-linux/scripts/launch.sh"
-export INV_LOGDIR="$(mktemp -d "$work/acad.XXXXXX")"
+# Each run has its own restoration trap, including after an early failure.
+run_acad() (
+[[ ! -f $restore ]] || { echo "Pending registry restore in $restore" >&2; exit 1; }
+INV_LOGDIR="$(mktemp -d "${batch:-$work}/acad.XXXXXX")"
+export INV_LOGDIR
 key='HKCU\Software\Wine\AppDefaults\msedgewebview2.exe\X11 Driver'
 reg() { LC_ALL=C WINEDEBUG=-all "$WINELOADER" reg "$@"; }
 # The launcher runs its own prefix shutdown on exit. Do not mix live sessions.
@@ -72,9 +84,11 @@ restore_setting() {
 test -t 0 || { echo "Use an interactive terminal."; exit 1; }
 command -v python3 >/dev/null
 test -r "$here/roles.py"
-folder=$(mktemp -d "$WINEPREFIX/drive_c/popup.XXXXXX")
-cp "$bundle/owned-popup-x86_64.exe" "$folder/"
-exe="C:\\${folder##*/}\\owned-popup-x86_64.exe"
+if [[ $mode != repeat ]]; then
+    folder=$(mktemp -d "$WINEPREFIX/drive_c/popup.XXXXXX")
+    cp "$bundle/owned-popup-x86_64.exe" "$folder/"
+    exe="C:\\${folder##*/}\\owned-popup-x86_64.exe"
+fi
 if value="$(reg query "$key" /v EmulateModeset 2>&1)"; then
     value="${value//$'\r'/}"
     if ! grep -Eq '^[[:space:]]*EmulateModeset[[:space:]]+REG_SZ([[:space:]]|$)' <<<"$value"; then
@@ -100,6 +114,20 @@ if [[ ${prior:-} != y ]]; then
     reg add "$key" /v EmulateModeset /t REG_SZ /d y /f >/dev/null
 else
     echo 'registry=unchanged'
+fi
+if [[ $mode == repeat ]]; then
+    export WINEDEBUG='-all,err+waylanddrv,err+wgl'
+    bash "$HOME/inventor-on-linux/scripts/launch.sh" >"$INV_LOGDIR/launcher.txt" 2>&1 &
+    launcher=$!
+    python3 -B "$here/repeat-exit.py" "$launcher" "$INV_LOGDIR" || echo 'timing=unavailable'
+    rc=0
+    wait "$launcher" || rc=$?
+    echo "launcher_exit=$rc"
+    if [[ -f $restore ]]; then
+        trap - EXIT INT TERM
+        restore_setting
+    fi
+    exit "$rc"
 fi
 export WINEDEBUG='-all,+pid,+timestamp,trace+loaddll,err+waylanddrv,acad.exe:trace+waylanddrv'
 if (( flash )); then
@@ -168,3 +196,24 @@ elif [[ -f $INV_LOGDIR/windows.txt ]]; then
     python3 -B "$here/roles.py" "$INV_LOGDIR/windows.txt" "${logs[0]}" | tee "$INV_LOGDIR/summary.txt"
 fi
 exit "$((rc || watch_rc))"
+
+)
+
+batch=
+if [[ $mode != repeat ]]; then
+    run_acad
+    exit
+fi
+exec 9>"$work/auto-repeat.lock"
+flock -n 9 || { echo "A repeat trial is running."; exit 1; }
+batch="$(mktemp -d "$work/repeat.XXXXXX")"
+echo "batch=$batch"
+for ((i=1; i<=runs; i++)); do
+    if (( i > 1 )); then
+        read -r -p "Enter to start the next session, q to finish: " answer || break
+        [[ -z $answer ]] || break
+    fi
+    echo "run=$i/$runs" | tee -a "$batch/summary.txt"
+    run_acad 9>&- | tee -a "$batch/summary.txt"
+done
+echo "summary=$batch/summary.txt"
