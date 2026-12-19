@@ -292,3 +292,21 @@ A pending wait has no matching return. Nested calls can overlap. The
 root-position thread is estimated from 1920x1040 window events. Compare
 it with first load and the separate Linux leader samples. The marker is
 the watch end, not the close request. This mode does not trace keystrokes.
+
+### Cancel trial follow-up
+
+Re-run close-summary.py on the existing diagnose directory. A negative
+last_wait_event_ms means the last parsed wait preceded watch completion.
+None means there was no parsed wait event. The original filter clamped
+negative values to zero. The post-watch counters still exclude earlier
+responses. The full return count and longest completed waits (at least
+100 ms before clipping) use the saved trace, including early exits.
+Tail durations are clipped to the 120 seconds before the last destruction
+of a window previously sized 1920x1040. This can include normal user idle
+time. It is not a measurement from a close request.
+
+The extra opening counters use the same -100 to +250 ms interval. They
+count restacks/client placements/retry exhaustion, large client geometry
+updates on a root-sized window/large shared-memory attachments, and
+remote viewport crops/resets. These process-level proxies cannot establish
+a display frame, a specific WebView or actual container mapping.

@@ -31,7 +31,25 @@ before return. The maintainer observed the misplaced white strip. This
 reproduces the Cancel symptom despite matching Win32 fields. Check both
 the driver transitions and physical placement on the candidate.
 
-[Paired trial](https://github.com/Harvi654/winum/actions/runs/50529789772),
-candidate desktop placement, repeated Start Open, drawing controls,
-other consumer and independent review remain pending. No shutdown or
-repaint fix claimed.
+## Candidate 2c34475
+
+The [paired trial](https://github.com/Harvi654/winum/actions/runs/50529789772)
+built the package. X11 (58 units) and the Wayland comparator reported zero
+regressions with four advisory Wayland units not comparable. KWin Cancel
+strip top requests went from four to zero on each width. Move and modal
+checks passed. The candidate job failed the existing application-menu
+activation assertion, also differing from Windows in the baseline.
+
+Physical KDE, both widths and both enable orders, kept the strip as a
+subsurface with no protocol matches. **Activation regression** in hidden-live
+on both widths and orders: active=root instead of active=strip on Windows
+and d2569db. The CI role assertion did not cover this value. Do not promote
+on the visual result alone.
+
+In AutoCAD the first Cancel no longer flashed the command strip. Nine
+file-sized dialog mappings, zero strip top requests. A gray background
+flash was reported at first Open and around the sixth. Cases 1, 4, 5 and
+6 had identical remote bound counts (12 visible, zero empty or unavailable
+at Open). The process exited normally before watch completion. This run
+did not capture the intermittent long exit. Other consumer and independent
+review remain pending.

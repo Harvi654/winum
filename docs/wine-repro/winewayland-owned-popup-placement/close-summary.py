@@ -14,11 +14,17 @@ def summarize(lines, marker):
     first, roots, boxes, live = {}, Counter(), {}, {}
     interactions, clips = [], []
     stacks, waits = defaultdict(list), defaultdict(Counter)
-    last = 0
+    last = None
+    roots_seen, destroyed = set(), {}
+    activity = defaultdict(list)
+    slow = defaultdict(list)
+    returned = Counter()
+    client_rect = re.compile(r'hwnd=(0x[0-9a-f]+) rect=\((-?\d+),(-?\d+)\)-\((-?\d+),(-?\d+)\)')
     promotions = 0
     for line in lines:
         if not any(x in line for x in (':NtWaitFor', ':clientclip:', ':WAYLAND_WindowPosChanged ',
-                                       ':wayland_surface_update_state_toplevel ', ':loaddll:', ':WAYLAND_DestroyWindow ')):
+                                       ':wayland_surface_reconfigure_client ', ':wayland_restack_client_surfaces ',
+                                       ':wayland_surface_attach_shm ', ':wayland_surface_update_state_toplevel ', ':loaddll:', ':WAYLAND_DestroyWindow ')):
             continue
         if not (m := prefix.match(line)):
             continue
@@ -29,12 +35,29 @@ def summarize(lines, marker):
             first.setdefault(pid, key)
         elif channel == 'clientclip' and data.startswith('remote bounds '):
             clips.append((pid, t, data.split()[-1]))
+        elif channel == 'clientclip' and data.startswith('remote viewport '):
+            activity[pid].append((t, 'crop' if ' crop ' in data else 'reset'))
+        elif fn == 'wayland_surface_reconfigure_client' and (rect := client_rect.match(data)):
+            x,y,r,b = map(int, rect.groups()[1:])
+            if (pid,rect[1]) in roots_seen and r-x >= 1500 and b-y >= 600:
+                activity[pid].append((t, 'large'))
+        elif fn == 'wayland_surface_attach_shm' and (size := re.search(r'\((\d+)x(\d+)\)', data)):
+            if int(size[1]) >= 1800 and int(size[2]) >= 900:
+                activity[pid].append((t, 'shm'))
+        elif fn == 'wayland_restack_client_surfaces':
+            if 'generation kept changing' in data:
+                activity[pid].append((t, 'retry'))
+            elif ' serial=' in data:
+                activity[pid].append((t, 'stack'))
+            elif data.startswith('client hwnd='):
+                activity[pid].append((t, 'client'))
         elif fn == 'WAYLAND_WindowPosChanged' and (p := position.match(data)):
             hwnd = pid, p[1]
             x,y,r,b = map(int, p.groups()[1:])
             boxes[hwnd] = r-x, b-y
             if boxes[hwnd] == (1920,1040):
                 roots[key] += 1
+                roots_seen.add(hwnd)
             if hwnd in live and (f := re.search(r' flags ([0-9a-f]+)', data)) and int(f[1],16) & 128:
                 live.pop(hwnd)[1] = t
         elif fn == 'wayland_surface_update_state_toplevel' and (s := state.match(data)):
@@ -46,14 +69,21 @@ def summarize(lines, marker):
             if 1100 <= w <= 1200 and 24 <= h <= 36:
                 promotions += 1
         elif fn == 'WAYLAND_DestroyWindow':
-            live.pop((pid, data.strip()), None)
+            hwnd = pid, data.strip()
+            live.pop(hwnd, None)
+            if hwnd in roots_seen:
+                destroyed[pid] = t
+                roots_seen.remove(hwnd)
         elif fn in ('NtWaitForSingleObject', 'NtWaitForMultipleObjects'):
-            last = max(last,t)
+            last = t if last is None else max(last,t)
             stack = stacks[key,fn]
             if data.startswith(('handle ', 'type ')):
                 stack.append((t, 'infinite' if '(infinite)' in data else 'finite'))
             elif stack and (s := result.fullmatch(data.strip())):
                 start, limit = stack.pop()
+                returned[key] += 1
+                if t-start >= 100:
+                    slow[key].append((start, t, int(s[1],16)))
                 if t >= 0:
                     length = t-max(start,0)
                     stats = waits[key]
@@ -71,7 +101,10 @@ def summarize(lines, marker):
                 return '?'
             c = Counter(v for p,t,v in clips if p==pid and -100 <= t-at <= 250)
             return '/'.join(str(c[v]) for v in ('visible','empty','unavailable'))
-        print(f'case={i} open_bounds={counts(start)} hide_bounds={counts(end)}')
+        c = Counter(v for t,v in activity[pid] if -100 <= t-start <= 250)
+        print(f'case={i} open_bounds={counts(start)} hide_bounds={counts(end)} '
+              f"stack/client/retry={c['stack']}/{c['client']}/{c['retry']} "
+              f"large/shm={c['large']}/{c['shm']} crop/reset={c['crop']}/{c['reset']}")
     if not roots:
         print('root_thread=unknown')
         return
@@ -83,6 +116,18 @@ def summarize(lines, marker):
             print('first_load=same')
             continue
         w = waits[key]
+        anchor = destroyed.get(key[0])
+        if anchor is not None:
+            tail = [(max(a,anchor-120000),min(b,anchor),status) for a,b,status in slow[key]
+                    if a < anchor and b > anchor-120000]
+            lengths = [b-a for a,b,_ in tail]
+            print(f'role={label} root_destroy_vs_watch_ms={anchor} full_returns={returned[key]} '
+                  f'tail_long={len(tail)} max_ms={max(lengths,default=0)} '
+                  f'tail_timeouts={sum(status == 258 for _,_,status in tail)}')
+            for a,b,status in sorted(tail,key=lambda x:x[0]-x[1])[:3]:
+                print(f'wait_ms={b-a} end_before_destroy_ms={anchor-b} result={status:#x}')
+        else:
+            print(f'role={label} root_destroy=unknown full_returns={returned[key]}')
         pending = sum(len(v) for (thread,_),v in stacks.items() if thread==key)
         print(f"role={label} returns={w['returns']} long={w['long']} timeout_long={w['timeout']} "
               f"infinite_long={w['infinite']} sum_long_ms={w['sum']} max_ms={w['max']} pending={pending}")
