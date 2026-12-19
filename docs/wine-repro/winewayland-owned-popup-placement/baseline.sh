@@ -11,6 +11,7 @@ cd "$work"
 case ${2:-popup} in
     popup) run=50489041148 commit=edf2c6c probe=owned-popup samples=8 ;;
     move) run=50504957504 commit=83f958c probe=owned-move samples=3 ;;
+    alpha) run=50505905218 commit=f200e72 probe=owned-alpha samples=3 ;;
     *) exit 2 ;;
 esac
 bundle="$work/popup-$run"

@@ -21,8 +21,8 @@ Mapping, resize, role selection and client clipping remain separate.
 
 | Check | State |
 | --- | --- |
-| [MEASURE 83f958c](https://github.com/Harvi654/winum/actions/runs/50504957504) | Both widths built. Windows 10 offline VM samples pending. |
+| [MEASURE 83f958c](https://github.com/Harvi654/winum/actions/runs/50504957504) | Windows 10 offline VM, x86_64 and i686, both exit 0. Identical samples. Green moved from below to above without another upload. |
 | Paired CI | Popup v1 vs v1 plus move. Check both X11 and KWin including popup activation. |
-| KDE | Check the exposed area and list position without input on both builds. A Wayland GetPixel failure is inconclusive. |
+| KDE baseline 0f42b82 | Both widths exit 0. No green in any phase. Final position request missing. Pixel validation blocked. |
 | AutoCAD | Type a prefix with the pointer still. Check immediate alignment, Esc, A menu, edit focus and drawing switches. |
 | Review | Pending. Also check non-layered owned windows, scaling and moves across monitors. |

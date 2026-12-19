@@ -23,3 +23,42 @@ The first argument selects the Wine package (candidate is popup v1,
 move adds the new patch). The second selects the measurement. Each Wine
 run creates a fresh prefix. Use the last command only once popup-move-wine
 is available. For the later AutoCAD check use acad.sh move.
+
+## Maintainer observations, 2026-12-19
+
+83f958c on Windows 10 offline and on KDE Plasma 6 with 0f42b82,
+x86_64 and i686. Both architectures agreed on each platform.
+All four exits were zero. Bottom deltas were 0, 112 and 0, and both
+hit tests were zero in every sample, including on Windows.
+
+| Phase | Windows BGR above, below | KDE driver request for the list |
+| --- | --- | --- |
+| short | 00696969, 00696969 | none observed |
+| grow | 00696969, 0050c800 | (0,-48)-(320,112) |
+| move-quiet | 0050c800, 00696969 | no matching (0,-160)-(320,0) |
+
+Windows retained strip activation and edit focus. Both were zero on KDE.
+The maintainer saw only the strip over gray on KDE. GetPixel returned
+CLR_INVALID throughout, which cannot identify what was on screen.
+The missing position request is observable independently of the missing
+green bitmap. Do not count a trace-only success as a visual pass.
+
+## Alpha control
+
+[Probe f200e72](https://github.com/Harvi654/winum/actions/runs/50505905218)
+uses a 32-bit DIB. In split, left and right have identical RGB and high
+bytes 0 and 255 respectively, with source alpha disabled. In opaque,
+both halves have alpha 255 with AC_SRC_ALPHA enabled. The last phase
+only moves that bitmap. Observe each phase for 1.8 seconds without input.
+The window is shown before upload and starts at full height, so differences
+between probes alone cannot establish an alpha bug. Compare the halves
+within split. Use the same probe on both builds.
+
+```bash
+bash "$PROBE" bundle alpha
+bash "$PROBE" candidate alpha
+bash "$PROBE" move alpha
+```
+
+The last command needs the move trial package. Keep the original move
+probe as a separate regression case.
