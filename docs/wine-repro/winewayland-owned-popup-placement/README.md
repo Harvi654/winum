@@ -12,7 +12,20 @@ updated it with 0x1c after 11 and 41 ms. T1 then reported the strip
 as previously active. Both flags include SWP_NOACTIVATE. Wine 11.23
 also checks the calling thread's active window. Shared input, other
 management criteria and owner availability still need consideration.
-The application menu and Options dialog are separate observations.
+The placement defect concerns the application menu opened by the A
+button (CAD issue 9). Options is a separate dialog and serves only as
+a regression control. The maintainer reports that the menu opens in
+the upper left on Windows. The Wayland capture shows a roughly 422 by
+566 pixel menu centered horizontally, with its left edge near x=749
+in the supplied image. The capture is cropped. Use its dimensions to
+identify a possible match, never as absolute desktop coordinates or
+as a driver rule.
+
+Check the menu independently of the Command Line strip. A solution
+preserving an existing subsurface during restacking would not cover
+a menu that starts life as a top-level. Compare its initial visible
+Win32 rectangle, owner, styles and role with the actual location.
+Keep captioned dialogs and unowned windows as controls.
 
 ## Offline Windows 10
 
