@@ -110,10 +110,23 @@ static int synthetic(void)
         DestroyWindow(panel);
         SetActiveWindow(root);
     }
+    /* CreateWindow can add a caption to overlapped windows. Set the
+     * observed borderless style explicitly before the first show. */
+    panel = CreateWindowExW(0, wc.lpszClassName, L"Application menu", popup,
+                            x, y, 256, 200, root, NULL, inst, NULL);
+    if (!panel) return 1;
+    SetLastError(0);
+    if (!SetWindowLongW(panel, GWL_STYLE, WS_SYSMENU | WS_CLIPSIBLINGS | WS_CLIPCHILDREN) &&
+        GetLastError()) return 1;
+    if (!SetWindowPos(panel, HWND_TOP, x, y, 256, 200, SWP_FRAMECHANGED | SWP_SHOWWINDOW)) return 1;
+    if (!sample("application-menu", panel, x, y)) return 1;
+    printf("application_style=%08lx/%08lx\n", (DWORD)GetWindowLongW(panel, GWL_STYLE),
+           (DWORD)GetWindowLongW(panel, GWL_EXSTYLE));
+    DestroyWindow(panel);
     DestroyWindow(root);
     UnregisterClassW(wc.lpszClassName, inst);
     DeleteObject(wc.hbrBackground);
-    puts("measurement=complete samples=7");
+    puts("measurement=complete samples=8");
     return 0;
 }
 

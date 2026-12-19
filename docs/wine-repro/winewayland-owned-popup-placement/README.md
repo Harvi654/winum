@@ -64,3 +64,26 @@ states and possible driver roles at matching rectangles across the run.
 Multiple matches are ambiguous. A configure or a Win32 rectangle cannot
 establish where KWin displayed a top-level window. Keep activation and
 placement separate until measured. No driver change is included.
+
+## First measurements and follow-up
+
+Both offline Windows 10 outputs at 50a0787 are byte-identical. Both
+exit codes were zero. All seven samples hit their target. The strip
+remained at (120,440) through activation, restack and return. The edit
+had focus and length one after the synthetic character. The nested
+window was at (160,404). The three upper-left cases stayed at (62,92).
+These samples measure settled states, so they cannot exclude a transient.
+
+The native Wayland 264edca trial had 47 observations without truncation.
+W2 was the 1920x1040 owner. At 3437 ms the foreground W8 was owned by
+W2, style 16080000/00000000, rectangle (0,28)-(424,596), one matching
+top-level. The nearby W7 was a separate 40x24 subsurface. The screenshot
+shows the application menu centered. W9 and W10 appeared after the owner
+was disabled and had a caption, style 94cc00c4/00010101 and rectangle
+(604,252)-(1316,789). Both matched that rectangle. Keep these controls
+managed. The Command Line strip in this run had 96000000/00080000.
+
+The original owned-menu probe has WS_POPUP. W8 has WS_SYSMENU but
+neither WS_POPUP nor WS_CAPTION. The eighth phase sets that style
+before showing the window and reports the resulting bits. Its Windows
+reference is pending. No user-specific identifiers are used in the test.
