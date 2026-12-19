@@ -25,8 +25,9 @@ nested windows and unrelated borderless tools in review.
 | --- | --- |
 | [Windows 10](https://github.com/Harvi654/winum/actions/runs/50489041148) | edf2c6c, x86_64 and i686, eight samples each, matching results and exit zero |
 | KDE baseline | 264edca, both widths. Strip promoted on restack. Both menus mapped as top-level then subsurface with root active. No protocol matches. |
-| Trial L0, paired L2 and KWin probe | Pending. The inherited z-order workflow treats Wayland user32 win and msg as advisory and retains its two known IME exclusions. Inspect the reports. |
-| L4 | Pending on the combined KDE trial. Check A placement, menu typing and dismissal, Options modality, Command Line input, repeated Esc, tab switches and other applications. |
+| Trial L0, paired L2 and KWin probe | L0 package 50490039904 passed, X11 58 units without regressions. Original KWin job lacked present-stack-vk.c on both sides. Corrected pair 50502380132 pending. The inherited z-order workflow treats Wayland user32 win and msg as advisory and retains its two known IME exclusions. Inspect the reports. |
+| KDE candidate L3 | 0f42b82 both widths. Strip and owned menus stay subsurfaces. application-menu activation still differs from Windows on both widths. |
+| L4 | Two 0f42b82 AutoCAD runs. A reported foreground with sub role, Options top in the first. Command suggestions overlap the strip until mouse motion. One slow exit. Physical A and Esc confirmation pending. |
 | Independent review | Pending |
 
 Keep the candidate out of the release until reviewed and validated.

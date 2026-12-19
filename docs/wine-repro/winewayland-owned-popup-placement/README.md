@@ -125,3 +125,40 @@ Esc, Command Line typing and focus. During the watch interval check
 A, keyboard search, dismissal, reopen, Options and Cancel. Report
 any unexpected behavior, including loss of focus on switching back.
 The observer is the original pinned watch executable.
+
+## Candidate 0f42b82 observations
+
+On KDE both widths completed all eight phases without a protocol
+match. The strip remained a subsurface with edit focus on restack.
+Both owned menus stayed subsurfaces and the framed and unowned
+controls were top-level. The ordinary popup now stayed active, but
+application-menu still had active=root focus=root where Windows
+reported active=self focus=other. Do not treat exit zero as a pass
+for this assertion. The focus helper labels a panel as "other".
+
+In two real AutoCAD samples the foreground A menu at (0,28)-(424,596)
+matched a single subsurface. The observed Options dialog in the first
+run matched a top-level. Physical menu placement and any transient
+Esc flash require independent visual confirmation. Drawing open and
+close were responsive. Application exit was slow once and normal on
+the second run. Both launchers and observers exited zero.
+
+Command suggestions are a separate owned layered no-activate tool
+window below the strip in the ownership tree. Their left edge matches
+the text entry. The 320-wide popup initially extended 74 and 122 pixels
+below the strip's top edge in the two runs. Both sampled corrections
+were 101 ms later. This is the polling interval, not a measured delay
+in the compositor. The maintainer reports that the screen catches up
+only on mouse motion.
+
+Run `python3 -B suggestions.py FIRST_DIR SECOND_DIR` on these saved
+100 percent scale trial directories. It matches observer rectangles
+against the complete local driver trace. win_y is a WindowPosChanged
+coordinate. send_y is the relative coordinate traced immediately
+before wl_subsurface_set_position and the owner's commit in Wine
+11.23. A correctly aligned list ends at relative_bottom=0. Repeated
+coordinates are collapsed. The gap is measured since the most recent
+distinct matching position, not a protocol acknowledgement. A trace
+can end or a window disappear before a send. launcher_minus_log_s
+compares file modification times only. It cannot time the user's
+close request or place a thread in a particular wait.
