@@ -8,7 +8,7 @@ mode=${2:-menu}
 diagnose=0
 flash=0
 if [[ $mode == flash ]]; then
-    [[ ${1:-} == flash ]] || exit 2
+    [[ ${1:-} == flash || ${1:-} == handoff ]] || exit 2
     mode=dialogs
     flash=1
 fi
@@ -157,6 +157,11 @@ logs=("$INV_LOGDIR"/autocad-*.log)
 echo "watch_exit=$watch_rc"
 if (( diagnose || flash )) && [[ -s $INV_LOGDIR/watch-finished ]]; then
     python3 -B "$here/close-summary.py" "$INV_LOGDIR" | tee "$INV_LOGDIR/close-summary.txt"
+    if (( flash )); then
+        gap_status=0
+        python3 -B "$here/handoff-check.py" "$INV_LOGDIR" || gap_status=$?
+        echo "gap_check_exit=$gap_status"
+    fi
 elif [[ $mode == dialogs && -f $INV_LOGDIR/windows.txt ]]; then
     python3 -B "$here/dialogs.py" "$INV_LOGDIR" | tee "$INV_LOGDIR/dialogs.txt"
 elif [[ -f $INV_LOGDIR/windows.txt ]]; then

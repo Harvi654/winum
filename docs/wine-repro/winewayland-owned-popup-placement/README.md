@@ -358,3 +358,14 @@ through use_window_client_surface(FALSE), which detaches a remote surface
 even when caching it. Confirm the window and surface lifetime before
 changing this path. A true hide, destruction or reparent must still
 remove the obsolete content.
+
+### Remote frame handoff trial
+
+Run 50543201010, commit d13a6ba, preserves the flash trace on top of
+the Cancel package. Paired L2 runs omit the trace on both sides.
+Use `bash "$POPUP_TEST" handoff flash` with the same Start-only sequence.
+Compare `python3 -B "$POPUP_DIR/handoff-check.py" "$LOG_DIR"` on the saved
+ec0b75e baseline. Check the physical image even if the gap check passes.
+Keeping a container attached cannot guarantee that EGL keeps the pixels.
+After the watch, also check opening a blank drawing, Start and back to the
+drawing before closing without saving. The sampler includes that time.
