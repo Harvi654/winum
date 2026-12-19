@@ -109,3 +109,19 @@ transitions and stores logs outside the source tree. No CAD launch
 is involved. Record whether the last green rectangle appears at the
 owner's upper left or in the center. Win32 hit tests and GetPixel
 alone do not establish physical placement on Wayland.
+
+## Candidate trial
+
+After [the candidate package](https://github.com/Harvi654/winum/actions/runs/50490039904)
+is available, use `bash baseline.sh candidate` in this directory first.
+The runner checks the package checksum, commit, base and seven patch
+hash prefixes. It never substitutes the normal build. Check both widths
+for active=self on the menus and no promotion of the strip. Verify
+physical placement on KDE separately. Captioned and unowned controls
+should retain top-level roles.
+
+Then use `bash acad.sh candidate` on a test drawing. Check repeated
+Esc, Command Line typing and focus. During the watch interval check
+A, keyboard search, dismissal, reopen, Options and Cancel. Report
+any unexpected behavior, including loss of focus on switching back.
+The observer is the original pinned watch executable.

@@ -1,0 +1,37 @@
+# Sourced by the two desktop checks. AI-assisted (Codex), LGPL-2.1-or-later.
+# Select the package before any prefix or registry changes.
+popup_runtime() {
+    local mode=$1 dest=$2 run artifact commit pkg file info
+    local name=winum-11.23-2-x86_64
+    case "$mode" in
+        baseline) run=50321031532 artifact=palette-wine commit=264edca pkg=palette-50321031532 ;;
+        candidate) run=50490039904 artifact=popup-wine commit=0f42b82 pkg=popup-wine-50490039904 ;;
+        *) echo "Use baseline or candidate." >&2; return 2 ;;
+    esac
+    file="$name.tar.xz"
+    if [[ ! -f $pkg/$file ]]; then
+        gh run download "$run" -R Harvi654/winum -n "$artifact" -D "$pkg"
+    fi
+    if [[ $mode == baseline ]]; then
+        echo "8e8e04a05fe191933c30a5f02768e572d729ac9d7560e96825d60bae3bd037fd  $pkg/$file" | sha256sum -c -
+    else
+        (cd "$pkg" && grep -Ex '[0-9a-f]{64}  winum-11[.]23-2-x86_64[.]tar[.]xz' "$file.sha256" | sha256sum -c -)
+    fi
+    tar -xf "$pkg/$file" -C "$dest"
+    info="$dest/$name/BUILDINFO"
+    grep -E "^commit: +${commit}[0-9a-f]*$" "$info"
+    grep -Fx 'trial-base:  144ea4e5aedb584794ced4f9b818ab5baf76158a' "$info"
+    cat > "$dest/expected" <<'END'
+dc35aa6f5f142777 winewayland-client-subsurface-zorder.patch
+f167465fb7688b04 winewayland-remote-child-zorder.patch
+cb72ccfb0ca6df17 winewayland-client-subsurface-clipping.patch
+32b48819c5867265 winewayland-remote-gl-clip.patch
+6f6d0e4bb2d038ff win32u-cursor-foreign-process.patch
+0c93a76f7fef85e8 win32u-palette-broadcast.patch
+END
+    if [[ $mode == candidate ]]; then
+        echo '5012204b6b5c9965 winewayland-owned-popup-placement.patch' >> "$dest/expected"
+    fi
+    awk '/  winewayland-client-subsurface-zorder.patch$/ {show=1} show && /^[0-9a-f]+  .*\.patch$/ {print $1, $2}' "$info" | diff -u "$dest/expected" -
+    echo "verified=$mode run=$run"
+}

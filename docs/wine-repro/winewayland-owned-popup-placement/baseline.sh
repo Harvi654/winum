@@ -2,6 +2,7 @@
 # AI-assisted (Codex), original code. LGPL-2.1-or-later.
 set -euo pipefail
 umask 077
+source "$(dirname "$0")/runtime.sh"
 unset GH_TOKEN
 : "${CLIP_WORK:?Set CLIP_WORK to the remote-clip directory}"
 work=$(realpath -e "$CLIP_WORK")
@@ -16,15 +17,9 @@ echo "bundle=$bundle"
 if [[ ${1:-} == bundle ]]; then exit 0; fi
 : "${WAYLAND_DISPLAY:?Use a Plasma Wayland terminal}"
 name=winum-11.23-2-x86_64
-archive=palette-50321031532/$name.tar.xz
-if [[ ! -f $archive ]]; then
-    gh run download 50321031532 -R Harvi654/winum -n palette-wine -D palette-50321031532
-fi
-echo "8e8e04a05fe191933c30a5f02768e572d729ac9d7560e96825d60bae3bd037fd  $archive" | sha256sum -c -
-trial=$(mktemp -d "$work/popup-base.XXXXXX")
+trial=$(mktemp -d "$work/popup-test.XXXXXX")
 echo "trial=$trial"
-tar -xf "$archive" -C "$trial"
-grep -E '^commit: +264edca[0-9a-f]*$' "$trial/$name/BUILDINFO"
+popup_runtime "${1:-baseline}" "$trial"
 unset DISPLAY WINEARCH WINEDLLPATH WINEPATH
 export PATH="$trial/$name/bin:$PATH"
 export WINELOADER="$trial/$name/bin/wine"

@@ -18,31 +18,14 @@ if [[ -f $restore ]]; then
 fi
 mkdir -p tmp
 export TMPDIR="$work/tmp"
-pkg=palette-50321031532
-if [[ ! -f $pkg/$archive ]]; then
-    gh run download 50321031532 -R Harvi654/winum -n palette-wine -D "$pkg"
-fi
-echo "8e8e04a05fe191933c30a5f02768e572d729ac9d7560e96825d60bae3bd037fd  $pkg/$archive" | sha256sum -c -
-commit=264edca
+source "$here/runtime.sh"
 bundle="$work/popup-50487893530"
 if [[ ! -f $bundle/SHA256SUMS ]]; then
     gh run download 50487893530 -R Harvi654/winum -n measure-bundle -D "$bundle"
 fi
 (cd "$bundle" && sha256sum -c SHA256SUMS && grep -F 'commit 50a0787' README.txt)
 runtime="$(mktemp -d "$work/runtime.XXXXXX")"
-tar -xf "$pkg/$archive" -C "$runtime"
-info="$runtime/$name/BUILDINFO"
-grep -E "^commit: +${commit}[0-9a-f]*$" "$info"
-grep -Fx 'trial-base:  144ea4e5aedb584794ced4f9b818ab5baf76158a' "$info"
-cat > "$runtime/expected" <<'END'
-dc35aa6f5f142777 winewayland-client-subsurface-zorder.patch
-f167465fb7688b04 winewayland-remote-child-zorder.patch
-cb72ccfb0ca6df17 winewayland-client-subsurface-clipping.patch
-32b48819c5867265 winewayland-remote-gl-clip.patch
-6f6d0e4bb2d038ff win32u-cursor-foreign-process.patch
-0c93a76f7fef85e8 win32u-palette-broadcast.patch
-END
-awk '/  winewayland-client-subsurface-zorder.patch$/ {show=1} show && /^[0-9a-f]+  .*\.patch$/ {print $1, $2}' "$info" | diff -u "$runtime/expected" -
+popup_runtime "${1:-baseline}" "$runtime"
 unset DISPLAY WINEARCH WINEDLLPATH WINEPATH
 export PATH="$runtime/$name/bin:$PATH"
 export WINELOADER="$runtime/$name/bin/wine"
