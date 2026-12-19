@@ -1,0 +1,53 @@
+# Owned popup placement on native Wayland
+
+Measurement only. Release base 144ea4e5aedb584794ced4f9b818ab5baf76158a.
+[Bundle 50487893530](https://github.com/Harvi654/winum/actions/runs/50487893530)
+was built at 50a0787. Rebuild with
+`bash scripts/build-measure-bundle.sh out docs/wine-repro/winewayland-owned-popup-placement/measure.list`.
+
+In the combined 264edca trial the 0x96000000 strip remained at the same
+Win32 rectangle after two Esc presses. T1 requested activation and moved
+the owned strip with flags 0x3c17. It became a top-level until T6
+updated it with 0x1c after 11 and 41 ms. T1 then reported the strip
+as previously active. Both flags include SWP_NOACTIVATE. Wine 11.23
+also checks the calling thread's active window. Shared input, other
+management criteria and owner availability still need consideration.
+The application menu and Options dialog are separate observations.
+
+## Offline Windows 10
+
+Run run-measure.bat in a fresh bundle without input. Both widths exercise
+the strip, edit focus, nested popup, owner restack and return, then an
+upper-left owned popup, captioned owner-disabled control and unowned
+control. The edit receives one synthetic WM_CHAR only when focused.
+These are generic windows on one thread. No AutoCAD or network required.
+The captioned control is not a reconstruction of the Options dialog.
+Pixel is COLORREF, ffffffff means unavailable. Exit zero means the
+sequence completed. Retain the two result files and exitcodes.txt.
+For optional observation of a real, already available offline AutoCAD
+instance run `owned-popup-x86_64.exe watch` separately. No installation
+or sign-in is needed for the synthetic test.
+
+## Combined KDE trial
+
+Set CLIP_WORK to the previous remote-clip directory under /mnt/nvme.
+Close other acad-wl processes. Run `bash acad.sh` here in an interactive
+terminal. The wrapper verifies the palette archive, BUILDINFO and bundle,
+copies the probe under drive_c, and restores WebView2 EmulateModeset on
+exit. If interrupted, check restore-registry.sh before another run.
+Use a test drawing only and keep all raw logs local.
+
+With a drawing ready press Enter in the terminal. Return to AutoCAD.
+During the 45 second sample open the A menu, wait five seconds, click
+Options, wait five seconds, cancel. Repeat once if possible. Avoid
+dragging windows. Record physical placement of each separately and
+whether upper left means the screen, frame or drawing area. After the
+watch ends close AutoCAD. Return only summary.txt and exit statuses.
+
+The observer polls visible top-level windows of one acad.exe every
+100 ms. W0 means no owner. It does not read their text or sample pixels.
+It can miss brief flashes and child-only UI. The filter reports distinct
+states and possible driver roles at matching rectangles across the run.
+Multiple matches are ambiguous. A configure or a Win32 rectangle cannot
+establish where KWin displayed a top-level window. Keep activation and
+placement separate until measured. No driver change is included.
