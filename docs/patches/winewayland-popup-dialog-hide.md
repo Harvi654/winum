@@ -16,7 +16,22 @@ destruction, hidden long-lived windows, and the extra list walk.
 
 [Cancel probe](https://github.com/Harvi654/winum/actions/runs/50529679802)
 extends the interval between hide and destroy to sample both enable orders.
-The original Windows modal test passed visually. Extended Windows, paired CI,
-desktop placement, repeated Start Open, drawing controls, other consumer
-and independent review are pending. A passing candidate without a failing
-baseline does not demonstrate coverage. No shutdown or repaint fix claimed.
+
+## Cancel reference and baseline
+
+The 29c303c probe produced byte-identical Windows 10 offline VM results
+on x86_64 and i686. Both exited 0 with ten samples. In hidden-live the
+strip remained visible and active at 120,440, with root/strip enabled
+1/1 or 0/1 respectively. The maintainer saw no centered strip.
+
+On KDE Plasma 6 with d2569db, both architectures matched all ten Win32
+samples and exited 0 without protocol matches. In both orders, the strip
+changed from sub to top between mapped and hidden-live, then back to sub
+before return. The maintainer observed the misplaced white strip. This
+reproduces the Cancel symptom despite matching Win32 fields. Check both
+the driver transitions and physical placement on the candidate.
+
+[Paired trial](https://github.com/Harvi654/winum/actions/runs/50529789772),
+candidate desktop placement, repeated Start Open, drawing controls,
+other consumer and independent review remain pending. No shutdown or
+repaint fix claimed.
