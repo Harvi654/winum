@@ -1,0 +1,39 @@
+name: Build Wayland Vulkan child clip MEASURE
+
+on:
+  push:
+    branches: ['topic/winewayland-owned-popup-placement']
+    paths:
+      - 'docs/wine-repro/winewayland-vulkan-child-clipping/measure*'
+      - '.github/workflows/build-vk-clip-measure.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    container: archlinux:base-devel
+    steps:
+      - name: MinGW (official Arch repositories)
+        run: pacman -Syu --noconfirm --needed git mingw-w64-gcc vulkan-headers
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+      - name: Build
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          mkdir -p /tmp/vkinc
+          cp -r /usr/include/vulkan /usr/include/vk_video /tmp/vkinc/
+          cad=docs/wine-repro/winewayland-cad
+          git show "9c5e863abe38824c352b685efc52e0643f3090b0:$cad/present-stack-vk.c" > /tmp/vkinc/present-stack-vk.c
+          echo "7ef74cbccb6fe2484ea2814c70d3d145164d82588c10ef8b14bbc68e1847cc9c  /tmp/vkinc/present-stack-vk.c" | sha256sum -c -
+          bash scripts/build-measure-bundle.sh out docs/wine-repro/winewayland-vulkan-child-clipping/measure.list
+          cd out
+          sha256sum -c SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: measure-bundle
+          path: out/
+          retention-days: 30

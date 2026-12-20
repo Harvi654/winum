@@ -1,0 +1,20 @@
+# Vulkan child clipping measurement
+
+The handoff trial shows an inactive drawing destination extending 27 pixels
+into the bottom strip. Test a rectangular ancestor independently of AutoCAD.
+This is a hypothesis about the hierarchy. No Wine change is included.
+
+Build with build-vk-clip-measure.yml. It reuses the repository's original
+present-stack-vk renderer (Claude, LGPL-2.1-or-later) at the pinned revision
+and checks its SHA-256. Run run-measure.bat on a Windows machine with Vulkan
+for both architectures. Use an unobscured window at 100% and leave it alone.
+Record visible colours as well as result files and exit codes. A missing ICD
+is an unavailable reference. The renderer counts attempted presents.
+
+Each phase lasts two seconds. First A is red. Then B is green with A offset
+behind it. Back puts A in front and offsets B. Shrink reduces only the parent
+height, first without new frames and then with both presenting again.
+Look for colour below or to the right of the parent in the black area.
+Sample points in root client coordinates are (240,120), (48,height+12),
+(240,height+12) and (490,120). A/B denote the two children and R the root.
+Screen readback can be unavailable or misleading on native Wayland.

@@ -1,0 +1,1 @@
+vk-clip | docs/wine-repro/winewayland-vulkan-child-clipping/measure.c | -I/tmp/vkinc -luser32 -lgdi32
