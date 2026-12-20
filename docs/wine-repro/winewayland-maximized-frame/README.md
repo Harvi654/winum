@@ -105,3 +105,26 @@ white strips, lower panel and pointer alignment. Keep the large local
 message trace private. Only share the printed summary. Geometry is
 the last traced xdg request, not a pixel measurement. Edge counts
 span the interval. Zero can also mean no traced hit test.
+
+## Keep-frame desktop result
+
+Both architectures completed eight samples on 77d1438 with exit 0 and
+no protocol matches. The standard client ended at (1920,1040) and the
+work-client filled (0,0)-(1920,1040). Both had four pixels of outer
+frame on the right and bottom. On the recorded CAD run, marks 1, 3,
+5, 7 and 10 kept the frame. The xdg geometry started at (4,4) and
+measured 1920x1040. The white top and left edges disappeared. The CAD
+client ended at y=1038, two pixels short of the work area. A thin bottom
+strip appeared intermittently. There is no synchronized pixel sample.
+Do not infer a constant padding adjustment from this observation.
+
+The maintainer still could not resize at the edge and reported two
+slow exits. One frame summary was supplied. At marks 8 and 9 the root
+was restored at 960x1040. No size command was recorded. Use
+`python3 -B "$POPUP_DIR/edges.py" "$CLIP_WORK/acad.W9OhRA"` on the saved
+trace. Right motion counts cover the last eight pixels of a nonmaximized
+root excluding 32 pixels at each end. Press uses the last known motion.
+Hit and cursor counts cover whole intervals and cannot associate an
+individual press with its handler. Missing events are inconclusive.
+Exit timing uses the last observed root WM_CLOSE, destruction and last
+trace event. It does not measure launcher exit or establish a cause.
