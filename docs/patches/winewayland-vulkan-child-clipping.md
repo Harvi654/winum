@@ -87,3 +87,24 @@ test-covered.py compiles the viewport decision from a patched source tree
 and checks the blocked crop, covered transition, quiet resize, uncover,
 ordinary crop and GL path. It passed on local package and candidate
 sources. It does not simulate the server response or compositor.
+
+### v3 validation, 2026-12-20
+
+[Trial 50663240292](https://github.com/Harvi654/winum/actions/runs/50663240292)
+at f660d13 on release base 144ea4e5aedb584794ced4f9b818ab5baf76158a.
+
+| Level | Result |
+| --- | --- |
+| L0 | Package, baseline and candidate jobs passed. |
+| L2 | X11 had zero regressions in 58 units. KWin had zero reported regressions in six units, four advisory units not comparable and two known flaky changes. Both comparator exits were 0. |
+| L3 | The desktop vk-clip comparison with Windows passed on v1. Repeat on v3, including shrink without a present. |
+| L4 | The maintainer confirmed the bottom panel rendered on every tested drawing on native KDE Wayland. The launcher exited 0 and the registry was restored. |
+
+The trace counted 16 marks and 6389 decisions. The summary printed
+the first eight marks. At 3, 4, 7 and 8 the rear client's input ended
+at 1034. Its destination stopped at the parent bottom 1007 with the
+source unset and the 2x2 safety limit intact. On return at 5 and 6
+the same client used the full 1920x821 destination. Mark 8 included
+three large clients. This resolves the reported 27-pixel overlap in the
+tested tab sequence. Root resize, Delete, visible partial crops after
+a tiny image and independent review remain separate checks.

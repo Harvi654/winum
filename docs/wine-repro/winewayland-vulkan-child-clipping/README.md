@@ -110,3 +110,14 @@ stale content on return. The filter infers covered from a changed
 destination with the source unset. For the previous example the desired
 destination ends at 1007 instead of 1034 even if limit stays at 2x2.
 The summary reports requested geometry, not visible pixels.
+
+The [v3 tab test](../../patches/winewayland-vulkan-child-clipping.md#v3-validation-2026-12-20)
+passed on the maintainer's desktop. Repeat the margin control with
+`bash "$POPUP_BASE" vkclip3 vk-clip`. Use `bash "$POPUP_TEST" vkclip3 resize`
+for a separate check with a single blank drawing, unchanged desktop scale
+and no tab changes. Tap left Shift after each settled state. Start maximized,
+restore, resize by dragging, maximize, tile left and maximize again.
+Report the first bad mark and any white edges, offset or missing panel.
+Only share the printed summaries. The resize mode omits the large Vulkan
+creation trace, so api=? is expected for local clients. Compare root
+window, client, visible and configure geometry against the Vulkan bounds.
