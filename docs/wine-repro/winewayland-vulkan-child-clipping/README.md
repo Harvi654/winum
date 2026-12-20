@@ -37,3 +37,27 @@ client update and identifies A and B by swapchain creation order. Overhang
 is measured against the known parent right and bottom edges. A prior
 destination was recorded before this phase. Unpaired updates or a missing
 commit can make it stale. This cannot establish what KDE actually displayed.
+
+### Windows dual-boot reference, bundle 50626976648
+
+On AMD Radeon RX 9060 XT both x86_64 and i686 exited 0 with both
+swapchains at 480x240, two images, FIFO. All five samples on each build
+returned ARRR and BGR 001a1acc at the centre, 00000000 at both lower
+probes and the right probe. The second-phase screenshot shows the red
+overlap in front of green, with black beyond the parent on both edges.
+The original child A remaining on top in this phase matches Windows.
+
+| Phase | Parent height | Attempted frames A/B | Lower sample y |
+| --- | ---: | --- | ---: |
+| first | 240 | 1/0 | 252 |
+| second | 240 | 2/1 | 252 |
+| back | 240 | 3/2 | 252 |
+| shrink-quiet | 200 | 3/2 | 212 |
+| shrink-draw | 200 | 4/3 | 212 |
+
+At shrink-quiet the lower samples are inside the old parent but outside
+the new one. They were already black by the two-second observation with
+no further present. A fix triggered only by the next frame would miss
+this case. This measurement does not establish exact repaint latency.
+The KDE hit tests agree, but comparing pixels still requires visual
+observation because the Wayland screen reads were unavailable.
