@@ -18,7 +18,7 @@ if [[ $mode == diagnose ]]; then
 fi
 case $mode in
     menu|dialogs|repeat) ;;
-    panel|backend|delete) [[ ${1:-} == handoff || ${1:-} == flash ]] || exit 2 ;;
+    panel|backend|delete) [[ ${1:-} == handoff || ${1:-} == vkclip || ${1:-} == flash ]] || exit 2 ;;
     *) exit 2 ;;
 esac
 if [[ $mode == repeat ]]; then

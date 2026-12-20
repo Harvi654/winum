@@ -2,7 +2,8 @@
 # AI-assisted (Codex), original code. LGPL-2.1-or-later.
 set -euo pipefail
 umask 077
-source "$(dirname "$0")/runtime.sh"
+here=$(cd "$(dirname "$0")" && pwd)
+source "$here/runtime.sh"
 unset GH_TOKEN
 : "${CLIP_WORK:?Set CLIP_WORK to the remote-clip directory}"
 work=$(realpath -e "$CLIP_WORK")
@@ -77,4 +78,7 @@ for arch in x86_64 i686; do
     ' "$log" || failed=1
     if (( rc )); then failed=1; fi
 done
+if [[ $probe == vk-clip ]]; then
+    python3 -B "$here/../winewayland-vulkan-child-clipping/destinations.py" "$trial"
+fi
 exit "$failed"

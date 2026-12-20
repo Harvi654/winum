@@ -69,3 +69,18 @@ After parent shrink, A still ended at (480,240) and B at (571,267)
 both before and after fresh frames. That leaves 40 and 67 pixels below
 the new edge and 91 to the right for B. These are paired driver requests.
 Use Windows as the pixel reference and check KDE visually.
+
+### Candidate v1
+
+The [paired workflow](https://github.com/Harvi654/winum/actions/runs/50632456684)
+builds vk-clip-debug at 272cbe3. Use the existing remote-clip working
+directory and the scripts on topic/winewayland-vulkan-child-clipping.
+The package check requires the handoff stack plus both incremental patches.
+
+Run `bash "$POPUP_BASE" vkclip vk-clip` in Plasma Wayland. Look for red
+and green staying inside the parent. Margins should remain black even in
+the first two seconds after shrink. The script prints calibrated geometry.
+If no protocol or visual regression, run `bash "$POPUP_TEST" vkclip panel`.
+Use blank drawings and tap left Shift after each settled state (Start,
+first, second, first, Start, second, first). Keep the window maximized.
+Report the bottom strip for each drawing and send only summaries.

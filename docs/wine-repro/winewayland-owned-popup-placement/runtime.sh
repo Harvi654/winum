@@ -11,7 +11,8 @@ popup_runtime() {
         cancel) run=50529789772 artifact=popup-cancel-wine commit=2c34475 pkg=popup-cancel-50529789772 ;;
         flash) run=50537552413 artifact=popup-flash-debug commit=ec0b75e pkg=popup-flash-50537552413 ;;
         handoff) run=50543201010 artifact=popup-handoff-debug commit=d13a6ba pkg=popup-handoff-50543201010 ;;
-        *) echo "Use baseline, candidate, move, modal, cancel, flash or handoff." >&2; return 2 ;;
+        vkclip) run=50632456684 artifact=vk-clip-debug commit=272cbe3 pkg=vk-clip-50632456684 ;;
+        *) echo "Use baseline, candidate, move, modal, cancel, flash, handoff or vkclip." >&2; return 2 ;;
     esac
     file="$name.tar.xz"
     if [[ ! -f $pkg/$file ]]; then
@@ -37,20 +38,24 @@ END
     if [[ $mode != baseline ]]; then
         echo '5012204b6b5c9965 winewayland-owned-popup-placement.patch' >> "$dest/expected"
     fi
-    if [[ $mode == move || $mode == modal || $mode == cancel || $mode == flash || $mode == handoff ]]; then
+    if [[ $mode == move || $mode == modal || $mode == cancel || $mode == flash || $mode == handoff || $mode == vkclip ]]; then
         echo '457db848dcbe744d winewayland-owned-subsurface-move.patch' >> "$dest/expected"
     fi
-    if [[ $mode == modal || $mode == cancel || $mode == flash || $mode == handoff ]]; then
+    if [[ $mode == modal || $mode == cancel || $mode == flash || $mode == handoff || $mode == vkclip ]]; then
         echo '78c4d3525cbcd79d winewayland-disabled-owned-popup.patch' >> "$dest/expected"
     fi
-    if [[ $mode == cancel || $mode == flash || $mode == handoff ]]; then
+    if [[ $mode == cancel || $mode == flash || $mode == handoff || $mode == vkclip ]]; then
         echo '146249393f796172 winewayland-popup-dialog-hide.patch' >> "$dest/expected"
     fi
-    if [[ $mode == flash || $mode == handoff ]]; then
+    if [[ $mode == flash || $mode == handoff || $mode == vkclip ]]; then
         echo '28ead97c669a8265 open-flash.patch' >> "$dest/expected"
     fi
-    if [[ $mode == handoff ]]; then
+    if [[ $mode == handoff || $mode == vkclip ]]; then
         echo '2ed6dc81af7fc053 win32u-remote-frame-handoff.patch' >> "$dest/expected"
+    fi
+    if [[ $mode == vkclip ]]; then
+        echo '4871aa8c0ad1a769 win32u-vulkan-swapchain-extent.patch' >> "$dest/expected"
+        echo '2be0222275e8bbb9 winewayland-vulkan-child-clipping.patch' >> "$dest/expected"
     fi
     awk '/  winewayland-client-subsurface-zorder.patch$/ {show=1} show && /^[0-9a-f]+  .*\.patch$/ {print $1, $2}' "$info" | diff -u "$dest/expected" -
     echo "verified=$mode run=$run"
