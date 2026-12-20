@@ -488,3 +488,28 @@ the last such pair, which may predate the mark. Creation traces identify
 the API. A missing pair is unknown. The last click recipient and Wayland
 keyboard surface need not equal the Delete target. A following drop trace
 may reflect filtering. No claim about final application delivery follows.
+
+### Handoff d13a6ba, destination check at scale 1
+
+At marks 3/6 and 4/7 the last paired rear drawing destination reached
+1034, while the active drawing and remote GL stopped at 1007. In the
+latter pair the rear destination started at x=91. These are destination
+requests consistent with the partial panel, not proof of compositor
+contents or of the intermediate parent bounds.
+
+Separately, after resize at marks 2/5/6/7 a 1920x1040 visible window
+reported a 1920x1078 client. The drawing reached 1045 or 1049 with a
+four-pixel origin shift. The last half-width configure was followed by
+1920x1040. Check nonclient geometry independently of child clipping.
+
+Delete down and up reached distinct queue targets with extended scan
+0x53. Neither matched the last click or keyboard surface. No associated
+drop was seen. Check selection and focus before considering a key fix.
+
+Use `bash "$POPUP_TEST" handoff backend` once with two blank drawings.
+Tap left Shift at Start, first drawing, second drawing and back on first.
+Keep the window maximized. Close promptly. Wine 11.23 logs Wayland Vulkan
+creation on the vulkan channel, absent from panel mode. The extra trace
+is large and restricted to acad.exe. Only share backend-summary.txt.
+Counts indicate matching calls, not successful presentation. Compare the
+separate vk-clip probe if the rear clients are Vulkan.

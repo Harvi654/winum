@@ -8,7 +8,7 @@ summarize = runpy.run_path(str(Path(__file__).with_name('panel-detail.py')))['su
 rows = [
     'waylanddrv:WAYLAND_WindowPosChanged hwnd 0xabc new_rects { window (-4,-4)-(1916,1036), client (0,0)-(1912,1032), visible (-4,-4)-(1916,1036) }',
     'waylanddrv:wayland_surface_reconfigure_size hwnd=0xabc size=1920x1040',
-    'waylanddrv:wayland_vulkan_surface_create 0x111/0x999 0x101 0x202',
+    'vulkan:wayland_vulkan_surface_create 0x111/0x999 0x101 0x202',
     'waylanddrv:wayland_client_surface_update 0x111/0x999',
     'waylanddrv:wayland_surface_reconfigure_client hwnd=0xabc rect=(6,218)-(1914,1034)',
     'waylanddrv:wayland_opengl_surface_create client=0x222/0x888 format=1',
@@ -32,3 +32,4 @@ assert 'L1 api=VK last_dest=(6,218)-(1914,1034)' in text
 assert 'R2 api=GL last_dest=(4,216)-(1916,1007)' in text
 assert 'size=1920x1040' in text and 'possible_drops=1' in text and 'same_last_click=1' in text
 assert 'PRIVATE' not in text and '0xabc' not in text and '0x123' not in text
+assert 'create_calls_vk=1 create_calls_gl=1' in text

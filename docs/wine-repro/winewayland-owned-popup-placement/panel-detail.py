@@ -20,6 +20,7 @@ def summarize(lines):
     configs = defaultdict(list)
     prev, clicks, focus = {}, {}, {}
     drops = Counter()
+    creates = Counter()
     marks = deletes = 0
 
     def name(key):
@@ -68,6 +69,7 @@ def summarize(lines):
             props[pid,p[1]][p[2]] = p[3]
         elif fn in ('wayland_vulkan_surface_create','wayland_opengl_surface_create') and (p := client.match(s)):
             api[pid,p[1],p[2]] = 'VK' if 'vulkan' in fn else 'GL'
+            creates[api[pid,p[1],p[2]]] += 1
         elif fn == 'wayland_client_surface_update' and (p := client.match(s)):
             pending[thread] = (pid,p[1],p[2])
         elif fn == 'wayland_client_surface_destroy' and (p := client.match(s)):
@@ -106,6 +108,8 @@ def summarize(lines):
             for role,n,hwnd in stacks.get(root,[])[:8]:
                 kind,dest = last.get((*root,hwnd),('?','?'))
                 print(f'  {role}{n} api={kind} last_dest={dest} child_visible={windows.get((pid,hwnd),["?"])[-1]}')
+    if marks:
+        print(f"create_calls_vk={creates['VK']} create_calls_gl={creates['GL']}")
     if deletes:
         print(f'delete_queue={deletes} possible_drops={sum(drops.values())}')
     if not marks and not deletes:

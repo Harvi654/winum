@@ -18,7 +18,7 @@ if [[ $mode == diagnose ]]; then
 fi
 case $mode in
     menu|dialogs|repeat) ;;
-    panel|delete) [[ ${1:-} == handoff || ${1:-} == flash ]] || exit 2 ;;
+    panel|backend|delete) [[ ${1:-} == handoff || ${1:-} == flash ]] || exit 2 ;;
     *) exit 2 ;;
 esac
 if [[ $mode == repeat ]]; then
@@ -119,10 +119,14 @@ if [[ ${prior:-} != y ]]; then
 else
     echo 'registry=unchanged'
 fi
-if [[ $mode == panel || $mode == delete ]]; then
+if [[ $mode == panel || $mode == backend || $mode == delete ]]; then
     export WINEDEBUG='-all,+pid,+timestamp,acad.exe:trace+key'
-    if [[ $mode == panel ]]; then
+    if [[ $mode != delete ]]; then
         export WINEDEBUG="$WINEDEBUG,acad.exe:trace+waylanddrv,acad.exe:trace+clientclip,acad.exe:trace+openflash"
+        if [[ $mode == backend ]]; then
+            export WINEDEBUG="$WINEDEBUG,acad.exe:trace+vulkan"
+            echo 'Large local trace. Mark Start, blank A, blank B, back to A. Close without saving.'
+        fi
     else
         export WINEDEBUG="$WINEDEBUG,acad.exe:trace+msg"
     fi
@@ -134,7 +138,11 @@ if [[ $mode == panel || $mode == delete ]]; then
         restore_setting
     fi
     echo "launcher_exit=$rc"
-    python3 -B "$here/panel.py" "$INV_LOGDIR" | tee "$INV_LOGDIR/panel-summary.txt"
+    if [[ $mode == backend ]]; then
+        python3 -B "$here/panel-detail.py" "$INV_LOGDIR" | tee "$INV_LOGDIR/backend-summary.txt"
+    else
+        python3 -B "$here/panel.py" "$INV_LOGDIR" | tee "$INV_LOGDIR/panel-summary.txt"
+    fi
     exit "$rc"
 fi
 if [[ $mode == repeat ]]; then

@@ -18,3 +18,8 @@ Look for colour below or to the right of the parent in the black area.
 Sample points in root client coordinates are (240,120), (48,height+12),
 (240,height+12) and (490,120). A/B denote the two children and R the root.
 Screen readback can be unavailable or misleading on native Wayland.
+
+From the owned popup trial directory use
+`bash "$POPUP_BASE" handoff vk-clip` for the KDE baseline on d13a6ba.
+The same verified bundle (50626976648, cac6d44) is available with
+`bash "$POPUP_BASE" bundle vk-clip` for transfer to Windows.
