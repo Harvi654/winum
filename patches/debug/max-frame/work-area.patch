@@ -1,0 +1,37 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] win32u: Isolate the measured primary work area in the frame trial.
+
+AI-assisted (Codex), original code; LGPL-2.1-or-later. Not submitted upstream.
+
+Windows reported a 1920x1040 work area on a 1920x1080 primary monitor.
+The KDE trial reported the full monitor even after a 1920x1040 configure.
+Substitute the measurement only in this opt-in experiment. Do not write
+the display registry or change the outer window or NCCALCSIZE result.
+
+v1 (2026-12-20): Diagnostic only. Never include in a release.
+
+--- a/dlls/win32u/sysparams.c
++++ b/dlls/win32u/sysparams.c
+@@ -24,6 +24,7 @@
+ #pragma makedep unix
+ #endif
+ 
++#include <stdlib.h>
+ #include <pthread.h>
+ #include <assert.h>
+ 
+@@ -2478,6 +2479,14 @@
+     intersect_rect( &info->rcWork, &info->rcWork, &info->rcMonitor );
+     info->dwFlags = is_monitor_primary( monitor ) ? MONITORINFOF_PRIMARY : 0;
+ 
++    if (info->dwFlags && !info->rcMonitor.left && !info->rcMonitor.top &&
++        info->rcMonitor.right == 1920 && info->rcMonitor.bottom == 1080 &&
++        EqualRect( &info->rcMonitor, &info->rcWork ))
++    {
++        const char *trial = getenv( "WINUM_FRAME_TRIAL" );
++        if (trial && !strcmp( trial, "1920x1040" )) info->rcWork.bottom = 1040;
++    }
++
+     if (info->cbSize >= sizeof(MONITORINFOEXW))
+     {
+         char buffer[CCHDEVICENAME];
