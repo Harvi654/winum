@@ -18,7 +18,7 @@ if [[ $mode == diagnose ]]; then
 fi
 case $mode in
     menu|dialogs|repeat) ;;
-    bounds) [[ ${1:-} == bounds || ${1:-} == vkclip2 ]] || exit 2 ;;
+    bounds) [[ ${1:-} == bounds || ${1:-} == vkclip2 || ${1:-} == vkclip3 ]] || exit 2 ;;
     panel|backend|delete) [[ ${1:-} == handoff || ${1:-} == vkclip || ${1:-} == flash ]] || exit 2 ;;
     *) exit 2 ;;
 esac

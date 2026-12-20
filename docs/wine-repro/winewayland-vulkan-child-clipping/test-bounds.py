@@ -16,3 +16,9 @@ assert 'parent_bottom=1007' in text and 'checks=size,limit' in text
 assert 'mark=2 updated=0' in text and 'checks=crop' in text
 assert '0x123' not in text and 'private' not in text
 assert 'saw_2x2=1' in text
+
+out = StringIO()
+with redirect_stdout(out):
+    summarize([prefix+row.replace('1920x821','1908x816')
+               .replace('dest=(6,218)-(1914,1034)', 'dest=(6,218)-(1914,1007)'), mark])
+assert 'checks=limit,covered' in out.getvalue()

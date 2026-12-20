@@ -14,10 +14,11 @@ popup_runtime() {
         vkclip) run=50632456684 artifact=vk-clip-debug commit=272cbe3 pkg=vk-clip-50632456684 ;;
         bounds) run=50639954068 artifact=vk-bounds-debug commit=47d22d2 pkg=vk-bounds-50639954068 ;;
         vkclip2) run=50648078995 artifact=vk-clip-v2-debug commit=accf346 pkg=vk-clip-v2-50648078995 ;;
-        *) echo "Use baseline, candidate, move, modal, cancel, flash, handoff, vkclip, bounds or vkclip2." >&2; return 2 ;;
+        vkclip3) run=50663240292 artifact=vk-clip-v3-debug commit=f660d13 pkg=vk-clip-v3-50663240292 ;;
+        *) echo "Use baseline, candidate, move, modal, cancel, flash, handoff, vkclip, bounds, vkclip2 or vkclip3." >&2; return 2 ;;
     esac
     local variant=$mode
-    if [[ $mode == vkclip2 ]]; then mode=bounds; fi
+    if [[ $mode == vkclip2 || $mode == vkclip3 ]]; then mode=bounds; fi
     file="$name.tar.xz"
     if [[ ! -f $pkg/$file ]]; then
         gh run download "$run" -R Harvi654/winum -n "$artifact" -D "$pkg"
@@ -58,14 +59,20 @@ END
         echo '2ed6dc81af7fc053 win32u-remote-frame-handoff.patch' >> "$dest/expected"
     fi
     if [[ $mode == vkclip || $mode == bounds ]]; then
-        if [[ $variant == vkclip2 ]]; then
+        if [[ $variant == vkclip2 || $variant == vkclip3 ]]; then
             echo '8bb8bc3ddf8f8514 win32u-vulkan-swapchain-extent.patch' >> "$dest/expected"
         else
             echo '4871aa8c0ad1a769 win32u-vulkan-swapchain-extent.patch' >> "$dest/expected"
         fi
-        echo '2be0222275e8bbb9 winewayland-vulkan-child-clipping.patch' >> "$dest/expected"
+        if [[ $variant == vkclip3 ]]; then
+            echo 'e24556c1d3de402d winewayland-vulkan-child-clipping.patch' >> "$dest/expected"
+        else
+            echo '2be0222275e8bbb9 winewayland-vulkan-child-clipping.patch' >> "$dest/expected"
+        fi
     fi
-    if [[ $mode == bounds ]]; then
+    if [[ $variant == vkclip3 ]]; then
+        echo '3d4411a1f494f6ae vk-bounds.patch' >> "$dest/expected"
+    elif [[ $mode == bounds ]]; then
         echo '8ba56ff7ebe5bcbd vk-bounds.patch' >> "$dest/expected"
     fi
     awk '/  winewayland-client-subsurface-zorder.patch$/ {show=1} show && /^[0-9a-f]+  .*\.patch$/ {print $1, $2}' "$info" | diff -u "$dest/expected" -

@@ -53,6 +53,8 @@ def summarize(lines):
                     flags.append('limit')
                 if coords(p[7]) != (0,0,0,0):
                     flags.append('crop')
+                elif p[8] != p[1]:
+                    flags.append('covered')
                 name = ids.setdefault(key, len(ids)+1)
                 lower = min(edges)+y if edges else '?'
                 last[key] = (f'V{name} input={p[1]} image={w}x{h} limit={mw}x{mh} '

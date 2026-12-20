@@ -99,3 +99,14 @@ combine independent small widths and heights. saw_2x2=1 means an actual
 2x2 image extent was seen in a traced viewport decision for this HWND.
 A zero does not exclude attempts that never reached that trace. Neither
 field proves that a particular buffer reached the screen.
+
+### v3 trial
+
+After [the package job](https://github.com/Harvi654/winum/actions/runs/50663240292)
+succeeds run `bash "$POPUP_TEST" vkclip3 bounds`. Use Start, blank A,
+blank B, A, B and mark each settled state with left Shift. Keep the
+window maximized. Watch the bottom panel and look for any stretching or
+stale content on return. The filter infers covered from a changed
+destination with the source unset. For the previous example the desired
+destination ends at 1007 instead of 1034 even if limit stays at 2x2.
+The summary reports requested geometry, not visible pixels.
