@@ -528,3 +528,24 @@ size that the current Vulkan path does not provide.
 The operator confirmed PICKFIRST=1 and successful Erase via the context
 menu. Investigate focus and accelerator handling separately. The queue
 trace does not show which handler consumed the key.
+
+### Root frame after tiling (vkclip3)
+
+The first 1920x1040 state had WS_THICKFRAME but no WS_MAXIMIZE.
+At marks 2, 4, 6 and 7 a maximize command produced an outer 1928x1088
+at (-4,-4), with a 1920x1078 client at (0,0). The next outer 1920x1040
+kept that client, giving insets 4,4,-4,-42. Restore at 3 recovered zero
+insets. The tiled 960x1040 at 5 had zero insets too. Move commands
+were recorded but no size command. This does not identify a hit-test result.
+
+Use `bash "$POPUP_TEST" vkclip3 frame` once with a blank drawing.
+Mark the initial state, tiled left, after attempting a short drag on the
+right edge of the tiled window, after maximizing and after restoring.
+Use left Shift and let each state settle. Close without saving. The
+local win and message traces can contain private text and be large.
+Share only frame-summary.txt. The last six raw position requests and
+changed WM_NCCALCSIZE geometry records per interval show whether
+the oversized client was already present on return from the message.
+Hit counts cover the entire interval, excluding DefWindowProc duplicates.
+Missing hits are inconclusive. The separate count for other windows
+does not identify the window under the edge. No runtime changes.

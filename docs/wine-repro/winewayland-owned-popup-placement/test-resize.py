@@ -25,3 +25,19 @@ assert 'mark=1 commands=max' in text and 'mark=2 commands=size' in text
 assert text.count('insets=4,4,-4,-42 max=1 thick=1 resizable=1') == 2
 assert 'mark=3 no_root' in text
 assert 'PRIVATE' not in text and '0xabc' not in text
+
+frame = [
+    'win:set_raw_window_pos hwnd 0xabc, rect (-4,-4)-(1916,1036), flags 0x636, internal 0',
+    'win:calc_ncsize hwnd 0xabc old win (-4,-4)-(1924,1084) old client (0,0)-(1920,1078) new win (-4,-4)-(1916,1036) new client (0,0)-(1920,1078)',
+    'message:spy_exit_message   (0xabc) "PRIVATE" [0084] WM_NCHITTEST returned 0000000a',
+    'message:spy_exit_message   (0xabc)  DefWindowProc: [0084] WM_NCHITTEST returned 0000000a',
+    'message:spy_exit_message   (0xdef) "PRIVATE" [0084] WM_NCHITTEST returned 00000011',
+]
+out = StringIO()
+with redirect_stdout(out):
+    summarize('1.000:0001:0002:trace:' + row for row in frame + ['waylanddrv:' + r for r in rows])
+text = out.getvalue()
+assert 'raw=-4,-4/1920x1040 flags=0x636' in text
+assert 'client=0,0/1920x1078->0,0/1920x1078' in text
+assert text.count('root_hits=edge:1 other_window_edges=1') == 1
+assert 'PRIVATE' not in text and '0xabc' not in text

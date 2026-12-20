@@ -18,7 +18,7 @@ if [[ $mode == diagnose ]]; then
 fi
 case $mode in
     menu|dialogs|repeat) ;;
-    resize) [[ ${1:-} == vkclip3 ]] || exit 2 ;;
+    frame|resize) [[ ${1:-} == vkclip3 ]] || exit 2 ;;
     bounds) [[ ${1:-} == bounds || ${1:-} == vkclip2 || ${1:-} == vkclip3 ]] || exit 2 ;;
     panel|backend|delete) [[ ${1:-} == handoff || ${1:-} == vkclip || ${1:-} == flash ]] || exit 2 ;;
     *) exit 2 ;;
@@ -121,9 +121,12 @@ if [[ ${prior:-} != y ]]; then
 else
     echo 'registry=unchanged'
 fi
-if [[ $mode == resize || $mode == bounds || $mode == panel || $mode == backend || $mode == delete ]]; then
+if [[ $mode == frame || $mode == resize || $mode == bounds || $mode == panel || $mode == backend || $mode == delete ]]; then
     export WINEDEBUG='-all,+pid,+timestamp,acad.exe:trace+key'
-    if [[ $mode != delete ]]; then
+    if [[ $mode == frame ]]; then
+        export WINEDEBUG="$WINEDEBUG,acad.exe:trace+waylanddrv,acad.exe:trace+win,acad.exe:trace+message"
+        echo 'Large local window trace. Use one blank drawing only. Share only the frame summary.'
+    elif [[ $mode != delete ]]; then
         export WINEDEBUG="$WINEDEBUG,acad.exe:trace+waylanddrv,acad.exe:trace+clientclip,acad.exe:trace+openflash"
         if [[ $mode == backend ]]; then
             export WINEDEBUG="$WINEDEBUG,acad.exe:trace+vulkan"
@@ -140,7 +143,9 @@ if [[ $mode == resize || $mode == bounds || $mode == panel || $mode == backend |
         restore_setting
     fi
     echo "launcher_exit=$rc"
-    if [[ $mode == resize ]]; then
+    if [[ $mode == frame ]]; then
+        python3 -B "$here/resize.py" "$INV_LOGDIR" | tee "$INV_LOGDIR/frame-summary.txt"
+    elif [[ $mode == resize ]]; then
         python3 -B "$here/panel-detail.py" "$INV_LOGDIR" | tee "$INV_LOGDIR/resize-summary.txt"
         python3 -B "$here/../winewayland-vulkan-child-clipping/bounds.py" "$INV_LOGDIR" | tee "$INV_LOGDIR/bounds-summary.txt"
     elif [[ $mode == bounds ]]; then
