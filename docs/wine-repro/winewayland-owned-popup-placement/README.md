@@ -456,3 +456,35 @@ inconclusive. Physical visibility is authoritative. Delete uses Linux key
 111 and scan 0x153. Keypad decimal is counted separately. VK_DELETE counts
 are queue observations, which can repeat. Translation may be skipped for
 accelerators. Neither count proves that the application ran Erase.
+
+### Tab, window and Delete evidence on d13a6ba
+
+With the main window unchanged at 1920x1040 and scale 1, the front
+drawing ended at y=1007. At marks 3 and 6 the rear local client started
+at (6,218) and ended at (1914,1034) in the painter list. At 4 and 7 the
+other rear client started at (91,303) and ended at (2011,1124). The
+operator reported a broken Model/Layout strip on the second drawing and
+partial recovery on the first. A 27-pixel overlap and an exposed 91-pixel
+left margin would be consistent with the screenshots. These placements
+are pre-crop. Confirm actual destinations and backend before attributing
+the pixels. The clip candidate checks GL buffer size. Vulkan requests
+format zero in win32u and skips the local GL path.
+
+Resizing used dragging, moving and half-screen tiling. Scale stayed 1.
+The root alternated between origins (0,0) and (-4,-4). At the final
+marker the last configure said 1920x1040, while the interval contained
+1567 destination requests for (0,186)-(960,1007). This is an interval
+count, not the final width. Track root and child geometry separately.
+
+Dedicated Delete generated one down/up pair with scan 0x153 and two
+extended VK_DELETE queue records. Zero translations does not establish
+a lost key. Accelerators may consume it before TranslateMessage. Check
+PICKFIRST, selection grips and Erase independently.
+
+Use `python3 -B "$POPUP_DIR/panel-detail.py" "$tabs" "$resize" "$delete"`
+on the three saved directories. The filter associates a destination with
+the preceding same-thread client update only across clip traces. It reports
+the last such pair, which may predate the mark. Creation traces identify
+the API. A missing pair is unknown. The last click recipient and Wayland
+keyboard surface need not equal the Delete target. A following drop trace
+may reflect filtering. No claim about final application delivery follows.
