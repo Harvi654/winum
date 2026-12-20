@@ -18,6 +18,7 @@ if [[ $mode == diagnose ]]; then
 fi
 case $mode in
     menu|dialogs|repeat) ;;
+    bounds) [[ ${1:-} == bounds ]] || exit 2 ;;
     panel|backend|delete) [[ ${1:-} == handoff || ${1:-} == vkclip || ${1:-} == flash ]] || exit 2 ;;
     *) exit 2 ;;
 esac
@@ -119,7 +120,7 @@ if [[ ${prior:-} != y ]]; then
 else
     echo 'registry=unchanged'
 fi
-if [[ $mode == panel || $mode == backend || $mode == delete ]]; then
+if [[ $mode == bounds || $mode == panel || $mode == backend || $mode == delete ]]; then
     export WINEDEBUG='-all,+pid,+timestamp,acad.exe:trace+key'
     if [[ $mode != delete ]]; then
         export WINEDEBUG="$WINEDEBUG,acad.exe:trace+waylanddrv,acad.exe:trace+clientclip,acad.exe:trace+openflash"
@@ -138,7 +139,9 @@ if [[ $mode == panel || $mode == backend || $mode == delete ]]; then
         restore_setting
     fi
     echo "launcher_exit=$rc"
-    if [[ $mode == backend ]]; then
+    if [[ $mode == bounds ]]; then
+        python3 -B "$here/../winewayland-vulkan-child-clipping/bounds.py" "$INV_LOGDIR" | tee "$INV_LOGDIR/bounds-summary.txt"
+    elif [[ $mode == backend ]]; then
         python3 -B "$here/panel-detail.py" "$INV_LOGDIR" | tee "$INV_LOGDIR/backend-summary.txt"
     else
         python3 -B "$here/panel.py" "$INV_LOGDIR" | tee "$INV_LOGDIR/panel-summary.txt"

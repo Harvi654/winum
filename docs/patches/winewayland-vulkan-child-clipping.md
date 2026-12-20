@@ -21,13 +21,25 @@ concurrent with WSI presentation, client reuse and teardown.
 
 ## Validation, 2026-12-20
 
-* L0 local application of the package, control and candidate series on
-  Wine 11.23 succeeded with zero fuzz. CI builds and paired L2 pending.
-* L3 Windows x86_64 and i686 bundle 50626976648 passed. Handoff d13a6ba
-  on KDE requested excess geometry on both. Candidate pending. Check all
-  five phases visually, especially both shrink phases. Reject protocol
-  errors, stretched contents or lost frames. Repeat stack and drag controls.
-* L4 pending on KDE at 100%. Test first and second blank drawings, switch
-  back, visit Start and switch again. Check the Model/Layout and status
-  strip. Verify Start Open/Cancel and resize separately. Independent
-  review required before promotion.
+* L0 and paired L2 [50632456684](https://github.com/Harvi654/winum/actions/runs/50632456684)
+  passed at 272cbe3. X11 reported zero regressions in 58 units. KWin
+  reported zero regressions in six units with four advisory units not
+  comparable and one known flaky change.
+* L3 vk-clip 50626976648 on native KDE matched Windows visually on
+  v1. Both architectures exited 0 with no reported overhang in any phase,
+  including shrink-quiet. First and second each had one unpaired request.
+  Stack and drag controls remain open.
+* L4 failed. The second drawing still had a damaged strip. At markers
+  3 and 5 the interval included local requests ending at 1034 and the
+  active drawing ending at 1007. Aggregates cannot tell which guard
+  stopped clipping or what was on screen at the marker. Keep v1 out
+  of the release series. Independent review remains open.
+
+The [diagnostic package](https://github.com/Harvi654/winum/actions/runs/50639954068)
+adds only vk-bounds to the v1 package. Run `bash "$POPUP_TEST" bounds bounds`
+with Start, blank A, blank B and back to A, tapping left Shift once
+after each. Keep the root maximized at 100%. The summary gives the last
+large Vulkan request per updated HWND in each interval. The parent bottom
+is the minimum mapped ancestor bottom in input coordinates. A question
+mark indicates missing data. Compare clip, image, lifetime limit and
+destination before considering a guard change.
