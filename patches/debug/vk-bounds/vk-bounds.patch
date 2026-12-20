@@ -1,0 +1,48 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] winewayland: Trace Vulkan viewport decisions for partial child clipping.
+
+AI-assisted (Codex), original code; LGPL-2.1-or-later. Not submitted upstream.
+
+Windows kept the parent margins clear. Wine v1 matched the small probe
+but still showed a damaged strip in the second drawing. Trace only the
+existing geometry, source and extent checks. No extra window queries.
+
+v1 (2026-12-20): Diagnostic only, after the Vulkan clipping candidate.
+
+--- a/dlls/winewayland.drv/wayland_surface.c
++++ b/dlls/winewayland.drv/wayland_surface.c
+@@ -815,6 +815,12 @@
+         }
+         else SetRectEmpty(&src);
+     }
++    if (client->vk_size.cx && client_rect)
++        TRACE_(clientclip)("vk child=%p input=%s buffer=%dx%d limit=%dx%d clip=%s src=%s dest=%s\n",
++                           client->client.hwnd, wine_dbgstr_rect(client_rect),
++                           (int)client->vk_size.cx, (int)client->vk_size.cy,
++                           (int)client->vk_limit.cx, (int)client->vk_limit.cy,
++                           wine_dbgstr_rect(&client->gl_clip), wine_dbgstr_rect(&src), wine_dbgstr_rect(&rect));
+     changed = !EqualRect(&client->gl_source, &src);
+     if (changed)
+     {
+@@ -1344,6 +1350,8 @@
+         if (++depth > 256 || !(parent = NtUserGetAncestor(parent, GA_PARENT)) ||
+             !NtUserGetClientRect(parent, &bounds, dpi)) return FALSE;
+         NtUserMapWindowPoints(parent, hwnd, (POINT *)&bounds, 2, dpi);
++        if (!client->format)
++            TRACE_(clientclip)("ancestor child=%p depth=%u bounds=%s\n", hwnd, depth, wine_dbgstr_rect(&bounds));
+         if (!intersect_rect(clip, clip, &bounds)) break;
+     }
+     return TRUE;
+@@ -1436,7 +1444,11 @@
+         if (hwnd != toplevel)
+         {
+             if (get_gl_clip(client, &clip)) clipped_out = IsRectEmpty(&clip);
+-            else SetRectEmpty(&clip);
++            else
++            {
++                if (!client->format) TRACE_(clientclip)("unavailable child=%p\n", hwnd);
++                SetRectEmpty(&clip);
++            }
+         }
+         wayland_win_data_lock();
+         surface->gl_clip = clip;

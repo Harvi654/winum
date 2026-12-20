@@ -1,0 +1,91 @@
+name: Trace Vulkan ancestor bounds on the clipping trial
+on:
+  push:
+    branches: ['topic/winewayland-vulkan-child-clipping']
+    paths:
+      - 'patches/debug/vk-bounds/*.patch'
+      - '.github/workflows/debug-vk-bounds.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  trial:
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [package]
+    runs-on: ubuntu-24.04
+    container: archlinux:base-devel
+    timeout-minutes: 340
+    env:
+      BASE: 144ea4e5aedb584794ced4f9b818ab5baf76158a
+      VARIANT: ${{ matrix.variant }}
+      TESTS: user32 win32u
+      GROUP: zorder
+      MAKE_L1: '0'
+      WORK: /tmp/zorder-tests
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Dependencies (official Arch repositories)
+        run: |
+          pacman-key --init
+          pacman -Syu --noconfirm --needed git python xorg-xwininfo xdotool python-pillow curl xz mingw-w64-gcc xorg-server-xvfb xorg-xauth \
+            alsa-lib libpulse gnutls krb5 dbus fontconfig freetype2 ttf-dejavu \
+            libx11 libxext libxi libxrandr libxrender libxcursor libxcomposite libxinerama libxxf86vm libxkbcommon \
+            wayland wayland-protocols mesa libglvnd vulkan-icd-loader vulkan-headers vulkan-swrast weston kwin \
+            gst-plugins-base-libs sdl2 libcups libgphoto2 sane libpcap v4l-utils pcsclite unixodbc ocl-icd opencl-headers giflib
+          pacman -S --noconfirm --needed wine-mono wine-gecko pcsclite
+          mkdir -p /tmp/vkinc
+          cp -r /usr/include/vulkan /usr/include/vk_video /tmp/vkinc/
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+      - name: Assemble trial in a disposable directory
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git merge-base --is-ancestor "$BASE" HEAD
+          git diff --exit-code "$BASE" HEAD -- patches/series scripts/build-wine.sh wine/version.env 'patches/*.patch' ':!patches/candidates/**' ':!patches/debug/**'
+          bash scripts/popup-trial.sh trial candidate
+          dir=patches/candidates/winewayland-owned-subsurface-move
+          cp "$dir"/*.patch trial/
+          cat "$dir/series" >> trial/series
+          dir=patches/candidates/winewayland-disabled-owned-popup
+          cp "$dir"/*.patch trial/
+          cat "$dir/series" >> trial/series
+          dir=patches/candidates/winewayland-popup-dialog-hide
+          cp "$dir"/*.patch trial/
+          cat "$dir/series" >> trial/series
+          if [[ $VARIANT == package ]]; then
+            cp patches/debug/open-flash/open-flash.patch trial/
+            echo open-flash.patch >> trial/series
+          fi
+          dir=patches/candidates/win32u-remote-frame-handoff
+          cp "$dir"/*.patch trial/
+          cat "$dir/series" >> trial/series
+          if [[ $VARIANT != baseline ]]; then
+            dir=patches/candidates/winewayland-vulkan-child-clipping
+            cp "$dir"/*.patch trial/
+            cat "$dir/series" >> trial/series
+          fi
+          cp patches/debug/vk-bounds/vk-bounds.patch trial/
+          echo vk-bounds.patch >> trial/series
+          sed -i 's|wine_apply_patches "\$SRC" "\$HERE/patches"|wine_apply_patches "$SRC" "$HERE/trial"|' scripts/build-wine.sh scripts/test-series.sh
+          sed -i "/^commit: /a trial-base:  $BASE" scripts/build-wine.sh
+      - name: Build the combined package
+        if: matrix.variant == 'package'
+        run: |
+          export JOBS="$(nproc)"
+          bash scripts/build-wine.sh dist
+          cd dist
+          sha256sum -c winum-11.23-2-x86_64.tar.xz.sha256
+          tar -xOf winum-11.23-2-x86_64.tar.xz winum-11.23-2-x86_64/BUILDINFO > BUILDINFO
+          grep -Fx "trial-base:  $BASE" BUILDINFO
+          grep -A14 '  winewayland-client-subsurface-zorder.patch$' BUILDINFO | awk '{print $2}' | diff -u <(tail -15 ../trial/series) -
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: matrix.variant == 'package'
+        with:
+          name: vk-bounds-debug
+          path: dist/
+          if-no-files-found: error
