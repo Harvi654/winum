@@ -1,0 +1,46 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] win32u: Notify interested drivers of the host Vulkan swapchain extent.
+
+AI-assisted (Codex), original code; LGPL-2.1-or-later. Not submitted upstream.
+
+Windows kept the parent margins black even after shrinking the parent
+without presenting. Wine requested destinations outside the parent.
+The Wayland driver needs a bound for viewport sources that HWND geometry
+alone cannot supply. Pass the adjusted image size on successful creation
+before the application can present. Bump the internal driver version for
+the optional callback. Other drivers leave it unset.
+
+v1 (2026-12-20): Companion to the Wayland child clipping trial.
+
+--- a/include/wine/gdi_driver.h	2026-12-20 14:37:34.864065625 +0100
++++ b/include/wine/gdi_driver.h	2026-12-20 14:38:13.823593544 +0100
+@@ -224,7 +224,7 @@
+ };
+ 
+ /* increment this when you change the DC function table */
+-#define WINE_GDI_DRIVER_VERSION 111
++#define WINE_GDI_DRIVER_VERSION 112
+ 
+ #define GDI_PRIORITY_NULL_DRV        0  /* null driver */
+ #define GDI_PRIORITY_FONT_DRV      100  /* any font driver */
+@@ -265,6 +265,8 @@
+     void (*present)( struct client_surface *surface, HDC hdc );
+     /* try to set the client surface color space directly for vulkan pass-through */
+     BOOL (*set_color_space)( struct client_surface *surface, VkColorSpaceKHR color_space );
++    /* Report the host image extent before the new swapchain can present. */
++    void (*set_swapchain_extent)( struct client_surface *surface, UINT width, UINT height );
+ };
+ 
+ struct client_surface
+--- a/dlls/win32u/vulkan.c	2026-12-20 14:37:34.865394921 +0100
++++ b/dlls/win32u/vulkan.c	2026-12-20 14:38:13.824835320 +0100
+@@ -1943,6 +1943,9 @@
+     vulkan_object_init( &swapchain->obj.obj, host_swapchain );
+     swapchain->surface = surface;
+     swapchain->extents = create_info->imageExtent;
++    if (surface->client->funcs->set_swapchain_extent)
++        surface->client->funcs->set_swapchain_extent( surface->client, create_info_host.imageExtent.width,
++                                                      create_info_host.imageExtent.height );
+     instance->p_insert_object( instance, &swapchain->obj.obj );
+ 
+     *ret = swapchain->obj.client.swapchain;

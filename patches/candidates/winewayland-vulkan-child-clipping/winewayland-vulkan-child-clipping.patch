@@ -1,0 +1,103 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] winewayland: Clip partially visible Vulkan children to ancestor clients.
+
+AI-assisted (Codex), original code; LGPL-2.1-or-later. Not submitted upstream.
+
+Windows vk-clip kept all three margin samples black even when only
+the parent shrank. Wine still requested 480x240 destinations extending
+40 and 67 pixels below that parent. Reuse the rectangular GL viewport
+path for partial one-to-one intersections. Bound the source by every
+swapchain extent reported on this surface as an older buffer can still
+be current. Leave fully outside Vulkan windows and buffer ownership
+alone. Read the window tree outside the driver lock.
+
+v1 (2026-12-20): Trial on the remote GL frame handoff stack.
+
+--- a/dlls/winewayland.drv/wayland_surface.c	2026-12-20 14:37:34.866843044 +0100
++++ b/dlls/winewayland.drv/wayland_surface.c	2026-12-20 14:39:02.037721061 +0100
+@@ -797,10 +797,14 @@
+     RECT src = {0};
+     BOOL changed;
+ 
+-    /* Only use source coordinates verified against the attached EGL buffer.
+-     * Vulkan WSI does not provide that size here. */
+-    if (client->gl_size.cx == rect.right - rect.left &&
+-        client->gl_size.cy == rect.bottom - rect.top && !IsRectEmpty(&client->gl_clip))
++    const SIZE *size = client->vk_size.cx ? &client->vk_size : &client->gl_size;
++
++    /* WSI may still be displaying an earlier image. Never extend the
++     * source beyond any buffer that can be attached to this surface. */
++    if (size->cx == rect.right - rect.left && size->cy == rect.bottom - rect.top &&
++        !IsRectEmpty(&client->gl_clip) &&
++        (!client->vk_size.cx || (client->gl_clip.right <= client->vk_limit.cx &&
++                                   client->gl_clip.bottom <= client->vk_limit.cy)))
+     {
+         src = client->gl_clip;
+         OffsetRect(&src, rect.left, rect.top);
+@@ -1370,6 +1374,30 @@
+     wayland_win_data_unlock();
+ }
+ 
++static void wayland_client_set_swapchain_extent(struct client_surface *client, UINT width, UINT height)
++{
++    struct wayland_client_surface *surface = impl_from_client_surface(client);
++
++    wayland_win_data_lock();
++    if (!surface->vk_size.cx)
++        surface->vk_limit = (SIZE){width, height};
++    else
++    {
++        /* Retiring a swapchain does not retire its last displayed image. */
++        surface->vk_limit.cx = min(surface->vk_limit.cx, (LONG)width);
++        surface->vk_limit.cy = min(surface->vk_limit.cy, (LONG)height);
++    }
++    surface->vk_size = (SIZE){width, height};
++    if (surface->gl_source.right > surface->vk_limit.cx ||
++        surface->gl_source.bottom > surface->vk_limit.cy)
++    {
++        /* Also clear pending state on a temporarily detached surface. */
++        wp_viewport_set_source(surface->wp_viewport, -256, -256, -256, -256);
++        SetRectEmpty(&surface->gl_source);
++    }
++    wayland_win_data_unlock();
++}
++
+ static void wayland_client_surface_update(struct client_surface *client)
+ {
+     struct wayland_client_surface *surface = impl_from_client_surface(client);
+@@ -1405,13 +1433,16 @@
+ 
+     if (toplevel && visible)
+     {
+-        if (client->format && hwnd != toplevel)
++        if (hwnd != toplevel)
+         {
+             if (get_gl_clip(client, &clip)) clipped_out = IsRectEmpty(&clip);
+             else SetRectEmpty(&clip);
+         }
+         wayland_win_data_lock();
+         surface->gl_clip = clip;
++        /* WSI owns Vulkan buffer attachment. Limit this trial to partial
++         * intersections and keep the existing GL unmap path separate. */
++        if (!client->format) clipped_out = FALSE;
+         if (surface->gl_clipped_out && !clipped_out)
+         {
+             /* Discard the old image, including frames submitted while outside. */
+@@ -1502,6 +1533,7 @@
+     .update = wayland_client_surface_update,
+     .present = wayland_client_surface_present,
+     .set_color_space = wayland_client_surface_set_color_space,
++    .set_swapchain_extent = wayland_client_set_swapchain_extent,
+ };
+ 
+ struct wayland_client_surface *impl_from_client_surface(struct client_surface *client)
+--- a/dlls/winewayland.drv/waylanddrv.h	2026-12-20 14:37:34.868285818 +0100
++++ b/dlls/winewayland.drv/waylanddrv.h	2026-12-20 14:38:13.825487850 +0100
+@@ -264,6 +264,7 @@
+     LONG toplevel_id;
+     RECT gl_clip, gl_source;
+     SIZE gl_size;
++    SIZE vk_size, vk_limit;
+     BOOL gl_clipped_out, remote_excluded;
+     RECT rect;
+     struct wl_surface *wl_surface;
