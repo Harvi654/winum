@@ -128,3 +128,22 @@ Hit and cursor counts cover whole intervals and cannot associate an
 individual press with its handler. Missing events are inconclusive.
 Exit timing uses the last observed root WM_CLOSE, destruction and last
 trace event. It does not measure launcher exit or establish a cause.
+
+### Follow-up on the 15-mark trace
+
+The original keepframe launcher omitted the cursor channel used by
+wayland_pointer.c. Disregard the zero right_motion/press counters.
+No SC_SIZE was seen. Intervals 11 to 13 ended maximized and included
+40 root edge returns. The state at the mark does not establish the
+state at those returns. The recorded WM_CLOSE preceded root destruction
+by 84740 ms, with 1079 ms of subsequent trace. This is one slow sample.
+
+Run `python3 -B "$POPUP_DIR/frame-events.py" "$CLIP_WORK/acad.W9OhRA"`
+on the existing trace. The filter pairs WM_NCHITTEST by thread and
+target. It uses signed screen coordinates and the largest tracked
+toplevel in that process at entry. Right counts exclude maximized
+states and corners. Other windows may include unrelated popups.
+Cursor click and nonclient down counts cover the full interval.
+Only restored marks or intervals with relevant events are printed.
+Silence on the WM_CLOSE thread can also mean untraced activity.
+No raw titles, text, handles or point coordinates are needed.

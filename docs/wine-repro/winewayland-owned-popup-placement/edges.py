@@ -20,6 +20,7 @@ def summarize(rows):
     counts = defaultdict(Counter)
     last = destroyed = close_time = root = None
     marks = 0
+    motion_seen = False
     for line in rows:
         if not (m := prefix.match(line)):
             continue
@@ -36,6 +37,7 @@ def summarize(rows):
             if tops[pid, p[1]] & 1:
                 near.pop((pid,p[1]), None)
         elif fn == 'pointer_handle_motion_internal' and (p := motion.match(s)):
+            motion_seen = True
             k = pid, p[1]
             if k not in boxes or tops.get(k, 1) & 1:
                 continue
@@ -80,6 +82,8 @@ def summarize(rows):
                       f"cursor_edge/other={c['cursor_edge']}/{c['cursor_other']} "
                       f"other_hwnd_client/edge={others['client']}/{others['edge']} size={c['size']}")
             counts.clear()
+    if not motion_seen:
+        print('cursor_motion_unavailable=1 ignore_right_motion_press=1')
     def elapsed(a,b):
         return b-a if a is not None and b is not None and b>=a else '?'
     print(f'marks={marks} close_to_destroy_ms={elapsed(close_time,destroyed)} destroy_to_last_ms={elapsed(destroyed,last)}')

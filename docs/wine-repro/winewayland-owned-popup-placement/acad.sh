@@ -126,7 +126,7 @@ if [[ $mode == frame || $mode == resize || $mode == bounds || $mode == panel || 
     export WINEDEBUG='-all,+pid,+timestamp,acad.exe:trace+key'
     if [[ $mode == frame ]]; then
         export WINEDEBUG="$WINEDEBUG,acad.exe:trace+waylanddrv,acad.exe:trace+win"
-        if [[ $package_variant != workarea ]]; then export WINEDEBUG="$WINEDEBUG,acad.exe:trace+message"; fi
+        if [[ $package_variant != workarea ]]; then export WINEDEBUG="$WINEDEBUG,acad.exe:trace+message,acad.exe:trace+cursor"; fi
         echo 'Large local window trace. Use one blank drawing only. Share only the frame summary.'
     elif [[ $mode != delete ]]; then
         export WINEDEBUG="$WINEDEBUG,acad.exe:trace+waylanddrv,acad.exe:trace+clientclip,acad.exe:trace+openflash"
