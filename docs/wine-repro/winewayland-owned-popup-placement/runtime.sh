@@ -15,8 +15,12 @@ popup_runtime() {
         bounds) run=50639954068 artifact=vk-bounds-debug commit=47d22d2 pkg=vk-bounds-50639954068 ;;
         vkclip2) run=50648078995 artifact=vk-clip-v2-debug commit=accf346 pkg=vk-clip-v2-50648078995 ;;
         vkclip3) run=50663240292 artifact=vk-clip-v3-debug commit=f660d13 pkg=vk-clip-v3-50663240292 ;;
-        *) echo "Use baseline, candidate, move, modal, cancel, flash, handoff, vkclip, bounds, vkclip2 or vkclip3." >&2; return 2 ;;
+        workarea) run=50677980728 artifact=max-frame-debug commit=32db64f pkg=max-frame-50677980728 ;;
+        *) echo "Use baseline, candidate, move, modal, cancel, flash, handoff, vkclip, bounds, vkclip2, vkclip3 or workarea." >&2; return 2 ;;
     esac
+    local requested=$mode
+    unset WINUM_FRAME_TRIAL
+    if [[ $mode == workarea ]]; then mode=vkclip3; fi
     local variant=$mode
     if [[ $mode == vkclip2 || $mode == vkclip3 ]]; then mode=bounds; fi
     file="$name.tar.xz"
@@ -75,6 +79,10 @@ END
     elif [[ $mode == bounds ]]; then
         echo '8ba56ff7ebe5bcbd vk-bounds.patch' >> "$dest/expected"
     fi
+    if [[ $requested == workarea ]]; then
+        echo '23b2032202724e7d work-area.patch' >> "$dest/expected"
+    fi
     awk '/  winewayland-client-subsurface-zorder.patch$/ {show=1} show && /^[0-9a-f]+  .*\.patch$/ {print $1, $2}' "$info" | diff -u "$dest/expected" -
-    echo "verified=$variant run=$run"
+    if [[ $requested == workarea ]]; then export WINUM_FRAME_TRIAL=1920x1040; fi
+    echo "verified=$requested run=$run"
 }

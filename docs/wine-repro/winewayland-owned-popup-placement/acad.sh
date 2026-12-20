@@ -18,7 +18,7 @@ if [[ $mode == diagnose ]]; then
 fi
 case $mode in
     menu|dialogs|repeat) ;;
-    frame|resize) [[ ${1:-} == vkclip3 ]] || exit 2 ;;
+    frame|resize) [[ ${1:-} == vkclip3 || ${1:-} == workarea ]] || exit 2 ;;
     bounds) [[ ${1:-} == bounds || ${1:-} == vkclip2 || ${1:-} == vkclip3 ]] || exit 2 ;;
     panel|backend|delete) [[ ${1:-} == handoff || ${1:-} == vkclip || ${1:-} == flash ]] || exit 2 ;;
     *) exit 2 ;;
@@ -124,7 +124,8 @@ fi
 if [[ $mode == frame || $mode == resize || $mode == bounds || $mode == panel || $mode == backend || $mode == delete ]]; then
     export WINEDEBUG='-all,+pid,+timestamp,acad.exe:trace+key'
     if [[ $mode == frame ]]; then
-        export WINEDEBUG="$WINEDEBUG,acad.exe:trace+waylanddrv,acad.exe:trace+win,acad.exe:trace+message"
+        export WINEDEBUG="$WINEDEBUG,acad.exe:trace+waylanddrv,acad.exe:trace+win"
+        if [[ -z ${WINUM_FRAME_TRIAL:-} ]]; then export WINEDEBUG="$WINEDEBUG,acad.exe:trace+message"; fi
         echo 'Large local window trace. Use one blank drawing only. Share only the frame summary.'
     elif [[ $mode != delete ]]; then
         export WINEDEBUG="$WINEDEBUG,acad.exe:trace+waylanddrv,acad.exe:trace+clientclip,acad.exe:trace+openflash"

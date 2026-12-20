@@ -36,3 +36,40 @@ Positive overflow means the client extends past the outer right or bottom
 edge. Compare client to work and monitor as well. A window with a normal
 frame may legitimately extend beyond the work area. Completion and exit
 zero mean the measurement ran, without asserting a particular geometry.
+
+## Desktop results and diagnostic control
+
+Both Windows files from 8d4ce50 were byte-identical, with exit 0.
+The native KDE f660d13 runs also exited 0 on both architectures,
+without X11 loads or protocol matches. Both maximizations agreed.
+
+| Measurement (screen edges) | Windows 10 | Wine on KDE |
+| --- | --- | --- |
+| Monitor | 0,0,1920,1080 | 0,0,1920,1080 |
+| rcWork and primary SPI work area | 0,0,1920,1040 | 0,0,1920,1080 |
+| Outer window | -8,-8,1928,1048 | -4,-4,1916,1036 |
+| Standard client | 0,23,1920,1040 | 0,26,1912,1032 |
+| Work-client | 0,0,1920,1040 | 0,0,1920,1080 |
+
+The custom probe overflows by 4 and 44 pixels, compared with 4 and
+42 in the CAD trace. It demonstrates a mechanism, without identifying
+the application's source of geometry. Correcting work height alone may
+leave a four-pixel overrun on both axes at the same outer position.
+
+[Desktop diagnostic 50677980728](https://github.com/Harvi654/winum/actions/runs/50677980728)
+uses 32db64f on the same release base 144ea4e5aedb584794ced4f9b818ab5baf76158a.
+It adds an opt-in process-local change to monitor_get_info for the
+measured primary display only. It cannot discover panel position and
+must never be shipped. No display settings are written. Use the same
+bottom panel and scale, with no other sessions running.
+
+```bash
+bash "$POPUP_BASE" workarea max-frame && bash "$POPUP_TEST" workarea frame
+```
+
+The first command requires the measured work area on both architectures.
+For CAD mark one blank drawing at initial size, tiled left, maximized,
+restored, then maximized again. Check lower and right edges. No need
+to drag. The workarea mode omits the message spy, so ignore hit counts.
+Share only summaries. Compare the returned client and the actual panel
+before considering any runtime fix.
