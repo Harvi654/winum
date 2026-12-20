@@ -414,3 +414,45 @@ only the session duration and unmarked tail are available. Leader CPU and
 wait states cover up to the last 600 samples. A sleeping leader alone cannot
 identify a blocking Wine call. Record the session index, test activity and
 any visible wait or prompt, including a fast control for comparison.
+
+### Five restarts and further desktop observations (d13a6ba)
+
+All five repeat sessions exited 0 and restored the registry. In order,
+marker to leader exit took 4606, 3005, 2804, 2803 and 2804 ms. Launcher
+exit followed in 1201, 1200, 1201, 1402 and 1200 ms. Marker times include
+switching back to the application. The earlier minute-long exit did not recur.
+
+The lower Model/Layout and status strip sometimes shows Start content or
+a second drawing grid. Opening another drawing can affect the first too.
+A separate report during scaling describes an offset frame, white edges
+and a missing strip after restore/maximize. The repeat mode did not log
+geometry or input. Neither the cause nor the first affected build is known.
+
+Use blank drawings only for the following checks. Key events are logged
+locally. Do not enter private data or share the raw files. Only send
+panel-summary.txt and observations. Registry restoration precedes analysis.
+
+* Run `bash "$POPUP_TEST" handoff panel` at fixed 100% maximized.
+  Tap and release left Shift once after each settled state without leaving
+  the drawing. Use Start, first drawing, second drawing, first, second,
+  Start, second. Record the strip at each mark. Close without saving.
+  Repeat with the flash selector only if a baseline comparison is needed.
+* Separate window test with the same panel command and just one drawing.
+  Mark maximized, restored, resized and maximized again. Record any actual
+  display scale changes separately. Do not mix resizing with tab changes.
+* Delete was also reported before this trial. Check PICKFIRST without
+  changing it. In a separate short `bash "$POPUP_TEST" handoff delete`
+  run select an unlocked test line with grips in the drawing and press
+  dedicated Delete once. Compare context menu Erase if it remains.
+  The extra message channel can create large logs. Close without saving.
+
+Stack entries use the last traced restack per root in bottom-to-top order.
+R and U are mapped and unmapped remote containers, L local and O owned.
+Only rectangles at least 600 by 300 are included. These are pre-crop
+placements. Destinations summarize large reconfigurations on the root
+since the previous mark, without a reliable child identity. The focused
+root falls back to the largest known stacked window. Missing data is
+inconclusive. Physical visibility is authoritative. Delete uses Linux key
+111 and scan 0x153. Keypad decimal is counted separately. VK_DELETE counts
+are queue observations, which can repeat. Translation may be skipped for
+accelerators. Neither count proves that the application ran Erase.

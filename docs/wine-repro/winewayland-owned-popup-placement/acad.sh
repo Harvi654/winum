@@ -16,7 +16,11 @@ if [[ $mode == diagnose ]]; then
     mode=dialogs
     diagnose=1
 fi
-[[ $mode == menu || $mode == dialogs || $mode == repeat ]] || exit 2
+case $mode in
+    menu|dialogs|repeat) ;;
+    panel|delete) [[ ${1:-} == handoff || ${1:-} == flash ]] || exit 2 ;;
+    *) exit 2 ;;
+esac
 if [[ $mode == repeat ]]; then
     runs=${3:-5}
     [[ ${1:-} == handoff && $runs =~ ^([1-9]|1[0-9]|20)$ ]] || { echo "Use handoff repeat [1-20]"; exit 2; }
@@ -38,7 +42,7 @@ fi
 mkdir -p tmp
 export TMPDIR="$work/tmp"
 source "$here/runtime.sh"
-if [[ $mode != repeat ]]; then
+if [[ $mode == dialogs || $mode == menu ]]; then
     bundle="$work/popup-50487893530"
     if [[ ! -f $bundle/SHA256SUMS ]]; then
         gh run download 50487893530 -R Harvi654/winum -n measure-bundle -D "$bundle"
@@ -84,7 +88,7 @@ restore_setting() {
 test -t 0 || { echo "Use an interactive terminal."; exit 1; }
 command -v python3 >/dev/null
 test -r "$here/roles.py"
-if [[ $mode != repeat ]]; then
+if [[ $mode == dialogs || $mode == menu ]]; then
     folder=$(mktemp -d "$WINEPREFIX/drive_c/popup.XXXXXX")
     cp "$bundle/owned-popup-x86_64.exe" "$folder/"
     exe="C:\\${folder##*/}\\owned-popup-x86_64.exe"
@@ -114,6 +118,24 @@ if [[ ${prior:-} != y ]]; then
     reg add "$key" /v EmulateModeset /t REG_SZ /d y /f >/dev/null
 else
     echo 'registry=unchanged'
+fi
+if [[ $mode == panel || $mode == delete ]]; then
+    export WINEDEBUG='-all,+pid,+timestamp,acad.exe:trace+key'
+    if [[ $mode == panel ]]; then
+        export WINEDEBUG="$WINEDEBUG,acad.exe:trace+waylanddrv,acad.exe:trace+clientclip,acad.exe:trace+openflash"
+    else
+        export WINEDEBUG="$WINEDEBUG,acad.exe:trace+msg"
+    fi
+    echo 'Local key trace. Use blank drawings only, no private text. Tap left Shift once at each checkpoint.'
+    rc=0
+    bash "$HOME/inventor-on-linux/scripts/launch.sh" >"$INV_LOGDIR/launcher.txt" 2>&1 || rc=$?
+    if [[ -f $restore ]]; then
+        trap - EXIT INT TERM
+        restore_setting
+    fi
+    echo "launcher_exit=$rc"
+    python3 -B "$here/panel.py" "$INV_LOGDIR" | tee "$INV_LOGDIR/panel-summary.txt"
+    exit "$rc"
 fi
 if [[ $mode == repeat ]]; then
     export WINEDEBUG='-all,err+waylanddrv,err+wgl'
