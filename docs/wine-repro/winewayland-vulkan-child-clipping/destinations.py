@@ -13,6 +13,7 @@ chain = re.compile(r'swap chain on ((?:0x)?[0-9a-f]+): (\d+)x(\d+)', re.I)
 def summarize(rows):
     children, last, pending = [], {}, {}
     changed = set()
+    origin = None
     unpaired = 0
     for line in rows:
         if m := chain.match(line):
@@ -30,12 +31,21 @@ def summarize(rows):
                     changed.add(child)
         elif m := re.match(r'phase=(first|second|back|shrink-quiet|shrink-draw) ', line):
             height = 200 if m[1].startswith('shrink') else 240
+            # The first child fills the parent at root client (0,0).
+            # Wine traces destinations relative to the visible window instead.
+            if m[1] == 'first' and children and children[0] in last:
+                x, y, r, b = last[children[0]]
+                if (r-x, b-y) == (480, 240):
+                    origin = x, y
+                print(f'client_origin={origin}')
             fields = []
             for label, child in zip('AB', children):
-                if child not in last:
+                if child not in last or origin is None:
                     fields.append(f'{label}=?')
                     continue
                 x, y, right, bottom = last[child]
+                x, right = x-origin[0], right-origin[0]
+                y, bottom = y-origin[1], bottom-origin[1]
                 age = 'new' if child in changed else 'prior'
                 fields.append(f'{label}={x},{y},{right},{bottom}/{age} '
                               f'over_right,bottom={max(0,right-480)},{max(0,bottom-height)}')

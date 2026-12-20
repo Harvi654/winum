@@ -61,3 +61,11 @@ no further present. A fix triggered only by the next frame would miss
 this case. This measurement does not establish exact repaint latency.
 The KDE hit tests agree, but comparing pixels still requires visual
 observation because the Wayland screen reads were unavailable.
+
+Both KDE traces used a (4,30) client origin relative to the visible
+window. The filter now calibrates from the first full-size A. In client
+coordinates the offset child reached (571,267) in second and back.
+After parent shrink, A still ended at (480,240) and B at (571,267)
+both before and after fresh frames. That leaves 40 and 67 pixels below
+the new edge and 91 to the right for B. These are paired driver requests.
+Use Windows as the pixel reference and check KDE visually.
