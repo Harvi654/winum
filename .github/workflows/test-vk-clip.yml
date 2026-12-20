@@ -69,6 +69,10 @@ jobs:
             cp "$dir"/*.patch trial/
             cat "$dir/series" >> trial/series
           fi
+          if [[ $VARIANT == package ]]; then
+            cp patches/debug/vk-bounds/vk-bounds.patch trial/
+            echo vk-bounds.patch >> trial/series
+          fi
           sed -i 's|wine_apply_patches "\$SRC" "\$HERE/patches"|wine_apply_patches "$SRC" "$HERE/trial"|' scripts/build-wine.sh scripts/test-series.sh
           sed -i "/^commit: /a trial-base:  $BASE" scripts/build-wine.sh
       - name: Build the combined package
@@ -80,11 +84,11 @@ jobs:
           sha256sum -c winum-11.23-2-x86_64.tar.xz.sha256
           tar -xOf winum-11.23-2-x86_64.tar.xz winum-11.23-2-x86_64/BUILDINFO > BUILDINFO
           grep -Fx "trial-base:  $BASE" BUILDINFO
-          grep -A13 '  winewayland-client-subsurface-zorder.patch$' BUILDINFO | awk '{print $2}' | diff -u <(tail -14 ../trial/series) -
+          grep -A14 '  winewayland-client-subsurface-zorder.patch$' BUILDINFO | awk '{print $2}' | diff -u <(tail -15 ../trial/series) -
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: matrix.variant == 'package'
         with:
-          name: vk-clip-debug
+          name: vk-clip-v2-debug
           path: dist/
           if-no-files-found: error
       - name: Verify the KWin test sources before building the suites

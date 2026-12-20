@@ -12,9 +12,9 @@ Use the GL ancestor intersection in one-to-one coordinates. Update the
 viewport source and destination on parent geometry changes, including
 without a present. Query ancestors before locking driver data. The optional
 [extent callback](win32u-vulkan-swapchain-extent.md) records the current
-host extent and the componentwise minimum over the client lifetime.
+host extent and the componentwise minimum over reported extents.
 A smaller replacement clears an incompatible pending source before use.
-The lifetime bound is conservative. After a small swapchain a larger crop
+The lifetime bound is conservative. After a small presented image a larger crop
 may be skipped until the client surface is recreated. Full exclusion,
 scaling and arbitrary regions remain outside v1. Review viewport commits
 concurrent with WSI presentation, client reuse and teardown.
@@ -43,3 +43,23 @@ large Vulkan request per updated HWND in each interval. The parent bottom
 is the minimum mapped ancestor bottom in input coordinates. A question
 mark indicates missing data. Compare clip, image, lifetime limit and
 destination before considering a guard change.
+
+## v2, 2026-12-20
+
+In the v1 diagnostic 47d22d2, marks 3 and 7 showed parent bottom 1007,
+a matching 1908x816 host image and a local clip of 1908x789. The 2x2
+minimum alone prevented cropping. At mark 5 the parent reached 1034
+and the entire image fit. This is a separate geometry state.
+
+v2 reports the adjusted host extent at each presentation attempt instead
+of at creation. Never submitted sizes cannot constrain later images.
+Even unsuccessful attempts count conservatively. No timeout or assumption
+that a successful return proves buffer replacement. The diagnostic did
+not establish whether a tiny image was actually submitted. If the limit
+persists, do not relax it without tracking buffer replacement. Review
+per-present lock cost and resize races. The existing driver lock protects
+the size fields. No external wait is added inside it.
+
+The source ordering check test-extent.py fails on v1 and passes on the
+locally patched v2 candidate and package. All three series applied with
+zero fuzz. Build, paired comparison, KDE and application checks pending.
