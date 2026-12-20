@@ -17,6 +17,7 @@ case ${2:-popup} in
     cancel) run=50529679802 commit=29c303c probe=owned-cancel samples=10 ;;
     vk-clip) run=50626976648 commit=cac6d44 probe=vk-clip samples=5 ;;
     max-frame) run=50677423168 commit=8d4ce50 probe=max-frame samples=8 ;;
+    edge-hit) run=50691266255 commit=1c6e351 probe=edge-hit samples=5 ;;
     *) exit 2 ;;
 esac
 bundle="$work/popup-$run"

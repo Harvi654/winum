@@ -161,3 +161,44 @@ can invalidate it. Other events are counts from other threads of the
 same process during each gap. Open message numbers are inferred from
 matched trace nesting since WM_CLOSE. Function labels bracket a gap
 and do not identify a blocking call by themselves.
+
+## Right-edge routing and shutdown observations
+
+Interval 9 in the saved keepframe trace had 122 hits at distances 1–2,
+40 at 3–4 and 62 at 5–8 pixels from the right edge. All 224 returned
+HTCLIENT, from two inferred depth-three children (164 and 60). No
+restored root sizing hit was recorded. Do not force all child hits
+to the parent. Controls at a window edge need normal input too.
+
+The five shutdown gaps were inside the inferred WM_CLOSE, WM_CLOSE,
+WM_DESTROY nesting. During the 68914 ms gap, other threads logged
+94470 events including 46794 message entries and as many exits.
+Wine 11.23 win32u/input.c traces process_wine_clipcursor at entry.
+Two such records surrounding a gap do not time the function. Identifying
+a wait would require more evidence from the closing thread.
+
+### Restored window control
+
+[MEASURE 50691266255](https://github.com/Harvi654/winum/actions/runs/50691266255)
+at 1c6e351 runs without CAD. Use the existing keepframe package:
+
+```bash
+bash "$POPUP_BASE" keepframe edge-hit
+```
+
+On Windows use the same verified bundle in a fresh directory with
+run-measure.bat. Keep the window unobstructed and leave it alone on both
+systems. The test samples WindowFromPoint at seven physical distances
+from the right edge of a restored window, then sends a separate direct
+WM_NCHITTEST to the root. All windows are on the same thread.
+The columns at each point are target depth (0 root, 3 deepest, -1
+unknown), direct root hit (1 client, 11 right) and a hexadecimal mask
+of callbacks during WindowFromPoint (bit 0 root through bit 3 deepest).
+The mask excludes the direct message. A -1 target is inconclusive.
+
+Standard and standard-again use normal framing. Full removes the
+nonclient inset. Root-edge adds an explicit eight-pixel right hit only
+to the root. Pass additionally returns HTTRANSPARENT in all children.
+The last two are controls for routing. They are not descriptions of the
+application's code. This measures selection and default frame metrics,
+not physical dragging, capture, or compositor resize requests.
