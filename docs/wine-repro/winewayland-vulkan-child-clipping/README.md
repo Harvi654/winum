@@ -121,3 +121,24 @@ Report the first bad mark and any white edges, offset or missing panel.
 Only share the printed summaries. The resize mode omits the large Vulkan
 creation trace, so api=? is expected for local clients. Compare root
 window, client, visible and configure geometry against the Vulkan bounds.
+
+### Separate root resize failure on v3
+
+The single-drawing trial reproduced the missing bottom after tiling left
+and maximizing again. Edge dragging was unavailable. The maintainer
+reported recovery only after restarting AutoCAD. At mark 5 the tiled
+window and client both measured 960x1040 and the drawing ended at 1007.
+At marks 2, 6 and 7 the window was (-4,-4)-(1916,1036) and the client
+(0,0)-(1920,1078). The Vulkan input, ancestor bottom and destination all
+ended at 1049 relative to a 1040-high surface. The 38 extra client rows
+were already present before Vulkan clipping. The origin alone does not
+explain the failure since mark 5 also had origin (-4,-4).
+
+Run `python3 -B "$POPUP_DIR/resize.py" "$CLIP_WORK/acad.J3uiQJ"` locally.
+The filter uses the largest traced toplevel in the marking process.
+It shows the last six distinct frame transitions per interval, or the
+last known state if unchanged. Insets are left, top, right, bottom.
+Negative values mean the client extends outside the window. Compare
+WS_MAXIMIZE, WS_THICKFRAME and WINE_SWP_RESIZABLE. A missing SC_SIZE
+does not establish which hit test the application returned. Share only
+the numeric summary.

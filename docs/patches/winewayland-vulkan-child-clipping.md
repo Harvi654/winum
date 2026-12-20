@@ -97,7 +97,7 @@ at f660d13 on release base 144ea4e5aedb584794ced4f9b818ab5baf76158a.
 | --- | --- |
 | L0 | Package, baseline and candidate jobs passed. |
 | L2 | X11 had zero regressions in 58 units. KWin had zero reported regressions in six units, four advisory units not comparable and two known flaky changes. Both comparator exits were 0. |
-| L3 | The desktop vk-clip comparison with Windows passed on v1. Repeat on v3, including shrink without a present. |
+| L3 | The v1 visual comparison passed. On v3 both x86_64 and i686 completed five phases, exit 0, ARRR throughout, no protocol matches. Both paired destinations stayed within bounds, including the quiet shrink from 240 to 200 at unchanged frame counts 3/2. GetPixel was unavailable. The v3 trace establishes geometry only. |
 | L4 | The maintainer confirmed the bottom panel rendered on every tested drawing on native KDE Wayland. The launcher exited 0 and the registry was restored. |
 
 The trace counted 16 marks and 6389 decisions. The summary printed
