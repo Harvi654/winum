@@ -147,3 +147,17 @@ Cursor click and nonclient down counts cover the full interval.
 Only restored marks or intervals with relevant events are printed.
 Silence on the WM_CLOSE thread can also mean untraced activity.
 No raw titles, text, handles or point coordinates are needed.
+
+In the saved 15-mark trace, interval 9 had 224 right-band returns,
+all HTCLIENT on other HWNDs. The 40 root resize hits were all during
+maximized states. Five gaps of at least 500 ms accounted for 83624 ms
+of the 84740 ms WM_CLOSE interval. The longest began at +4732 ms
+and lasted 68914 ms. Silence alone does not establish a wait cause.
+
+Use `frame-events.py --detail` with that same directory to group right
+hits by distance from the right edge and anonymous target. Child depth
+uses creation-time parent links and observed styles, so later reparenting
+can invalidate it. Other events are counts from other threads of the
+same process during each gap. Open message numbers are inferred from
+matched trace nesting since WM_CLOSE. Function labels bracket a gap
+and do not identify a blocking call by themselves.

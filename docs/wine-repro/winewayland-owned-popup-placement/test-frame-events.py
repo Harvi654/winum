@@ -28,3 +28,17 @@ assert 'edge_cursor_click=1 nc_down=1' in s
 assert 'close_return_ms=1000 destroy_ms=2000 thread_gaps_500ms=2' in s
 assert 'enter_0010->exit_0010' in s
 assert 'PRIVATE' not in s and '0xabc' not in s
+
+creation = [
+    'message:spy_enter_message (0xdef) "PRIVATE" [0081] WM_NCCREATE sent from self wp=0 lp=0',
+    'message:SPY_DumpStructure "PRIVATE" "PRIVATE" ex=00000000 style=50000000 0,0 100x100 parent=0xabc menu=(nil) inst=(nil) params=(nil)',
+]
+trace = [f'{n}.000:0001:0002:trace:{row}' for n,row in enumerate(creation + rows)]
+trace[-2:-2] = ['11.500:0001:0003:trace:win:calc_ncsize PRIVATE']
+out = StringIO()
+with redirect_stdout(out):
+    summarize(trace, detail=True)
+s = out.getvalue()
+assert 'inside_1_2/3_4/5_8=2/0/0' in s and 'role=child_depth_1 hits=1' in s
+assert 'open_messages=0010 other_events=1' in s and 'calc_ncsize' in s
+assert 'PRIVATE' not in s and '0xdef' not in s and '0xabc' not in s
