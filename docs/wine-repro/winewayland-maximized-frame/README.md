@@ -73,3 +73,35 @@ restored, then maximized again. Check lower and right edges. No need
 to drag. The workarea mode omits the message spy, so ignore hit counts.
 Share only summaries. Compare the returned client and the actual panel
 before considering any runtime fix.
+
+## Frame control after the work-area experiment
+
+On 32db64f both architectures passed the work-area check. The custom
+probe overflow fell from 4,44 to 4,4. AutoCAD's maximized client height
+fell from 1078 to 1038. The maintainer reported the bottom recovered
+after tiling and maximizing. A white strip remained above and left.
+At marks 2, 6, 8 and 10 the button path first created an outer 1928x1048
+at (-4,-4), then resized it to 1920x1040 at the same origin. The client
+began at (0,0). At mark 4 the move path placed both origins at (0,0).
+There is no per-mark visual confirmation. Free edge resizing remains open.
+
+[Trial 50684088600](https://github.com/Harvi654/winum/actions/runs/50684088600)
+at 77d1438 keeps the same debug work area. For matching maximized
+configures it preserves a symmetric outer frame to test existing xdg
+geometry handling, otherwise it aligns the window with the work area.
+Neither debug patch belongs in a release. The compiled predicate test
+takes the patched winewayland.drv/window.c as its only argument.
+It checks geometry decisions only. Check actual composition on KDE.
+
+```bash
+bash "$POPUP_BASE" keepframe max-frame && bash "$POPUP_TEST" keepframe frame
+```
+
+Use a blank drawing. Mark the button maximize, restore to a floating
+window, try dragging the free right edge and mark again, tile left,
+then maximize by button. Tap left Shift after each step. If restore
+fills the desktop, report that there was no free edge. Inspect the
+white strips, lower panel and pointer alignment. Keep the large local
+message trace private. Only share the printed summary. Geometry is
+the last traced xdg request, not a pixel measurement. Edge counts
+span the interval. Zero can also mean no traced hit test.

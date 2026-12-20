@@ -31,13 +31,20 @@ def summarize(lines):
     commands = defaultdict(list)
     frames = defaultdict(lambda: deque(maxlen=6))
     hits = defaultdict(Counter)
+    geometry = {}
     marks = 0
     for line in lines:
         if not (m := prefix.match(line)):
             continue
         pid, tid, channel, fn, s = m.groups()
         thread = pid, tid
-        if fn == 'calc_ncsize' and (p := nc.match(s)):
+        if fn == 'wayland_configure_window' and (p := re.match('hwnd='+handle+' frame_trial=(keep|align) ', s)):
+            frames[pid, p[1]].append('frame_trial=' + p[2])
+        elif fn == 'wayland_surface_reconfigure_geometry' and (p := re.match('hwnd='+handle+' geometry='+box, s)):
+            geom = dimensions(tuple(map(int, p.groups()[1:])))
+            if geometry.get((pid, p[1])) != geom:
+                geometry[pid, p[1]] = geom
+        elif fn == 'calc_ncsize' and (p := nc.match(s)):
             coords = list(map(int, p.groups()[1:]))
             old, before, new, after = [coords[i:i+4] for i in range(0, 16, 4)]
             if old != new or before != after:
@@ -82,7 +89,7 @@ def summarize(lines):
         elif fn == 'WAYLAND_SysCommand' and (p := command.match(s)):
             commands[pid, p[2]].append(names[p[1]])
         elif fn == 'WAYLAND_DestroyWindow':
-            for table in (pending, areas, last, events, commands, sizes, hits, frames):
+            for table in (pending, areas, last, events, commands, sizes, hits, frames, geometry):
                 table.pop((pid, s.strip()), None)
         elif fn == 'keyboard_handle_key' and re.search(r' key=42 scan=\w+ state=0x1\b', s):
             marks += 1
@@ -91,6 +98,8 @@ def summarize(lines):
                 print(f'mark={marks} no_root')
             else:
                 print(f'mark={marks} commands={",".join(commands[key][-6:]) or "-"}')
+                if key in geometry:
+                    print('  last_geometry=' + geometry[key])
                 for item in events[key] or [last[key]]:
                     print(' ', item)
                 for item in frames[key]:

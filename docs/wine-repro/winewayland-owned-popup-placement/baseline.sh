@@ -53,7 +53,7 @@ for arch in x86_64 i686; do
     rc=0
     WINEDEBUG='-all,+pid,trace+loaddll,trace+waylanddrv' timeout 90s "$WINELOADER" "C:\\$probe-$arch.exe" >"$log" 2>&1 || rc=$?
     echo "$arch exit=$rc"
-    if [[ ${1:-} == workarea && $probe == max-frame ]]; then
+    if [[ ( ${1:-} == workarea || ${1:-} == keepframe ) && $probe == max-frame ]]; then
         awk -f "$here/check-work.awk" "$log" || failed=1
     fi
     awk -v samples="$samples" '

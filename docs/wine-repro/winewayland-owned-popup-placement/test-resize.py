@@ -27,6 +27,8 @@ assert 'mark=3 no_root' in text
 assert 'PRIVATE' not in text and '0xabc' not in text
 
 frame = [
+    'waylanddrv:wayland_configure_window hwnd=0xabc frame_trial=keep work=(0,0)-(1920,1040)',
+    'waylanddrv:wayland_surface_reconfigure_geometry hwnd=0xabc geometry=(4,4)-(1924,1044)',
     'win:set_raw_window_pos hwnd 0xabc, rect (-4,-4)-(1916,1036), flags 0x636, internal 0',
     'win:calc_ncsize hwnd 0xabc old win (-4,-4)-(1924,1084) old client (0,0)-(1920,1078) new win (-4,-4)-(1916,1036) new client (0,0)-(1920,1078)',
     'message:spy_exit_message   (0xabc) "PRIVATE" [0084] WM_NCHITTEST returned 0000000a',
@@ -41,3 +43,4 @@ assert 'raw=-4,-4/1920x1040 flags=0x636' in text
 assert 'client=0,0/1920x1078->0,0/1920x1078' in text
 assert text.count('root_hits=edge:1 other_window_edges=1') == 1
 assert 'PRIVATE' not in text and '0xabc' not in text
+assert 'frame_trial=keep' in text and 'last_geometry=4,4/1920x1040' in text

@@ -16,10 +16,12 @@ popup_runtime() {
         vkclip2) run=50648078995 artifact=vk-clip-v2-debug commit=accf346 pkg=vk-clip-v2-50648078995 ;;
         vkclip3) run=50663240292 artifact=vk-clip-v3-debug commit=f660d13 pkg=vk-clip-v3-50663240292 ;;
         workarea) run=50677980728 artifact=max-frame-debug commit=32db64f pkg=max-frame-50677980728 ;;
-        *) echo "Use baseline, candidate, move, modal, cancel, flash, handoff, vkclip, bounds, vkclip2, vkclip3 or workarea." >&2; return 2 ;;
+        keepframe) run=50684088600 artifact=keep-frame-debug commit=77d1438 pkg=keep-frame-50684088600 ;;
+        *) echo "Use baseline, candidate, move, modal, cancel, flash, handoff, vkclip, bounds, vkclip2, vkclip3, workarea or keepframe." >&2; return 2 ;;
     esac
     local requested=$mode
     unset WINUM_FRAME_TRIAL
+    if [[ $mode == keepframe ]]; then mode=workarea; fi
     if [[ $mode == workarea ]]; then mode=vkclip3; fi
     local variant=$mode
     if [[ $mode == vkclip2 || $mode == vkclip3 ]]; then mode=bounds; fi
@@ -79,10 +81,13 @@ END
     elif [[ $mode == bounds ]]; then
         echo '8ba56ff7ebe5bcbd vk-bounds.patch' >> "$dest/expected"
     fi
-    if [[ $requested == workarea ]]; then
+    if [[ $requested == workarea || $requested == keepframe ]]; then
         echo '23b2032202724e7d work-area.patch' >> "$dest/expected"
     fi
+    if [[ $requested == keepframe ]]; then
+        echo '13d06c8bcd91d7bd keep-frame.patch' >> "$dest/expected"
+    fi
     awk '/  winewayland-client-subsurface-zorder.patch$/ {show=1} show && /^[0-9a-f]+  .*\.patch$/ {print $1, $2}' "$info" | diff -u "$dest/expected" -
-    if [[ $requested == workarea ]]; then export WINUM_FRAME_TRIAL=1920x1040; fi
+    if [[ $requested == workarea || $requested == keepframe ]]; then export WINUM_FRAME_TRIAL=1920x1040; fi
     echo "verified=$requested run=$run"
 }
