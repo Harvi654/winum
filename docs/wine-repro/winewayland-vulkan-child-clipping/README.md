@@ -84,3 +84,18 @@ If no protocol or visual regression, run `bash "$POPUP_TEST" vkclip panel`.
 Use blank drawings and tap left Shift after each settled state (Start,
 first, second, first, Start, second, first). Keep the window maximized.
 Report the bottom strip for each drawing and send only summaries.
+
+### v2 trial
+
+Use `bash "$POPUP_TEST" vkclip2 bounds` after the package job of
+[50648078995](https://github.com/Harvi654/winum/actions/runs/50648078995)
+succeeds. Only this package contains both the notification change and
+the diagnostic. Keep the root maximized. Mark Start, blank A, blank B,
+A and B using left Shift. Check the strip each time. If the panel recovers
+repeat `bash "$POPUP_BASE" vkclip2 vk-clip` for the shrink control.
+
+The v2 limit covers attempted presentations. A 2x2 minimum can also
+combine independent small widths and heights. saw_2x2=1 means an actual
+2x2 image extent was seen in a traced viewport decision for this HWND.
+A zero does not exclude attempts that never reached that trace. Neither
+field proves that a particular buffer reached the screen.

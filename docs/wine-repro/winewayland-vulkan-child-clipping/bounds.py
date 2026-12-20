@@ -16,6 +16,7 @@ def coords(s):
 def summarize(lines):
     ids, parents, last = {}, {}, {}
     marks = calls = 0
+    tiny = set()
     for line in lines:
         if m := trace.match(line):
             pid, tid, event, hwnd, data = m.groups()
@@ -31,6 +32,8 @@ def summarize(lines):
             elif event == 'vk' and (p := decision.fullmatch(data)):
                 calls += 1
                 edges = parents.pop(group, [])
+                if p[2] == p[3] == '2':
+                    tiny.add(key)
                 x, y, r, b = coords(p[1])
                 if r-x < 600 or b-y < 300:
                     last.pop(key, None)
@@ -54,7 +57,7 @@ def summarize(lines):
                 lower = min(edges)+y if edges else '?'
                 last[key] = (f'V{name} input={p[1]} image={w}x{h} limit={mw}x{mh} '
                              f'parent_bottom={lower} clip={p[6]} src={p[7]} dest={p[8]} '
-                             f'checks={",".join(flags) or "none"}')
+                             f'saw_2x2={int(key in tiny)} checks={",".join(flags) or "none"}')
         elif ':key:keyboard_handle_key ' in line and re.search(r' key=42 scan=\w+ state=0x1\b', line):
             marks += 1
             if marks <= 8:

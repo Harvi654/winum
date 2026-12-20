@@ -13,8 +13,11 @@ popup_runtime() {
         handoff) run=50543201010 artifact=popup-handoff-debug commit=d13a6ba pkg=popup-handoff-50543201010 ;;
         vkclip) run=50632456684 artifact=vk-clip-debug commit=272cbe3 pkg=vk-clip-50632456684 ;;
         bounds) run=50639954068 artifact=vk-bounds-debug commit=47d22d2 pkg=vk-bounds-50639954068 ;;
-        *) echo "Use baseline, candidate, move, modal, cancel, flash, handoff, vkclip or bounds." >&2; return 2 ;;
+        vkclip2) run=50648078995 artifact=vk-clip-v2-debug commit=accf346 pkg=vk-clip-v2-50648078995 ;;
+        *) echo "Use baseline, candidate, move, modal, cancel, flash, handoff, vkclip, bounds or vkclip2." >&2; return 2 ;;
     esac
+    local variant=$mode
+    if [[ $mode == vkclip2 ]]; then mode=bounds; fi
     file="$name.tar.xz"
     if [[ ! -f $pkg/$file ]]; then
         gh run download "$run" -R Harvi654/winum -n "$artifact" -D "$pkg"
@@ -55,12 +58,16 @@ END
         echo '2ed6dc81af7fc053 win32u-remote-frame-handoff.patch' >> "$dest/expected"
     fi
     if [[ $mode == vkclip || $mode == bounds ]]; then
-        echo '4871aa8c0ad1a769 win32u-vulkan-swapchain-extent.patch' >> "$dest/expected"
+        if [[ $variant == vkclip2 ]]; then
+            echo '8bb8bc3ddf8f8514 win32u-vulkan-swapchain-extent.patch' >> "$dest/expected"
+        else
+            echo '4871aa8c0ad1a769 win32u-vulkan-swapchain-extent.patch' >> "$dest/expected"
+        fi
         echo '2be0222275e8bbb9 winewayland-vulkan-child-clipping.patch' >> "$dest/expected"
     fi
     if [[ $mode == bounds ]]; then
         echo '8ba56ff7ebe5bcbd vk-bounds.patch' >> "$dest/expected"
     fi
     awk '/  winewayland-client-subsurface-zorder.patch$/ {show=1} show && /^[0-9a-f]+  .*\.patch$/ {print $1, $2}' "$info" | diff -u "$dest/expected" -
-    echo "verified=$mode run=$run"
+    echo "verified=$variant run=$run"
 }
