@@ -1,4 +1,4 @@
-name: Measured work area on the Vulkan v3 trial
+name: Maximized frame on the work area trial
 on:
   push:
     branches: ['topic/winewayland-vulkan-child-clipping']
@@ -75,6 +75,8 @@ jobs:
           fi
           cp patches/debug/max-frame/work-area.patch trial/
           echo work-area.patch >> trial/series
+          cp patches/debug/max-frame/keep-frame.patch trial/
+          echo keep-frame.patch >> trial/series
           sed -i 's|wine_apply_patches "\$SRC" "\$HERE/patches"|wine_apply_patches "$SRC" "$HERE/trial"|' scripts/build-wine.sh scripts/test-series.sh
           sed -i "/^commit: /a trial-base:  $BASE" scripts/build-wine.sh
       - name: Build the combined package
@@ -86,10 +88,10 @@ jobs:
           sha256sum -c winum-11.23-2-x86_64.tar.xz.sha256
           tar -xOf winum-11.23-2-x86_64.tar.xz winum-11.23-2-x86_64/BUILDINFO > BUILDINFO
           grep -Fx "trial-base:  $BASE" BUILDINFO
-          grep -A15 '  winewayland-client-subsurface-zorder.patch$' BUILDINFO | awk '{print $2}' | diff -u <(tail -16 ../trial/series) -
+          grep -A16 '  winewayland-client-subsurface-zorder.patch$' BUILDINFO | awk '{print $2}' | diff -u <(tail -17 ../trial/series) -
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: matrix.variant == 'package'
         with:
-          name: max-frame-debug
+          name: keep-frame-debug
           path: dist/
           if-no-files-found: error

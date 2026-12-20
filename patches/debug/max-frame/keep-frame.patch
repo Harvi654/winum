@@ -1,0 +1,82 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] winewayland: Keep the maximized frame around a matching work area.
+
+AI-assisted (Codex), original code; LGPL-2.1-or-later. Not submitted upstream.
+
+Windows kept a symmetric outer frame around the work area. Wine shrank
+the frame to the configured size at its negative origin. Even after the
+work-area control this left a four-pixel offset. Let existing xdg geometry
+select the inner rectangle when the current maximized frame fits. Align
+direct maximize requests without such a frame to the matching work area.
+
+v1 (2026-12-20): Diagnostic only, paired with work-area.patch. Limit to
+the measured primary monitor, unscaled coordinates and thick frames.
+
+--- a/dlls/winewayland.drv/window.c
++++ b/dlls/winewayland.drv/window.c
+@@ -849,6 +849,13 @@
+     if (restack && owner && owner != hwnd) wayland_restack_client_surfaces(owner);
+ }
+ 
++static BOOL keep_maximized_frame(const RECT *window, const RECT *work)
++{
++    LONG border = work->left - window->left;
++    return border > 0 && work->top - window->top == border &&
++           window->right - work->right == border && window->bottom - work->bottom == border;
++}
++
+ static void wayland_configure_window(HWND hwnd)
+ {
+     struct wayland_surface *surface;
+@@ -860,7 +867,7 @@
+     BOOL needs_exit_size_move = FALSE;
+     BOOL restoring_from_minimize = FALSE;
+     struct wayland_win_data *data;
+-    RECT rect, surface_rect;
++    RECT rect, surface_rect, window, visible;
+ 
+     if (!(data = wayland_win_data_get(hwnd))) return;
+     if (!(surface = data->wayland_surface))
+@@ -956,7 +963,9 @@
+ 
+     SetRect(&rect, 0, 0, width, height);
+     rect = map_rect_from_surface(surface, rect);
+-    OffsetRect(&rect, data->rects.window.left, data->rects.window.top);
++    window = data->rects.window;
++    visible = data->rects.visible;
++    OffsetRect(&rect, window.left, window.top);
+ 
+     wayland_win_data_release(data);
+ 
+@@ -984,6 +993,31 @@
+         flags |= SWP_NOSENDCHANGING;
+     }
+ 
++    if (state == WAYLAND_SURFACE_CONFIG_STATE_MAXIMIZED && (style & WS_THICKFRAME) &&
++        !(flags & SWP_NOSIZE) && width == rect.right - rect.left && height == rect.bottom - rect.top &&
++        getenv("WINUM_FRAME_TRIAL"))
++    {
++        MONITORINFO mi = {.cbSize = sizeof(mi)};
++        HMONITOR monitor = NtUserMonitorFromWindow(hwnd, MONITOR_DEFAULTTONULL);
++
++        if (monitor && NtUserGetMonitorInfo(monitor, &mi) && (mi.dwFlags & MONITORINFOF_PRIMARY) &&
++            mi.rcWork.left == mi.rcMonitor.left && mi.rcWork.top == mi.rcMonitor.top &&
++            mi.rcWork.bottom < mi.rcMonitor.bottom && width == mi.rcWork.right - mi.rcWork.left &&
++            height == mi.rcWork.bottom - mi.rcWork.top)
++        {
++            if ((style & WS_MAXIMIZE) && EqualRect(&window, &visible) &&
++                keep_maximized_frame(&window, &mi.rcWork))
++                flags |= SWP_NOSIZE;
++            else
++            {
++                rect = mi.rcWork;
++                flags &= ~SWP_NOMOVE;
++            }
++            TRACE("hwnd=%p frame_trial=%s work=%s\n", hwnd, flags & SWP_NOSIZE ? "keep" : "align",
++                  wine_dbgstr_rect(&mi.rcWork));
++        }
++    }
++
+     NtUserSetRawWindowPos(hwnd, rect, flags, FALSE);
+ }
+ 
