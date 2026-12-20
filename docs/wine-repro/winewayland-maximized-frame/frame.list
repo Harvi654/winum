@@ -1,0 +1,1 @@
+max-frame | docs/wine-repro/winewayland-maximized-frame/frame.c | -luser32
