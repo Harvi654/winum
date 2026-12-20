@@ -70,7 +70,7 @@ jobs:
             cat "$dir/series" >> trial/series
           fi
           if [[ $VARIANT == package ]]; then
-            cp patches/debug/vk-bounds/vk-bounds.patch trial/
+            cp patches/debug/vk-covered/vk-bounds.patch trial/
             echo vk-bounds.patch >> trial/series
           fi
           sed -i 's|wine_apply_patches "\$SRC" "\$HERE/patches"|wine_apply_patches "$SRC" "$HERE/trial"|' scripts/build-wine.sh scripts/test-series.sh
@@ -88,7 +88,7 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: matrix.variant == 'package'
         with:
-          name: vk-clip-v2-debug
+          name: vk-clip-v3-debug
           path: dist/
           if-no-files-found: error
       - name: Verify the KWin test sources before building the suites

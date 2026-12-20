@@ -63,3 +63,27 @@ the size fields. No external wait is added inside it.
 The source ordering check test-extent.py fails on v1 and passes on the
 locally patched v2 candidate and package. All three series applied with
 zero fuzz. Build, paired comparison, KDE and application checks pending.
+
+## v3, covered children
+
+The v2 application test at accf346 still failed. V2 in the trace had
+a real 2x2 presentation attempt. At marks 3, 6 and 8 the matching
+1908x816 image needed a 1908x789 crop, still blocked by the lifetime
+limit. Mark 5 had a different ancestor boundary. A present attempt is
+not evidence that the earlier image has been replaced.
+
+Keep the conservative source rule. For partially clipped local Vulkan
+children, query the existing server visible region outside win_data_mutex.
+Only a successful single empty rectangle confirms no visible pixels.
+When the usual source crop is unsafe and the sizes match, constrain the
+destination of that covered surface to its ancestor intersection. Restore
+on an update that no longer qualifies. Commit changes even on a quiet
+parent resize. This does not resolve visible partial crops after a tiny
+attempt. No new server protocol. Review server round trips, sibling
+clipping styles, overlap transitions and stale visibility during restacks.
+A stale answer may temporarily scale exposed contents. Do not promote.
+
+test-covered.py compiles the viewport decision from a patched source tree
+and checks the blocked crop, covered transition, quiet resize, uncover,
+ordinary crop and GL path. It passed on local package and candidate
+sources. It does not simulate the server response or compositor.

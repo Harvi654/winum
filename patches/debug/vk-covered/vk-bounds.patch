@@ -1,0 +1,48 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] winewayland: Trace Vulkan viewport decisions for partial child clipping.
+
+AI-assisted (Codex), original code; LGPL-2.1-or-later. Not submitted upstream.
+
+Windows kept the parent margins clear. Wine v1 matched the small probe
+but still showed a damaged strip in the second drawing. Trace only the
+existing geometry, source and extent checks. No extra window queries.
+
+v1 (2026-12-20): Diagnostic only, after the Vulkan clipping candidate.
+
+--- a/dlls/winewayland.drv/wayland_surface.c
++++ b/dlls/winewayland.drv/wayland_surface.c
+@@ -825,6 +825,12 @@
+         OffsetRect(&constrained, rect.left, rect.top);
+         rect = constrained;
+     }
++    if (client->vk_size.cx && client_rect)
++        TRACE_(clientclip)("vk child=%p input=%s buffer=%dx%d limit=%dx%d clip=%s src=%s dest=%s\n",
++                           client->client.hwnd, wine_dbgstr_rect(client_rect),
++                           (int)client->vk_size.cx, (int)client->vk_size.cy,
++                           (int)client->vk_limit.cx, (int)client->vk_limit.cy,
++                           wine_dbgstr_rect(&client->gl_clip), wine_dbgstr_rect(&src), wine_dbgstr_rect(&rect));
+     changed = !EqualRect(&client->gl_source, &src) ||
+               !EqualRect(&client->vk_constrained, &constrained);
+     client->vk_constrained = constrained;
+@@ -1356,6 +1362,8 @@
+         if (++depth > 256 || !(parent = NtUserGetAncestor(parent, GA_PARENT)) ||
+             !NtUserGetClientRect(parent, &bounds, dpi)) return FALSE;
+         NtUserMapWindowPoints(parent, hwnd, (POINT *)&bounds, 2, dpi);
++        if (!client->format)
++            TRACE_(clientclip)("ancestor child=%p depth=%u bounds=%s\n", hwnd, depth, wine_dbgstr_rect(&bounds));
+         if (!intersect_rect(clip, clip, &bounds)) break;
+     }
+     return TRUE;
+@@ -1467,7 +1475,11 @@
+         if (hwnd != toplevel)
+         {
+             if (get_gl_clip(client, &clip)) clipped_out = IsRectEmpty(&clip);
+-            else SetRectEmpty(&clip);
++            else
++            {
++                if (!client->format) TRACE_(clientclip)("unavailable child=%p\n", hwnd);
++                SetRectEmpty(&clip);
++            }
+         }
+         if (!client->format && !IsRectEmpty(&clip) &&
+             (clip.left || clip.top || clip.right != client->monitor_rect.right - client->monitor_rect.left ||

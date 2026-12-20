@@ -13,10 +13,19 @@ alone. Read the window tree outside the driver lock.
 
 v1 (2026-12-20): Trial on the remote GL frame handoff stack.
 
---- a/dlls/winewayland.drv/wayland_surface.c	2026-12-20 14:37:34.866843044 +0100
-+++ b/dlls/winewayland.drv/wayland_surface.c	2026-12-20 14:39:02.037721061 +0100
-@@ -797,10 +797,14 @@
-     RECT src = {0};
+v3 (2026-12-20): With v2 reporting attempted presents, a 2x2 image
+still prevented the crop. Only when the visible region is empty,
+constrain the destination without expanding the source. Never scale
+visible content on purpose. Recheck on geometry and stacking updates.
+
+--- a/dlls/winewayland.drv/wayland_surface.c
++++ b/dlls/winewayland.drv/wayland_surface.c
+@@ -794,13 +794,17 @@
+ {
+     RECT rect = client_rect ? *client_rect : client->rect;
+ 
+-    RECT src = {0};
++    RECT src = {0}, constrained = {0};
      BOOL changed;
  
 -    /* Only use source coordinates verified against the attached EGL buffer.
@@ -34,7 +43,28 @@ v1 (2026-12-20): Trial on the remote GL frame handoff stack.
      {
          src = client->gl_clip;
          OffsetRect(&src, rect.left, rect.top);
-@@ -1370,6 +1374,30 @@
+@@ -811,7 +815,19 @@
+         }
+         else SetRectEmpty(&src);
+     }
+-    changed = !EqualRect(&client->gl_source, &src);
++    else if (client->vk_size.cx && client->vk_covered &&
++             size->cx == rect.right - rect.left && size->cy == rect.bottom - rect.top &&
++             !IsRectEmpty(&client->gl_clip))
++    {
++        /* No visible pixels need sampling. Keep the hidden buffer inside
++         * its parent without setting a source larger than an old image. */
++        constrained = client->gl_clip;
++        OffsetRect(&constrained, rect.left, rect.top);
++        rect = constrained;
++    }
++    changed = !EqualRect(&client->gl_source, &src) ||
++              !EqualRect(&client->vk_constrained, &constrained);
++    client->vk_constrained = constrained;
+     if (changed)
+     {
+         if (IsRectEmpty(&src))
+@@ -1370,12 +1386,55 @@
      wayland_win_data_unlock();
  }
  
@@ -62,10 +92,36 @@ v1 (2026-12-20): Trial on the remote GL frame handoff stack.
 +    wayland_win_data_unlock();
 +}
 +
++/* Called outside win_data_mutex. The server represents an empty region
++ * with a single empty rectangle. Overflow and errors mean unknown. */
++static BOOL client_region_empty(HWND hwnd)
++{
++    BOOL empty = FALSE;
++    RECT rect;
++
++    SERVER_START_REQ(get_visible_region)
++    {
++        req->window = wine_server_user_handle(hwnd);
++        req->flags = 0;
++        wine_server_set_reply(req, &rect, sizeof(rect));
++        if (!wine_server_call(req) && wine_server_reply_size(reply) == sizeof(rect))
++            empty = IsRectEmpty(&rect);
++    }
++    SERVER_END_REQ;
++    return empty;
++}
++
  static void wayland_client_surface_update(struct client_surface *client)
  {
      struct wayland_client_surface *surface = impl_from_client_surface(client);
-@@ -1405,13 +1433,16 @@
+     HWND hwnd = client->hwnd, toplevel = client->toplevel;
+     RECT clip = {0};
+-    BOOL clipped_out = FALSE;
++    BOOL clipped_out = FALSE, covered = FALSE;
+     BOOL visible = FALSE;
+ 
+     TRACE("%s\n", debugstr_client_surface(client));
+@@ -1405,13 +1464,22 @@
  
      if (toplevel && visible)
      {
@@ -75,7 +131,13 @@ v1 (2026-12-20): Trial on the remote GL frame handoff stack.
              if (get_gl_clip(client, &clip)) clipped_out = IsRectEmpty(&clip);
              else SetRectEmpty(&clip);
          }
++        if (!client->format && !IsRectEmpty(&clip) &&
++            (clip.left || clip.top || clip.right != client->monitor_rect.right - client->monitor_rect.left ||
++             clip.bottom != client->monitor_rect.bottom - client->monitor_rect.top))
++            covered = client_region_empty(hwnd);
++
          wayland_win_data_lock();
++        surface->vk_covered = covered;
          surface->gl_clip = clip;
 +        /* WSI owns Vulkan buffer attachment. Limit this trial to partial
 +         * intersections and keep the existing GL unmap path separate. */
@@ -83,7 +145,7 @@ v1 (2026-12-20): Trial on the remote GL frame handoff stack.
          if (surface->gl_clipped_out && !clipped_out)
          {
              /* Discard the old image, including frames submitted while outside. */
-@@ -1502,6 +1533,7 @@
+@@ -1502,6 +1570,7 @@
      .update = wayland_client_surface_update,
      .present = wayland_client_surface_present,
      .set_color_space = wayland_client_surface_set_color_space,
@@ -91,13 +153,15 @@ v1 (2026-12-20): Trial on the remote GL frame handoff stack.
  };
  
  struct wayland_client_surface *impl_from_client_surface(struct client_surface *client)
---- a/dlls/winewayland.drv/waylanddrv.h	2026-12-20 14:37:34.868285818 +0100
-+++ b/dlls/winewayland.drv/waylanddrv.h	2026-12-20 14:38:13.825487850 +0100
-@@ -264,6 +264,7 @@
+--- a/dlls/winewayland.drv/waylanddrv.h
++++ b/dlls/winewayland.drv/waylanddrv.h
+@@ -264,6 +264,9 @@
      LONG toplevel_id;
      RECT gl_clip, gl_source;
      SIZE gl_size;
 +    SIZE vk_size, vk_limit;
++    RECT vk_constrained;
++    BOOL vk_covered;
      BOOL gl_clipped_out, remote_excluded;
      RECT rect;
      struct wl_surface *wl_surface;
