@@ -513,3 +513,18 @@ creation on the vulkan channel, absent from panel mode. The extra trace
 is large and restricted to acad.exe. Only share backend-summary.txt.
 Counts indicate matching calls, not successful presentation. Compare the
 separate vk-clip probe if the rear clients are Vulkan.
+
+### Backend confirmation on the handoff trial
+
+At scale 1 with the same 1920x1040 root throughout, the short backend
+trace identified R3 as GL and L4/L5 as Vulkan. At marks 3, 5 and 7
+the active L5 and R3 ended at 1007, while L4 ended at 1034. At marks
+4 and 8 the rear L5 ended at 1001, unlike 1034 on the earlier run.
+The 27-pixel excess is repeatable in one direction. Do not assume it
+after every tab switch. Compare the [Vulkan probe](../winewayland-vulkan-child-clipping/README.md)
+before changing clipping. The GL guard depends on a known attached buffer
+size that the current Vulkan path does not provide.
+
+The operator confirmed PICKFIRST=1 and successful Erase via the context
+menu. Investigate focus and accelerator handling separately. The queue
+trace does not show which handler consumed the key.
