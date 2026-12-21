@@ -1,0 +1,23 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] ntdll: Trace pending completion port waits
+
+AI-assisted (Codex), original code. LGPL-2.1-or-later. Not submitted upstream.
+
+Debug only. NtRemoveIoCompletion currently logs entry without a return.
+Bracket its blocking server wait to separate idle time in Wine from
+later work on the same thread. Preserve zero timeout polling.
+
+--- a/dlls/ntdll/unix/sync.c
++++ b/dlls/ntdll/unix/sync.c
+@@ -2856,4 +2856,9 @@
+     if (status != STATUS_PENDING) return status;
+-    if (!timeout || timeout->QuadPart) status = server_wait_for_object( wait_handle, FALSE, timeout );
+-    else                               status = STATUS_TIMEOUT;
++    if (!timeout || timeout->QuadPart)
++    {
++        TRACE( "completion_begin ticks=%lld infinite=%u\n", timeout ? (long long)timeout->QuadPart : 0LL, !timeout );
++        status = server_wait_for_object( wait_handle, FALSE, timeout );
++        TRACE( "completion_end status=%x\n", status );
++    }
++    else status = STATUS_TIMEOUT;
+     if (status != WAIT_OBJECT_0) return status;
