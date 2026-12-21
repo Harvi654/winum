@@ -37,3 +37,19 @@ with TemporaryDirectory() as folder:
         assert 'P1 removes=1 posts_ui/worker/peer=0/0/1' in s,s
         assert 'to_signal_ms=1 posts_in_wait=1 other_removes/returns_ok=1/1' in s,s
         assert f'last_post_age_ms_ui/worker/peer=?/?/{11+1000*n}' in s,s
+
+with TemporaryDirectory() as folder:
+    path = Path(folder)/'trace'
+    path.write_text(rows.replace('2.121:02:ff:trace:sync:NtSetEvent', '''2.120:02:ff:trace:sync:NtRemoveIoCompletion packet_source=22 queue_ms=0 io_ms=989 code=c000014b
+2.120:02:ff:trace:sync:NtRemoveIoCompletion (0xfab, PRIVATE)
+2.120:02:ff:trace:sync:NtRemoveIoCompletion packet_source=107 queue_ms=3 io_ms=0 code=0
+2.120:02:ff:trace:sync:NtRemoveIoCompletion packet_source=1 queue_ms=0 io_ms=0 code=0 PRIVATE
+2.121:02:ff:trace:sync:NtSetEvent'''))
+    out = StringIO()
+    with redirect_stdout(out):
+        analyze(path,{0xdef:{('webview2','chrome')}},True)
+    s = out.getvalue()
+    assert 'packets=2 shown=2' in s,s
+    assert 'P1 packet_at_ms=18 waited_ms=16 to_signal_ms=1 source=async_pipe_client queue_ms=0 io_ms=989 code=0xc000014b' in s,s
+    assert 'waited_ms=- to_signal_ms=1 source=job_exit queue_ms=3 io_ms=-' in s,s
+    assert 'PRIVATE' not in s and '0xfab' not in s

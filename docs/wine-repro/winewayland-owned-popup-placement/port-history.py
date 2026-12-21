@@ -1,6 +1,6 @@
 """Compare explicit completion posts on the signal thread's ports in fast and slow runs."""
 # AI-assisted (Codex), original code. LGPL-2.1-or-later.
-from collections import Counter, defaultdict
+from collections import Counter, defaultdict, deque
 from contextlib import redirect_stdout
 from io import StringIO
 from pathlib import Path
@@ -12,6 +12,10 @@ from panel import prefix
 from receiver import report
 from wait_peer import handle
 
+packet = re.compile(r'packet_source=(\d+) queue_ms=(\d+) io_ms=(\d+) code=([0-9a-fA-F]+)')
+sources = {1:'post', 104:'job_empty', 106:'job_new', 107:'job_exit',
+           10:'fd', 11:'fd_pipe_server', 12:'fd_pipe_client',
+           20:'async', 21:'async_pipe_server', 22:'async_pipe_client'}
 port_arg = re.compile(r'\(?(0x[0-9a-fA-F]+)[, ]')
 finish = re.compile(r'completion_end status=([0-9a-fA-F]+)')
 post = {'NtSetIoCompletion', 'NtSetIoCompletionEx'}
@@ -31,6 +35,10 @@ def compare(rows, item):
     active = {}
     pending = current = None
     samples = []
+    packets = deque(maxlen=32)
+    arrivals = Counter()
+    waited = None
+    prior = None
     for line in rows:
         if ':sync:' not in line or not (p := prefix.match(line)) or p[1]!=pid or p[3]!='sync':
             continue
@@ -50,6 +58,7 @@ def compare(rows, item):
                 if pending and port==pending['port']:
                     pending['posts'] += 1
             elif tid==worker:
+                waited = None
                 current = port if name=='NtRemoveIoCompletion' else None
                 if now>=start:
                     ports.setdefault(port,len(ports)+1)
@@ -58,6 +67,18 @@ def compare(rows, item):
                 pending['other_calls'] += 1
             if name=='NtRemoveIoCompletion':
                 active[tid] = port
+        elif tid==worker and name=='NtRemoveIoCompletion' and (m := packet.fullmatch(data)):
+            source = sources.get(int(m[1]),'unknown')
+            age = int(m[3]) if source.startswith('async') else '-'
+            note = f'source={source} queue_ms={int(m[2])} io_ms={age} code={int(m[4],16):#x}'
+            if now < start:
+                prior = now,note
+            else:
+                index = ports.setdefault(current,len(ports)+1) if current is not None else '?'
+                arrivals[source] += 1
+                packets.append(f'  P{index} packet_at_ms={now-start} waited_ms={waited if waited is not None else "-"} '
+                               f'to_signal_ms={signal-now} {note}')
+            current = waited = None
         elif name=='NtRemoveIoCompletion' and data.startswith('completion_begin '):
             if tid==worker:
                 pending = dict(at=now,port=current,posts=0,other_calls=0)
@@ -70,7 +91,11 @@ def compare(rows, item):
                         ports.setdefault(port,len(ports)+1)
                         pending['last'] = {role:now-at for role,at in latest[port].items()}
                     samples.append((now,int(m[1],16),pending))
-                pending = current = None
+                if pending and int(m[1],16)==0:
+                    waited = now-pending['at']
+                else:
+                    current = waited = None
+                pending = None
             elif pending and port is not None and port==pending['port'] and int(m[1],16)==0:
                 pending['other_success'] = pending.get('other_success',0)+1
     else:
@@ -80,6 +105,11 @@ def compare(rows, item):
     for port,index in list(ports.items())[:8]:
         print(f'  P{index} removes={totals[port,"calls"]} posts_ui/worker/peer=' +
               '/'.join(str(totals[port,r]) for r in ('ui','worker','peer')))
+    if prior:
+        print(f'  prior_packet_ms={prior[0]-start} {prior[1]}')
+    print(f'  packets={sum(arrivals.values())} shown={len(packets)}')
+    for note in packets:
+        print(note)
     # Keep the last wake even if it is shorter than all preceding waits.
     for now,status,w in samples[-12:]:
         index = ports.get(w['port'],'?')
@@ -90,8 +120,8 @@ def compare(rows, item):
               '/'.join(str(w.get('last',{}).get(r,'?')) for r in ('ui','worker','peer')))
 
 
-def analyze(path, owners):
-    with path.open(errors='replace') as rows, redirect_stdout(StringIO()):
+def analyze(path, owners, full=False):
+    with path.open(errors='replace') as rows, redirect_stdout(sys.stdout if full else StringIO()):
         items = report(rows,owners)
     matches = [it for it in items if it['count']==1 and 'slowest' in it
                and owners.get(int(it['hwnd'],16))=={('webview2','chrome')}]
@@ -102,8 +132,9 @@ def analyze(path, owners):
 
 
 if __name__ == '__main__':
-    for i,arg in enumerate(sys.argv[1:],1):
+    full = sys.argv[1:2] == ['--full']
+    for i,arg in enumerate(sys.argv[2 if full else 1:],1):
         folder = Path(arg)
         path, = folder.glob('autocad-*.log')
         print(f'run={i}')
-        analyze(path,load_map(folder/'owners.local'))
+        analyze(path,load_map(folder/'owners.local'),full)

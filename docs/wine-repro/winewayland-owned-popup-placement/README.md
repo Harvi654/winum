@@ -773,3 +773,30 @@ identify a packet. A post may fail or another consumer may take the
 packet. The same-handle comparison misses duplicates and server-side
 I/O completions. A missing explicit post alone cannot establish a lost
 wake. No port handles, completion keys or payloads are printed.
+
+### Packet origin trial
+
+The fast and slow runs each recorded 17 remove calls and no explicit
+same-handle posts during the receiver wait. In both runs the last
+matching UI post preceded the wait by about 13 ms. This leaves async
+I/O, job notifications and other sources unresolved.
+
+    FRAME_WORK_RECT=0,0,1920,1040 bash "$POPUP_TEST" packet receiver
+
+Use the same blank drawing steps and capture one fast and one slow
+close if possible. Keep raw logs private. Trial 50864182529 (be91a7c)
+adds a paired debug server and ntdll to the port trial. The local
+summary uses only the WebView2 signal thread and shows up to 32
+successful dequeues. A dash in waited_ms indicates no paired server
+wait. The packet code is distinct from the wait result. Queue time
+runs from enqueue to server reply preparation, including any delay
+after assignment to a waiter. Async I/O age runs from creation of the
+server async object to enqueue. Both are sampled in server monotonic
+milliseconds. Neither measures time spent in the application callback.
+A missing source should be treated as inconclusive.
+
+The debug client requests three additional unsigned integers via
+optional reply data only with sync tracing enabled. The server labels
+posts, job messages, direct fd completions and async completions and
+distinguishes the two named pipe endpoints. Use only the paired trial.
+No change to the release series.
