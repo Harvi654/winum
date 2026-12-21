@@ -250,6 +250,7 @@ if [[ $package_variant == metrics ]]; then
     if (( keys )); then
         echo 'Large local message trace. Use one blank drawing and test keys only. Share summaries only.'
         export WINEDEBUG="$WINEDEBUG,acad.exe:trace+key,acad.exe:trace+msg,acad.exe:trace+message,acad.exe:trace+accel"
+        if [[ ${1:-} == delkey ]]; then export WINEDEBUG="$WINEDEBUG,acad.exe:trace+keyboard"; fi
     fi
 elif [[ $mode == app-frame && $package_variant == clientframe ]]; then
     export WINUM_CLIENT_FRAME=8,8,8,10
@@ -320,6 +321,7 @@ if [[ $mode == app-frame ]]; then
         if (( keys )); then
             python3 -B "$here/delete-route.py" "$INV_LOGDIR"
             python3 -B "$here/delete-summary.py" "$INV_LOGDIR"
+            if [[ ${1:-} == delkey ]]; then python3 -B "$here/delete-api.py" "$INV_LOGDIR"; fi
             python3 -B "$here/frame-events.py" --detail "$INV_LOGDIR"
         fi
     fi

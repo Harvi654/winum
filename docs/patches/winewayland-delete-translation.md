@@ -21,3 +21,12 @@ Num Lock decimal entry intact. No application detection.
 Run the delete-key probe from docs/wine-repro/winewayland-delete-translation
 on the trial. Then verify selection deletion, typing and editing in
 command input on a disposable drawing. Pending validation and review.
+
+## Trial 75d330e, run 50797231003
+
+Both Wayland architectures passed all seven probe controls. AutoCAD
+2027 still focused command input and left the selected line intact.
+One dedicated press and release produced four down and three up queue
+observations, no observed procedure down, one procedure up and no DEL
+character. Keep this out of the release series. The translation
+difference alone does not explain the application failure.

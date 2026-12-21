@@ -549,3 +549,21 @@ the oversized client was already present on return from the message.
 Hit counts cover the entire interval, excluding DefWindowProc duplicates.
 Missing hits are inconclusive. The separate count for other windows
 does not identify the window under the edge. No runtime changes.
+
+### Delete and close follow-up
+
+The delkey check also enables local keyboard tracing. Use a disposable
+blank drawing, no private text and only the test keys. Share summaries
+only. delete-api.py counts calls on the observing thread for 750 ms
+after a hardware Delete down observation. Repeated peeks extend that
+window. Early API returns may have no result trace.
+
+Run `python3 -B "$POPUP_DIR/reply-detail.py" SLOW_DIR FAST_DIR` on
+existing metrics or delkey check logs. Type 7 is hardware and 6 is
+posted. Counts represent observations, not distinct key presses.
+The last frame trial SC_CLOSE starts the interval. Send and reply
+records are paired by thread, destination, message and parameters.
+Identical overlapping sends are ambiguous. A same-process receive
+is a candidate only. No local match can also mean missing trace data
+or transformed parameters. The elapsed time includes reentrant work
+and does not establish a blocked receiver or a timeout.
