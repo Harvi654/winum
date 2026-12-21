@@ -1,0 +1,43 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] winewayland: Don't manage owned popups without caption or frame.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted
+upstream.
+Contributed by krokosik (Wayland driver work for Inventor 2027 on
+Hyprland, winum pull request from krokosik/winum).
+
+Owned WS_POPUP windows without WS_CAPTION or WS_THICKFRAME (WPF shadows,
+in-place editors such as Inventor's sketch dimension box, overlays) are
+placed by the application next to their owner. As xdg_toplevels the
+compositor placed them on its own (centered), and activating them could
+make it warp the pointer. Keep them unmanaged, i.e. subsurfaces of the
+owner at their Win32 position, even when they are shown activated.
+
+Original code, written with AI help.
+---
+diff --git a/dlls/winewayland.drv/window.c b/dlls/winewayland.drv/window.c
+index 270fdfb4..d9a89193 100644
+--- a/dlls/winewayland.drv/window.c
++++ b/dlls/winewayland.drv/window.c
+@@ -376,6 +376,13 @@ static BOOL is_window_managed(HWND hwnd, UINT swp_flags, BOOL fullscreen)
+     /* child windows are not managed */
+     style = NtUserGetWindowLongW(hwnd, GWL_STYLE);
+     if ((style & (WS_CHILD|WS_POPUP)) == WS_CHILD) return FALSE;
++    ex_style = NtUserGetWindowLongW(hwnd, GWL_EXSTYLE);
++    /* owned popups without caption or frame (shadows, in-place editors,
++     * overlays) are placed by the application relative to their owner,
++     * even when activated */
++    if ((style & WS_POPUP) && !(style & (WS_CAPTION|WS_THICKFRAME)) &&
++        !(ex_style & WS_EX_APPWINDOW) && NtUserGetWindowRelative(hwnd, GW_OWNER))
++        return FALSE;
+     /* activated windows are managed */
+     if (!(swp_flags & (SWP_NOACTIVATE|SWP_HIDEWINDOW))) return TRUE;
+     if (hwnd == get_active_window()) return TRUE;
+@@ -391,7 +398,6 @@ static BOOL is_window_managed(HWND hwnd, UINT swp_flags, BOOL fullscreen)
+         if (fullscreen) return TRUE;
+     }
+     /* application windows are managed */
+-    ex_style = NtUserGetWindowLongW(hwnd, GWL_EXSTYLE);
+     if (ex_style & WS_EX_APPWINDOW) return TRUE;
+     /* windows that own popups are managed */
+     if (has_owned_popups(hwnd)) return TRUE;

@@ -1,0 +1,123 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] winewayland: Let the application place owned windows without a sizing frame.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted
+upstream.
+Contributed by krokosik (Wayland driver work for Inventor 2027 on
+Hyprland, winum pull request from krokosik/winum).
+
+Owned popups without a sizing frame, other than dialogs with a caption
+and a system menu, are placed by the application next to their owner:
+shadows, in-place editors, overlays and floating tool panels such as MFC mini frames, which have a caption
+but no system menu. As xdg_toplevels the compositor placed them itself
+(Hyprland centered Inventor's property panels). Borderless owned windows
+that are not popups (a WPF window with WindowStyle None) are covered too. Keep them unmanaged,
+subsurfaces of their owner at the Win32 position, even when activated,
+as long as the owner is visible and the window is not fullscreen.
+
+Dragging such a panel by its caption sends SC_MOVE, which the driver
+reported as handled although it can only move xdg_toplevels; return
+-1 for other windows so that win32u runs its own move and size loop.
+Apply a moved subsurface's position at once, and don't restack it right
+above its owner on every move, which put it below the client surfaces
+of the owner's child windows (a 3D view).
+
+Original code, written with AI help.
+---
+diff --git a/dlls/winewayland.drv/wayland_surface.c b/dlls/winewayland.drv/wayland_surface.c
+index 9b6bcb5d..8d85d018 100644
+--- a/dlls/winewayland.drv/wayland_surface.c
++++ b/dlls/winewayland.drv/wayland_surface.c
+@@ -865,10 +865,11 @@ static void wayland_surface_reconfigure_subsurface(struct wayland_surface *surfa
+         TRACE("hwnd=%p rect=%s\n", surface->hwnd, wine_dbgstr_rect(&rect));
+ 
+         wl_subsurface_set_position(surface->wl_subsurface, rect.left, rect.top);
+-        if (owner_data->client_surface && owner_data->client_surface->wl_subsurface)
+-            wl_subsurface_place_above(surface->wl_subsurface, owner_data->client_surface->wl_surface);
+-        else
+-            wl_subsurface_place_above(surface->wl_subsurface, owner_surface->wl_surface);
++        /* Keep the stacking order: a new subsurface is placed above its
++         * siblings, while client surfaces are placed right above the owner
++         * when they are reconfigured. Placing this surface right above the
++         * owner here would put it below the client surfaces of the owner's
++         * child windows (e.g. a 3D view) on every move. */
+         wl_surface_commit(owner_surface->wl_surface);
+ 
+         memset(&surface->processing, 0, sizeof(surface->processing));
+diff --git a/dlls/winewayland.drv/window.c b/dlls/winewayland.drv/window.c
+index 270fdfb4..62840c82 100644
+--- a/dlls/winewayland.drv/window.c
++++ b/dlls/winewayland.drv/window.c
+@@ -372,10 +372,22 @@ static inline HWND get_active_window(void)
+ static BOOL is_window_managed(HWND hwnd, UINT swp_flags, BOOL fullscreen)
+ {
+     DWORD style, ex_style;
++    HWND owner;
+ 
+     /* child windows are not managed */
+     style = NtUserGetWindowLongW(hwnd, GWL_STYLE);
+     if ((style & (WS_CHILD|WS_POPUP)) == WS_CHILD) return FALSE;
++    ex_style = NtUserGetWindowLongW(hwnd, GWL_EXSTYLE);
++    /* owned windows without a sizing frame that are not dialogs with a caption
++     * and system menu (shadows, in-place editors, overlays, floating tool
++     * panels, borderless WPF windows) are placed by the application relative
++     * to their visible owner, even when activated */
++    if (!(style & WS_THICKFRAME) && !fullscreen &&
++        ((style & WS_POPUP) ? !((style & WS_CAPTION) == WS_CAPTION && (style & WS_SYSMENU))
++                            : !(style & WS_CAPTION)) &&
++        !(ex_style & WS_EX_APPWINDOW) && (owner = NtUserGetWindowRelative(hwnd, GW_OWNER)) &&
++        NtUserIsWindowVisible(owner))
++        return FALSE;
+     /* activated windows are managed */
+     if (!(swp_flags & (SWP_NOACTIVATE|SWP_HIDEWINDOW))) return TRUE;
+     if (hwnd == get_active_window()) return TRUE;
+@@ -391,7 +403,6 @@ static BOOL is_window_managed(HWND hwnd, UINT swp_flags, BOOL fullscreen)
+         if (fullscreen) return TRUE;
+     }
+     /* application windows are managed */
+-    ex_style = NtUserGetWindowLongW(hwnd, GWL_EXSTYLE);
+     if (ex_style & WS_EX_APPWINDOW) return TRUE;
+     /* windows that own popups are managed */
+     if (has_owned_popups(hwnd)) return TRUE;
+@@ -465,7 +476,19 @@ void WAYLAND_WindowPosChanged(HWND hwnd, HWND insert_after, HWND owner_hint, UIN
+     }
+     else if (wayland_win_data_create_wayland_surface(data, owner_surface))
+     {
++        struct wayland_surface *wayland_surface = data->wayland_surface;
++
+         wayland_win_data_update_wayland_state(data);
++
++        /* A moved window isn't always repainted, so apply the new position
++         * of a subsurface now if its contents still match its size. */
++        if (wayland_surface->role == WAYLAND_SURFACE_ROLE_SUBSURFACE && !(swp_flags & SWP_NOMOVE) &&
++            wayland_surface->content_width == wayland_surface->window.rect.right - wayland_surface->window.rect.left &&
++            wayland_surface->content_height == wayland_surface->window.rect.bottom - wayland_surface->window.rect.top)
++        {
++            wayland_surface_reconfigure(wayland_surface);
++            wl_display_flush(process_wayland.wl_display);
++        }
+     }
+ 
+     if (owner_data) wayland_win_data_release(owner_data);
+@@ -768,8 +791,11 @@ LRESULT WAYLAND_SysCommand(HWND hwnd, WPARAM wparam, LPARAM lparam, const POINT
+         {
+             pthread_mutex_lock(&process_wayland.seat.mutex);
+             wl_seat = process_wayland.seat.wl_seat;
+-            if (wl_seat && (surface = data->wayland_surface) &&
+-                wayland_surface_is_toplevel(surface) && button_serial)
++            /* Let win32u move or size windows that are not toplevels
++             * (subsurfaces placed by Wine) with its own loop. */
++            if ((surface = data->wayland_surface) && wayland_surface_is_toplevel(surface))
++                ret = 0;
++            if (wl_seat && surface && wayland_surface_is_toplevel(surface) && button_serial)
+             {
+                 if (command == SC_MOVE)
+                 {
+@@ -783,7 +809,6 @@ LRESULT WAYLAND_SysCommand(HWND hwnd, WPARAM wparam, LPARAM lparam, const POINT
+             }
+             pthread_mutex_unlock(&process_wayland.seat.mutex);
+             wayland_win_data_release(data);
+-            ret = 0;
+         }
+     }
+ 
