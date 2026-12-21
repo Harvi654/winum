@@ -749,3 +749,27 @@ the observation interval. Relative timeouts use whole milliseconds.
 Absolute deadlines and infinite waits have separate labels. Status
 0x102 indicates a timeout. The trace omits immediate dequeues and
 zero timeout polls. No release patch or timeout changed.
+
+### Explicit completion posts in the fast and slow runs
+
+The port trial had a 67 ms receiver wait in the fast run. In the slow
+run, seven server waits overlapped 92561 of 92568 ms. Two timed out
+after 2554 and 20930 ms. The final one started at +31988 ms and woke
+successfully after 60579 ms with a requested 198698 ms. The two older
+traces also had a gap beginning at +31988 ms. Only the port trial has
+paired server timestamps.
+
+Run `python3 -B "$POPUP_DIR/port-history.py" FAST_LOG_DIR SLOW_LOG_DIR`.
+This includes short receiver waits and the final twelve paired server
+waits before the signal. P numbers are local to each observation.
+The three post columns distinguish the destroy receiver, the signaling
+thread and other threads in that process. Post age is relative to each
+wait return and may include a post before the receiver blocked.
+Other removes count calls, while returns_ok counts successful traced
+server waits on other threads. A peer can enter before the interval.
+
+These are call entries and wait statuses. A successful wait does not
+identify a packet. A post may fail or another consumer may take the
+packet. The same-handle comparison misses duplicates and server-side
+I/O completions. A missing explicit post alone cannot establish a lost
+wake. No port handles, completion keys or payloads are printed.
