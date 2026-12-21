@@ -39,3 +39,20 @@ s = out.getvalue()
 assert 'code=0xc000014b creator=P2 role=renderer shutdown_vs_signal_ms=-15' in s,s
 assert s.count('creator=P2')==2 and s.count('creator=?')==3,s
 assert 'PRIVATE' not in s and '00bb' not in s
+
+out = StringIO()
+with redirect_stdout(out):
+    timeline([
+        '0.100:cc:01:trace:loaddll:loader trial_role=gpu',
+        '0.101:cc:01:trace:loaddll:build_module Loaded L"PRIVATE/winevulkan.dll" at 0x1234',
+        '1.000:cc:02:trace:sync:NtWaitForSingleObject handle PRIVATE',
+        '1.100:cc:03:trace:sync:PRIVATE secret',
+        '1.985:cc:02:trace:sync:NtWaitForSingleObject -> 0x102',
+        '2.003:dd:01:trace:loaddll:loader trial_role=gpu',
+        '2.004:dd:02:trace:sync:PRIVATE secret',
+    ],item)
+s = out.getvalue()
+assert 'gpu=P1 role_vs_signal_ms=-1900 modules=winevulkan' in s,s
+assert 'threads=2 last_ms=-15' in s and 'NtWaitForSingleObject=2' in s,s
+assert 'gpu=P2 role_vs_signal_ms=3 modules=- threads=0' in s,s
+assert 'PRIVATE' not in s and 'secret' not in s

@@ -13,6 +13,10 @@ from receiver import report
 
 packet = re.compile(r'packet_source=(11|12|21|22) queue_ms=(\d+) io_ms=(\d+) code=([0-9a-fA-F]+)')
 broken = 0xc000014b
+module = re.compile(r'[\\/](winevulkan|vulkan-1|vk_swiftshader|libegl|libglesv2|opengl32|d3d11|d3d10warp)\.dll"',re.I)
+sync_names = {'NtWaitForSingleObject','NtWaitForMultipleObjects','NtSetEvent','NtResetEvent',
+              'NtRemoveIoCompletion','NtDelayExecution','RtlWaitOnAddress','NtReleaseSemaphore'}
+
 
 
 def timeline(rows, item):
@@ -28,8 +32,10 @@ def timeline(rows, item):
     packets = []
     roles, shutdown, pending = {}, {}, {}
     signals = []
+    role_at, modules = {}, defaultdict(set)
+    threads, activity, tail = defaultdict(set), defaultdict(Counter), {}
     for line in rows:
-        if ':sync:' not in line and 'trial_' not in line:
+        if ':sync:' not in line and ':loaddll:' not in line:
             continue
         if not (p := prefix.match(line)):
             continue
@@ -37,7 +43,10 @@ def timeline(rows, item):
         now = round(float(line.split(':',1)[0])*1000)
         if channel == 'loaddll':
             if m := re.fullmatch(r'trial_role=(gpu|renderer|utility|network|crashpad|default|other)',data):
+                role_at[pid] = now
                 roles[pid] = m[1] if pid not in roles else '?'
+            elif data.startswith('Loaded ') and (m := module.search(data)):
+                modules[pid].add(m[1].lower())
             elif data == 'trial_shutdown=1':
                 shutdown.setdefault(pid,now)
             continue
@@ -52,6 +61,10 @@ def timeline(rows, item):
         last[pid] = max(now,last.get(pid,now))
         if start <= now <= signal:
             c['during'] += 1
+            if roles.get(pid)=='gpu':
+                threads[pid].add(tid)
+                activity[pid][name if name in sync_names else 'other'] += 1
+                tail[pid] = max(now,tail.get(pid,now))
         if abs(now-signal)<=50:
             c['near'] += 1
         if now > signal:
@@ -80,6 +93,15 @@ def timeline(rows, item):
     for pid,c in list(counts.items())[:24]:
         print(f'  {labels[pid]} sync_during={c["during"]} near_50ms={c["near"]} later={c["later"]} '
               f'last_sync_vs_signal_ms={last[pid]-signal} server/client={c["server"]}/{c["client"]} {info(pid)}')
+    for pid,role in roles.items():
+        if role != 'gpu':
+            continue
+        label = labels.setdefault(pid,f'P{len(labels)+1}')
+        loaded = ','.join(sorted(modules[pid])) or '-'
+        frequent = ','.join(f'{k}={v}' for k,v in activity[pid].most_common(4)) or '-'
+        delta = tail[pid]-signal if pid in tail else '?'
+        print(f'  gpu={label} role_vs_signal_ms={role_at[pid]-signal} modules={loaded} '
+              f'threads={len(threads[pid])} last_ms={delta} during={frequent}')
     for now,side,queue,age,code,key in signals[-16:]:
         print(f'  signal_packet_ms={now-signal} side={side} queue_ms={queue} io_ms={age} '
               f'code=0x{code:x} {opposite(key)}')

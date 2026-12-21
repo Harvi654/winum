@@ -841,3 +841,21 @@ Shutdown marks entry into loader shutdown, which may be absent on forced
 termination. Neither the last sync event nor the shutdown marker proves
 exit. Unknown data including missing tags in earlier builds appears as
 `?`. Signal packet times are relative to the matching event signal.
+
+### WebView2 GPU control
+
+One peer run took 87,782 ms from a single close to root destruction.
+WebView2 waited 85,599 ms. The GPU process last logged sync activity
+15 ms before the signal. Three server pipes broke 2 ms before it. All
+three reported the receiver as opposite creator. The final holder is
+unknown. Check the existing trace with `python3 -B "$POPUP_DIR/pipe-history.py" DIR`.
+
+Compare `peer receiver` and `peer receiver-cpu` on the same build and
+work rectangle. The control appends only `--disable-gpu` to the WebView2
+arguments for this launch. Check that Start renders before proceeding.
+Keep the drawing and close procedure identical. Alternate runs because
+fast exits also occur with the default arguments. The flag is a request.
+Chromium may still start GPU processes for software rendering. Loaded
+modules alone do not prove which backend rendered frames. GPU role
+timestamps are relative to the receiver signal. Thread counts and last
+activity cover only sync traces during the receiver wait.

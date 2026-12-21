@@ -7,6 +7,12 @@ unset GH_TOKEN
 mode=${2:-menu}
 readonly requested_package=${1:-baseline}
 package_variant=$requested_package
+webview_control=0
+if [[ $mode == receiver-cpu ]]; then
+    [[ $requested_package == peer ]] || exit 2
+    webview_control=1
+    mode=receiver
+fi
 if [[ $requested_package == phase || $requested_package == ime || $requested_package == port || $requested_package == packet || $requested_package == peer ]]; then
     [[ $mode == receiver ]] || exit 2
     package_variant=delkey
@@ -117,6 +123,12 @@ export INV_APP=autocad
 export INV_EXPERIMENTAL_PRODUCTS=1
 export WINEDLLOVERRIDES='concrt140=native,builtin'
 export WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--use-angle=gl
+if (( webview_control )); then
+    WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS+=" --disable-gpu"
+fi
+if [[ $requested_package == peer ]]; then
+    echo "webview_disable_gpu_requested=$webview_control"
+fi
 export WINEDEBUG='-all,+pid,trace+loaddll,err+wgl,trace+clientclip,err+waylanddrv'
 test -d "$WINEPREFIX/drive_c"
 test -r "$HOME/inventor-on-linux/scripts/launch.sh"
