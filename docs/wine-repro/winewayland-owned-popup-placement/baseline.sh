@@ -17,7 +17,7 @@ case ${2:-popup} in
     cancel) run=50529679802 commit=29c303c probe=owned-cancel samples=10 ;;
     vk-clip) run=50626976648 commit=cac6d44 probe=vk-clip samples=5 ;;
     max-frame) run=50677423168 commit=8d4ce50 probe=max-frame samples=8 ;;
-    edge-hit) run=50691266255 commit=1c6e351 probe=edge-hit samples=5 ;;
+    edge-hit|edge8) run=50691266255 commit=1c6e351 probe=edge-hit samples=5 ;;
     *) exit 2 ;;
 esac
 bundle="$work/popup-$run"
@@ -45,6 +45,10 @@ stop_server() {
 }
 trap stop_server EXIT
 "$WINELOADER" reg add 'HKCU\Software\Wine\Drivers' /v Graphics /t REG_SZ /d wayland /f
+if [[ ${2:-} == edge8 ]]; then
+    # Positive widths are pixels. Wine adds SM_CXDLGFRAME (3 at 96 DPI).
+    "$WINELOADER" reg add 'HKCU\Control Panel\Desktop\WindowMetrics' /v BorderWidth /t REG_SZ /d 5 /f
+fi
 stop_server
 cd "$WINEPREFIX/drive_c"
 failed=0
@@ -81,6 +85,9 @@ for arch in x86_64 i686; do
       $1=="measurement=complete" && $2==("samples=" samples){done=1}
       END{printf "wayland=%d x11=%d protocol_matches=%d\n",wl,x,err; if(!wl||x||err||!done)exit 1}
     ' "$log" || failed=1
+    if [[ ${2:-} == edge8 ]]; then
+        python3 -B "$here/../winewayland-maximized-frame/check-routing.py" "$log" || failed=1
+    fi
     if (( rc )); then failed=1; fi
 done
 if [[ $probe == vk-clip ]]; then

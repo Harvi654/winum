@@ -42,3 +42,17 @@ s = out.getvalue()
 assert 'inside_1_2/3_4/5_8=2/0/0' in s and 'role=child_depth_1 hits=1' in s
 assert 'open_messages=0010 other_events=1' in s and 'calc_ncsize' in s
 assert 'PRIVATE' not in s and '0xdef' not in s and '0xabc' not in s
+
+border_rows = rows[:2] + [
+    'waylanddrv:WAYLAND_WindowPosChanged hwnd 0xdef new_rects { window (-4,-4)-(4,1036)',
+    'waylanddrv:wayland_win_data_update_wayland_state hwnd=0xdef subsurface owner=0xabc',
+    'key:keyboard_handle_key hwnd=0xabc key=42 scan=0x2a state=0x1',
+    'waylanddrv:WAYLAND_DestroyWindow 0xdef',
+    'key:keyboard_handle_key hwnd=0xabc key=42 scan=0x2a state=0x1',
+]
+out = StringIO()
+with redirect_stdout(out):
+    summarize((f'{n}.000:0001:0002:trace:{row}' for n,row in enumerate(border_rows)), borders=True)
+s = out.getvalue()
+assert 'strips=1 R[0,8)/sub' in s and 'mark=2 max=0 strips=0' in s, s
+assert '0xdef' not in s

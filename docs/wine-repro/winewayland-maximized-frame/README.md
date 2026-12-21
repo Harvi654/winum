@@ -202,3 +202,31 @@ to the root. Pass additionally returns HTTRANSPARENT in all children.
 The last two are controls for routing. They are not descriptions of the
 application's code. This measures selection and default frame metrics,
 not physical dragging, capture, or compositor resize requests.
+
+### Right-edge results and metric control
+
+The Windows 10 and 11 x86_64 and i686 reports were byte-identical.
+Both standard phases reported an 8 px frame and inset, padded 0.
+The keepframe trial at 77d1438 reported 4 px and padded 0 on both
+architectures. Only distances 5 and 8 changed targets in those phases.
+Full, root-edge and pass agreed at all seven distances. A direct
+HTRIGHT from the root did not override the deepest child in root-edge.
+
+Run the same probe at 96 DPI with a fresh disposable prefix:
+
+```bash
+bash "$POPUP_BASE" keepframe edge8
+python3 -B "$POPUP_DIR/frame-events.py" --borders "$CLIP_WORK/acad.W9OhRA"
+```
+
+Wine 11.23 adds a 3 px dialog frame to BorderWidth. The control sets
+BorderWidth to 5 positive pixels only in the probe prefix and restarts
+its server. Expect win10_win11_match=1 twice for exact agreement.
+This cannot establish that a frameless application will resize.
+
+The independent trace summary finds same-process rectangles up to 32 px
+wide or tall within 16 px of an edge covering at least half its length.
+L/R/T/B intervals are relative to the edge, positive outwards. Roles
+are last observed top, sub or unknown. At most eight are printed per mark.
+Positions can be stale or hidden. Presence does not establish input
+delivery and absence does not rule out other resize mechanisms.

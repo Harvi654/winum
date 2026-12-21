@@ -39,7 +39,27 @@ def relation(target, root, parents, styles):
     return 'child'
 
 
-def summarize(rows, detail=False):
+def strips(root, boxes, roles):
+    """Report long narrow rectangles near the last known outer edges."""
+    x,y,r,b = boxes[root]
+    result = []
+    for key,(a,c,d,e) in boxes.items():
+        if key == root or key[0] != root[0]:
+            continue
+        for axis,lo,hi,start,end,overlap,span in (
+            ('LR',a,d,x,r,min(e,b)-max(c,y),b-y),
+            ('TB',c,e,y,b,min(d,r)-max(a,x),r-x),
+        ):
+            if not (0 < hi-lo <= 32 and span > 0 and overlap*2 >= span):
+                continue
+            for side,near,far in ((axis[0],start-hi,start-lo),(axis[1],lo-end,hi-end)):
+                if near <= 16 and far >= -16:
+                    result.append(f"{side}[{near},{far})/{roles.get(key,'?')}")
+    return sorted(result)
+
+
+def summarize(rows, detail=False, borders=False):
+    roles = {}
     styles, parents, creating, names = {}, {}, {}, {}
     targets, distances = defaultdict(Counter), defaultdict(Counter)
     boxes, areas, states, active = {}, {}, {}, {}
@@ -70,8 +90,11 @@ def summarize(rows, detail=False):
                 styles[target] = int(p[1],16)
         if fn == 'WAYLAND_WindowPosChanged' and (p := position.match(s)):
             boxes[pid,p[1]] = tuple(map(int,p.groups()[1:]))
+        elif fn == 'wayland_win_data_update_wayland_state' and (p := re.match('hwnd='+handle+' subsurface owner=', s)):
+            roles[pid,p[1]] = 'sub'
         elif fn == 'wayland_surface_update_state_toplevel' and (p := state.match(s)):
             k = pid,p[1]
+            roles[k] = 'top'
             if k in boxes:
                 x,y,r,b = boxes[k]
                 areas[k] = (r-x)*(b-y)
@@ -80,6 +103,11 @@ def summarize(rows, detail=False):
         elif fn == 'keyboard_handle_key' and re.search(r' key=42 scan=\w+ state=0x1\b',s):
             marks += 1
             root = active.get(pid)
+            if borders:
+                if root and marks <= 20:
+                    found = strips(root, boxes, roles)
+                    print(f"mark={marks} max={states[root]} strips={len(found)} " + ' '.join(found[:8]))
+                continue
             if root and marks <= 20:
                 c = counts[root]
                 if detail and c['right']:
@@ -136,7 +164,7 @@ def summarize(rows, detail=False):
                 shutdown['return'] = last - shutdown['start']
         elif fn == 'WAYLAND_DestroyWindow':
             k = pid,s.strip()
-            for group in boxes,areas,states,styles,parents,names:
+            for group in boxes,areas,states,styles,parents,names,roles:
                 group.pop(k,None)
             if active.get(pid) == k:
                 active[pid] = choose(pid)
@@ -167,6 +195,9 @@ def summarize(rows, detail=False):
             if 'destroy' in shutdown:
                 shutdown['finished'] = True
 
+    if borders:
+        print(f'marks={marks}')
+        return
     if shutdown:
         gaps = shutdown['gaps']
         print(f"close_return_ms={shutdown.get('return','?')} destroy_ms={shutdown.get('destroy','?')} "
@@ -181,4 +212,4 @@ def summarize(rows, detail=False):
 if __name__ == '__main__':
     log, = Path(sys.argv[-1]).glob('autocad-*.log')
     with log.open(errors='replace') as rows:
-        summarize(rows, detail="--detail" in sys.argv[1:])
+        summarize(rows, detail="--detail" in sys.argv[1:], borders="--borders" in sys.argv[1:])
