@@ -1,4 +1,4 @@
-name: Wayland WebView2 pipe creator trial
+name: Wayland WebView2 remote GL and finish trials
 on:
   push:
     branches: ['topic/winewayland-vulkan-child-clipping']
@@ -19,7 +19,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        variant: [package]
+        variant: [remote, finish]
     runs-on: ubuntu-24.04
     container: archlinux:base-devel
     timeout-minutes: 340
@@ -63,22 +63,16 @@ jobs:
           dir=patches/candidates/winewayland-popup-dialog-hide
           cp "$dir"/*.patch trial/
           cat "$dir/series" >> trial/series
-          if [[ $VARIANT == package ]]; then
-            cp patches/debug/open-flash/open-flash.patch trial/
-            echo open-flash.patch >> trial/series
-          fi
+          cp patches/debug/open-flash/open-flash.patch trial/
+          echo open-flash.patch >> trial/series
           dir=patches/candidates/win32u-remote-frame-handoff
           cp "$dir"/*.patch trial/
           cat "$dir/series" >> trial/series
-          if [[ $VARIANT != baseline ]]; then
-            dir=patches/candidates/winewayland-vulkan-child-clipping
-            cp "$dir"/*.patch trial/
-            cat "$dir/series" >> trial/series
-          fi
-          if [[ $VARIANT == package ]]; then
-            cp patches/debug/vk-covered/vk-bounds.patch trial/
-            echo vk-bounds.patch >> trial/series
-          fi
+          dir=patches/candidates/winewayland-vulkan-child-clipping
+          cp "$dir"/*.patch trial/
+          cat "$dir/series" >> trial/series
+          cp patches/debug/vk-covered/vk-bounds.patch trial/
+          echo vk-bounds.patch >> trial/series
           cp patches/debug/frame-metrics/primary-work.patch trial/
           echo primary-work.patch >> trial/series
           cp patches/debug/frame-metrics/configure-frame.patch trial/
@@ -97,10 +91,17 @@ jobs:
           echo port-source.patch >> trial/series
           cp patches/debug/pipe-peer/pipe-peer.patch trial/
           echo pipe-peer.patch >> trial/series
+          dir=patches/candidates/winewayland-gl-other-process
+          cp "$dir"/*.patch trial/
+          cat "$dir/series" >> trial/series
+          if [[ $VARIANT == finish ]]; then
+            dir=patches/candidates/win32u-remote-swapchain-finish
+            cp "$dir"/*.patch trial/
+            cat "$dir/series" >> trial/series
+          fi
           sed -i 's|wine_apply_patches "\$SRC" "\$HERE/patches"|wine_apply_patches "$SRC" "$HERE/trial"|' scripts/build-wine.sh scripts/test-series.sh
           sed -i "/^commit: /a trial-base:  $BASE" scripts/build-wine.sh
       - name: Build the combined package
-        if: matrix.variant == 'package'
         run: |
           export JOBS="$(nproc)"
           bash scripts/build-wine.sh dist
@@ -108,10 +109,11 @@ jobs:
           sha256sum -c winum-11.23-2-x86_64.tar.xz.sha256
           tar -xOf winum-11.23-2-x86_64.tar.xz winum-11.23-2-x86_64/BUILDINFO > BUILDINFO
           grep -Fx "trial-base:  $BASE" BUILDINFO
-          grep -A23 '  winewayland-client-subsurface-zorder.patch$' BUILDINFO | awk '{print $2}' | diff -u <(tail -24 ../trial/series) -
+          count=25
+          if [[ $VARIANT == finish ]]; then count=26; fi
+          grep -A"$((count-1))" '  winewayland-client-subsurface-zorder.patch$' BUILDINFO | awk '{print $2}' | diff -u <(tail -n "$count" ../trial/series) -
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        if: matrix.variant == 'package'
         with:
-          name: pipe-peer-debug
+          name: webview-${{ matrix.variant }}-debug
           path: dist/
           if-no-files-found: error
