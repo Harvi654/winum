@@ -567,3 +567,16 @@ Identical overlapping sends are ambiguous. A same-process receive
 is a candidate only. No local match can also mean missing trace data
 or transformed parameters. The elapsed time includes reentrant work
 and does not establish a blocked receiver or a timeout.
+
+Use `python3 -B "$POPUP_DIR/route-detail.py" SLOW_DIR FAST_DIR` with
+existing checks. Hardware and posted queue lines are observations,
+possibly repeated. A post call records intent, not successful delivery.
+Window aliases are local to each report. Local spy counts cover only
+the sending process up to the reply. Zero does not identify a remote
+process. A 92171 ms WM_DESTROY send completed with status zero on
+metrics while the fast delkey run had no long pair. The delay is
+intermittent and cannot be attributed to the keyboard change.
+
+The initial keyboard check used a function argument inside a function
+called without arguments. Both the channel and report were skipped.
+The launcher now retains the original package selector across calls.

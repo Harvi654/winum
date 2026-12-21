@@ -5,7 +5,8 @@ umask 077
 here=$(cd "$(dirname "$0")" && pwd)
 unset GH_TOKEN
 mode=${2:-menu}
-package_variant=${1:-baseline}
+readonly requested_package=${1:-baseline}
+package_variant=$requested_package
 # Both use the same frame settings. Pass the original package name to popup_runtime.
 if [[ $package_variant == delkey ]]; then package_variant=metrics; fi
 frame8=0
@@ -84,7 +85,7 @@ if [[ $mode == dialogs || $mode == menu || $mode == app-frame ]]; then
     (cd "$bundle" && sha256sum -c SHA256SUMS && grep -F "commit $measure_commit" README.txt)
 fi
 runtime="$(mktemp -d "$work/runtime.XXXXXX")"
-popup_runtime "${1:-baseline}" "$runtime"
+popup_runtime "$requested_package" "$runtime"
 unset DISPLAY WINEARCH WINEDLLPATH WINEPATH
 export PATH="$runtime/$name/bin:$PATH"
 export WINELOADER="$runtime/$name/bin/wine"
@@ -250,7 +251,7 @@ if [[ $package_variant == metrics ]]; then
     if (( keys )); then
         echo 'Large local message trace. Use one blank drawing and test keys only. Share summaries only.'
         export WINEDEBUG="$WINEDEBUG,acad.exe:trace+key,acad.exe:trace+msg,acad.exe:trace+message,acad.exe:trace+accel"
-        if [[ ${1:-} == delkey ]]; then export WINEDEBUG="$WINEDEBUG,acad.exe:trace+keyboard"; fi
+        if [[ $requested_package == delkey ]]; then export WINEDEBUG="$WINEDEBUG,acad.exe:trace+keyboard"; fi
     fi
 elif [[ $mode == app-frame && $package_variant == clientframe ]]; then
     export WINUM_CLIENT_FRAME=8,8,8,10
@@ -321,7 +322,10 @@ if [[ $mode == app-frame ]]; then
         if (( keys )); then
             python3 -B "$here/delete-route.py" "$INV_LOGDIR"
             python3 -B "$here/delete-summary.py" "$INV_LOGDIR"
-            if [[ ${1:-} == delkey ]]; then python3 -B "$here/delete-api.py" "$INV_LOGDIR"; fi
+            if [[ $requested_package == delkey ]]; then
+                python3 -B "$here/delete-api.py" "$INV_LOGDIR"
+                python3 -B "$here/route-detail.py" "$INV_LOGDIR"
+            fi
             python3 -B "$here/frame-events.py" --detail "$INV_LOGDIR"
         fi
     fi
