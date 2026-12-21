@@ -59,3 +59,19 @@ s = out.getvalue()
 assert 'enter=1 submit=998 submitted=1101 leave=? ready=999' in s,s
 assert 'delete_ms=1 same_thread=1 stage=post_call' in s
 assert 'same_hwnd/msg/vk/lp=1011' in s and 'stage=posted' not in s and '0xdef' not in s
+
+out = StringIO()
+with redirect_stdout(out):
+    report(rows[:1]+[
+        '1.000:01:aa:trace:imm:ImmProcessKey hwnd 0xabc, hkl 0xe0010409, vkey 0x2e, lparam 0x1530001, unknown 0',
+        '1.000:01:aa:trace:imm:ImeProcessKey delete_ime direct=1 up=0',
+        '1.000:01:aa:trace:imm:ImeProcessKey delete_ime direct=1 up=0 PRIVATE',
+    ]+rows[1:6]+[
+        '3.101:02:cc:trace:sync:NtWaitForSingleObject handle PRIVATE, alertable 0, timeout (infinite)',
+        '3.103:02:ff:trace:sync:NtWaitForSingleObject -> 0x102',
+        '3.901:02:cc:trace:sync:NtWaitForSingleObject -> 0',
+    ]+rows[8:],{})
+s = out.getvalue()
+assert 'stage=ImmProcessKey synthetic=1' in s and s.count('stage=delete_ime direct=1 up=0')==1,s
+assert 'receiver_waits=1 timeouts=0 longest_ms=800 unfinished=0' in s,s
+assert 'from_pickup_ms=1 infinite=1 result=0x0' in s and 'PRIVATE' not in s

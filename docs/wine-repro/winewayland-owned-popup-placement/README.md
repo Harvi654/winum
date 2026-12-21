@@ -665,3 +665,32 @@ server reply call, and the sender leaving its wait. An early reply can
 precede procedure return. A question mark means no matching trace.
 The previous 87,329 ms gap ended at sender retrieval, so that trace alone
 cannot assign the delay to WebView2, the server or sender wakeup.
+
+### Built-in IME comparison and WebView2 waits
+
+On the phase run acad.4oimEE, the keyboard hook accepted Delete.
+The hardware Delete marker after WH_GETMESSAGE was missing. A post
+followed at +1 ms and the posted message survived WH_GETMESSAGE unchanged
+at +13 ms. Wine 11.23 can replace the key with VK_PROCESSKEY after
+WH_KEYBOARD. The built-in IME can then repost a key when the driver
+returns STATUS_NOT_IMPLEMENTED. The phase trace alone cannot confirm
+that path. The profile and factory accelerator XML matched.
+
+With the same work area, repeat the receiver steps with a blank drawing
+and no private text. Both modes enable extra local logging and can use
+significant disk space. Close without saving before starting another run.
+
+    FRAME_WORK_RECT=0,0,1920,1040 bash "$POPUP_TEST" phase receiver
+    FRAME_WORK_RECT=0,0,1920,1040 bash "$POPUP_TEST" ime receiver
+
+Trial 50823553988 (b349110) adds a debug-only imm32 change to phase.
+For the built-in e001 layout and a readable idle composition state,
+Delete can pass to the application directly. Check for direct=1, the
+hardware stage and actual erasure. The synthetic layout is not unique
+to Wayland. This experiment does not establish a general IME policy.
+
+In acad.4oimEE the remote WM_DESTROY procedure returned after 101161 ms.
+The reply and sender wakeup occurred in the same recorded millisecond.
+The new summary pairs single and multiple object waits on the receiver
+thread during the send. It excludes other threads and does not cover
+all blocking APIs. Keep logs local and share only terminal summaries.

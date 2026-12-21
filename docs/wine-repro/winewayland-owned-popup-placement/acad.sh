@@ -7,7 +7,7 @@ unset GH_TOKEN
 mode=${2:-menu}
 readonly requested_package=${1:-baseline}
 package_variant=$requested_package
-if [[ $requested_package == phase ]]; then
+if [[ $requested_package == phase || $requested_package == ime ]]; then
     [[ $mode == receiver ]] || exit 2
     package_variant=delkey
 fi
@@ -17,11 +17,11 @@ frame8=0
 keys=0
 owners=0
 receiver=0
-if [[ ( $requested_package == delkey || $requested_package == phase ) && $mode == receiver ]]; then
+if [[ ( $requested_package == delkey || $requested_package == phase || $requested_package == ime ) && $mode == receiver ]]; then
     receiver=1
     mode=owners
 fi
-if [[ ( $requested_package == delkey || $requested_package == phase ) && $mode == owners ]]; then
+if [[ ( $requested_package == delkey || $requested_package == phase || $requested_package == ime ) && $mode == owners ]]; then
     owners=1
     mode=check
 fi
@@ -270,6 +270,10 @@ if [[ $package_variant == metrics ]]; then
     if (( receiver )); then
         echo 'Large local AutoCAD and WebView2 message trace. Blank drawing only. Share summaries only.'
         export WINEDEBUG="$WINEDEBUG,acad.exe:trace+msg,msedgewebview2.exe:trace+msg,msedgewebview2.exe:trace+waylanddrv"
+        if [[ $requested_package == ime || $requested_package == phase ]]; then
+            echo "Extra local IME and WebView2 sync traces enabled. Log size can be large."
+            export WINEDEBUG="$WINEDEBUG,acad.exe:trace+imm,msedgewebview2.exe:trace+sync"
+        fi
     elif (( keys )); then
         echo 'Large local message trace. Use one blank drawing and test keys only. Share summaries only.'
         export WINEDEBUG="$WINEDEBUG,acad.exe:trace+key,acad.exe:trace+msg,acad.exe:trace+message,acad.exe:trace+accel"

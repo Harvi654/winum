@@ -32,7 +32,26 @@ stage = re.compile(r'delete_stage=(keyboard|accepted|hardware|posted) remove=([0
 phase = re.compile(r'reply_phase=(enter|leave|submit|submitted|ready) hwnd=(0x[a-f0-9]+)')
 
 
+def receiver_wait(item, fn, s, now):
+    if fn not in ('NtWaitForSingleObject','NtWaitForMultipleObjects'):
+        return
+    stack = item['waiting'][fn]
+    if s.startswith(('handle ', 'type ')):
+        stack.append((now, '(infinite)' in s))
+    elif stack and (m := re.fullmatch(r'-> ((?:0x)?[0-9a-f]+)',s)):
+        at, infinite = stack.pop()
+        ms = now-at
+        status = int(m[1],16)
+        counts = item['waits']
+        counts['calls'] += 1
+        counts['timeouts'] += status == 0x102
+        if ms > counts['longest']:
+            counts['longest'] = ms
+            item['slowest'] = (fn,at-item['pickup'],int(infinite),status)
+
+
 def report(rows, owners):
+    sync = set()
     keys = defaultdict(list)
     phases = defaultdict(list)
     roots, traffic = set(), Counter()
@@ -45,6 +64,24 @@ def report(rows, owners):
         thread = pid,tid
         if fn == 'wayland_configure_window' and (m := root.match(s)):
             roots.add((pid,m[1]))
+        if channel == 'sync':
+            sync.add(pid)
+            for active in pending.values():
+                if active.get('thread') == thread:
+                    receiver_wait(active,fn,s,round(float(line.split(':',1)[0])*1000))
+            continue
+        if channel == 'imm' and len(keys[pid]) < 24:
+            label = None
+            if re.fullmatch(r'delete_ime direct=[01] up=[01]',s):
+                label = s
+            elif fn in ('ImeProcessKey','ImeToAsciiEx','ImmProcessKey') and re.search(r'\bvkey 0x2e,',s):
+                label = fn
+                if fn == 'ImmProcessKey' and (m := re.search(r'hkl (0x[a-f0-9]+),',s)):
+                    label += f' synthetic={int((int(m[1],16)>>16)&65535 == 0xe001)}'
+            elif fn == 'ImmTranslateMessage' and re.search(r'msg 0x100, wparam 0xe5, lparam 0x1530001\b',s):
+                label = 'translate_processkey_delete_scan'
+            if label:
+                keys[pid].append((round(float(line.split(':',1)[0])*1000),tid,label))
         if channel == 'msg':
             traffic[pid] += 1
             if s.startswith('reply_phase=') and (m := phase.fullmatch(s)):
@@ -94,7 +131,7 @@ def report(rows, owners):
             if fn == 'peek_message' and (m := receive.match(s)) and m[1]=='5' and m[2]=='2' and m[3] in pending:
                 item = pending[m[3]]
                 item['count'] += 1
-                item.update(thread=thread, pickup=now, prev=now, tail=deque(maxlen=4), peers=0, caller=0)
+                item.update(waiting=defaultdict(list), waits=Counter(), thread=thread, pickup=now, prev=now, tail=deque(maxlen=4), peers=0, caller=0)
             for item in pending.values():
                 if item.get('thread') != thread:
                     continue
@@ -120,6 +157,13 @@ def report(rows, owners):
         if item['count'] != 1:
             continue
         pickup = item['pickup']
+        if item['thread'][0] in sync:
+            w = item['waits']
+            print(f'  receiver_waits={w["calls"]} timeouts={w["timeouts"]} longest_ms={w["longest"]} '
+                  f'unfinished={sum(map(len,item["waiting"].values()))}')
+            if 'slowest' in item:
+                fn,offset,infinite,status = item['slowest']
+                print(f'  wait={fn} from_pickup_ms={offset} infinite={infinite} result={status:#x}')
         times = {}
         for role in ('thread','sender'):
             for name,ms in phases[item[role],item['hwnd']]:
