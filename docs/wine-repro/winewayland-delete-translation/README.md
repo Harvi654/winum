@@ -82,3 +82,8 @@ controls on both architectures. This synthetic probe cannot exercise
 physical IME routing. The application result covers a single setup.
 Keep the experiment outside the release series pending checks for
 active composition, real IME layouts, editing text, and X11.
+
+The b349110 trial (50823553988) passed all seven translation controls
+on both x86_64 and i686 with lang 0409, foreground 1 and modifiers 0.
+Both reported exit 0, delete_controls_match=1 and protocol_matches=0.
+The separate AutoCAD observation above covers physical Delete.

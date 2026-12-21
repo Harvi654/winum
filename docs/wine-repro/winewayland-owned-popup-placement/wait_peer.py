@@ -23,7 +23,7 @@ class PeerWindow:
             match = handle.match(data)
             if match and int(match[1],16) == self.target:
                 self.matches += 1
-                self.calls.append((now,fn,self.stats[tid].copy()))
+                self.calls.append((now,fn,tid,self.stats[tid].copy()))
         elif fn in waits:
             stack = self.open[tid,fn]
             if data.startswith(('handle ', 'type ')):
@@ -41,7 +41,7 @@ class PeerWindow:
             return
         print(f'  peer_signal_candidates={self.matches} peer_wait_threads={len(self.stats)} '
               f'peer_timeouts={sum(s["timeouts"] for s in self.stats.values())}')
-        for now,fn,stats in self.calls:
+        for now,fn,tid,stats in self.calls:
             gap = now-stats['last'] if stats['paired'] else '?'
             print(f'  signal={fn} before_return_ms={end-now} prior_waits={stats["paired"]} '
                   f'timeouts={stats["timeouts"]} longest_ms={stats["max"]} last_to_signal_ms={gap}')

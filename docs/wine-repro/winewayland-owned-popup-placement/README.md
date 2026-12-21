@@ -711,3 +711,18 @@ summarizes the last three candidates and their completed waits within
 the interval. This is a correlation only. Trace entries precede the
 actual signal operation, handles can be duplicated or reused, and
 thread or process exit can wake a waiter without a logged signal.
+
+### Signal thread history
+
+Both slow traces showed a single NtSetEvent on the same handle from
+another thread in the receiver process in the millisecond of return.
+The 18 and 20 timeouts were process peer totals. Neither signal thread
+had a paired wait starting and finishing within the receiver interval.
+
+Run `python3 -B "$POPUP_DIR/signal-history.py" FIRST_LOG_DIR SECOND_LOG_DIR`
+on the saved phase and ime logs. A second streaming pass follows the
+signal thread before the receiver wait and up to the matching call.
+A negative start_vs_receiver_ms means the matched wait began earlier.
+The quiet interval is clipped to the receiver wait and measures trace
+silence only. A function trace can record entry without recording return.
+No unique signal or missing ownership means no attribution.

@@ -192,6 +192,7 @@ def report(rows, owners):
         for length,code in sorted(item['nested'],reverse=True)[:3]:
             if length >= 100:
                 print(f'  receiver_send_msg={code:04x} elapsed_ms={length}')
+    return results
 
 
 if __name__ == '__main__':
