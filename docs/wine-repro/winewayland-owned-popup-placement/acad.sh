@@ -7,7 +7,7 @@ unset GH_TOKEN
 mode=${2:-menu}
 readonly requested_package=${1:-baseline}
 package_variant=$requested_package
-if [[ $requested_package == phase || $requested_package == ime || $requested_package == port || $requested_package == packet ]]; then
+if [[ $requested_package == phase || $requested_package == ime || $requested_package == port || $requested_package == packet || $requested_package == peer ]]; then
     [[ $mode == receiver ]] || exit 2
     package_variant=delkey
 fi
@@ -17,11 +17,11 @@ frame8=0
 keys=0
 owners=0
 receiver=0
-if [[ ( $requested_package == delkey || $requested_package == phase || $requested_package == ime || $requested_package == port || $requested_package == packet ) && $mode == receiver ]]; then
+if [[ ( $requested_package == delkey || $requested_package == phase || $requested_package == ime || $requested_package == port || $requested_package == packet || $requested_package == peer ) && $mode == receiver ]]; then
     receiver=1
     mode=owners
 fi
-if [[ ( $requested_package == delkey || $requested_package == phase || $requested_package == ime || $requested_package == port || $requested_package == packet ) && $mode == owners ]]; then
+if [[ ( $requested_package == delkey || $requested_package == phase || $requested_package == ime || $requested_package == port || $requested_package == packet || $requested_package == peer ) && $mode == owners ]]; then
     owners=1
     mode=check
 fi
@@ -270,7 +270,7 @@ if [[ $package_variant == metrics ]]; then
     if (( receiver )); then
         echo 'Large local AutoCAD and WebView2 message trace. Blank drawing only. Share summaries only.'
         export WINEDEBUG="$WINEDEBUG,acad.exe:trace+msg,msedgewebview2.exe:trace+msg,msedgewebview2.exe:trace+waylanddrv"
-        if [[ $requested_package == ime || $requested_package == port || $requested_package == packet || $requested_package == phase ]]; then
+        if [[ $requested_package == ime || $requested_package == port || $requested_package == packet || $requested_package == peer || $requested_package == phase ]]; then
             echo "Extra local IME and WebView2 sync traces enabled. Log size can be large."
             export WINEDEBUG="$WINEDEBUG,acad.exe:trace+imm,msedgewebview2.exe:trace+sync"
         fi
@@ -357,7 +357,9 @@ if [[ $mode == app-frame ]]; then
     if [[ $package_variant == metrics ]]; then
         python3 -B "$here/frame-history.py" --one "$INV_LOGDIR"
         if (( receiver )); then
-            if [[ $requested_package == packet ]]; then
+            if [[ $requested_package == peer ]]; then
+                python3 -B "$here/pipe-history.py" --full "$INV_LOGDIR"
+            elif [[ $requested_package == packet ]]; then
                 python3 -B "$here/port-history.py" --full "$INV_LOGDIR"
             elif [[ $requested_package == port ]]; then
                 python3 -B "$here/signal-history.py" --full "$INV_LOGDIR"

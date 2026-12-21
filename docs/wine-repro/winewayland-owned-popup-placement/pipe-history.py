@@ -26,13 +26,28 @@ def timeline(rows, item):
     counts = defaultdict(Counter)
     last = {}
     packets = []
+    roles, shutdown, pending = {}, {}, {}
+    signals = []
     for line in rows:
-        if ':sync:' not in line or not (p := prefix.match(line)) or p[3]!='sync':
+        if ':sync:' not in line and 'trial_' not in line:
             continue
-        pid,tid,name,data = p.groups()[0],p[2],p[4],p[5]
+        if not (p := prefix.match(line)):
+            continue
+        pid,tid,channel,name,data = p.groups()
         now = round(float(line.split(':',1)[0])*1000)
-        if now < start-250:
+        if channel == 'loaddll':
+            if m := re.fullmatch(r'trial_role=(gpu|renderer|utility|network|crashpad|default|other)',data):
+                roles[pid] = m[1] if pid not in roles else '?'
+            elif data == 'trial_shutdown=1':
+                shutdown.setdefault(pid,now)
             continue
+        if channel != 'sync' or now < start-250:
+            continue
+        if name == 'NtRemoveIoCompletion':
+            creator = pending.pop((pid,tid),None)
+            if m := re.fullmatch(r'pipe_creator=([0-9a-f]{1,6})',data):
+                pending[pid,tid] = int(m[1],16)
+                continue
         c = counts[pid]
         last[pid] = max(now,last.get(pid,now))
         if start <= now <= signal:
@@ -45,21 +60,36 @@ def timeline(rows, item):
             continue
         side = 'server' if m[1].endswith('1') else 'client'
         c[side] += 1
+        if pid==receiver and tid==worker and now<=signal:
+            signals.append((now,side,int(m[2]),int(m[3]),int(m[4],16),creator))
         if int(m[4],16)==broken and now<=signal+250:
             c['broken'] += 1
-            packets.append((now,pid,tid,side,int(m[2]),int(m[3])))
+            packets.append((now,pid,tid,side,int(m[2]),int(m[3]),creator))
     labels = {p:('receiver' if p==receiver else f'P{i}') for i,p in enumerate(counts,1)}
+    by_id = {int(pid,16):pid for pid in (*counts,*roles,*shutdown)}
+    def info(pid):
+        delta = shutdown[pid]-signal if pid in shutdown else '?'
+        return f'role={roles.get(pid,"?")} shutdown_vs_signal_ms={delta}'
+    def opposite(key):
+        pid = by_id.get(key)
+        if pid is None:
+            return 'creator=?'
+        label = labels.setdefault(pid,f'P{len(labels)+1}')
+        return f'creator={label} {info(pid)}'
     print(f'receiver_ms={end-start} sync_processes={len(counts)} broken_packets={len(packets)}')
     for pid,c in list(counts.items())[:24]:
         print(f'  {labels[pid]} sync_during={c["during"]} near_50ms={c["near"]} later={c["later"]} '
-              f'last_sync_vs_signal_ms={last[pid]-signal} server/client={c["server"]}/{c["client"]}')
-    for now,pid,tid,side,queue,age in sorted(packets)[-16:]:
+              f'last_sync_vs_signal_ms={last[pid]-signal} server/client={c["server"]}/{c["client"]} {info(pid)}')
+    for now,side,queue,age,code,key in signals[-16:]:
+        print(f'  signal_packet_ms={now-signal} side={side} queue_ms={queue} io_ms={age} '
+              f'code=0x{code:x} {opposite(key)}')
+    for now,pid,tid,side,queue,age,key in sorted(packets,key=lambda row:row[0])[-16:]:
         print(f'  broken={labels[pid]} signal_thread={int(pid==receiver and tid==worker)} side={side} '
-              f'vs_signal_ms={now-signal} queue_ms={queue} io_ms={age}')
+              f'vs_signal_ms={now-signal} queue_ms={queue} io_ms={age} {opposite(key)}')
 
 
-def analyze(path, owners):
-    with path.open(errors='replace') as rows, redirect_stdout(StringIO()):
+def analyze(path, owners, full=False):
+    with path.open(errors='replace') as rows, redirect_stdout(sys.stdout if full else StringIO()):
         items = report(rows,owners)
     matches = [it for it in items if it['count']==1 and 'slowest' in it
                and owners.get(int(it['hwnd'],16))=={('webview2','chrome')}]
@@ -70,8 +100,9 @@ def analyze(path, owners):
 
 
 if __name__ == '__main__':
-    for i,arg in enumerate(sys.argv[1:],1):
+    full = sys.argv[1:2]==['--full']
+    for i,arg in enumerate(sys.argv[2 if full else 1:],1):
         folder = Path(arg)
         path, = folder.glob('autocad-*.log')
         print(f'run={i}')
-        analyze(path,load_map(folder/'owners.local'))
+        analyze(path,load_map(folder/'owners.local'),full)

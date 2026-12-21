@@ -817,3 +817,27 @@ of pipe packets and last sync timestamps cover the interval starting
 details stop 250 ms after the signal. Near counts include both sides
 of the signal. A last trace is not proof of process exit, and nearby
 client and server packets need not refer to the same pipe.
+
+### Opposite pipe creator trial
+
+In the packet trace the slow WebView2 receiver waited 87,944 ms. A server
+pipe I/O completed with STATUS_PIPE_BROKEN after 87,939 ms with no measured
+queue delay. Three server completions coincided with the signal. One process
+last emitted sync activity 14 ms earlier. The fast trace also had a broken
+server pipe, then a successful completion at the signal after a 6 ms wait.
+The two root close commands were 7,224 ms apart. Receiver timing starts at
+the last close. A broken pipe alone cannot distinguish the two paths.
+
+Use the same work area and blank drawing procedure as packet. Run
+`FRAME_WORK_RECT=0,0,1920,1040 bash "$POPUP_TEST" peer receiver` for the
+1920 by 1040 setup. Tap Delete once on the selected test line, wait until
+the watch ends, then close once and discard changes. Share only the summary.
+To reprocess locally use `python3 -B "$POPUP_DIR/pipe-history.py" --full DIR`.
+
+The peer debug build tags the opposite creator when the async request is
+created on a connected pipe. A duplicated handle can have a different last
+holder. Process labels are local to each timeline. Roles are switch hints.
+Shutdown marks entry into loader shutdown, which may be absent on forced
+termination. Neither the last sync event nor the shutdown marker proves
+exit. Unknown data including missing tags in earlier builds appears as
+`?`. Signal packet times are relative to the matching event signal.

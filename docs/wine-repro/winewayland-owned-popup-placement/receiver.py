@@ -57,6 +57,7 @@ def report(rows, owners):
     phases = defaultdict(list)
     roots, traffic = set(), Counter()
     sender = start = main = None
+    closes = defaultdict(list)
     pending, results = {}, []
     for line in rows:
         if not (p := prefix.match(line)):
@@ -103,6 +104,8 @@ def report(rows, owners):
         if fn == 'WAYLAND_SysCommand' and (m := close.match(s)) and (pid,m[1]) in roots:
             sender, main = thread,m[1]
             start = round(float(line.split(':',1)[0])*1000)
+            times = closes[pid,main]
+            times.append(start)
             pending.clear()
             results.clear()
         if not sender:
@@ -151,6 +154,9 @@ def report(rows, owners):
         events = keys[pid]
         for now,tid,label in events:
             print(f'delete_ms={now-events[0][0]} same_thread={int(tid==events[0][1])} stage={label}')
+    if start is not None:
+        offsets = ",".join(str(t-times[0]) for t in times[-8:])
+        print(f"root_close_count={len(times)} first_to_last_ms={times[-1]-times[0]} offsets_ms={offsets}")
     print(f'close_seen={int(start is not None)} destroy_pairs={len(results)} pending={len(pending)} '
           f'msg_processes={len(traffic)}')
     for item in results[:8]:

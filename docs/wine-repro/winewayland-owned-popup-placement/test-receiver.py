@@ -92,3 +92,8 @@ s = out.getvalue()
 assert 'peer_signal_candidates=1 peer_wait_threads=1 peer_timeouts=1' in s,s
 assert 'signal=NtSetEvent before_return_ms=2 prior_waits=1 timeouts=1 longest_ms=793 last_to_signal_ms=2' in s,s
 assert 'PRIVATE' not in s and '0xaaa' not in s
+
+out = StringIO()
+with redirect_stdout(out):
+    report(rows[:1]+[rows[1].replace('2.000','1.200')]+rows[1:],{})
+assert 'root_close_count=2 first_to_last_ms=800 offsets_ms=0,800' in out.getvalue()
