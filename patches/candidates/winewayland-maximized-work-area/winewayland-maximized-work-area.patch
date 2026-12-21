@@ -1,0 +1,516 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] winewayland: Use the maximized size as the work area and keep the frame outside it.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted
+upstream.
+Contributed by krokosik (Wayland driver work for Inventor 2027 on
+Hyprland, winum pull request from krokosik/winum).
+
+Wayland doesn't tell clients the work area, so the driver reported the
+whole output, and a window the compositor maximized (or tiled) was sized
+exactly to the configured size with its frame borders inside it.
+Applications that lay out a maximized window from the monitor work area
+(Inventor's custom frame) then sized their client area for the whole
+monitor, and the parts past the window were cut off; the thick frame
+borders showed as light stripes along the window edges.
+
+When the compositor maximizes a window, send the configured size to the
+desktop process when it differs from the work area of the window's
+monitor; the desktop process uses it as that work area. Size the
+window as Windows does: the work area plus the frame
+borders, with the borders outside it. The surface shows the configured
+size from the top-left of the window's part in the work area, cropped
+with the wp_viewport source, and the xdg_surface window geometry starts
+at 0,0: some compositors (Hyprland) draw the whole buffer and ignore the
+geometry offset. Subsurfaces, the pointer and the text input cursor are
+offset by the crop origin.
+
+wayland_surface_get_rect_in_monitor() now gets the monitor rects in raw
+coordinates, like the window rect it is compared with (they differed at
+fractional scales).
+
+A compositor may keep the maximized state a window asked for after it
+floated the window at any size; a "maximized" size not larger than half
+the monitor in both directions is treated as not maximized, and is not
+used as the work area. It is also cleared from the state recorded for
+the compositor: Hyprland sends the maximized state for tiled windows
+too, and the next window state update (any SetWindowPos of the
+application) would ask it to unset the maximized state, which Hyprland
+answers by maximizing the window again.
+
+Original code, written with AI help.
+---
+diff --git a/dlls/winewayland.drv/display.c b/dlls/winewayland.drv/display.c
+index 1d46d64..61182fe 100644
+--- a/dlls/winewayland.drv/display.c
++++ b/dlls/winewayland.drv/display.c
+@@ -204,6 +204,63 @@ static void wayland_add_device_source(const struct gdi_device_manager *device_ma
+     device_manager->add_source(output_info->output->name, state_flags, dpi, param);
+ }
+ 
++/* Wayland doesn't tell clients the work area, but a maximized window gets
++ * the size of what is left of the output after panels (and tiling). The
++ * sizes reported by maximized windows, by monitor origin, in physical
++ * pixels; only used in the desktop process. */
++struct work_area
++{
++    POINT origin;
++    SIZE size;
++};
++
++static pthread_mutex_t work_area_mutex = PTHREAD_MUTEX_INITIALIZER;
++static struct work_area work_areas[16];
++static UINT work_area_count;
++
++/***********************************************************************
++ *      wayland_set_work_area
++ *
++ * Sets the work area size of the monitor at origin. Returns whether it
++ * changed.
++ */
++BOOL wayland_set_work_area(POINT origin, SIZE size)
++{
++    BOOL changed = TRUE;
++    UINT i;
++
++    TRACE("origin=%d,%d size=%dx%d\n", (int)origin.x, (int)origin.y, (int)size.cx, (int)size.cy);
++
++    pthread_mutex_lock(&work_area_mutex);
++    for (i = 0; i < work_area_count; i++)
++        if (work_areas[i].origin.x == origin.x && work_areas[i].origin.y == origin.y) break;
++    if (i == ARRAY_SIZE(work_areas)) i = 0;
++    else if (i == work_area_count) work_area_count++;
++    else changed = work_areas[i].size.cx != size.cx || work_areas[i].size.cy != size.cy;
++    work_areas[i].origin = origin;
++    work_areas[i].size = size;
++    pthread_mutex_unlock(&work_area_mutex);
++
++    return changed;
++}
++
++static void get_work_area(const RECT *monitor, RECT *work)
++{
++    UINT i;
++
++    *work = *monitor;
++
++    pthread_mutex_lock(&work_area_mutex);
++    for (i = 0; i < work_area_count; i++)
++    {
++        if (work_areas[i].origin.x != monitor->left || work_areas[i].origin.y != monitor->top) continue;
++        work->right = min(monitor->right, monitor->left + work_areas[i].size.cx);
++        work->bottom = min(monitor->bottom, monitor->top + work_areas[i].size.cy);
++        break;
++    }
++    pthread_mutex_unlock(&work_area_mutex);
++}
++
+ static void wayland_add_device_monitor(const struct gdi_device_manager *device_manager,
+                                        void *param, struct output_info *output_info,
+                                        struct output_info *primary)
+@@ -215,11 +272,12 @@ static void wayland_add_device_monitor(const struct gdi_device_manager *device_m
+             output_info->y + output_info->output->current_mode->height);
+     OffsetRect(&monitor.rc_monitor, -primary->x, -primary->y);
+ 
+-    /* We don't have a direct way to get the work area in Wayland. */
+-    monitor.rc_work = monitor.rc_monitor;
++    /* We don't have a direct way to get the work area in Wayland, use the
++     * size of the last maximized window on the monitor, if any. */
++    get_work_area(&monitor.rc_monitor, &monitor.rc_work);
+ 
+-    TRACE("name=%s rc_monitor=rc_work=%s\n",
+-          output_info->output->name, wine_dbgstr_rect(&monitor.rc_monitor));
++    TRACE("name=%s rc_monitor=%s rc_work=%s\n", output_info->output->name,
++          wine_dbgstr_rect(&monitor.rc_monitor), wine_dbgstr_rect(&monitor.rc_work));
+ 
+     device_manager->add_monitor(&monitor, param);
+ }
+diff --git a/dlls/winewayland.drv/wayland_pointer.c b/dlls/winewayland.drv/wayland_pointer.c
+index a1755b0..91c975f 100644
+--- a/dlls/winewayland.drv/wayland_pointer.c
++++ b/dlls/winewayland.drv/wayland_pointer.c
+@@ -142,8 +142,8 @@ static void pointer_handle_motion_internal(wl_fixed_t sx, wl_fixed_t sy)
+     window_rect = &surface->window.rect;
+ 
+     screen = map_point_from_surface(surface, screen);
+-    screen.x += window_rect->left;
+-    screen.y += window_rect->top;
++    screen.x += window_rect->left + wayland_surface_content_origin(surface).x;
++    screen.y += window_rect->top + wayland_surface_content_origin(surface).y;
+     /* Sometimes, due to rounding, we may end up with pointer coordinates
+      * slightly outside the target window, so bring them within bounds. */
+     if (screen.x >= window_rect->right) screen.x = window_rect->right - 1;
+@@ -858,7 +858,8 @@ static void wayland_surface_calc_confine(struct wayland_surface *surface,
+         return;
+     }
+ 
+-    OffsetRect(&window_clip, -surface->window.rect.left, -surface->window.rect.top);
++    OffsetRect(&window_clip, -surface->window.rect.left - wayland_surface_content_origin(surface).x,
++               -surface->window.rect.top - wayland_surface_content_origin(surface).y);
+     *confine = map_rect_to_surface(surface, window_clip);
+ }
+ 
+@@ -1037,8 +1038,8 @@ BOOL WAYLAND_ClipCursor(const RECT *clip, BOOL reset)
+     {
+         wl_surface = surface->wl_surface;
+         if (clip) wayland_surface_calc_confine(surface, clip, &confine_rect);
+-        warp.x = cursor_pos.x - surface->window.rect.left;
+-        warp.y = cursor_pos.y - surface->window.rect.top;
++        warp.x = cursor_pos.x - surface->window.rect.left - wayland_surface_content_origin(surface).x;
++        warp.y = cursor_pos.y - surface->window.rect.top - wayland_surface_content_origin(surface).y;
+         warp = map_point_to_surface(surface, warp);
+     }
+     wayland_win_data_release(data);
+diff --git a/dlls/winewayland.drv/wayland_surface.c b/dlls/winewayland.drv/wayland_surface.c
+index f4fa645..2c4701f 100644
+--- a/dlls/winewayland.drv/wayland_surface.c
++++ b/dlls/winewayland.drv/wayland_surface.c
+@@ -627,9 +627,18 @@ void wayland_surface_attach_shm(struct wayland_surface *surface,
+     win_width = max(1, min(win_width, shm_buffer->width));
+     win_height = max(1, min(win_height, shm_buffer->height));
+ 
+-    wp_viewport_set_source(surface->wp_viewport, 0, 0,
+-                           wl_fixed_from_int(win_width),
+-                           wl_fixed_from_int(win_height));
++    if (!IsRectEmpty(&surface->content_rect) &&
++        surface->content_rect.right <= shm_buffer->width &&
++        surface->content_rect.bottom <= shm_buffer->height)
++        wp_viewport_set_source(surface->wp_viewport,
++                               wl_fixed_from_int(surface->content_rect.left),
++                               wl_fixed_from_int(surface->content_rect.top),
++                               wl_fixed_from_int(surface->content_rect.right - surface->content_rect.left),
++                               wl_fixed_from_int(surface->content_rect.bottom - surface->content_rect.top));
++    else
++        wp_viewport_set_source(surface->wp_viewport, 0, 0,
++                               wl_fixed_from_int(win_width),
++                               wl_fixed_from_int(win_height));
+ 
+     surface->content_width = win_width;
+     surface->content_height = win_height;
+@@ -680,6 +689,8 @@ BOOL wayland_surface_config_is_compatible(struct wayland_surface_config *conf, R
+ static void wayland_surface_get_rect_in_monitor(struct wayland_surface *surface,
+                                                 RECT *rect)
+ {
++    /* The window rect is in raw coordinates, get the monitor rects in them too. */
++    UINT context = NtUserSetThreadDpiAwarenessContext(NTUSER_DPI_PER_MONITOR_AWARE);
+     HMONITOR hmonitor;
+     MONITORINFO mi;
+ 
+@@ -687,11 +698,18 @@ static void wayland_surface_get_rect_in_monitor(struct wayland_surface *surface,
+     if (!(hmonitor = NtUserMonitorFromRect(&surface->window.rect, 0)) ||
+         !NtUserGetMonitorInfo(hmonitor, (MONITORINFO *)&mi))
+     {
++        NtUserSetThreadDpiAwarenessContext(context);
+         SetRectEmpty(rect);
+         return;
+     }
++    NtUserSetThreadDpiAwarenessContext(context);
+ 
+-    intersect_rect(rect, &mi.rcMonitor, &surface->window.rect);
++    /* A maximized window covers the work area, its frame is outside it. */
++    if ((surface->current.state & WAYLAND_SURFACE_CONFIG_STATE_MAXIMIZED) &&
++        !(surface->current.state & WAYLAND_SURFACE_CONFIG_STATE_FULLSCREEN))
++        intersect_rect(rect, &mi.rcWork, &surface->window.rect);
++    else
++        intersect_rect(rect, &mi.rcMonitor, &surface->window.rect);
+     OffsetRect(rect, -surface->window.rect.left, -surface->window.rect.top);
+ }
+ 
+@@ -702,6 +720,8 @@ static void wayland_surface_get_rect_in_monitor(struct wayland_surface *surface,
+  */
+ static void wayland_surface_reconfigure_geometry(struct wayland_surface *surface, RECT rect)
+ {
++    SetRectEmpty(&surface->content_rect);
++
+     /* If the window size is bigger than the current state accepts, use the
+      * largest visible (from Windows' perspective) subregion of the window. */
+     if ((surface->current.state & (WAYLAND_SURFACE_CONFIG_STATE_MAXIMIZED |
+@@ -711,20 +731,30 @@ static void wayland_surface_reconfigure_geometry(struct wayland_surface *surface
+     {
+         wayland_surface_get_rect_in_monitor(surface, &rect);
+ 
+-        rect = map_rect_to_surface(surface, rect);
+-
+-        /* If the window rect in the monitor is smaller than required,
+-         * fall back to an appropriately sized rect at the top-left. */
++        /* A maximized window shows the configured size from the top-left of
++         * its part in the work area, which leaves the frame out. Crop it with
++         * the viewport (not only with the window geometry, which some
++         * compositors don't clip to), so the geometry starts at 0,0. */
+         if ((surface->current.state & WAYLAND_SURFACE_CONFIG_STATE_MAXIMIZED) &&
+-            !(surface->current.state & WAYLAND_SURFACE_CONFIG_STATE_FULLSCREEN) &&
+-            (rect.right - rect.left < surface->current.rect.right - surface->current.rect.left ||
+-             rect.bottom - rect.top < surface->current.rect.bottom - surface->current.rect.top))
++            !(surface->current.state & WAYLAND_SURFACE_CONFIG_STATE_FULLSCREEN))
+         {
++            RECT size = surface->current.rect;
++            int win_width = surface->window.rect.right - surface->window.rect.left;
++            int win_height = surface->window.rect.bottom - surface->window.rect.top;
++
++            OffsetRect(&size, -size.left, -size.top);
++            size = map_rect_from_surface(surface, size);
++            if (IsRectEmpty(&rect)) SetRectEmpty(&rect);
++            rect.right = min(win_width, rect.left + size.right);
++            rect.bottom = min(win_height, rect.top + size.bottom);
++            surface->content_rect = rect;
++
+             SetRect(&rect, 0, 0, surface->current.rect.right - surface->current.rect.left,
+                     surface->current.rect.bottom - surface->current.rect.top);
+         }
+         else
+         {
++            rect = map_rect_to_surface(surface, rect);
+             rect.right = min(rect.right, rect.left + surface->current.rect.right - surface->current.rect.left);
+             rect.bottom = min(rect.bottom, rect.top + surface->current.rect.bottom - surface->current.rect.top);
+         }
+@@ -782,8 +812,10 @@ static void wayland_surface_reconfigure_client(struct wayland_surface *surface,
+                                                const RECT *client_rect)
+ {
+     RECT rect = client_rect ? *client_rect : client->rect;
++    POINT origin = wayland_surface_content_origin(surface);
+ 
+-    /* The offset of the client area origin relatively to the window origin. */
++    /* The offset of the client area origin relatively to the surface origin. */
++    OffsetRect(&rect, -origin.x, -origin.y);
+     rect = map_rect_to_surface(surface, rect);
+ 
+     TRACE("hwnd=%p rect=%s\n", surface->hwnd, wine_dbgstr_rect(&rect));
+@@ -862,7 +894,10 @@ static void wayland_surface_reconfigure_subsurface(struct wayland_surface *surfa
+     {
+         RECT rect = surface->window.rect;
+ 
+-        OffsetRect(&rect, -owner_surface->window.rect.left, -owner_surface->window.rect.top);
++        POINT origin = wayland_surface_content_origin(owner_surface);
++
++        OffsetRect(&rect, -owner_surface->window.rect.left - origin.x,
++                   -owner_surface->window.rect.top - origin.y);
+         rect = map_rect_to_surface(surface, rect);
+ 
+         TRACE("hwnd=%p rect=%s\n", surface->hwnd, wine_dbgstr_rect(&rect));
+@@ -911,6 +946,22 @@ BOOL wayland_surface_reconfigure(struct wayland_surface *surface)
+         break;
+     }
+ 
++    if (surface->role != WAYLAND_SURFACE_ROLE_TOPLEVEL) SetRectEmpty(&surface->content_rect);
++    if (!IsRectEmpty(&surface->content_rect) &&
++        surface->content_rect.right <= surface->content_width &&
++        surface->content_rect.bottom <= surface->content_height)
++    {
++        RECT content = surface->content_rect;
++
++        /* The crop can change without a new buffer. */
++        wp_viewport_set_source(surface->wp_viewport,
++                               wl_fixed_from_int(content.left), wl_fixed_from_int(content.top),
++                               wl_fixed_from_int(content.right - content.left),
++                               wl_fixed_from_int(content.bottom - content.top));
++        OffsetRect(&content, -content.left, -content.top);
++        rect = map_rect_to_surface(surface, content);
++    }
++
+     wayland_surface_reconfigure_size(surface, rect.right - rect.left, rect.bottom - rect.top);
+ 
+     return TRUE;
+diff --git a/dlls/winewayland.drv/wayland_text_input.c b/dlls/winewayland.drv/wayland_text_input.c
+index e8fcc89..0f2dfa1 100644
+--- a/dlls/winewayland.drv/wayland_text_input.c
++++ b/dlls/winewayland.drv/wayland_text_input.c
+@@ -250,7 +250,8 @@ BOOL WAYLAND_SetIMECompositionRect(HWND hwnd, RECT rect)
+     }
+ 
+ 
+-    OffsetRect(&rect, -surface->window.rect.left, -surface->window.rect.top);
++    OffsetRect(&rect, -surface->window.rect.left - wayland_surface_content_origin(surface).x,
++               -surface->window.rect.top - wayland_surface_content_origin(surface).y);
+     surface_rect = map_rect_to_surface(surface, rect);
+     wayland_win_data_release(data);
+ 
+diff --git a/dlls/winewayland.drv/waylanddrv.h b/dlls/winewayland.drv/waylanddrv.h
+index 2d8a562..ea0c037 100644
+--- a/dlls/winewayland.drv/waylanddrv.h
++++ b/dlls/winewayland.drv/waylanddrv.h
+@@ -71,6 +71,7 @@ enum wayland_window_message
+     WM_WAYLAND_INIT_DISPLAY_DEVICES = WM_WINE_FIRST_DRIVER_MSG,
+     WM_WAYLAND_CONFIGURE,
+     WM_WAYLAND_SET_FOREGROUND,
++    WM_WAYLAND_SET_WORK_AREA,
+ };
+ 
+ enum wayland_surface_config_state
+@@ -308,6 +309,10 @@ struct wayland_surface
+     BOOL fullscreen_requested;
+     struct wayland_window_config window;
+     int content_width, content_height;
++    /* The part of the window (window coordinates) the surface shows, when it
++     * doesn't start at the window origin (a maximized window with its frame
++     * outside the work area); empty otherwise. */
++    RECT content_rect;
+     HCURSOR hcursor;
+ };
+ 
+@@ -356,6 +361,13 @@ void wayland_surface_assign_icon(struct wayland_surface *surface);
+ void wayland_surface_set_icon_buffer(struct wayland_surface *surface, UINT type, const ICONINFO *ii);
+ void wayland_surface_set_opacity(struct wayland_surface *surface, BYTE alpha, UINT flags);
+ 
++/* Offset of the surface origin from the window origin, in window coordinates. */
++static inline POINT wayland_surface_content_origin(struct wayland_surface *surface)
++{
++    POINT origin = {surface->content_rect.left, surface->content_rect.top};
++    return origin;
++}
++
+ static inline BOOL wayland_surface_is_toplevel(struct wayland_surface *surface)
+ {
+     return surface->role == WAYLAND_SURFACE_ROLE_TOPLEVEL && surface->xdg_toplevel;
+@@ -474,6 +486,7 @@ void WAYLAND_SetWindowText(HWND hwnd, LPCWSTR text);
+ LRESULT WAYLAND_SysCommand(HWND hwnd, WPARAM wparam, LPARAM lparam, const POINT *pos);
+ void WAYLAND_UpdateLayeredWindow(HWND hwnd, BYTE alpha, UINT flags);
+ UINT WAYLAND_UpdateDisplayDevices(const struct gdi_device_manager *device_manager, void *param);
++BOOL wayland_set_work_area(POINT origin, SIZE size);
+ LRESULT WAYLAND_WindowMessage(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp);
+ void WAYLAND_WindowPosChanged(HWND hwnd, HWND insert_after, HWND owner_hint, UINT swp_flags,
+                               const struct window_rects *new_rects, struct window_surface *surface);
+diff --git a/dlls/winewayland.drv/window.c b/dlls/winewayland.drv/window.c
+index 580ea0f..b36af29 100644
+--- a/dlls/winewayland.drv/window.c
++++ b/dlls/winewayland.drv/window.c
+@@ -501,12 +501,83 @@ void WAYLAND_WindowPosChanged(HWND hwnd, HWND insert_after, HWND owner_hint, UIN
+     wayland_win_data_release(data);
+ }
+ 
++/**********************************************************************
++ *          is_maximized_size
++ *
++ * Whether a size (in raw coordinates) can be the work area of the monitor
++ * the window is on. A compositor may keep reporting the maximized state
++ * the window asked for after it floated the window at any size.
++ */
++static BOOL is_maximized_size(RECT rect)
++{
++    UINT context = NtUserSetThreadDpiAwarenessContext(NTUSER_DPI_PER_MONITOR_AWARE);
++    MONITORINFO mi = {.cbSize = sizeof(mi)};
++    HMONITOR monitor;
++    BOOL ret = TRUE;
++
++    if ((monitor = NtUserMonitorFromRect(&rect, MONITOR_DEFAULTTONEAREST)) &&
++        NtUserGetMonitorInfo(monitor, &mi))
++    {
++        ret = (rect.right - rect.left) * 2 > mi.rcMonitor.right - mi.rcMonitor.left &&
++              (rect.bottom - rect.top) * 2 > mi.rcMonitor.bottom - mi.rcMonitor.top;
++    }
++
++    NtUserSetThreadDpiAwarenessContext(context);
++    return ret;
++}
++
++/**********************************************************************
++ *          get_maximized_window_rect
++ *
++ * Gets the Win32 rect of a window the compositor maximized to the given
++ * size (in raw coordinates): as on Windows, the frame borders are placed
++ * outside the work area, and wayland_surface_reconfigure_geometry() crops
++ * them out. The size also becomes the monitor's work area, so applications
++ * that lay out a maximized window from it see the size they really have.
++ */
++static RECT get_maximized_window_rect(HWND hwnd, RECT rect, UINT *flags)
++{
++    UINT context = NtUserSetThreadDpiAwarenessContext(NTUSER_DPI_PER_MONITOR_AWARE);
++    DWORD style = NtUserGetWindowLongW(hwnd, GWL_STYLE);
++    DWORD ex_style = NtUserGetWindowLongW(hwnd, GWL_EXSTYLE);
++    int width = rect.right - rect.left, height = rect.bottom - rect.top;
++    MONITORINFO mi = {.cbSize = sizeof(mi)};
++    RECT frame = {0, 0, 0, 0};
++    HMONITOR monitor;
++
++    if ((monitor = NtUserMonitorFromRect(&rect, MONITOR_DEFAULTTONEAREST)) &&
++        NtUserGetMonitorInfo(monitor, &mi))
++    {
++        /* Wait for the desktop process, so that the window is laid out
++         * with the new work area; it is sent only when it changes. */
++        if (mi.rcWork.right - mi.rcWork.left != width || mi.rcWork.bottom - mi.rcWork.top != height)
++        {
++            struct send_message_timeout_params params = {.flags = SMTO_ABORTIFHUNG, .timeout = 1000};
++            NtUserMessageCall(NtUserGetDesktopWindow(), WM_WAYLAND_SET_WORK_AREA,
++                              MAKEWPARAM(mi.rcMonitor.left, mi.rcMonitor.top),
++                              MAKELPARAM(width, height), &params, NtUserSendMessageTimeout, FALSE);
++        }
++
++        /* WS_CAPTION = WS_DLGFRAME | WS_BORDER, the caption itself stays visible */
++        if ((style & WS_CAPTION) == WS_CAPTION) style &= ~WS_BORDER;
++        NtUserAdjustWindowRect(&frame, style, FALSE, ex_style, NtUserGetWinMonitorDpi(hwnd, MDT_RAW_DPI));
++
++        SetRect(&rect, mi.rcMonitor.left + frame.left, mi.rcMonitor.top + frame.top,
++                mi.rcMonitor.left + width + frame.right, mi.rcMonitor.top + height + frame.bottom);
++        *flags &= ~SWP_NOMOVE;
++        TRACE("hwnd=%p monitor=%s rect=%s\n", hwnd, wine_dbgstr_rect(&mi.rcMonitor), wine_dbgstr_rect(&rect));
++    }
++
++    NtUserSetThreadDpiAwarenessContext(context);
++    return rect;
++}
++
+ static void wayland_configure_window(HWND hwnd)
+ {
+     struct wayland_surface *surface;
+     INT width, height;
+     UINT flags = 0;
+-    uint32_t state;
++    uint32_t state, serial;
+     DWORD style;
+     BOOL needs_enter_size_move = FALSE;
+     BOOL needs_exit_size_move = FALSE;
+@@ -539,6 +610,7 @@ static void wayland_configure_window(HWND hwnd)
+     memset(&surface->requested, 0, sizeof(surface->requested));
+ 
+     state = surface->processing.state;
++    serial = surface->processing.serial;
+     /* Ignore size hints if we don't have a state that requires strict
+      * size adherence, in order to avoid spurious resizes. */
+     if (state)
+@@ -620,11 +692,32 @@ static void wayland_configure_window(HWND hwnd)
+     flags |= SWP_NOACTIVATE | SWP_NOZORDER | SWP_NOOWNERZORDER | SWP_NOMOVE;
+     if (rect.left == rect.right || rect.bottom == rect.top) flags |= SWP_NOSIZE;
+ 
++    if ((state & WAYLAND_SURFACE_CONFIG_STATE_MAXIMIZED) &&
++        !(state & WAYLAND_SURFACE_CONFIG_STATE_FULLSCREEN) &&
++        !(flags & SWP_NOSIZE) && !is_maximized_size(rect))
++    {
++        TRACE("hwnd=%p size %s is not maximized\n", hwnd, wine_dbgstr_rect(&rect));
++        state &= ~WAYLAND_SURFACE_CONFIG_STATE_MAXIMIZED;
++        /* Neither is the state recorded for the compositor: otherwise the next
++         * window state update asks it to unset the maximized state, and
++         * Hyprland maximizes a tiled window again on that request. */
++        if ((data = wayland_win_data_get(hwnd)))
++        {
++            if ((surface = data->wayland_surface) && surface->processing.serial == serial)
++                surface->processing.state &= ~WAYLAND_SURFACE_CONFIG_STATE_MAXIMIZED;
++            wayland_win_data_release(data);
++        }
++    }
++
+     style = NtUserGetWindowLongW(hwnd, GWL_STYLE);
+     if (!(state & WAYLAND_SURFACE_CONFIG_STATE_MAXIMIZED) != !(style & WS_MAXIMIZE)
+         && !(state & WAYLAND_SURFACE_CONFIG_STATE_FULLSCREEN))
+         NtUserSetWindowLong(hwnd, GWL_STYLE, style ^ WS_MAXIMIZE, FALSE);
+ 
++    if ((state & WAYLAND_SURFACE_CONFIG_STATE_MAXIMIZED) &&
++        !(state & WAYLAND_SURFACE_CONFIG_STATE_FULLSCREEN) && !(flags & SWP_NOSIZE))
++        rect = get_maximized_window_rect(hwnd, rect, &flags);
++
+     /* The Wayland maximized and fullscreen states are very strict about
+      * surface size, so don't let the application override it. The tiled state
+      * is not as strict, but it indicates a strong size preference, so try to
+@@ -655,6 +748,14 @@ LRESULT WAYLAND_WindowMessage(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
+     case WM_WAYLAND_SET_FOREGROUND:
+         NtUserSetForegroundWindowInternal(hwnd);
+         return 0;
++    case WM_WAYLAND_SET_WORK_AREA:
++    {
++        POINT origin = {(short)LOWORD(wp), (short)HIWORD(wp)};
++        SIZE size = {LOWORD(lp), HIWORD(lp)};
++        if (hwnd == NtUserGetDesktopWindow() && wayland_set_work_area(origin, size))
++            NtUserCallNoParam(NtUserCallNoParam_DisplayModeChanged);
++        return 0;
++    }
+     default:
+         FIXME("got window msg %x hwnd %p wp %lx lp %lx\n", msg, hwnd, (long)wp, lp);
+         return 0;
