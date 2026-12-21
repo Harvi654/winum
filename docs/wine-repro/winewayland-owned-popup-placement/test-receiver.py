@@ -75,3 +75,20 @@ s = out.getvalue()
 assert 'stage=ImmProcessKey synthetic=1' in s and s.count('stage=delete_ime direct=1 up=0')==1,s
 assert 'receiver_waits=1 timeouts=0 longest_ms=800 unfinished=0' in s,s
 assert 'from_pickup_ms=1 infinite=1 result=0x0' in s and 'PRIVATE' not in s
+
+out = StringIO()
+with redirect_stdout(out):
+    report(rows[:6]+[
+        '3.101:02:cc:trace:sync:NtWaitForSingleObject handle 0xaaa, alertable 0, timeout (infinite)',
+        '3.102:03:dd:trace:sync:NtSetEvent handle 0xaaa, prev_state PRIVATE',
+        '3.103:02:bb:trace:sync:NtSetEvent handle 0xbbb, prev_state PRIVATE',
+        '3.104:02:ff:trace:sync:NtWaitForMultipleObjects type 1, alertable 0, handles {PRIVATE}',
+        '3.897:02:ff:trace:sync:NtWaitForMultipleObjects -> 0x102',
+        '3.899:02:ff:trace:sync:NtSetEvent handle 0x000aaa, prev_state PRIVATE',
+        '3.901:02:cc:trace:sync:NtWaitForSingleObject -> 0',
+        '3.902:02:ff:trace:sync:NtSetEvent handle 0xaaa, prev_state PRIVATE',
+    ]+rows[8:],{})
+s = out.getvalue()
+assert 'peer_signal_candidates=1 peer_wait_threads=1 peer_timeouts=1' in s,s
+assert 'signal=NtSetEvent before_return_ms=2 prior_waits=1 timeouts=1 longest_ms=793 last_to_signal_ms=2' in s,s
+assert 'PRIVATE' not in s and '0xaaa' not in s

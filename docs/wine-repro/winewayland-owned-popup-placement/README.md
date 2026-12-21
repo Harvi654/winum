@@ -694,3 +694,20 @@ The reply and sender wakeup occurred in the same recorded millisecond.
 The new summary pairs single and multiple object waits on the receiver
 thread during the send. It excludes other threads and does not cover
 all blocking APIs. Keep logs local and share only terminal summaries.
+
+### Destroy receiver peer activity
+
+In the two comparison runs the WebView2 receiver entered an infinite
+NtWaitForSingleObject at pickup +50 and +49 ms. Both waits returned
+success after 84143 and 97205 ms respectively. The one timeout counted
+in each run belonged to a different wait. Do not shorten WM_DESTROY
+or skip the reply based on these timings.
+
+Run `python3 -B "$POPUP_DIR/receiver.py" FIRST_LOG_DIR SECOND_LOG_DIR`
+on the existing sync traces. For the longest receiver wait of at least
+100 ms on a single object the report counts signal calls from other
+threads of that process with the same handle during the wait. It
+summarizes the last three candidates and their completed waits within
+the interval. This is a correlation only. Trace entries precede the
+actual signal operation, handles can be duplicated or reused, and
+thread or process exit can wake a waiter without a logged signal.

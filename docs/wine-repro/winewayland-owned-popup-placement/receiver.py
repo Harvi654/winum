@@ -6,6 +6,7 @@ import re
 import sys
 from dispatch import close, root, packet, receive, load_map
 from panel import prefix
+from wait_peer import PeerWindow
 
 
 def tag(fn, s):
@@ -37,9 +38,9 @@ def receiver_wait(item, fn, s, now):
         return
     stack = item['waiting'][fn]
     if s.startswith(('handle ', 'type ')):
-        stack.append((now, '(infinite)' in s))
+        stack.append((now, '(infinite)' in s, PeerWindow(s)))
     elif stack and (m := re.fullmatch(r'-> ((?:0x)?[0-9a-f]+)',s)):
-        at, infinite = stack.pop()
+        at, infinite, peers = stack.pop()
         ms = now-at
         status = int(m[1],16)
         counts = item['waits']
@@ -47,7 +48,7 @@ def receiver_wait(item, fn, s, now):
         counts['timeouts'] += status == 0x102
         if ms > counts['longest']:
             counts['longest'] = ms
-            item['slowest'] = (fn,at-item['pickup'],int(infinite),status)
+            item['slowest'] = (fn,at-item['pickup'],int(infinite),status,peers,now)
 
 
 def report(rows, owners):
@@ -69,6 +70,9 @@ def report(rows, owners):
             for active in pending.values():
                 if active.get('thread') == thread:
                     receiver_wait(active,fn,s,round(float(line.split(':',1)[0])*1000))
+                elif 'thread' in active and pid == active['thread'][0]:
+                    for _,_,peers in active['waiting'].get('NtWaitForSingleObject',()):
+                        peers.observe(tid,fn,s,round(float(line.split(':',1)[0])*1000))
             continue
         if channel == 'imm' and len(keys[pid]) < 24:
             label = None
@@ -162,7 +166,9 @@ def report(rows, owners):
             print(f'  receiver_waits={w["calls"]} timeouts={w["timeouts"]} longest_ms={w["longest"]} '
                   f'unfinished={sum(map(len,item["waiting"].values()))}')
             if 'slowest' in item:
-                fn,offset,infinite,status = item['slowest']
+                fn,offset,infinite,status,peers,end = item['slowest']
+                if w['longest'] >= 100:
+                    peers.summary(end)
                 print(f'  wait={fn} from_pickup_ms={offset} infinite={infinite} result={status:#x}')
         times = {}
         for role in ('thread','sender'):
@@ -189,7 +195,12 @@ def report(rows, owners):
 
 
 if __name__ == '__main__':
-    folder = Path(sys.argv[1])
-    path, = folder.glob('autocad-*.log')
-    with path.open(errors='replace') as rows:
-        report(rows,load_map(folder/'owners.local'))
+    if len(sys.argv) < 2:
+        sys.exit('Usage: receiver.py LOG_DIRECTORY ...')
+    for index,name in enumerate(sys.argv[1:],1):
+        if len(sys.argv)>2:
+            print(f'run={index}')
+        folder = Path(name)
+        path, = folder.glob('autocad-*.log')
+        with path.open(errors='replace') as rows:
+            report(rows,load_map(folder/'owners.local'))

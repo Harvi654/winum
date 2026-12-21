@@ -67,3 +67,18 @@ The summarizer joins those observations with the eventual WM_DESTROY
 target. Handles can be reused and an absent or conflicting observation
 does not identify the receiver. Neither a match nor a long interval
 alone identifies which operation in the target caused the delay.
+
+### Application comparison on the same delkey stack
+
+The phase control (5e920dd) accepted Delete, translated VK_PROCESSKEY,
+called ImeToAsciiEx and reposted the key. Focus moved to WPF. With
+the additional diagnostic imm32 patch (b349110) both observed presses
+passed directly as hardware messages, with unchanged window, message,
+virtual key and lParam. Focus stayed in the drawing during observation.
+The tester confirmed that the selected line was erased.
+
+Run `bash "$POPUP_BASE" ime delete-key` to recheck the seven translation
+controls on both architectures. This synthetic probe cannot exercise
+physical IME routing. The application result covers a single setup.
+Keep the experiment outside the release series pending checks for
+active composition, real IME layouts, editing text, and X11.
