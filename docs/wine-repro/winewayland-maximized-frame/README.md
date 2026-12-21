@@ -324,3 +324,23 @@ copy bits for altered layouts. The fixed coordinates and post-message
 override are diagnostic only. Even a match would leave the underlying
 reason for the application's rectangle choice open. Never ship this
 override. Run test-client-frame.py with a C compiler for helper checks.
+
+### After the client frame probe
+
+Two clientframe runs matched the native samples on all four sides.
+The operator could resize on all sides and saw narrow blue bands along
+the restored left, right and bottom edges. A bottom stripe reappeared
+when dragging to the top of the desktop to maximize, then went away
+after restoring and maximizing with the application button. The probe
+had already finished by then. Both shutdowns were reported slow.
+
+To inspect the first run and the next saved application frame probe,
+pass the first run directory to frame-history.py in the popup tools.
+Check the printed run names. The filter uses the next probe by result
+file modification time. It does not infer a build ID from the log.
+It prints the last 32 distinct frame transitions, collapsing intermediate
+drag dimensions, and the last three driver gaps of at least three seconds.
+A keep decision preserves the existing symmetric outer frame. An align
+decision requests the work rectangle. Compare the client, outer and
+geometry records after each decision. Inspect SC_CLOSE to destruction
+when available. Gaps in driver output alone cannot identify a wait.
