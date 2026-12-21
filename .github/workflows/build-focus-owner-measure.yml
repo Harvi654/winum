@@ -1,0 +1,32 @@
+name: Build Wayland focus and owner MEASURE
+
+on:
+  push:
+    branches: ['topic/winewayland-vulkan-child-clipping']
+    paths:
+      - 'docs/wine-repro/winewayland-delete-translation/owner*'
+      - '.github/workflows/build-focus-owner-measure.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    container: archlinux:base-devel
+    steps:
+      - name: MinGW (official Arch repositories)
+        run: pacman -Syu --noconfirm --needed git mingw-w64-gcc
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Build
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          bash scripts/build-measure-bundle.sh out docs/wine-repro/winewayland-delete-translation/owner.list
+          cd out
+          sha256sum -c SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: measure-bundle
+          path: out/
+          retention-days: 30
