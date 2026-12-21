@@ -11,6 +11,11 @@ package_variant=$requested_package
 if [[ $package_variant == delkey ]]; then package_variant=metrics; fi
 frame8=0
 keys=0
+owners=0
+if [[ $requested_package == delkey && $mode == owners ]]; then
+    owners=1
+    mode=check
+fi
 if [[ $package_variant == metrics ]]; then
     [[ $mode == app-frame || $mode == check ]] || exit 2
     if [[ $mode == check ]]; then keys=1; mode=app-frame; fi
@@ -77,6 +82,11 @@ if [[ $mode == dialogs || $mode == menu || $mode == app-frame ]]; then
         probe=app-frame
         measure_run=50769734057
         measure_commit=24c7fe7
+    fi
+    if (( owners )); then
+        probe=focus-owner
+        measure_run=50808669873
+        measure_commit=084b660
     fi
     bundle="$work/popup-$measure_run"
     if [[ ! -f $bundle/SHA256SUMS ]]; then
@@ -278,6 +288,8 @@ if kill -0 "$launcher" 2>/dev/null; then
         else
             echo "45 seconds. Start Open, Cancel, new blank drawing, Open, Cancel, Save As, Cancel. Do not save."
         fi
+    elif (( owners )); then
+        echo '25 seconds. Focus a blank drawing, select a test line, tap Delete once, wait 3 seconds, press Esc. Keep the drawing open.'
     elif [[ $mode == app-frame ]]; then
         echo "30 seconds. Focus a maximized drawing for 4 seconds, then restore for 4 seconds."
     else
@@ -292,7 +304,14 @@ if kill -0 "$launcher" 2>/dev/null; then
         sampler=$!
     fi
     if [[ $mode == app-frame ]]; then cat "$INV_LOGDIR/windows.txt"; fi
-    if [[ $package_variant == metrics ]]; then
+    if (( owners )); then
+        if [[ -s $folder/owners.local ]]; then
+            mv "$folder/owners.local" "$INV_LOGDIR/owners.local"
+        else
+            echo "owner_map=empty_or_missing"
+        fi
+        echo 'Watch finished. Close AutoCAD without saving.'
+    elif [[ $package_variant == metrics ]]; then
         echo 'Watch finished. Try edge resize, drag to maximize, restore, then maximize by button.'
         if (( keys )); then echo 'Select a test line, press Delete once, pause, press Esc. Close without saving.'; fi
         echo 'Close AutoCAD to finish.'
@@ -325,6 +344,7 @@ if [[ $mode == app-frame ]]; then
             if [[ $requested_package == delkey ]]; then
                 python3 -B "$here/delete-api.py" "$INV_LOGDIR"
                 python3 -B "$here/route-detail.py" "$INV_LOGDIR"
+                if (( owners )); then python3 -B "$here/dispatch.py" "$INV_LOGDIR"; fi
             fi
             python3 -B "$here/frame-events.py" --detail "$INV_LOGDIR"
         fi

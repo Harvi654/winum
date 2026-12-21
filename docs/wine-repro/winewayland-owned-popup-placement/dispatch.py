@@ -22,7 +22,16 @@ root = re.compile(r'hwnd=(0x[a-f0-9]+) frame_trial=(?:keep|align) ')
 close = re.compile(r'cmd=f060 hwnd=(0x[a-f0-9]+),')
 
 
-def report(rows):
+def load_map(path):
+    owners = {}
+    if path.is_file():
+        for row in path.read_text(errors='replace').splitlines():
+            if m := re.fullmatch(r'((?:0x)?[0-9a-fA-F]+) (acad|webview2|unknown|other) (unknown|wpf|chrome|afx|edit|other)',row):
+                owners.setdefault(int(m[1],16),set()).add((m[2],m[3]))
+    return owners
+
+
+def report(rows,owners=None):
     roots, classes, sends = set(), {}, {}
     owner = start = main = None
     results, keys = [], []
@@ -81,7 +90,7 @@ def report(rows):
             tick = round(float(line.split(':',1)[0])*1000)
             if fn == 'send_inter_thread_message':
                 label, sender, remote = classes.get((pid,hwnd),('?',None,False))
-                sends[hwnd] = dict(at=tick, hint=label, sender_spy=int(sender==tid and remote), local=0, external=0)
+                sends[hwnd] = dict(handle=int(hwnd,16), at=tick, hint=label, sender_spy=int(sender==tid and remote), local=0, external=0)
             elif hwnd in sends:
                 info = sends.pop(hwnd)
                 results.append((info,tick-info['at']))
@@ -91,6 +100,10 @@ def report(rows):
               f"ime_down/up={c['0290']}/{c['0291']} nearby_drop100={c['near_drop']} "
               f"focus_hint={item.get('focus','?')} hardware/posted={c['queue_7']}/{c['queue_6']}")
     for info,elapsed in results[:8]:
+        if owners is not None:
+            matches = owners.get(info['handle'],set())
+            label = '/'.join(next(iter(matches))) if len(matches)==1 else 'ambiguous' if matches else 'unmapped'
+            print(f"observed_process/class={label}")
         print(f"after_close_ms={info['at']-start} elapsed_ms={elapsed} class_hint={info['hint']} "
               f"sender_spy={info['sender_spy']} receive_local/external={info['local']}/{info['external']}")
 
@@ -100,4 +113,4 @@ if __name__ == '__main__':
         path, = Path(folder).glob('autocad-*.log')
         print(f'run={i}')
         with path.open(errors='replace') as rows:
-            report(rows)
+            report(rows,load_map(Path(folder)/"owners.local"))

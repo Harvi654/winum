@@ -27,3 +27,19 @@ for external in (0,1):
     assert 'same/other_thread_post=1/0 ime_down/up=1/0' in s and 'focus_hint=Edit hardware/posted=1/1' in s, s
     assert f'elapsed_ms=1000 class_hint=Chrome_ sender_spy=1 receive_local/external=0/{external}' in s, s
     assert 'PRIVATE' not in s and '0x' not in s
+
+from tempfile import TemporaryDirectory
+from pathlib import Path
+from dispatch import load_map
+with TemporaryDirectory() as folder:
+    path = Path(folder)/'owners.local'
+    path.write_text('0000000000000DEF webview2 chrome\n0xdef webview2 chrome\n0xdef private private\n')
+    out = StringIO()
+    with redirect_stdout(out):
+        report(rows,load_map(path))
+    assert 'observed_process/class=webview2/chrome' in out.getvalue()
+    path.write_text('00000DEF webview2 chrome\n0xdef acad other\n')
+    out = StringIO()
+    with redirect_stdout(out):
+        report(rows,load_map(path))
+    assert 'observed_process/class=ambiguous' in out.getvalue()

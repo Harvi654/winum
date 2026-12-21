@@ -40,3 +40,30 @@ without saving and share the summaries only. An unmarked trace can now
 be inspected with `python3 -B "$POPUP_DIR/frame-events.py" --detail LOG_DIR`.
 It uses the largest tracked top-level window for the process when no
 left Shift checkpoint is available.
+
+## Foreground comparison and shutdown recipient
+
+On the same work area use
+`FRAME_WORK_RECT=0,0,1920,1040 bash "$POPUP_TEST" delkey owners`.
+Prepare a single blank drawing and finish a line before pressing Enter.
+During the 25 second observation, return to the drawing, select the
+line, tap dedicated Delete once, pause three seconds and press Escape.
+Leave the drawing open until the watch finishes. Close without saving.
+The launcher still records keyboard diagnostics. No private input.
+Share only the terminal summary.
+
+For the native reference use one running AutoCAD instance and the same
+drawing steps. From the extracted bundle directory in cmd.exe run
+`focus-owner-x86_64.exe > focus-win.txt` and return to the drawing.
+This comparison only needs one run on the Windows installation with
+AutoCAD. Record whether the line disappeared and whether the command
+input gained focus. No special arguments are required.
+
+The observer polls foreground focus every 25 ms. Transient changes can
+be missed. It never reads titles or keys. In Wine watch mode only,
+it samples children on other threads every two seconds and records
+window handles and fixed process/class categories in owners.local.
+The summarizer joins those observations with the eventual WM_DESTROY
+target. Handles can be reused and an absent or conflicting observation
+does not identify the receiver. Neither a match nor a long interval
+alone identifies which operation in the target caused the delay.
