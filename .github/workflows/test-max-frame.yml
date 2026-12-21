@@ -1,9 +1,10 @@
-name: Maximized frame on the work area trial
+name: Wayland Delete translation trial
 on:
   push:
     branches: ['topic/winewayland-vulkan-child-clipping']
     paths:
       - 'patches/debug/frame-metrics/*.patch'
+      - 'patches/candidates/winewayland-delete-translation/*.patch'
       - '.github/workflows/test-max-frame.yml'
 permissions:
   contents: read
@@ -79,6 +80,8 @@ jobs:
           echo configure-frame.patch >> trial/series
           cp patches/debug/frame-metrics/metric-client.patch trial/
           echo metric-client.patch >> trial/series
+          cp patches/candidates/winewayland-delete-translation/winewayland-delete-translation.patch trial/
+          echo winewayland-delete-translation.patch >> trial/series
           sed -i 's|wine_apply_patches "\$SRC" "\$HERE/patches"|wine_apply_patches "$SRC" "$HERE/trial"|' scripts/build-wine.sh scripts/test-series.sh
           sed -i "/^commit: /a trial-base:  $BASE" scripts/build-wine.sh
       - name: Build the combined package
@@ -90,10 +93,10 @@ jobs:
           sha256sum -c winum-11.23-2-x86_64.tar.xz.sha256
           tar -xOf winum-11.23-2-x86_64.tar.xz winum-11.23-2-x86_64/BUILDINFO > BUILDINFO
           grep -Fx "trial-base:  $BASE" BUILDINFO
-          grep -A17 '  winewayland-client-subsurface-zorder.patch$' BUILDINFO | awk '{print $2}' | diff -u <(tail -18 ../trial/series) -
+          grep -A18 '  winewayland-client-subsurface-zorder.patch$' BUILDINFO | awk '{print $2}' | diff -u <(tail -19 ../trial/series) -
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: matrix.variant == 'package'
         with:
-          name: frame-metrics-debug
+          name: delete-translation-debug
           path: dist/
           if-no-files-found: error

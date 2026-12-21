@@ -1,0 +1,27 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] winewayland: Avoid mapping VK_DELETE to a DEL character
+
+AI-assisted (Codex), original code; LGPL-2.1-or-later. Not submitted upstream.
+
+Windows 10 and 11 TranslateMessage post no character for either Delete
+key. Wine Wayland posts U+007F for both. Exclude that XKB result only
+for VK_DELETE so Ctrl+Backspace and keypad decimal remain available.
+
+--- a/dlls/winewayland.drv/wayland_keyboard.c
++++ b/dlls/winewayland.drv/wayland_keyboard.c
+@@ -571,6 +571,7 @@
+ 
+             if (mod_mask & control_mask) vkey2wch.wch[mod] = WCH_NONE; /* on Windows CTRL+key behave specifically */
+             else if (!(ret = xkb_state_key_get_utf32(xkb_state, keyc))) vkey2wch.wch[mod] = WCH_NONE;
++            else if ((vkey & 0xff) == VK_DELETE && ret == 0x7f) vkey2wch.wch[mod] = WCH_NONE;
+             else vkey2wch.wch[mod] = ret;
+ 
+             if (vkey2wch.wch[mod] != WCH_NONE) found = TRUE;
+@@ -579,6 +580,7 @@
+ 
+             if (mod_mask & control_mask) caps_vkey2wch.wch[mod] = WCH_NONE; /* on Windows CTRL+key behave specifically */
+             else if (!(ret = xkb_state_key_get_utf32(xkb_state, keyc))) caps_vkey2wch.wch[mod] = WCH_NONE;
++            else if ((vkey & 0xff) == VK_DELETE && ret == 0x7f) caps_vkey2wch.wch[mod] = WCH_NONE;
+             else if (ret == vkey2wch.wch[mod]) caps_vkey2wch.wch[mod] = WCH_NONE;
+             else caps_vkey2wch.wch[mod] = ret;
+ 
