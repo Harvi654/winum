@@ -1,8 +1,9 @@
-name: Wayland WebView2 completion wait trial
+name: Wayland WebView2 completion source trial
 on:
   push:
     branches: ['topic/winewayland-vulkan-child-clipping']
     paths:
+      - "patches/debug/port-source/*.patch"
       - "patches/debug/completion-wait/*.patch"
       - "patches/debug/ime-delete/*.patch"
       - "patches/debug/reply-phase/*.patch"
@@ -91,6 +92,8 @@ jobs:
           echo ime-delete.patch >> trial/series
           cp patches/debug/completion-wait/completion-wait.patch trial/
           echo completion-wait.patch >> trial/series
+          cp patches/debug/port-source/port-source.patch trial/
+          echo port-source.patch >> trial/series
           sed -i 's|wine_apply_patches "\$SRC" "\$HERE/patches"|wine_apply_patches "$SRC" "$HERE/trial"|' scripts/build-wine.sh scripts/test-series.sh
           sed -i "/^commit: /a trial-base:  $BASE" scripts/build-wine.sh
       - name: Build the combined package
@@ -102,10 +105,10 @@ jobs:
           sha256sum -c winum-11.23-2-x86_64.tar.xz.sha256
           tar -xOf winum-11.23-2-x86_64.tar.xz winum-11.23-2-x86_64/BUILDINFO > BUILDINFO
           grep -Fx "trial-base:  $BASE" BUILDINFO
-          grep -A21 '  winewayland-client-subsurface-zorder.patch$' BUILDINFO | awk '{print $2}' | diff -u <(tail -22 ../trial/series) -
+          grep -A22 '  winewayland-client-subsurface-zorder.patch$' BUILDINFO | awk '{print $2}' | diff -u <(tail -23 ../trial/series) -
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: matrix.variant == 'package'
         with:
-          name: completion-wait-debug
+          name: port-source-debug
           path: dist/
           if-no-files-found: error

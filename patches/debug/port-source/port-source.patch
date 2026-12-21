@@ -1,0 +1,137 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] server: Classify IO completion delivery in the diagnostic build
+
+AI-assisted (Codex), original code. LGPL-2.1-or-later. Not submitted upstream.
+
+Trace only. No explicit post was seen during either receiver wait.
+Return optional numeric origin and timing data to the matching traced
+NtRemoveIoCompletion client. Keep keys, buffers and request layout
+unchanged. No completion port scheduling or timeout change.
+
+--- a/server/file.h
++++ b/server/file.h
+@@ -233,4 +233,6 @@
+ extern struct reserve *get_completion_reserve_obj( struct process *process, obj_handle_t handle, unsigned int access );
++extern unsigned int trace_pipe_kind( const struct fd_ops *ops );
++extern unsigned int trace_fd_kind( struct fd *fd );
+ extern void add_completion( struct completion *completion, apc_param_t ckey, apc_param_t cvalue,
+-                            unsigned int status, apc_param_t information );
++                            unsigned int status, apc_param_t information, unsigned int source, timeout_t started );
+ extern void cleanup_thread_completion( struct thread *thread );
+--- a/server/named_pipe.c
++++ b/server/named_pipe.c
+@@ -231,2 +231,9 @@
+
++unsigned int trace_pipe_kind( const struct fd_ops *ops )
++{
++    if (ops == &pipe_server_fd_ops) return 1;
++    if (ops == &pipe_client_fd_ops) return 2;
++    return 0;
++}
++
+ static void named_pipe_device_dump( struct object *obj, int verbose );
+--- a/server/fd.c
++++ b/server/fd.c
+@@ -2106,2 +2106,7 @@
+
++unsigned int trace_fd_kind( struct fd *fd )
++{
++    return trace_pipe_kind( fd->fd_ops );
++}
++
+ /* retrieve the object that is using an fd */
+@@ -3262,3 +3267,3 @@
+         if (fd->completion && (req->async || !(fd->comp_flags & FILE_SKIP_COMPLETION_PORT_ON_SUCCESS)))
+-            add_completion( fd->completion, fd->comp_key, req->cvalue, req->status, req->information );
++            add_completion( fd->completion, fd->comp_key, req->cvalue, req->status, req->information, 10 + trace_fd_kind( fd ), 0 );
+         release_object( fd );
+--- a/server/async.c
++++ b/server/async.c
+@@ -120,2 +120,4 @@
+     apc_param_t          comp_key;        /* completion key associated with fd */
++    timeout_t            trace_start;
++    unsigned int         trace_kind;
+     unsigned int         comp_flags;      /* completion flags */
+@@ -317,2 +319,4 @@
+     async->queue         = NULL;
++    async->trace_start   = monotonic_time;
++    async->trace_kind    = trace_fd_kind( fd );
+     async->fd            = (struct fd *)grab_object( fd );
+@@ -532,3 +536,3 @@
+     if (async->fd && !async->completion) async->completion = fd_get_completion( async->fd, &async->comp_key );
+-    if (async->completion) add_completion( async->completion, async->comp_key, cvalue, status, information );
++    if (async->completion) add_completion( async->completion, async->comp_key, cvalue, status, information, 20 + async->trace_kind, async->trace_start );
+ }
+--- a/server/process.c
++++ b/server/process.c
+@@ -198,3 +198,3 @@
+     if (job->completion_port)
+-        add_completion( job->completion_port, job->completion_key, pid, STATUS_SUCCESS, msg );
++        add_completion( job->completion_port, job->completion_key, pid, STATUS_SUCCESS, msg, 100 + (unsigned int)msg, 0 );
+ }
+--- a/server/completion.c
++++ b/server/completion.c
+@@ -55,2 +55,4 @@
+     struct   list queue_entry;
++    timeout_t     queued, started;
++    unsigned int  source;
+     apc_param_t   ckey;
+@@ -263,3 +265,3 @@
+ void add_completion( struct completion *completion, apc_param_t ckey, apc_param_t cvalue,
+-                     unsigned int status, apc_param_t information )
++                     unsigned int status, apc_param_t information, unsigned int source, timeout_t started )
+ {
+@@ -271,2 +273,5 @@
+
++    msg->queued = monotonic_time;
++    msg->started = started;
++    msg->source = source;
+     msg->ckey = ckey;
+@@ -319,3 +324,3 @@
+
+-    add_completion( completion, req->ckey, req->cvalue, req->status, req->information );
++    add_completion( completion, req->ckey, req->cvalue, req->status, req->information, 1, 0 );
+
+@@ -323,2 +328,13 @@
+     release_object( completion );
++}
++
++static void trace_packet( const struct comp_msg *msg )
++{
++    unsigned int info[3];
++
++    if (get_reply_max_size() != sizeof(info)) return;
++    info[0] = msg->source;
++    info[1] = (monotonic_time - msg->queued) / 10000;
++    info[2] = msg->started ? (msg->queued - msg->started) / 10000 : 0;
++    set_reply_data( info, sizeof(info) );
+ }
+@@ -363,2 +379,3 @@
+         msg = LIST_ENTRY( entry, struct comp_msg, queue_entry );
++        trace_packet( msg );
+         reply->ckey = msg->ckey;
+@@ -386,2 +403,3 @@
+
++    trace_packet( msg );
+     reply->ckey = msg->ckey;
+--- a/dlls/ntdll/unix/sync.c
++++ b/dlls/ntdll/unix/sync.c
+@@ -2837,3 +2837,3 @@
+     HANDLE wait_handle = NULL;
+-    unsigned int status;
++    unsigned int status, info[3] = {0};
+
+@@ -2845,4 +2845,6 @@
+         req->alertable = 0;
++        if (TRACE_ON(sync)) wine_server_set_reply( req, info, sizeof(info) );
+         if (!(status = wine_server_call( req )))
+         {
++            TRACE( "packet_source=%u queue_ms=%u io_ms=%u code=%x\n", info[0], info[1], info[2], reply->status );
+             *key            = reply->ckey;
+@@ -2867,4 +2869,6 @@
+     {
++        if (TRACE_ON(sync)) wine_server_set_reply( req, info, sizeof(info) );
+         if (!(status = wine_server_call( req )))
+         {
++            TRACE( "packet_source=%u queue_ms=%u io_ms=%u code=%x\n", info[0], info[1], info[2], reply->status );
+             *key            = reply->ckey;
