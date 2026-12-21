@@ -891,3 +891,33 @@ target the real root for refresh and handoff before testing it. Its
 current-surface dependency overlaps our existing surface selection.
 PR 14 reports Inventor rendering and latency results, not an AutoCAD
 shutdown fix. X11 and cross-app checks remain open.
+
+### Presenter and GPU slot waits
+
+Start rendered in both GPU trials. Remote took 85,311 ms to destroy the
+root, including a WebView2 destroy reply after 82,763 ms. Finish took
+93,386 ms and 91,088 ms respectively. The busy GPU process last logged
+sync activity 28 and 16 ms before the signal. Its role marker was about
+162 s before the signal in each run. This timing alone cannot establish
+a timeout or prove that a frame was blocked.
+
+Run 50896831913 keeps the finish stack for both arms. Slots traces a
+producer waiting for an available swapchain image. Presenter also adapts
+krokosik's a999394 from PR 14. It moves presentation to a message-only
+window, keeps the low bit of the invalidation timestamp for order-only
+changes and refreshes the actual root via the existing Wayland callback.
+It uses our present-time surface selection instead of stacking another
+surface selector. This is a debug integration, including shared user32
+and WOW64 callback changes. It is not a release patch. Cross-architecture
+messages, lifetime, X11 and Inventor still need review and testing.
+
+    FRAME_WORK_RECT=0,0,1920,1040 bash "$POPUP_TEST" slots receiver
+    FRAME_WORK_RECT=0,0,1920,1040 bash "$POPUP_TEST" presenter receiver
+
+Keep startup-to-close time comparable. Check the same Start content and
+hover, then use the same blank drawing, Delete and single close sequence.
+The presenter ready and create counters refer to startup and creation
+attempts, not successful presentation. Slot overlaps count observed GPU
+waits from the last close through root destruction. A pending interval
+may reflect a process that exited without logging a return. Zero observed
+waits cannot exclude blocking before acquisition or in other GPU calls.

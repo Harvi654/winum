@@ -8,7 +8,7 @@ mode=${2:-menu}
 readonly runtime_package=${1:-baseline}
 requested_package=$runtime_package
 modeset=y
-if [[ $runtime_package == remote || $runtime_package == finish ]]; then
+if [[ $runtime_package == remote || $runtime_package == finish || $runtime_package == slots || $runtime_package == presenter ]]; then
     [[ $mode == receiver ]] || exit 2
     requested_package=peer
     modeset=n
@@ -292,6 +292,9 @@ if [[ $package_variant == metrics ]]; then
         echo 'Large local AutoCAD and WebView2 message trace. Blank drawing only. Share summaries only.'
         export WINEDEBUG="$WINEDEBUG,acad.exe:trace+msg,msedgewebview2.exe:trace+msg,msedgewebview2.exe:trace+waylanddrv"
         if [[ $requested_package == ime || $requested_package == port || $requested_package == packet || $requested_package == peer || $requested_package == phase ]]; then
+            if [[ $runtime_package == slots || $runtime_package == presenter ]]; then
+                export WINEDEBUG="$WINEDEBUG,trace+presentprobe"
+            fi
             echo "Extra local IME and WebView2 sync traces enabled. Log size can be large."
             export WINEDEBUG="$WINEDEBUG,acad.exe:trace+imm,msedgewebview2.exe:trace+sync"
         fi

@@ -52,6 +52,9 @@ def receiver_wait(item, fn, s, now):
 
 
 def report(rows, owners):
+    gpu, slots, probe = set(), {}, Counter()
+    overlaps = []
+    destroyed = None
     sync = set()
     keys = defaultdict(list)
     phases = defaultdict(list)
@@ -64,6 +67,21 @@ def report(rows, owners):
             continue
         pid, tid, channel, fn, s = p.groups()
         thread = pid,tid
+        if channel == 'loaddll' and s == 'trial_role=gpu':
+            gpu.add(pid)
+        if channel == 'presentprobe':
+            if s in ('presenter_ready=1','presenter_ready=0','create_on_presenter'):
+                probe[s] += 1
+            if pid in gpu and fn == 'd3dkmt_swapchain_acquire_image':
+                now = round(float(line.split(':',1)[0])*1000)
+                if s == 'slot_begin':
+                    probe['begins'] += 1
+                    slots[thread] = now
+                elif s == 'slot_end' and thread in slots:
+                    at = slots.pop(thread)
+                    if start is not None and destroyed is None and now >= start:
+                        overlaps.append(now-max(start,at))
+            continue
         if fn == 'wayland_configure_window' and (m := root.match(s)):
             roots.add((pid,m[1]))
         if channel == 'sync':
@@ -104,6 +122,8 @@ def report(rows, owners):
         if fn == 'WAYLAND_SysCommand' and (m := close.match(s)) and (pid,m[1]) in roots:
             sender, main = thread,m[1]
             start = round(float(line.split(':',1)[0])*1000)
+            destroyed = None
+            overlaps.clear()
             times = closes[pid,main]
             times.append(start)
             pending.clear()
@@ -111,6 +131,7 @@ def report(rows, owners):
         if not sender:
             continue
         if thread == sender and fn == 'WAYLAND_DestroyWindow' and s.strip() == main:
+            destroyed = round(float(line.split(':',1)[0])*1000),dict(slots)
             sender = None
             continue
         if channel not in ('msg','waylanddrv'):
@@ -155,6 +176,13 @@ def report(rows, owners):
         for now,tid,label in events:
             print(f'delete_ms={now-events[0][0]} same_thread={int(tid==events[0][1])} stage={label}')
     if start is not None:
+        if destroyed and (gpu or probe or overlaps or destroyed[1]):
+            until, unfinished = destroyed
+            print(f'presenter_ready={probe["presenter_ready=1"]} failed={probe["presenter_ready=0"]} '
+                  f'creates={probe["create_on_presenter"]} all_gpu_slot_begins={probe["begins"]}')
+            print(f'gpu_slot_waits={len(overlaps)+len(unfinished)} completed={len(overlaps)} '
+                  f'pending={len(unfinished)} max_overlap_ms={max(overlaps,default=0)} '
+                  f'pending_window_ms={max((until-max(start,t) for t in unfinished.values()),default=0)}')
         offsets = ",".join(str(t-times[0]) for t in times[-8:])
         print(f"root_close_count={len(times)} first_to_last_ms={times[-1]-times[0]} offsets_ms={offsets}")
     print(f'close_seen={int(start is not None)} destroy_pairs={len(results)} pending={len(pending)} '

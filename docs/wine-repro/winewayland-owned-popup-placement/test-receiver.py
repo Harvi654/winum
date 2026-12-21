@@ -97,3 +97,20 @@ out = StringIO()
 with redirect_stdout(out):
     report(rows[:1]+[rows[1].replace('2.000','1.200')]+rows[1:],{})
 assert 'root_close_count=2 first_to_last_ms=800 offsets_ms=0,800' in out.getvalue()
+
+out = StringIO()
+with redirect_stdout(out):
+    report(rows[:1]+[
+        '1.001:01:de:trace:presentprobe:run_swapchain_presenter presenter_ready=1',
+        '1.002:01:de:trace:presentprobe:create_opengl_swapchain create_on_presenter',
+        '1.004:03:cd:trace:loaddll:loader trial_role=gpu',
+        '1.005:03:cd:trace:presentprobe:d3dkmt_swapchain_acquire_image slot_begin',
+    ]+rows[1:6]+[
+        '3.101:03:dd:trace:presentprobe:d3dkmt_swapchain_acquire_image slot_begin',
+        '3.102:03:cd:trace:presentprobe:d3dkmt_swapchain_acquire_image slot_end',
+        '3.105:03:cd:trace:presentprobe:d3dkmt_swapchain_acquire_image PRIVATE',
+    ]+rows[6:],{})
+s = out.getvalue()
+assert 'presenter_ready=1 failed=0 creates=1' in s,s
+assert 'gpu_slot_waits=2 completed=1 pending=1 max_overlap_ms=1102' in s,s
+assert 'PRIVATE' not in s
