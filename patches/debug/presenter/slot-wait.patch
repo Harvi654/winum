@@ -1,0 +1,22 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] win32u: Trace waits for remote frame slots
+
+AI-assisted (Codex), original code. LGPL-2.1-or-later. Not submitted upstream.
+Trace only the wait boundaries, without object IDs.
+--- a/dlls/win32u/d3dkmt.c
++++ b/dlls/win32u/d3dkmt.c
+@@ -38,4 +38,5 @@
+
+ WINE_DEFAULT_DEBUG_CHANNEL(d3dkmt);
++WINE_DECLARE_DEBUG_CHANNEL(presentprobe);
+
+ /* D3DKMT runtime descriptors */
+@@ -2285,6 +2286,8 @@
+         if (!value) break;
+
++        TRACE_(presentprobe)( "slot_begin\n" );
+         NtGdiDdDDIWaitForSynchronizationObjectFromCpu( &wait );
++        TRACE_(presentprobe)( "slot_end\n" );
+     }
+
+     TRACE( "returning %#x index %d\n", status, *index );

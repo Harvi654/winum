@@ -1,8 +1,9 @@
-name: Wayland WebView2 remote GL and finish trials
+name: Wayland WebView2 presenter and slot wait trials
 on:
   push:
     branches: ['topic/winewayland-vulkan-child-clipping']
     paths:
+      - "patches/debug/presenter/*.patch"
       - "patches/debug/pipe-peer/*.patch"
       - "patches/debug/port-source/*.patch"
       - "patches/debug/completion-wait/*.patch"
@@ -19,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        variant: [remote, finish]
+        variant: [slots, presenter]
     runs-on: ubuntu-24.04
     container: archlinux:base-devel
     timeout-minutes: 340
@@ -94,10 +95,14 @@ jobs:
           dir=patches/candidates/winewayland-gl-other-process
           cp "$dir"/*.patch trial/
           cat "$dir/series" >> trial/series
-          if [[ $VARIANT == finish ]]; then
-            dir=patches/candidates/win32u-remote-swapchain-finish
-            cp "$dir"/*.patch trial/
-            cat "$dir/series" >> trial/series
+          dir=patches/candidates/win32u-remote-swapchain-finish
+          cp "$dir"/*.patch trial/
+          cat "$dir/series" >> trial/series
+          cp patches/debug/presenter/slot-wait.patch trial/
+          echo slot-wait.patch >> trial/series
+          if [[ $VARIANT == presenter ]]; then
+            cp patches/debug/presenter/presenter.patch trial/
+            echo presenter.patch >> trial/series
           fi
           sed -i 's|wine_apply_patches "\$SRC" "\$HERE/patches"|wine_apply_patches "$SRC" "$HERE/trial"|' scripts/build-wine.sh scripts/test-series.sh
           sed -i "/^commit: /a trial-base:  $BASE" scripts/build-wine.sh
@@ -109,8 +114,8 @@ jobs:
           sha256sum -c winum-11.23-2-x86_64.tar.xz.sha256
           tar -xOf winum-11.23-2-x86_64.tar.xz winum-11.23-2-x86_64/BUILDINFO > BUILDINFO
           grep -Fx "trial-base:  $BASE" BUILDINFO
-          count=25
-          if [[ $VARIANT == finish ]]; then count=26; fi
+          count=27
+          if [[ $VARIANT == presenter ]]; then count=28; fi
           grep -A"$((count-1))" '  winewayland-client-subsurface-zorder.patch$' BUILDINFO | awk '{print $2}' | diff -u <(tail -n "$count" ../trial/series) -
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
