@@ -1,0 +1,76 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] win32u: Trace destroy replies and Delete hook boundaries
+
+AI-assisted (Codex), original code; LGPL-2.1-or-later. Not submitted upstream.
+
+Debug only. Separate remote WM_DESTROY procedure time from reply
+submission and sender wakeup. Record only equality flags at the two
+WH_GETMESSAGE sites for Delete, without printing replacement input.
+
+--- a/dlls/win32u/message.c
++++ b/dlls/win32u/message.c
+@@ -2126,4 +2126,6 @@
+     }
+ 
++    if (info->type == MSG_OTHER_PROCESS && info->msg.message == WM_DESTROY)
++        TRACE( "reply_phase=submit hwnd=%p\n", info->msg.hwnd );
+     SERVER_START_REQ( reply_message )
+     {
+@@ -2134,4 +2136,6 @@
+     }
+     SERVER_END_REQ;
++    if (info->type == MSG_OTHER_PROCESS && info->msg.message == WM_DESTROY)
++        TRACE( "reply_phase=submitted hwnd=%p\n", info->msg.hwnd );
+ }
+ 
+@@ -2551,4 +2555,6 @@
+     /* if remove is TRUE, remove message first before calling hooks to avoid recursive hook calls */
+     if (remove) accept_hardware_message( hw_id );
++    if (msg->message == WM_KEYDOWN && msg->wParam == VK_DELETE)
++        TRACE( "delete_stage=keyboard remove=%u\n", !!remove );
+     if (call_hooks( WH_KEYBOARD, remove ? HC_ACTION : HC_NOREMOVE,
+                     LOWORD(msg->wParam), msg->lParam, 0 ))
+@@ -2560,4 +2566,6 @@
+         return FALSE;
+     }
++    if (msg->message == WM_KEYDOWN && msg->wParam == VK_DELETE)
++        TRACE( "delete_stage=accepted remove=%u\n", !!remove );
+     msg->pt = point_phys_to_win_dpi( msg->hwnd, msg->pt );
+ 
+@@ -3179,4 +3187,8 @@
+                 if (buffer != buffer_init) free( buffer );
+                 call_hooks( WH_GETMESSAGE, HC_ACTION, flags & PM_REMOVE, (LPARAM)msg, sizeof(*msg) );
++                if (info.msg.message == WM_KEYDOWN && info.msg.wParam == VK_DELETE)
++                    TRACE( "delete_stage=hardware remove=%u same_hwnd=%u same_msg=%u same_vk=%u same_lp=%u\n",
++                           !!(flags & PM_REMOVE), msg->hwnd == info.msg.hwnd, msg->message == info.msg.message,
++                           msg->wParam == info.msg.wParam, msg->lParam == info.msg.lParam );
+                 return 1;
+             }
+@@ -3248,4 +3260,8 @@
+             thread_info->client_info->msg_source = msg_source_unavailable;
+             call_hooks( WH_GETMESSAGE, HC_ACTION, flags & PM_REMOVE, (LPARAM)msg, sizeof(*msg) );
++            if (info.msg.message == WM_KEYDOWN && info.msg.wParam == VK_DELETE)
++                TRACE( "delete_stage=posted remove=%u same_hwnd=%u same_msg=%u same_vk=%u same_lp=%u\n",
++                       !!(flags & PM_REMOVE), msg->hwnd == info.msg.hwnd, msg->message == info.msg.message,
++                       msg->wParam == info.msg.wParam, msg->lParam == info.msg.lParam );
+             return 1;
+         }
+@@ -3254,7 +3270,11 @@
+         info.prev = thread_info->receive_info;
+         thread_info->receive_info = &info;
++        if (info.type == MSG_OTHER_PROCESS && info.msg.message == WM_DESTROY)
++            TRACE( "reply_phase=enter hwnd=%p\n", info.msg.hwnd );
+         result = call_window_proc( info.msg.hwnd, info.msg.message, info.msg.wParam,
+                                    info.msg.lParam, info.type, FALSE, WMCHAR_MAP_RECVMESSAGE,
+                                    info.type == MSG_ASCII );
++        if (info.type == MSG_OTHER_PROCESS && info.msg.message == WM_DESTROY)
++            TRACE( "reply_phase=leave hwnd=%p\n", info.msg.hwnd );
+         if (thread_info->receive_info == &info)
+             reply_winproc_result( result, info.msg.hwnd, info.msg.message,
+@@ -3871,4 +3891,6 @@
+ 
+     wait_message_reply( info->flags );
++    if (info->msg == WM_DESTROY)
++        TRACE( "reply_phase=ready hwnd=%p\n", info->hwnd );
+     return retrieve_reply( info, reply_size, res_ptr );
+ }

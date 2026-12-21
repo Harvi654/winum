@@ -1,8 +1,9 @@
-name: Wayland Delete translation trial
+name: Wayland destroy reply and Delete trace
 on:
   push:
     branches: ['topic/winewayland-vulkan-child-clipping']
     paths:
+      - "patches/debug/reply-phase/*.patch"
       - 'patches/debug/frame-metrics/*.patch'
       - 'patches/candidates/winewayland-delete-translation/*.patch'
       - '.github/workflows/test-max-frame.yml'
@@ -82,6 +83,8 @@ jobs:
           echo metric-client.patch >> trial/series
           cp patches/candidates/winewayland-delete-translation/winewayland-delete-translation.patch trial/
           echo winewayland-delete-translation.patch >> trial/series
+          cp patches/debug/reply-phase/reply-phase.patch trial/
+          echo reply-phase.patch >> trial/series
           sed -i 's|wine_apply_patches "\$SRC" "\$HERE/patches"|wine_apply_patches "$SRC" "$HERE/trial"|' scripts/build-wine.sh scripts/test-series.sh
           sed -i "/^commit: /a trial-base:  $BASE" scripts/build-wine.sh
       - name: Build the combined package
@@ -93,10 +96,10 @@ jobs:
           sha256sum -c winum-11.23-2-x86_64.tar.xz.sha256
           tar -xOf winum-11.23-2-x86_64.tar.xz winum-11.23-2-x86_64/BUILDINFO > BUILDINFO
           grep -Fx "trial-base:  $BASE" BUILDINFO
-          grep -A18 '  winewayland-client-subsurface-zorder.patch$' BUILDINFO | awk '{print $2}' | diff -u <(tail -19 ../trial/series) -
+          grep -A19 '  winewayland-client-subsurface-zorder.patch$' BUILDINFO | awk '{print $2}' | diff -u <(tail -20 ../trial/series) -
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: matrix.variant == 'package'
         with:
-          name: delete-translation-debug
+          name: reply-phase-debug
           path: dist/
           if-no-files-found: error
