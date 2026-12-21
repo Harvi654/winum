@@ -16,17 +16,18 @@ popup_runtime() {
         vkclip2) run=50648078995 artifact=vk-clip-v2-debug commit=accf346 pkg=vk-clip-v2-50648078995 ;;
         vkclip3) run=50663240292 artifact=vk-clip-v3-debug commit=f660d13 pkg=vk-clip-v3-50663240292 ;;
         workarea) run=50677980728 artifact=max-frame-debug commit=32db64f pkg=max-frame-50677980728 ;;
+        port) run=50837325512 artifact=completion-wait-debug commit=ab092a4 pkg=completion-wait-50837325512 ;;
         ime) run=50823553988 artifact=ime-delete-debug commit=b349110 pkg=ime-delete-50823553988 ;;
         phase) run=50811892887 artifact=reply-phase-debug commit=5e920dd pkg=reply-phase-50811892887 ;;
         delkey) run=50797231003 artifact=delete-translation-debug commit=75d330e pkg=delete-translation-50797231003 ;;
         metrics) run=50786729916 artifact=frame-metrics-debug commit=c225d00 pkg=frame-metrics-50786729916 ;;
         clientframe) run=50772726009 artifact=client-frame-debug commit=db51934 pkg=client-frame-50772726009 ;;
         keepframe) run=50684088600 artifact=keep-frame-debug commit=77d1438 pkg=keep-frame-50684088600 ;;
-        *) echo "Use baseline, candidate, move, modal, cancel, flash, handoff, vkclip, bounds, vkclip2, vkclip3, workarea, keepframe, clientframe, metrics, delkey, phase or ime." >&2; return 2 ;;
+        *) echo "Use baseline, candidate, move, modal, cancel, flash, handoff, vkclip, bounds, vkclip2, vkclip3, workarea, keepframe, clientframe, metrics, delkey, phase, ime or port." >&2; return 2 ;;
     esac
     local requested=$mode
     unset WINUM_FRAME_TRIAL WINUM_CLIENT_FRAME WINUM_WORK_RECT
-    if [[ $mode == metrics || $mode == delkey || $mode == phase || $mode == ime ]]; then mode=vkclip3; fi
+    if [[ $mode == metrics || $mode == delkey || $mode == phase || $mode == ime || $mode == port ]]; then mode=vkclip3; fi
     if [[ $mode == clientframe ]]; then mode=keepframe; fi
     if [[ $mode == keepframe ]]; then mode=workarea; fi
     if [[ $mode == workarea ]]; then mode=vkclip3; fi
@@ -94,14 +95,15 @@ END
     if [[ $requested == keepframe || $requested == clientframe ]]; then
         echo '13d06c8bcd91d7bd keep-frame.patch' >> "$dest/expected"
     fi
-    if [[ $requested == metrics || $requested == delkey || $requested == phase || $requested == ime ]]; then
+    if [[ $requested == metrics || $requested == delkey || $requested == phase || $requested == ime || $requested == port ]]; then
         echo 'e6d47035f3a81c44 primary-work.patch' >> "$dest/expected"
         echo 'a6ca264e172b58ae configure-frame.patch' >> "$dest/expected"
         echo 'b130341793e92a2f metric-client.patch' >> "$dest/expected"
-        if [[ $requested == delkey || $requested == phase || $requested == ime ]]; then
+        if [[ $requested == delkey || $requested == phase || $requested == ime || $requested == port ]]; then
             echo "7e85225b66e1273d winewayland-delete-translation.patch" >> "$dest/expected"
-            if [[ $requested == phase || $requested == ime ]]; then echo "684d779e58069938 reply-phase.patch" >> "$dest/expected"; fi
-            if [[ $requested == ime ]]; then echo "b96a3320852b4535 ime-delete.patch" >> "$dest/expected"; fi
+            if [[ $requested == phase || $requested == ime || $requested == port ]]; then echo "684d779e58069938 reply-phase.patch" >> "$dest/expected"; fi
+            if [[ $requested == ime || $requested == port ]]; then echo "b96a3320852b4535 ime-delete.patch" >> "$dest/expected"; fi
+            if [[ $requested == port ]]; then echo "205c660f6bcd734b completion-wait.patch" >> "$dest/expected"; fi
         fi
     fi
     if [[ $requested == clientframe ]]; then

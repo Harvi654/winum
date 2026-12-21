@@ -726,3 +726,26 @@ A negative start_vs_receiver_ms means the matched wait began earlier.
 The quiet interval is clipped to the receiver wait and measures trace
 silence only. A function trace can record entry without recording return.
 No unique signal or missing ownership means no attribution.
+
+### Completion port timings
+
+The 84143 and 97205 ms receiver waits included signal-thread trace
+gaps of 52154 and 65217 ms after NtRemoveIoCompletion. This leaves
+31989 and 31988 ms outside the longest gap. Those remainders can
+include multiple waits. The old entry trace has no return timestamp.
+
+Replaying signal-history.py also prints gaps of at least 500 ms
+(up to the ten longest) and distinguishes address waits from wakes.
+Zero port pairs on an older build means no instrumentation.
+
+    FRAME_WORK_RECT=0,0,1920,1040 bash "$POPUP_TEST" port receiver
+
+Trial 50837325512 (ab092a4) keeps the ime stack and brackets the
+blocking server wait inside NtRemoveIoCompletion. Use the same blank
+drawing and receiver steps. Share only the summary. A negative port
+start precedes the receiver wait. The duration covers the full call
+to server_wait_for_object and overlap_ms counts only time inside
+the observation interval. Relative timeouts use whole milliseconds.
+Absolute deadlines and infinite waits have separate labels. Status
+0x102 indicates a timeout. The trace omits immediate dequeues and
+zero timeout polls. No release patch or timeout changed.

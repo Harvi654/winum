@@ -33,3 +33,17 @@ with TemporaryDirectory() as folder:
             assert 'quiet_ms=898' in s and 'events_before_signal=2' in s,s
         else:
             assert 'unique_signal=0' in s,s
+
+with TemporaryDirectory() as folder:
+    path = Path(folder)/'trace'
+    path.write_text(rows.replace('NtWaitForSingleObject handle 0xddd, alertable 0, timeout (infinite)',
+                                 'NtRemoveIoCompletion completion_begin ticks=-15000000 infinite=0')
+                    .replace('ff:trace:sync:NtWaitForSingleObject -> 0',
+                             'ff:trace:sync:NtRemoveIoCompletion completion_end status=102'))
+    out = StringIO()
+    with redirect_stdout(out):
+        analyze(path,{0xdef:{('webview2','chrome')}})
+    s = out.getvalue()
+    assert 'gap_at_ms=0 length_ms=898 between=port_begin->port_end' in s,s
+    assert 'port_pairs=1 overlap_ms=898 unmatched=0' in s,s
+    assert 'port_at_ms=-602 duration_ms=1500 requested_ms=1500 status=0x102' in s,s
