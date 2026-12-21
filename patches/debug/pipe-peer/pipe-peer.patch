@@ -1,0 +1,76 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] server: Tag the opposite pipe creator in the completion trial
+
+AI-assisted (Codex), original code. LGPL-2.1-or-later. Not submitted upstream.
+
+Debug only, layered on port-source. For connected pipe asyncs use
+the upper 24 bits of the diagnostic source word for the opposite
+creator ID. Leave it zero if unavailable. Classify process switches
+locally without logging command lines. Creator does not imply owner.
+
+--- a/server/file.h
++++ b/server/file.h
+@@ -234,2 +234,3 @@
+ extern unsigned int trace_pipe_kind( const struct fd_ops *ops );
++extern unsigned int trace_peer_bits( struct fd *fd, unsigned int kind );
+ extern unsigned int trace_fd_kind( struct fd *fd );
+--- a/server/named_pipe.c
++++ b/server/named_pipe.c
+@@ -231,2 +231,14 @@
+
++unsigned int trace_peer_bits( struct fd *fd, unsigned int kind )
++{
++    const struct pipe_end *end;
++    unsigned int id;
++
++    if (kind != 1 && kind != 2) return 0;
++    end = get_fd_user( fd );
++    if (!end || !end->connection) return 0;
++    id = kind == 1 ? end->client_pid : end->server_pid;
++    return id <= 0xffffff ? id << 8 : 0;
++}
++
+ unsigned int trace_pipe_kind( const struct fd_ops *ops )
+--- a/server/async.c
++++ b/server/async.c
+@@ -321,2 +321,3 @@
+     async->trace_kind    = trace_fd_kind( fd );
++    async->trace_kind   |= trace_peer_bits( fd, async->trace_kind );
+     async->fd            = (struct fd *)grab_object( fd );
+--- a/dlls/ntdll/loader.c
++++ b/dlls/ntdll/loader.c
+@@ -3917,2 +3917,4 @@
+
++    if (!detaching) TRACE_(loaddll)( "trial_shutdown=1\n" );
++
+     TRACE("()\n");
+@@ -4479,2 +4481,15 @@
+         open_known_dll_ntdir();
++        if (TRACE_ON(loaddll) && peb->ProcessParameters->CommandLine.Buffer)
++        {
++            const WCHAR *args = peb->ProcessParameters->CommandLine.Buffer;
++            const char *role = "default";
++
++            if (wcsstr( args, L"--type=gpu-process" )) role = "gpu";
++            else if (wcsstr( args, L"--type=renderer" )) role = "renderer";
++            else if (wcsstr( args, L"--type=utility" ))
++                role = wcsstr( args, L"network.mojom.NetworkService" ) ? "network" : "utility";
++            else if (wcsstr( args, L"--type=crashpad-handler" )) role = "crashpad";
++            else if (wcsstr( args, L"--type=" )) role = "other";
++            TRACE_(loaddll)( "trial_role=%s\n", role );
++        }
+
+--- a/dlls/ntdll/unix/sync.c
++++ b/dlls/ntdll/unix/sync.c
+@@ -2848,3 +2848,4 @@
+         {
+-            TRACE( "packet_source=%u queue_ms=%u io_ms=%u code=%x\n", info[0], info[1], info[2], reply->status );
++            if (info[0] >> 8) TRACE( "pipe_creator=%x\n", info[0] >> 8 );
++            TRACE( "packet_source=%u queue_ms=%u io_ms=%u code=%x\n", info[0] & 0xff, info[1], info[2], reply->status );
+             *key            = reply->ckey;
+@@ -2872,3 +2873,4 @@
+         {
+-            TRACE( "packet_source=%u queue_ms=%u io_ms=%u code=%x\n", info[0], info[1], info[2], reply->status );
++            if (info[0] >> 8) TRACE( "pipe_creator=%x\n", info[0] >> 8 );
++            TRACE( "packet_source=%u queue_ms=%u io_ms=%u code=%x\n", info[0] & 0xff, info[1], info[2], reply->status );
+             *key            = reply->ckey;
