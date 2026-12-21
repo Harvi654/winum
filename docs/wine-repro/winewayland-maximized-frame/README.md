@@ -288,3 +288,39 @@ samples cannot establish physical mouse delivery. The observer never
 moves the pointer or sends clicks. Client, work and DWM insets are
 relative to the outer rectangle. Wine 11.23 reports GetWindowRect for
 DWMWA_EXTENDED_FRAME_BOUNDS, so its DWM value is not independent.
+
+### Matched application results and an opt-in geometry experiment
+
+Both desktops started maximized. Both returned stable samples, an 8 px
+frame, maximized outer size 1936x1056 and restored size 1920x1040.
+The work and DWM insets agreed. On Windows the maximized client insets
+were 8,8,8,8 and restored insets 4,0,4,4. The keepframe control returned
+8,8,8,10 and 0,0,0,0. At distances 1, 2 and 4 the Windows root returned
+HTLEFT, HTRIGHT and HTBOTTOM on the respective sides. Wine selected
+a child with HTCLIENT throughout. The top midpoint matched on both.
+
+[Diagnostic package 50772726009](https://github.com/Harvi654/winum/actions/runs/50772726009)
+at db51934 keeps the previous trial and adds client-frame.patch. Use
+only on the measured single-monitor setup with the same temporary
+BorderWidth and recovery procedure described above.
+
+```bash
+bash "$POPUP_TEST" clientframe app-frame
+```
+
+Start maximized and focus the drawing for four seconds after starting
+the watch, then restore for four seconds. After the probe finishes,
+try all three affected edges manually, maximize, check for the lower
+strip and close. If restored startup occurs, maximize before starting
+the watch. A sample taken before the matching maximized transition
+cannot exercise the restored adjustment.
+
+The launcher enables WINUM_CLIENT_FRAME only for this experiment.
+The diagnostic changes the client rectangle after WM_NCCALCSIZE in
+win32u/window.c for one unowned thick frame per process matching the
+observed maximized coordinates. It then tests the Windows insets on
+that same window when restored with zero insets. It discards stale
+copy bits for altered layouts. The fixed coordinates and post-message
+override are diagnostic only. Even a match would leave the underlying
+reason for the application's rectangle choice open. Never ship this
+override. Run test-client-frame.py with a C compiler for helper checks.

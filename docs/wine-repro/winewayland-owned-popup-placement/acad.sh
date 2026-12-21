@@ -25,7 +25,7 @@ if [[ $mode == diagnose ]]; then
 fi
 case $mode in
     menu|dialogs|repeat) ;;
-    app-frame) [[ $package_variant == keepframe ]] || exit 2; frame8=1 ;;
+    app-frame) [[ $package_variant == keepframe || $package_variant == clientframe ]] || exit 2; frame8=1 ;;
     frame|resize) [[ ${1:-} == vkclip3 || ${1:-} == workarea || ${1:-} == keepframe ]] || exit 2 ;;
     bounds) [[ ${1:-} == bounds || ${1:-} == vkclip2 || ${1:-} == vkclip3 ]] || exit 2 ;;
     panel|backend|delete) [[ ${1:-} == handoff || ${1:-} == vkclip || ${1:-} == flash ]] || exit 2 ;;
@@ -228,8 +228,12 @@ elif (( diagnose )); then
     export WINEDEBUG="$WINEDEBUG,acad.exe:trace+clientclip,acad.exe:trace+sync"
     echo "Local sync trace can be large. Use only a blank drawing. Share summaries only."
 fi
+if [[ $mode == app-frame && $package_variant == clientframe ]]; then
+    export WINUM_CLIENT_FRAME=8,8,8,10
+fi
 bash "$HOME/inventor-on-linux/scripts/launch.sh" >"$INV_LOGDIR/launcher.txt" 2>&1 &
 launcher=$!
+unset WINUM_CLIENT_FRAME
 if [[ $mode == dialogs ]]; then
     echo "When Start is ready with no drawing open, return here and press Enter."
 else
@@ -259,7 +263,11 @@ if kill -0 "$launcher" 2>/dev/null; then
         python3 -c 'import time; print(time.clock_gettime_ns(time.CLOCK_BOOTTIME)//1000000)' > "$INV_LOGDIR/watch-finished"
     fi
     if [[ $mode == app-frame ]]; then cat "$INV_LOGDIR/windows.txt"; fi
-    echo "Watch finished. Close AutoCAD."
+    if [[ $mode == app-frame && $package_variant == clientframe ]]; then
+        echo "Watch finished. Restore, try dragging the left, right and bottom edges, maximize and check the bottom strip. Close AutoCAD."
+    else
+        echo "Watch finished. Close AutoCAD."
+    fi
 else
     watch_rc=2
 fi
