@@ -6,6 +6,12 @@ here=$(cd "$(dirname "$0")" && pwd)
 unset GH_TOKEN
 mode=${2:-menu}
 package_variant=${1:-baseline}
+frame8=0
+if [[ $mode == frame8 ]]; then
+    [[ $package_variant == keepframe ]] || exit 2
+    mode=frame
+    frame8=1
+fi
 diagnose=0
 flash=0
 if [[ $mode == flash ]]; then
@@ -81,6 +87,15 @@ timeout 5s "$WINESERVER" -w || { echo 'Close the previous acad-wl session first.
 echo "logs=$INV_LOGDIR"
 restore_setting() {
     if bash "$restore"; then
+        if (( frame8 )); then
+            local check
+            check="$(reg query "$metrics" /v BorderWidth)" || return 1
+            if ! grep -Eq "^[[:space:]]*BorderWidth[[:space:]]+REG_SZ[[:space:]]+$border[[:space:]]*$" <<<"$check"; then
+                echo "BorderWidth verification failed. Recovery script: $restore" >&2
+                return 1
+            fi
+            echo "BorderWidth_restored=$border"
+        fi
         mv "$restore" "$INV_LOGDIR/restored.sh"
         echo 'registry=restored'
     else
@@ -108,17 +123,38 @@ elif [[ "$value" == *'Unable to find the specified registry value'* || "$value" 
 else
     echo 'Could not establish the previous registry state.' >&2; exit 1
 fi
-if [[ ${prior:-} != y ]]; then
+if (( frame8 )); then
+    metrics='HKCU\Control Panel\Desktop\WindowMetrics'
+    # Accept only an existing numeric string so recovery needs no key deletion.
+    value="$(reg query "$metrics" /v BorderWidth)"
+    value="${value//$'\r'/}"
+    border="$(sed -nE 's/^[[:space:]]*BorderWidth[[:space:]]+REG_SZ[[:space:]]+(-?[0-9]+)$/\1/p' <<<"$value")"
+    [[ $border =~ ^-?[0-9]+$ ]] || { echo 'Cannot preserve BorderWidth.' >&2; exit 1; }
+    echo "BorderWidth=$border trial=5"
+fi
+if [[ ${prior:-} != y || $frame8 == 1 ]]; then
     {
         printf '#!/usr/bin/env bash\nset -eu\nunset DISPLAY\n'
         printf 'export WINEPREFIX=%q WINESERVER=%q WINELOADER=%q WINEDEBUG=-all\n' "$WINEPREFIX" "$WINESERVER" "$WINELOADER"
-        printf '%q ' "$WINELOADER" reg "${restore_cmd[@]}"
-        printf '\n'
+        if (( frame8 )); then
+            printf '%q ' "$WINELOADER" reg add "$metrics" /v BorderWidth /t REG_SZ /d "$border" /f
+            printf '\n'
+        fi
+        if [[ ${prior:-} != y ]]; then
+            printf '%q ' "$WINELOADER" reg "${restore_cmd[@]}"
+            printf '\n'
+        fi
     } >"$restore"
     trap restore_setting EXIT
     trap 'exit 130' INT
     trap 'exit 143' TERM
-    reg add "$key" /v EmulateModeset /t REG_SZ /d y /f >/dev/null
+    if [[ ${prior:-} != y ]]; then
+        reg add "$key" /v EmulateModeset /t REG_SZ /d y /f >/dev/null
+    fi
+    if (( frame8 )); then
+        reg add "$metrics" /v BorderWidth /t REG_SZ /d 5 /f >/dev/null
+        timeout 30s "$WINESERVER" -w
+    fi
 else
     echo 'registry=unchanged'
 fi
@@ -147,6 +183,9 @@ if [[ $mode == frame || $mode == resize || $mode == bounds || $mode == panel || 
     echo "launcher_exit=$rc"
     if [[ $mode == frame ]]; then
         python3 -B "$here/resize.py" "$INV_LOGDIR" | tee "$INV_LOGDIR/frame-summary.txt"
+        if (( frame8 )); then
+            python3 -B "$here/frame-events.py" "$INV_LOGDIR" | tee "$INV_LOGDIR/routing-summary.txt"
+        fi
     elif [[ $mode == resize ]]; then
         python3 -B "$here/panel-detail.py" "$INV_LOGDIR" | tee "$INV_LOGDIR/resize-summary.txt"
         python3 -B "$here/../winewayland-vulkan-child-clipping/bounds.py" "$INV_LOGDIR" | tee "$INV_LOGDIR/bounds-summary.txt"

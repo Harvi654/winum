@@ -230,3 +230,31 @@ L/R/T/B intervals are relative to the edge, positive outwards. Roles
 are last observed top, sub or unknown. At most eight are printed per mark.
 Positions can be stale or hidden. Presence does not establish input
 delivery and absence does not rule out other resize mechanisms.
+
+### Application check with the same metric
+
+On keepframe 77d1438, edge8 matched all five phases on both architectures
+with no protocol matches. The old application trace showed a single
+32-pixel horizontal strip at all 15 marks and no narrow right-side
+candidate. The restored right-edge hits still need an application check.
+
+With the application closed, use the same 1920x1040 work area at 100%.
+
+```bash
+bash "$POPUP_TEST" keepframe frame8
+```
+
+This changes the existing acad-wl prefix during the trial. It requires
+a numeric REG_SZ BorderWidth, saves it in the local recovery script,
+sets 5, waits for the server to exit, then uses the frame trace.
+After the launcher exits it restores and reads back the original value.
+Do not start other sessions on this prefix during the trial. If interrupted
+with recovery pending, close the application and run
+`bash "$CLIP_WORK/restore-registry.sh"` as instructed by the launcher.
+
+Use a blank drawing only. Tap left Shift after each step. Start maximized,
+tile left, try to drag the middle of the right edge with the left button
+without a modifier, then maximize again. Note the cursor, actual width
+change and bottom border. Close without saving. Share only the summaries.
+A tiled border may also be handled by the compositor. If possible repeat
+the edge attempt in a floating window with space to its right.
