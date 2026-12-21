@@ -25,6 +25,7 @@ if [[ $mode == diagnose ]]; then
 fi
 case $mode in
     menu|dialogs|repeat) ;;
+    app-frame) [[ $package_variant == keepframe ]] || exit 2; frame8=1 ;;
     frame|resize) [[ ${1:-} == vkclip3 || ${1:-} == workarea || ${1:-} == keepframe ]] || exit 2 ;;
     bounds) [[ ${1:-} == bounds || ${1:-} == vkclip2 || ${1:-} == vkclip3 ]] || exit 2 ;;
     panel|backend|delete) [[ ${1:-} == handoff || ${1:-} == vkclip || ${1:-} == flash ]] || exit 2 ;;
@@ -51,12 +52,20 @@ fi
 mkdir -p tmp
 export TMPDIR="$work/tmp"
 source "$here/runtime.sh"
-if [[ $mode == dialogs || $mode == menu ]]; then
-    bundle="$work/popup-50487893530"
-    if [[ ! -f $bundle/SHA256SUMS ]]; then
-        gh run download 50487893530 -R Harvi654/winum -n measure-bundle -D "$bundle"
+if [[ $mode == dialogs || $mode == menu || $mode == app-frame ]]; then
+    probe=owned-popup
+    measure_run=50487893530
+    measure_commit=50a0787
+    if [[ $mode == app-frame ]]; then
+        probe=app-frame
+        measure_run=50769734057
+        measure_commit=24c7fe7
     fi
-    (cd "$bundle" && sha256sum -c SHA256SUMS && grep -F 'commit 50a0787' README.txt)
+    bundle="$work/popup-$measure_run"
+    if [[ ! -f $bundle/SHA256SUMS ]]; then
+        gh run download "$measure_run" -R Harvi654/winum -n measure-bundle -D "$bundle"
+    fi
+    (cd "$bundle" && sha256sum -c SHA256SUMS && grep -F "commit $measure_commit" README.txt)
 fi
 runtime="$(mktemp -d "$work/runtime.XXXXXX")"
 popup_runtime "${1:-baseline}" "$runtime"
@@ -106,10 +115,10 @@ restore_setting() {
 test -t 0 || { echo "Use an interactive terminal."; exit 1; }
 command -v python3 >/dev/null
 test -r "$here/roles.py"
-if [[ $mode == dialogs || $mode == menu ]]; then
+if [[ $mode == dialogs || $mode == menu || $mode == app-frame ]]; then
     folder=$(mktemp -d "$WINEPREFIX/drive_c/popup.XXXXXX")
-    cp "$bundle/owned-popup-x86_64.exe" "$folder/"
-    exe="C:\\${folder##*/}\\owned-popup-x86_64.exe"
+    cp "$bundle/$probe-x86_64.exe" "$folder/"
+    exe="C:\\${folder##*/}\\$probe-x86_64.exe"
 fi
 if value="$(reg query "$key" /v EmulateModeset 2>&1)"; then
     value="${value//$'\r'/}"
@@ -240,6 +249,8 @@ if kill -0 "$launcher" 2>/dev/null; then
         else
             echo "45 seconds. Start Open, Cancel, new blank drawing, Open, Cancel, Save As, Cancel. Do not save."
         fi
+    elif [[ $mode == app-frame ]]; then
+        echo "30 seconds. Focus a restored floating drawing for 4 seconds, then maximize for 4 seconds."
     else
         echo "45 seconds. Switch to AutoCAD, open A, then Options, then Cancel."
     fi
@@ -247,6 +258,7 @@ if kill -0 "$launcher" 2>/dev/null; then
     if [[ $mode == dialogs ]]; then
         python3 -c 'import time; print(time.clock_gettime_ns(time.CLOCK_BOOTTIME)//1000000)' > "$INV_LOGDIR/watch-finished"
     fi
+    if [[ $mode == app-frame ]]; then cat "$INV_LOGDIR/windows.txt"; fi
     echo "Watch finished. Close AutoCAD."
 else
     watch_rc=2
@@ -261,6 +273,10 @@ echo "launcher_exit=$rc"
 if [[ -n ${sampler:-} ]]; then
     wait "$sampler" || echo 'exit sampling unavailable'
     cat "$INV_LOGDIR/exit-summary.txt"
+fi
+if [[ $mode == app-frame ]]; then
+    echo "watch_exit=$watch_rc"
+    exit "$((rc || watch_rc))"
 fi
 shopt -s nullglob
 logs=("$INV_LOGDIR"/autocad-*.log)

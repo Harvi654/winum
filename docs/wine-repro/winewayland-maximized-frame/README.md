@@ -258,3 +258,33 @@ without a modifier, then maximize again. Note the cursor, actual width
 change and bottom border. Close without saving. Share only the summaries.
 A tiled border may also be handled by the compositor. If possible repeat
 the edge attempt in a floating window with space to its right.
+
+### Compare the application on both desktops
+
+The keepframe frame8 application run restored BorderWidth from 5 to 1.
+At mark 6 all 666 restored right-edge hits were HTCLIENT on other windows.
+Marks 9 and 10 had SC_SIZE with changing height and fixed width. Maximized
+outer size was 1936x1056 with client insets 8,8,8,10. The client height
+was 1038 against 1040 in the xdg geometry. The two rows match the observed
+strip in size. Its paint source and the expected Windows insets are open.
+
+Use [MEASURE 50769734057](https://github.com/Harvi654/winum/actions/runs/50769734057)
+at 24c7fe7 with one running acad.exe and one blank drawing at 100% DPI.
+On Wine run `bash "$POPUP_TEST" keepframe app-frame`. This uses the same
+temporary BorderWidth and recovery as frame8. On native Windows run
+`app-frame-x86_64.exe > frame.txt` from cmd in the extracted bundle.
+The generic batch runs both architectures sequentially and would need
+two rounds. One x64 round per desktop is sufficient for this comparison.
+
+Focus the restored, floating main window for four seconds with space on
+all sides, then maximize and hold for four seconds. Either order works
+within 30 seconds. Avoid dialogs and covering the test window. The probe
+samples after about a second of stable geometry. Discard unstable blocks.
+Only the restored state gets point tests. Each row gives WindowFromPoint
+target (R root, C child, O other same-process, ? external or unknown),
+direct WM_NCHITTEST on that target and direct root reply. -99 means
+unavailable. The observer is a separate thread and process, so these
+samples cannot establish physical mouse delivery. The observer never
+moves the pointer or sends clicks. Client, work and DWM insets are
+relative to the outer rectangle. Wine 11.23 reports GetWindowRect for
+DWMWA_EXTENDED_FRAME_BOUNDS, so its DWM value is not independent.
