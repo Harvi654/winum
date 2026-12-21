@@ -1,35 +1,20 @@
-name: Wayland WebView2 presenter and slot wait trials
+name: Wayland clean presenter trial
 on:
   push:
     branches: ['topic/winewayland-vulkan-child-clipping']
     paths:
-      - "patches/debug/presenter/*.patch"
-      - "patches/debug/pipe-peer/*.patch"
-      - "patches/debug/port-source/*.patch"
-      - "patches/debug/completion-wait/*.patch"
-      - "patches/debug/ime-delete/*.patch"
-      - "patches/debug/reply-phase/*.patch"
-      - 'patches/debug/frame-metrics/*.patch'
-      - 'patches/candidates/winewayland-delete-translation/*.patch'
+      - 'patches/candidates/wayland-presenter-clean/**'
       - '.github/workflows/test-max-frame.yml'
 permissions:
   contents: read
   actions: read
 jobs:
   trial:
-    strategy:
-      fail-fast: false
-      matrix:
-        variant: [slots, presenter]
     runs-on: ubuntu-24.04
     container: archlinux:base-devel
     timeout-minutes: 340
     env:
       BASE: 144ea4e5aedb584794ced4f9b818ab5baf76158a
-      VARIANT: ${{ matrix.variant }}
-      TESTS: user32 win32u
-      GROUP: zorder
-      MAKE_L1: '0'
       WORK: /tmp/zorder-tests
     defaults:
       run:
@@ -64,46 +49,24 @@ jobs:
           dir=patches/candidates/winewayland-popup-dialog-hide
           cp "$dir"/*.patch trial/
           cat "$dir/series" >> trial/series
-          cp patches/debug/open-flash/open-flash.patch trial/
-          echo open-flash.patch >> trial/series
           dir=patches/candidates/win32u-remote-frame-handoff
           cp "$dir"/*.patch trial/
           cat "$dir/series" >> trial/series
           dir=patches/candidates/winewayland-vulkan-child-clipping
           cp "$dir"/*.patch trial/
           cat "$dir/series" >> trial/series
-          cp patches/debug/vk-covered/vk-bounds.patch trial/
-          echo vk-bounds.patch >> trial/series
-          cp patches/debug/frame-metrics/primary-work.patch trial/
-          echo primary-work.patch >> trial/series
-          cp patches/debug/frame-metrics/configure-frame.patch trial/
-          echo configure-frame.patch >> trial/series
-          cp patches/debug/frame-metrics/metric-client.patch trial/
-          echo metric-client.patch >> trial/series
-          cp patches/candidates/winewayland-delete-translation/winewayland-delete-translation.patch trial/
-          echo winewayland-delete-translation.patch >> trial/series
-          cp patches/debug/reply-phase/reply-phase.patch trial/
-          echo reply-phase.patch >> trial/series
-          cp patches/debug/ime-delete/ime-delete.patch trial/
-          echo ime-delete.patch >> trial/series
-          cp patches/debug/completion-wait/completion-wait.patch trial/
-          echo completion-wait.patch >> trial/series
-          cp patches/debug/port-source/port-source.patch trial/
-          echo port-source.patch >> trial/series
-          cp patches/debug/pipe-peer/pipe-peer.patch trial/
-          echo pipe-peer.patch >> trial/series
-          dir=patches/candidates/winewayland-gl-other-process
-          cp "$dir"/*.patch trial/
-          cat "$dir/series" >> trial/series
-          dir=patches/candidates/win32u-remote-swapchain-finish
-          cp "$dir"/*.patch trial/
-          cat "$dir/series" >> trial/series
-          cp patches/debug/presenter/slot-wait.patch trial/
-          echo slot-wait.patch >> trial/series
-          if [[ $VARIANT == presenter ]]; then
-            cp patches/debug/presenter/presenter.patch trial/
-            echo presenter.patch >> trial/series
-          fi
+          clean=patches/candidates/wayland-presenter-clean
+          cp "$clean"/*.patch trial/
+          cp patches/debug/frame-metrics/{primary-work,metric-client}.patch trial/
+          for item in winewayland-delete-translation winewayland-gl-other-process win32u-remote-swapchain-finish; do
+            cp "patches/candidates/$item/$item.patch" trial/
+          done
+          tail -n 13 trial/series | diff -u <(head -13 "$clean/manifest" | cut -d' ' -f2) -
+          tail -n +14 "$clean/manifest" | cut -d' ' -f2 >> trial/series
+          while read -r hash file; do
+            actual=$(sha256sum "trial/$file")
+            test "${actual:0:16}" = "$hash"
+          done < "$clean/manifest"
           sed -i 's|wine_apply_patches "\$SRC" "\$HERE/patches"|wine_apply_patches "$SRC" "$HERE/trial"|' scripts/build-wine.sh scripts/test-series.sh
           sed -i "/^commit: /a trial-base:  $BASE" scripts/build-wine.sh
       - name: Build the combined package
@@ -114,11 +77,9 @@ jobs:
           sha256sum -c winum-11.23-2-x86_64.tar.xz.sha256
           tar -xOf winum-11.23-2-x86_64.tar.xz winum-11.23-2-x86_64/BUILDINFO > BUILDINFO
           grep -Fx "trial-base:  $BASE" BUILDINFO
-          count=27
-          if [[ $VARIANT == presenter ]]; then count=28; fi
-          grep -A"$((count-1))" '  winewayland-client-subsurface-zorder.patch$' BUILDINFO | awk '{print $2}' | diff -u <(tail -n "$count" ../trial/series) -
+          grep -A20 '  winewayland-client-subsurface-zorder.patch$' BUILDINFO | awk '{print $1, $2}' | diff -u ../patches/candidates/wayland-presenter-clean/manifest -
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: webview-${{ matrix.variant }}-debug
+          name: webview-clean
           path: dist/
           if-no-files-found: error
