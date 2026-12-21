@@ -1,0 +1,1 @@
+app-frame | docs/wine-repro/winewayland-maximized-frame/app-frame.c | -luser32 -ldwmapi
