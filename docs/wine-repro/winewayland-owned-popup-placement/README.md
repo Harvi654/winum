@@ -602,3 +602,25 @@ same window, focus moved 4 ms later, and the posted key appeared in
 the queue at 6 ms. No mapping or Unicode conversion for Delete was
 observed on that thread in the observation interval. Check IME messages
 and the posting thread before attributing the post to a component.
+
+### WebView2 receipt timing
+
+The first owners trial on 75d330e matched a WebView2 Chrome child
+to the 101635 ms WM_DESTROY pair during a 103857 ms close. A second
+unmapped pair took 22 ms. Both Windows and Wine showed a transition
+from AFX to WPF and back. Only Windows erased the line. The observer
+has no key timestamps, so the return may have followed Escape.
+
+Use `FRAME_WORK_RECT=0,0,1920,1040 bash "$POPUP_TEST" delkey receiver`
+for the same work area. Prepare a blank drawing with one finished line.
+During the 25 second watch, select the line, press Delete once and
+leave the drawing alone until the watch ends. Do not press Escape.
+Then close without saving. The same focus-only sequence can be run
+with focus-owner-x86_64.exe on Windows. Local message traces may be
+large and contain input. Share only terminal summaries.
+
+Receiver mode enables the msg channel for AutoCAD and WebView2.
+Only a unique MSG_OTHER_PROCESS observation from another process for
+the matching WM_DESTROY target within a send/reply interval splits
+the interval. Pickup-to-reply includes scheduling and sender work.
+A missing receive does not establish that the receiver was blocked.

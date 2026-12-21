@@ -12,6 +12,11 @@ if [[ $package_variant == delkey ]]; then package_variant=metrics; fi
 frame8=0
 keys=0
 owners=0
+receiver=0
+if [[ $requested_package == delkey && $mode == receiver ]]; then
+    receiver=1
+    mode=owners
+fi
 if [[ $requested_package == delkey && $mode == owners ]]; then
     owners=1
     mode=check
@@ -258,7 +263,10 @@ fi
 if [[ $package_variant == metrics ]]; then
     export WINUM_WORK_RECT="$FRAME_WORK_RECT"
     echo "work_rect=$WINUM_WORK_RECT"
-    if (( keys )); then
+    if (( receiver )); then
+        echo 'Large local AutoCAD and WebView2 message trace. Blank drawing only. Share summaries only.'
+        export WINEDEBUG="$WINEDEBUG,acad.exe:trace+msg,msedgewebview2.exe:trace+msg,msedgewebview2.exe:trace+waylanddrv"
+    elif (( keys )); then
         echo 'Large local message trace. Use one blank drawing and test keys only. Share summaries only.'
         export WINEDEBUG="$WINEDEBUG,acad.exe:trace+key,acad.exe:trace+msg,acad.exe:trace+message,acad.exe:trace+accel"
         if [[ $requested_package == delkey ]]; then export WINEDEBUG="$WINEDEBUG,acad.exe:trace+keyboard"; fi
@@ -288,6 +296,8 @@ if kill -0 "$launcher" 2>/dev/null; then
         else
             echo "45 seconds. Start Open, Cancel, new blank drawing, Open, Cancel, Save As, Cancel. Do not save."
         fi
+    elif (( receiver )); then
+        echo '25 seconds. Select a test line, tap Delete once, then leave the drawing untouched until Watch finished. No Esc.'
     elif (( owners )); then
         echo '25 seconds. Focus a blank drawing, select a test line, tap Delete once, wait 3 seconds, press Esc. Keep the drawing open.'
     elif [[ $mode == app-frame ]]; then
@@ -338,7 +348,9 @@ if [[ $mode == app-frame ]]; then
     echo "watch_exit=$watch_rc"
     if [[ $package_variant == metrics ]]; then
         python3 -B "$here/frame-history.py" --one "$INV_LOGDIR"
-        if (( keys )); then
+        if (( receiver )); then
+            python3 -B "$here/receiver.py" "$INV_LOGDIR"
+        elif (( keys )); then
             python3 -B "$here/delete-route.py" "$INV_LOGDIR"
             python3 -B "$here/delete-summary.py" "$INV_LOGDIR"
             if [[ $requested_package == delkey ]]; then
