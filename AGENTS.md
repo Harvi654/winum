@@ -32,6 +32,9 @@ Their own AGENTS.md / HANDOFF.md cover the programs; this file covers Wine.
 - `scripts/` - build, source archive, checks. `.github/workflows/` - the
   public build and release.
 - `tools/brand/` - the logo generator (`docs/brand/` holds its output).
+- `tools/wayland-harness/` - Wayland driver window tests in a nested
+  Hyprland with a synthetic program and an end-to-end test of Inventor
+  (`docs/testing.md`).
 
 ## Rules
 - **Never commit or publish:** vendor binaries or installers (Autodesk,
