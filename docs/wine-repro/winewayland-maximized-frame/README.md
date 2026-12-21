@@ -387,3 +387,17 @@ The leader sampler retains up to five minutes at 5 Hz. The close summary
 selects observations between SC_CLOSE and destruction if both are known.
 Leader state is not a stack trace. For a smaller frame-only comparison
 use metrics app-frame without the key or leader diagnostics.
+
+## Metrics trial on Plasma
+
+Trial c225d00 with work rectangle 0,0,1920,1040 produced the same
+1936x1056 outer frame at (-8,-8) and 1920x1040 client at (0,0) after
+drag maximization and button maximization. The tester observed no white
+bottom strip on either path. Restored insets were 4,0,4,4. The restored
+border color remains outside this check. This result covers the explicit
+work rectangle at scale 1 only.
+
+Close to destruction took 94613 ms and the last driver record followed
+1153 ms later. The leader spent 462 of 473 samples in ntsync_schedule
+with 5890 ms CPU over 94516 ms. Sampling cannot identify the waited
+object or its owner.

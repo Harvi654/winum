@@ -18,6 +18,7 @@ case ${2:-popup} in
     vk-clip) run=50626976648 commit=cac6d44 probe=vk-clip samples=5 ;;
     max-frame) run=50677423168 commit=8d4ce50 probe=max-frame samples=8 ;;
     edge-hit|edge8) run=50691266255 commit=1c6e351 probe=edge-hit samples=5 ;;
+    delete-key) run=50795383705 commit=307ee07 probe=delete-key samples=7 ;;
     *) exit 2 ;;
 esac
 bundle="$work/popup-$run"
