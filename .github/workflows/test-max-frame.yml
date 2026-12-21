@@ -3,7 +3,7 @@ on:
   push:
     branches: ['topic/winewayland-vulkan-child-clipping']
     paths:
-      - 'patches/debug/max-frame/*.patch'
+      - 'patches/debug/frame-metrics/*.patch'
       - '.github/workflows/test-max-frame.yml'
 permissions:
   contents: read
@@ -73,12 +73,12 @@ jobs:
             cp patches/debug/vk-covered/vk-bounds.patch trial/
             echo vk-bounds.patch >> trial/series
           fi
-          cp patches/debug/max-frame/work-area.patch trial/
-          echo work-area.patch >> trial/series
-          cp patches/debug/max-frame/keep-frame.patch trial/
-          echo keep-frame.patch >> trial/series
-          cp patches/debug/max-frame/client-frame.patch trial/
-          echo client-frame.patch >> trial/series
+          cp patches/debug/frame-metrics/primary-work.patch trial/
+          echo primary-work.patch >> trial/series
+          cp patches/debug/frame-metrics/configure-frame.patch trial/
+          echo configure-frame.patch >> trial/series
+          cp patches/debug/frame-metrics/metric-client.patch trial/
+          echo metric-client.patch >> trial/series
           sed -i 's|wine_apply_patches "\$SRC" "\$HERE/patches"|wine_apply_patches "$SRC" "$HERE/trial"|' scripts/build-wine.sh scripts/test-series.sh
           sed -i "/^commit: /a trial-base:  $BASE" scripts/build-wine.sh
       - name: Build the combined package
@@ -94,6 +94,6 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: matrix.variant == 'package'
         with:
-          name: client-frame-debug
+          name: frame-metrics-debug
           path: dist/
           if-no-files-found: error

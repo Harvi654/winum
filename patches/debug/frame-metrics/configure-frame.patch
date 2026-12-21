@@ -1,0 +1,72 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] winewayland: Include the sizing frame on compositor maximize.
+
+AI-assisted (Codex), original code. LGPL-2.1-or-later. Not submitted upstream.
+
+v2: Opt-in primary display experiment at 96 DPI. Use measured margins
+relative to the work rectangle. Keep outside the release series.
+
+--- a/dlls/winewayland.drv/window.c
++++ b/dlls/winewayland.drv/window.c
+@@ -850,4 +850,11 @@
+ }
+
++static BOOL keep_maximized_frame(const RECT *window, const RECT *work)
++{
++    LONG border = work->left - window->left;
++    return border > 0 && work->top - window->top == border &&
++           window->right - work->right == border && window->bottom - work->bottom == border;
++}
++
+ static void wayland_configure_window(HWND hwnd)
+ {
+@@ -861,5 +868,5 @@
+     BOOL restoring_from_minimize = FALSE;
+     struct wayland_win_data *data;
+-    RECT rect, surface_rect;
++    RECT rect, surface_rect, window, visible;
+
+     if (!(data = wayland_win_data_get(hwnd))) return;
+@@ -957,5 +964,7 @@
+     SetRect(&rect, 0, 0, width, height);
+     rect = map_rect_from_surface(surface, rect);
+-    OffsetRect(&rect, data->rects.window.left, data->rects.window.top);
++    window = data->rects.window;
++    visible = data->rects.visible;
++    OffsetRect(&rect, window.left, window.top);
+
+     wayland_win_data_release(data);
+@@ -983,5 +992,33 @@
+     {
+         flags |= SWP_NOSENDCHANGING;
++    }
++
++    if (state == WAYLAND_SURFACE_CONFIG_STATE_MAXIMIZED && (style & WS_THICKFRAME) &&
++        !(flags & SWP_NOSIZE) && width == rect.right - rect.left && height == rect.bottom - rect.top &&
++        getenv("WINUM_WORK_RECT"))
++    {
++        MONITORINFO mi = {.cbSize = sizeof(mi)};
++        HMONITOR monitor = NtUserMonitorFromWindow(hwnd, MONITOR_DEFAULTTONULL);
++
++        if (monitor && NtUserGetMonitorInfo(monitor, &mi) && (mi.dwFlags & MONITORINFOF_PRIMARY) &&
++            NtUserGetDpiForWindow(hwnd) == 96 && width == mi.rcWork.right - mi.rcWork.left &&
++            height == mi.rcWork.bottom - mi.rcWork.top)
++        {
++            if ((style & WS_MAXIMIZE) && EqualRect(&window, &visible) &&
++                keep_maximized_frame(&window, &mi.rcWork))
++                flags |= SWP_NOSIZE;
++            else
++            {
++                int x = NtUserGetSystemMetrics(SM_CXFRAME);
++                int y = NtUserGetSystemMetrics(SM_CYFRAME);
++                rect = mi.rcWork;
++                InflateRect(&rect, x, y);
++                flags &= ~SWP_NOMOVE;
++                flags |= SWP_FRAMECHANGED;
++            }
++            TRACE("hwnd=%p frame_trial=%s work=%s\n", hwnd, flags & SWP_NOSIZE ? "keep" : "align",
++                  wine_dbgstr_rect(&mi.rcWork));
++        }
+     }
+
+     NtUserSetRawWindowPos(hwnd, rect, flags, FALSE);

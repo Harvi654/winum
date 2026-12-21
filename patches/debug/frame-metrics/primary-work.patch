@@ -1,0 +1,37 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] win32u: Validate the supplied primary work rectangle.
+
+AI-assisted (Codex), original code. LGPL-2.1-or-later. Not submitted upstream.
+
+v2: Opt-in primary display experiment at 96 DPI. Use measured margins
+relative to the work rectangle. Keep outside the release series.
+
+--- a/dlls/win32u/sysparams.c
++++ b/dlls/win32u/sysparams.c
+@@ -25,4 +25,6 @@
+ #endif
+
++#include <stdio.h>
++#include <stdlib.h>
+ #include <pthread.h>
+ #include <assert.h>
+@@ -2478,4 +2480,19 @@
+     intersect_rect( &info->rcWork, &info->rcWork, &info->rcMonitor );
+     info->dwFlags = is_monitor_primary( monitor ) ? MONITORINFOF_PRIMARY : 0;
++
++    if ((info->dwFlags & MONITORINFOF_PRIMARY) && EqualRect( &info->rcMonitor, &info->rcWork ))
++    {
++        const char *s = getenv( "WINUM_WORK_RECT" );
++        RECT work;
++        char tail;
++
++        /* Input is left,top,right,bottom in primary monitor pixels. */
++        if (s && sscanf( s, "%6d,%6d,%6d,%6d%c", &work.left, &work.top,
++                         &work.right, &work.bottom, &tail ) == 4 &&
++            work.left >= info->rcMonitor.left && work.top >= info->rcMonitor.top &&
++            work.right <= info->rcMonitor.right && work.bottom <= info->rcMonitor.bottom &&
++            work.left < work.right && work.top < work.bottom)
++            info->rcWork = work;
++    }
+
+     if (info->cbSize >= sizeof(MONITORINFOEXW))
