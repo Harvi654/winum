@@ -7,17 +7,21 @@ unset GH_TOKEN
 mode=${2:-menu}
 readonly requested_package=${1:-baseline}
 package_variant=$requested_package
+if [[ $requested_package == phase ]]; then
+    [[ $mode == receiver ]] || exit 2
+    package_variant=delkey
+fi
 # Both use the same frame settings. Pass the original package name to popup_runtime.
 if [[ $package_variant == delkey ]]; then package_variant=metrics; fi
 frame8=0
 keys=0
 owners=0
 receiver=0
-if [[ $requested_package == delkey && $mode == receiver ]]; then
+if [[ ( $requested_package == delkey || $requested_package == phase ) && $mode == receiver ]]; then
     receiver=1
     mode=owners
 fi
-if [[ $requested_package == delkey && $mode == owners ]]; then
+if [[ ( $requested_package == delkey || $requested_package == phase ) && $mode == owners ]]; then
     owners=1
     mode=check
 fi

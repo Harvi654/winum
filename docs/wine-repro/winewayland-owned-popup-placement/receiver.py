@@ -2,6 +2,7 @@
 # AI-assisted (Codex), original code. LGPL-2.1-or-later.
 from collections import Counter, defaultdict, deque
 from pathlib import Path
+import re
 import sys
 from dispatch import close, root, packet, receive, load_map
 from panel import prefix
@@ -26,7 +27,14 @@ def boundary(item, now, label):
     item.update(prev=now, peers=0, caller=0)
 
 
+stage = re.compile(r'delete_stage=(keyboard|accepted|hardware|posted) remove=([01])'
+                   r'(?: same_hwnd=([01]) same_msg=([01]) same_vk=([01]) same_lp=([01]))?')
+phase = re.compile(r'reply_phase=(enter|leave|submit|submitted|ready) hwnd=(0x[a-f0-9]+)')
+
+
 def report(rows, owners):
+    keys = defaultdict(list)
+    phases = defaultdict(list)
     roots, traffic = set(), Counter()
     sender = start = main = None
     pending, results = {}, []
@@ -39,6 +47,18 @@ def report(rows, owners):
             roots.add((pid,m[1]))
         if channel == 'msg':
             traffic[pid] += 1
+            if s.startswith('reply_phase=') and (m := phase.fullmatch(s)):
+                phases[thread,m[2]].append((m[1],round(float(line.split(':',1)[0])*1000)))
+            if len(keys[pid]) < 24:
+                label = None
+                if s.startswith('delete_stage=') and (m := stage.fullmatch(s)):
+                    label = f'{m[1]} remove={m[2]}'
+                    if m[3]:
+                        label += ' same_hwnd/msg/vk/lp=' + ''.join(m.groups()[2:])
+                elif fn == 'NtUserPostMessage' and (m := packet.match(s)) and m[2]=='100' and m[3].lstrip('0')=='2e':
+                    label = 'post_call'
+                if label:
+                    keys[pid].append((round(float(line.split(':',1)[0])*1000),tid,label))
         if fn == 'WAYLAND_SysCommand' and (m := close.match(s)) and (pid,m[1]) in roots:
             sender, main = thread,m[1]
             start = round(float(line.split(':',1)[0])*1000)
@@ -63,7 +83,7 @@ def report(rows, owners):
             if code != '2':
                 continue
             if fn == 'send_inter_thread_message':
-                pending[hwnd] = dict(sent=now, count=0, events=0, longest=0, sends=defaultdict(list), nested=[])
+                pending[hwnd] = dict(sender=sender, sent=now, count=0, events=0, longest=0, sends=defaultdict(list), nested=[])
             elif hwnd in pending:
                 item = pending.pop(hwnd)
                 if item['count'] == 1:
@@ -86,6 +106,10 @@ def report(rows, owners):
                         stack.append(now)
                     elif stack:
                         item['nested'].append((now-stack.pop(),int(m[2],16)))
+    for pid in sorted({p for p,h in roots}):
+        events = keys[pid]
+        for now,tid,label in events:
+            print(f'delete_ms={now-events[0][0]} same_thread={int(tid==events[0][1])} stage={label}')
     print(f'close_seen={int(start is not None)} destroy_pairs={len(results)} pending={len(pending)} '
           f'msg_processes={len(traffic)}')
     for item in results[:8]:
@@ -96,6 +120,19 @@ def report(rows, owners):
         if item['count'] != 1:
             continue
         pickup = item['pickup']
+        times = {}
+        for role in ('thread','sender'):
+            for name,ms in phases[item[role],item['hwnd']]:
+                if (name=='ready') != (role=='sender') or ms < pickup:
+                    continue
+                if ms > reply and name not in ('submitted','leave'):
+                    break
+                if name == 'enter' and 'enter' in times:
+                    break
+                times.setdefault(name,ms-pickup)
+        if times:
+            print('  from_pickup_ms ' + ' '.join(f"{key}={times.get(key, '?')}"
+                  for key in ('enter','submit','submitted','leave','ready')))
         print(f'  to_pickup_ms={pickup-sent} pickup_to_reply_ms={reply-pickup} '
               f'receiver_events={item["events"]} longest_gap_ms={max(item["longest"],reply-item["prev"])}')
         if 'before' in item:

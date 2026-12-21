@@ -12,4 +12,9 @@ with TemporaryDirectory() as folder:
         <Accelerator Keys="Del" Macro="PRIVATE"/>
         </Root>''')
         archive.writestr('broken.xml','<')
-    assert scan(path) == 'xml=1 skipped=1 accelerators=3 literal_delete=2 erase_hint=1'
+    assert scan(path) == 'xml=1 skipped=1 accelerators=3 literal_delete=2 erase_hint=1 token_delete=3 numeric_hint=0 erase_any=2'
+    with zipfile.ZipFile(path,'w') as archive:
+        archive.writestr('a.xml','<Root><ShortcutKey vk="0x2e" macro="PRIVATE"/></Root>')
+    entries = []
+    result = scan(path,entries)
+    assert 'numeric_hint=1' in result and len(entries)==1 and 'PRIVATE' not in result

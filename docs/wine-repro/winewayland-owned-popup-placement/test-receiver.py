@@ -39,3 +39,23 @@ out = StringIO()
 with redirect_stdout(out):
     report(rows[:6]+rows[8:],{})
 assert 'before=queue5_2 after=sender_reply' in out.getvalue()
+
+out = StringIO()
+with redirect_stdout(out):
+    report(rows[:1]+[
+        '1.001:01:aa:trace:msg:peek_message delete_stage=keyboard remove=1',
+        '1.002:01:aa:trace:msg:NtUserPostMessage hwnd 0xabc msg 100 (WM_KEYDOWN) wp 2e lp 1530001',
+        '1.003:01:aa:trace:msg:peek_message delete_stage=hardware remove=1 same_hwnd=1 same_msg=0 same_vk=1 same_lp=1',
+        '1.004:02:ff:trace:msg:peek_message delete_stage=posted remove=1',
+    ]+rows[1:6]+[
+        '3.101:02:cc:trace:msg:peek_message reply_phase=enter hwnd=0xdef',
+        '3.102:02:ff:trace:msg:reply_message reply_phase=submit hwnd=0xdef',
+        '4.098:02:cc:trace:msg:reply_message reply_phase=submit hwnd=0xdef',
+        '4.099:01:aa:trace:msg:send_inter_thread_message reply_phase=ready hwnd=0xdef',
+    ]+rows[8:]+[
+        '4.201:02:cc:trace:msg:reply_message reply_phase=submitted hwnd=0xdef',
+    ],{})
+s = out.getvalue()
+assert 'enter=1 submit=998 submitted=1101 leave=? ready=999' in s,s
+assert 'delete_ms=1 same_thread=1 stage=post_call' in s
+assert 'same_hwnd/msg/vk/lp=1011' in s and 'stage=posted' not in s and '0xdef' not in s

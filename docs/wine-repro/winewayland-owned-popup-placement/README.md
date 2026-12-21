@@ -640,3 +640,28 @@ to count literal Delete and Erase hints within accelerator entries in
 standard profile and factory acad.cuix copies. The check is read-only.
 It cannot determine the active menu, resolve indirect macros or exclude
 built-in bindings. Zero matches are inconclusive.
+
+### Separating receiver work from reply latency
+
+Run `FRAME_WORK_RECT=0,0,1920,1040 bash "$POPUP_TEST" phase receiver`
+for the measured 1920 by 1040 work area. This pins trial 50811892887
+(5e920dd) with the delkey stack plus a trace-only win32u patch. Use a
+blank drawing, select one line, press Delete once, wait without Esc until
+the watch ends and close without saving. Keep the logs and owners.local
+private. Only share the summaries.
+
+The first 24 Delete records per measured process include peeks (remove=0),
+WH_KEYBOARD entry and acceptance, post calls, and equality bits after
+WH_GETMESSAGE for hardware and posted keys. Times and thread equality
+refer to the first record. A post call alone does not establish delivery.
+The shortcut scan compares serialized accelerator elements when both
+single copies parse without skips. Token and numeric counts are hints,
+including modifiers or unrelated attributes. Built-in bindings may live
+outside those elements.
+
+For a unique cross-process WM_DESTROY pickup, from_pickup_ms records
+entry and return of the window procedure, submission and return of the
+server reply call, and the sender leaving its wait. An early reply can
+precede procedure return. A question mark means no matching trace.
+The previous 87,329 ms gap ended at sender retrieval, so that trace alone
+cannot assign the delay to WebView2, the server or sender wakeup.
