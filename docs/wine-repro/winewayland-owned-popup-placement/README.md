@@ -624,3 +624,19 @@ Only a unique MSG_OTHER_PROCESS observation from another process for
 the matching WM_DESTROY target within a send/reply interval splits
 the interval. Pickup-to-reply includes scheduling and sender work.
 A missing receive does not establish that the receiver was blocked.
+
+The receiver trial on 75d330e took 89584 ms to destroy the root. The
+WebView2 child received WM_DESTROY after 1 ms and the sender retrieved
+the reply 87337 ms later. Both targets had 38 receiver events. Use
+`python3 -B "$POPUP_DIR/receiver.py" LOG_DIR` to compare events around
+the largest gap. The last boundary may be sender reply retrieval.
+Counts cover only enabled trace channels and cannot identify the
+function that blocked.
+
+Without Escape the observer saw AFX followed by WPF at 4466 ms and
+no further transition through the end of the watch. Typing ERASE on
+a preselected line worked. Run `python3 -B "$POPUP_DIR/shortcut.py" DRIVE_C`
+to count literal Delete and Erase hints within accelerator entries in
+standard profile and factory acad.cuix copies. The check is read-only.
+It cannot determine the active menu, resolve indirect macros or exclude
+built-in bindings. Zero matches are inconclusive.

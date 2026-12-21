@@ -24,3 +24,18 @@ for n in (0,1,2):
     assert ('to_pickup_ms=1000 pickup_to_reply_ms=1000' in s) == (n==1)
     assert ('receiver_send_msg=0010 elapsed_ms=800' in s) == (n==1)
     assert '0xdef' not in s and 'PRIVATE' not in s
+
+out = StringIO()
+with redirect_stdout(out):
+    report(rows[:7]+[
+        '3.500:02:ff:trace:msg:peek_message PRIVATE',
+        '3.560:01:aa:trace:msg:peek_message PRIVATE',
+    ]+rows[7:],{})
+s = out.getvalue()
+assert 'gap_start_ms=100 after_event=2 peer_events=1 sender_events=1' in s,s
+assert 'before=queue5_2,send_inter_thread_message_10 after=retrieve_reply_10,sender_reply' in s
+assert 'PRIVATE' not in s
+out = StringIO()
+with redirect_stdout(out):
+    report(rows[:6]+rows[8:],{})
+assert 'before=queue5_2 after=sender_reply' in out.getvalue()
