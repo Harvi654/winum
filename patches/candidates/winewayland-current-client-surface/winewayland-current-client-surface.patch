@@ -1,0 +1,127 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] winewayland: Only show the client surface a window presented last.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted
+upstream.
+Contributed by krokosik (Wayland driver work for Inventor 2027 on
+Hyprland, winum pull request from krokosik/winum).
+
+A window can have several client surfaces in win32u, e.g. one left over
+from an earlier swapchain. update_client_surfaces() updates all of them,
+and each was attached as a subsurface of the toplevel, the last one
+below the others. A stale surface, still showing an old (black) frame,
+could then cover the one the window presents to: Inventor's Home page
+(WebView2, presented from its GPU process) went black after start and
+in fullscreen, and came back when the pointer moved.
+
+Each client surface now records when it last presented. A surface is
+only attached while no other surface of the same window presented after
+it, and a present detaches the window's other surfaces. This is kept in
+a list of the driver's client surfaces, not in the window's driver data:
+the WebView window belongs to another process, so the host process has
+no driver data for it (v1 used set_client_surface()'s pointer in the
+driver data, which did nothing for such windows, and a stale surface
+still covered the WebView after a float/unfloat in Hyprland).
+
+Original code, written with AI help.
+---
+--- a/dlls/winewayland.drv/waylanddrv.h
++++ b/dlls/winewayland.drv/waylanddrv.h
+@@ -253,6 +253,8 @@
+ struct wayland_client_surface
+ {
+     struct client_surface client;
++    struct list entry;  /* in the process's list of client surfaces */
++    UINT64 presented;   /* serial of its last present, 0 if none */
+     HWND toplevel;
+     RECT rect;
+     struct wl_surface *wl_surface;
+--- a/dlls/winewayland.drv/wayland_surface.c
++++ b/dlls/winewayland.drv/wayland_surface.c
+@@ -1239,12 +1239,38 @@
+     return point;
+ }
+ 
++/* all client surfaces of the process, also of windows of other processes */
++static pthread_mutex_t client_surfaces_mutex = PTHREAD_MUTEX_INITIALIZER;
++static struct list client_surfaces = LIST_INIT(client_surfaces);
++static UINT64 client_surfaces_serial;
++
++/* Whether another client surface of the same window presented after this
++ * one: a window can have several (e.g. a stale one from an earlier
++ * swapchain), and only the one it presented last is shown. The driver data
++ * of the window can't tell, the window may belong to another process.
++ * Called with client_surfaces_mutex held. */
++static BOOL wayland_client_surface_is_stale(struct wayland_client_surface *surface)
++{
++    struct wayland_client_surface *other;
++
++    LIST_FOR_EACH_ENTRY(other, &client_surfaces, struct wayland_client_surface, entry)
++    {
++        if (other == surface || other->client.hwnd != surface->client.hwnd) continue;
++        if (other->presented > surface->presented) return TRUE;
++    }
++    return FALSE;
++}
++
+ static void wayland_client_surface_destroy(struct client_surface *client)
+ {
+     struct wayland_client_surface *surface = impl_from_client_surface(client);
+ 
+     TRACE("%s\n", debugstr_client_surface(client));
+ 
++    pthread_mutex_lock(&client_surfaces_mutex);
++    list_remove(&surface->entry);
++    pthread_mutex_unlock(&client_surfaces_mutex);
++
+     if (surface->color_management)
+         wp_color_management_surface_v1_destroy(surface->color_management);
+     if (surface->wp_viewport)
+@@ -1310,6 +1336,10 @@
+ 
+     visible = wayland_client_surface_is_shown(hwnd, toplevel);
+ 
++    pthread_mutex_lock(&client_surfaces_mutex);
++    if (visible && wayland_client_surface_is_stale(surface)) visible = FALSE;
++    pthread_mutex_unlock(&client_surfaces_mutex);
++
+     if (toplevel && visible)
+         wayland_client_surface_attach(surface, toplevel, &client->monitor_rect);
+     else
+@@ -1321,6 +1351,7 @@
+     struct wayland_client_surface *surface = impl_from_client_surface(client);
+     HWND hwnd = client->hwnd, toplevel = client->toplevel;
+     struct wayland_surface *wayland_surface;
++    struct wayland_client_surface *other;
+     struct wayland_win_data *data;
+ 
+     if (!(data = wayland_win_data_get(toplevel))) return;
+@@ -1342,6 +1373,17 @@
+     wayland_win_data_release(data);
+ 
+     set_client_surface(hwnd, surface);
++
++    /* this is now the window's current client surface: hide the others */
++    pthread_mutex_lock(&client_surfaces_mutex);
++    surface->presented = ++client_surfaces_serial;
++    LIST_FOR_EACH_ENTRY(other, &client_surfaces, struct wayland_client_surface, entry)
++    {
++        if (other == surface || other->client.hwnd != hwnd) continue;
++        if (other->wl_subsurface) wayland_client_surface_attach(other, NULL, NULL);
++    }
++    pthread_mutex_unlock(&client_surfaces_mutex);
++    if (!surface->wl_subsurface) wayland_client_surface_update(client);
+ }
+ 
+ static BOOL wayland_client_surface_set_color_space(struct client_surface *client, VkColorSpaceKHR color_space)
+@@ -1406,6 +1448,10 @@
+ 
+     if (!(client = client_surface_create(&wayland_client_surface_funcs, hwnd, pixel_format, raw))) return NULL;
+ 
++    pthread_mutex_lock(&client_surfaces_mutex);
++    list_add_tail(&client_surfaces, &client->entry);
++    pthread_mutex_unlock(&client_surfaces_mutex);
++
+     client->wl_surface =
+         wl_compositor_create_surface(process_wayland.wl_compositor);
+     if (!client->wl_surface)
