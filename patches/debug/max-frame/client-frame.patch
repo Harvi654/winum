@@ -1,0 +1,73 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] win32u: Test the measured client insets on one frame.
+
+AI-assisted (Codex), original code. LGPL-2.1-or-later. Not submitted upstream.
+
+v1: Opt-in geometry experiment only. Never include in a release. The
+matched application on Windows returned a symmetric maximized client
+and left four pixels on three sides after restore. Test whether those
+values suffice for resizing and repaint without altering hit routing.
+
+--- a/dlls/win32u/window.c
++++ b/dlls/win32u/window.c
+@@ -25,4 +25,6 @@
+
+ #include <assert.h>
++#include <stdlib.h>
++#include <string.h>
+
+ #include "ntstatus.h"
+@@ -3870,4 +3872,40 @@
+ }
+
++/* Diagnostic only. Remember the window that returned the measured maximized
++ * insets, so unrelated restored windows keep their own client rectangles. */
++static void *trial_frame_hwnd;
++
++static BOOL trial_client_rect( HWND hwnd, const RECT *window, RECT *client )
++{
++    const char *trial = getenv( "WINUM_CLIENT_FRAME" );
++    DWORD style;
++    void *prev;
++
++    if (!trial || strcmp( trial, "8,8,8,10" )) return FALSE;
++    style = get_window_long( hwnd, GWL_STYLE );
++    if (!(style & WS_THICKFRAME) || (style & (WS_CHILD | WS_MINIMIZE)) ||
++        get_window_relative( hwnd, GW_OWNER )) return FALSE;
++
++    if (style & WS_MAXIMIZE)
++    {
++        if (window->left != -8 || window->top != -8 || window->right != 1928 ||
++            window->bottom != 1048 || client->left || client->top ||
++            client->right != 1920 || client->bottom != 1038) return FALSE;
++        prev = InterlockedCompareExchangePointer( &trial_frame_hwnd, hwnd, NULL );
++        if (prev && prev != hwnd) return FALSE;
++        client->bottom = 1040;
++    }
++    else
++    {
++        if (InterlockedCompareExchangePointer( &trial_frame_hwnd, NULL, NULL ) != hwnd ||
++            !EqualRect( window, client ) || window->right - window->left <= 8 ||
++            window->bottom - window->top <= 4) return FALSE;
++        client->left += 4;
++        client->right -= 4;
++        client->bottom -= 4;
++    }
++    return TRUE;
++}
++
+ static UINT calc_ncsize( WINDOWPOS *winpos, const struct window_rects *old_rects,
+                          struct window_rects *new_rects, RECT *valid_rects,
+@@ -3907,4 +3945,6 @@
+         wvr_flags |= send_message( winpos->hwnd, WM_NCCALCSIZE, TRUE, (LPARAM)&params );
+
++        if (trial_client_rect( winpos->hwnd, &new_rects->window, &params.rgrc[0] ))
++            winpos->flags |= SWP_NOCOPYBITS;
+         new_rects->client = params.rgrc[0];
+
+@@ -5471,4 +5511,5 @@
+     if ((win = get_user_handle_ptr( hwnd, NTUSER_OBJ_WINDOW )) && win != OBJ_OTHER_PROCESS)
+     {
++        InterlockedCompareExchangePointer( &trial_frame_hwnd, NULL, hwnd );
+         SERVER_START_REQ( destroy_window )
+         {
