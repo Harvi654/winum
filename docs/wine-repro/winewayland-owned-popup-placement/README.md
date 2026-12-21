@@ -580,3 +580,25 @@ intermittent and cannot be attributed to the keyboard change.
 The initial keyboard check used a function argument inside a function
 called without arguments. Both the channel and report were skipped.
 The launcher now retains the original package selector across calls.
+
+### Sender and receiver evidence
+
+On delkey 75d330e the first WM_DESTROY pair took 81517 ms in one
+session and 15 or 10 ms in two others. The next pair took 12 to 14 ms.
+Wine 11.23 win32u/message.c process_message emits the sender's spy
+entry before send_inter_thread_message. A count of one local destroy
+entry can therefore be entirely sender side.
+
+Run `python3 -B "$POPUP_DIR/dispatch.py" SLOW_DIR FAST_DIR` on check
+logs. Class hints use a fixed list and Wine's truncated fallback for
+empty titles. They cannot establish process identity. The check traces
+acad.exe only, so zero external observations are expected. Receiver
+counts require a queue trace on a different thread with the matching
+window and message during the send. Nearby key drops can be due to
+message filters. Repeated queue observations do not count presses.
+
+In the slow delkey run the hardware Delete and post call targeted the
+same window, focus moved 4 ms later, and the posted key appeared in
+the queue at 6 ms. No mapping or Unicode conversion for Delete was
+observed on that thread in the observation interval. Check IME messages
+and the posting thread before attributing the post to a component.
