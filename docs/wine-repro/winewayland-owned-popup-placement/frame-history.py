@@ -1,5 +1,7 @@
 """Summarize saved application frame trials, including changes after the probe."""
 # AI-assisted (Codex), original code. LGPL-2.1-or-later.
+from collections import Counter
+import os
 from pathlib import Path
 import re
 import sys
@@ -19,6 +21,23 @@ def events(path):
         for line in rows:
             if (m := trace.match(line)):
                 yield round(float(line.split(':', 1)[0])*1000), *m.groups()
+
+
+def close_samples(path, start, end):
+    if start is None or end is None or not path.exists():
+        return
+    selected = []
+    for line in path.read_text().splitlines():
+        p = re.fullmatch(r'(\d+) (\d+) ([A-Z]) ([A-Za-z_][\w.]{0,62})', line)
+        if p and start <= int(p[1]) <= end:
+            selected.append((int(p[1]), int(p[2]), p[3]+'/'+p[4]))
+    if len(selected) >= 2:
+        states = Counter(item[2] for item in selected)
+        cpu = (selected[-1][1]-selected[0][1])*1000//os.sysconf('SC_CLK_TCK')
+        print(f'close_leader_span_ms={selected[-1][0]-selected[0][0]} cpu_ms={cpu} samples={len(selected)} '
+              + ','.join(f'{k}={n}' for k,n in states.most_common(5)))
+    else:
+        print('close_leader_samples=insufficient')
 
 
 def report(path):
@@ -73,6 +92,7 @@ def report(path):
         return b-a if a is not None and b is not None and b >= a else '?'
     print(f'omitted={max(0,len(history)-32)} close_to_destroy_ms={delta(close,destroy)} '
           f'destroy_to_last_driver_ms={delta(destroy,last)}')
+    close_samples(path.parent / "leader-samples.txt", close, destroy)
     for span,end in gaps[-3:]:
         print(f'driver_gap_ms={span} end_before_last_driver_ms={last-end}')
 
@@ -90,7 +110,8 @@ def pair(first):
 
 
 if __name__ == '__main__':
-    for folder in pair(Path(sys.argv[1])):
+    folders = [Path(sys.argv[2])] if sys.argv[1] == '--one' else pair(Path(sys.argv[1]))
+    for folder in folders:
         print('run=' + folder.name)
         logs = list(folder.glob('autocad-*.log'))
         if len(logs) == 1:

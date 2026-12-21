@@ -7,6 +7,20 @@ unset GH_TOKEN
 mode=${2:-menu}
 package_variant=${1:-baseline}
 frame8=0
+keys=0
+if [[ $package_variant == metrics ]]; then
+    [[ $mode == app-frame || $mode == check ]] || exit 2
+    if [[ $mode == check ]]; then keys=1; mode=app-frame; fi
+    : "${FRAME_WORK_RECT:?Set FRAME_WORK_RECT to left,top,right,bottom}"
+    python3 - "$FRAME_WORK_RECT" <<'PYRECT'
+import re, sys
+if not re.fullmatch(r'[0-9]{1,5}(,[0-9]{1,5}){3}', sys.argv[1]):
+    sys.exit('Expected four nonnegative coordinates')
+x,y,r,b = map(int,sys.argv[1].split(','))
+if r <= x or b <= y:
+    sys.exit('Empty work rectangle')
+PYRECT
+fi
 if [[ $mode == frame8 ]]; then
     [[ $package_variant == keepframe ]] || exit 2
     mode=frame
@@ -25,7 +39,7 @@ if [[ $mode == diagnose ]]; then
 fi
 case $mode in
     menu|dialogs|repeat) ;;
-    app-frame) [[ $package_variant == keepframe || $package_variant == clientframe ]] || exit 2; frame8=1 ;;
+    app-frame) [[ $package_variant == keepframe || $package_variant == clientframe || $package_variant == metrics ]] || exit 2; frame8=1 ;;
     frame|resize) [[ ${1:-} == vkclip3 || ${1:-} == workarea || ${1:-} == keepframe ]] || exit 2 ;;
     bounds) [[ ${1:-} == bounds || ${1:-} == vkclip2 || ${1:-} == vkclip3 ]] || exit 2 ;;
     panel|backend|delete) [[ ${1:-} == handoff || ${1:-} == vkclip || ${1:-} == flash ]] || exit 2 ;;
@@ -228,7 +242,14 @@ elif (( diagnose )); then
     export WINEDEBUG="$WINEDEBUG,acad.exe:trace+clientclip,acad.exe:trace+sync"
     echo "Local sync trace can be large. Use only a blank drawing. Share summaries only."
 fi
-if [[ $mode == app-frame && $package_variant == clientframe ]]; then
+if [[ $package_variant == metrics ]]; then
+    export WINUM_WORK_RECT="$FRAME_WORK_RECT"
+    echo "work_rect=$WINUM_WORK_RECT"
+    if (( keys )); then
+        echo 'Large local message trace. Use one blank drawing and test keys only. Share summaries only.'
+        export WINEDEBUG="$WINEDEBUG,acad.exe:trace+key,acad.exe:trace+msg,acad.exe:trace+message,acad.exe:trace+accel"
+    fi
+elif [[ $mode == app-frame && $package_variant == clientframe ]]; then
     export WINUM_CLIENT_FRAME=8,8,8,10
 fi
 bash "$HOME/inventor-on-linux/scripts/launch.sh" >"$INV_LOGDIR/launcher.txt" 2>&1 &
@@ -254,16 +275,24 @@ if kill -0 "$launcher" 2>/dev/null; then
             echo "45 seconds. Start Open, Cancel, new blank drawing, Open, Cancel, Save As, Cancel. Do not save."
         fi
     elif [[ $mode == app-frame ]]; then
-        echo "30 seconds. Focus a restored floating drawing for 4 seconds, then maximize for 4 seconds."
+        echo "30 seconds. Focus a maximized drawing for 4 seconds, then restore for 4 seconds."
     else
         echo "45 seconds. Switch to AutoCAD, open A, then Options, then Cancel."
     fi
     (cd "$folder" && WINEDEBUG=-all "$WINELOADER" "$exe" watch) >"$INV_LOGDIR/windows.txt" 2>"$INV_LOGDIR/watch.err" || watch_rc=$?
-    if [[ $mode == dialogs ]]; then
+    if [[ $mode == dialogs || $keys == 1 ]]; then
         python3 -c 'import time; print(time.clock_gettime_ns(time.CLOCK_BOOTTIME)//1000000)' > "$INV_LOGDIR/watch-finished"
     fi
+    if (( keys )); then
+        python3 -B "$here/exit-sample.py" "$launcher" "$INV_LOGDIR" --record >"$INV_LOGDIR/exit-summary.txt" &
+        sampler=$!
+    fi
     if [[ $mode == app-frame ]]; then cat "$INV_LOGDIR/windows.txt"; fi
-    if [[ $mode == app-frame && $package_variant == clientframe ]]; then
+    if [[ $package_variant == metrics ]]; then
+        echo 'Watch finished. Try edge resize, drag to maximize, restore, then maximize by button.'
+        if (( keys )); then echo 'Select a test line, press Delete once, pause, press Esc. Close without saving.'; fi
+        echo 'Close AutoCAD to finish.'
+    elif [[ $mode == app-frame && $package_variant == clientframe ]]; then
         echo "Watch finished. Restore, try dragging the left, right and bottom edges, maximize and check the bottom strip. Close AutoCAD."
     else
         echo "Watch finished. Close AutoCAD."
@@ -284,6 +313,10 @@ if [[ -n ${sampler:-} ]]; then
 fi
 if [[ $mode == app-frame ]]; then
     echo "watch_exit=$watch_rc"
+    if [[ $package_variant == metrics ]]; then
+        python3 -B "$here/frame-history.py" --one "$INV_LOGDIR"
+        if (( keys )); then python3 -B "$here/delete-route.py" "$INV_LOGDIR"; fi
+    fi
     exit "$((rc || watch_rc))"
 fi
 shopt -s nullglob

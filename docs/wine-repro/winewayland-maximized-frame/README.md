@@ -344,3 +344,46 @@ A keep decision preserves the existing symmetric outer frame. An align
 decision requests the work rectangle. Compare the client, outer and
 geometry records after each decision. Inspect SC_CLOSE to destruction
 when available. Gaps in driver output alone cannot identify a wait.
+
+### Relative frame experiment and next observations
+
+Both clientframe logs showed the drag path selecting align, client
+1920x1038, geometry 1920x1040. Button maximization selected keep,
+outer 1936x1056 and client 1920x1040. Close to destruction took
+97505 and 91873 ms. The driver gaps do not identify their cause.
+
+[Trial 50786729916](https://github.com/Harvi654/winum/actions/runs/50786729916)
+at c225d00 replaces the three fixed-size trial patches. The primary
+work rectangle is an explicit input because a Wayland configure gives
+a size without the desktop panel location. Supply left, top, right and
+bottom in pixels at 100% scale for one primary display. The known KDE
+setup uses the following command.
+
+```bash
+FRAME_WORK_RECT=0,0,1920,1040 bash "$POPUP_TEST" metrics check
+```
+
+The trial retains the temporary BorderWidth and recovery procedure.
+The compositor maximize path inflates the work area by the system frame
+and requests recalculation, even if the outer size is unchanged. The
+client override still requires an initial maximized window with the
+observed bottom discrepancy. It assumes half-frame restored margins
+and an edge-sized discrepancy. These are experimental hypotheses.
+The blue frame paint is unchanged. The standalone helper test exercises
+a second resolution and a top panel. Multi-display, scaled layouts and
+automatic work area detection remain outside the experiment.
+
+Use a blank drawing only. The local message trace can be large and
+contain private text. Keep raw logs private. Start maximized, focus
+the drawing for four seconds, restore for four seconds and wait for
+the probe to finish. Try resizing, drag to maximize, restore and use
+the maximize button. Then select a test line with no command active,
+press the dedicated Delete key once, wait a second, press Esc and close
+without saving. Share only the summaries and visual result.
+
+The Delete summary uses arbitrary window IDs and a 750 ms observation
+interval. A command in that interval need not be caused by Delete.
+The leader sampler retains up to five minutes at 5 Hz. The close summary
+selects observations between SC_CLOSE and destruction if both are known.
+Leader state is not a stack trace. For a smaller frame-only comparison
+use metrics app-frame without the key or leader diagnostics.
