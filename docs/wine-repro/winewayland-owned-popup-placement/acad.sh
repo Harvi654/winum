@@ -8,7 +8,16 @@ mode=${2:-menu}
 readonly runtime_package=${1:-baseline}
 requested_package=$runtime_package
 modeset=y
-if [[ $runtime_package == remote || $runtime_package == finish || $runtime_package == slots || $runtime_package == presenter ]]; then
+if [[ $mode == normal ]]; then
+    [[ $runtime_package == clean || $runtime_package == presenter ]] || exit 2
+    runs=${3:-1}
+    [[ $runs =~ ^([1-9]|1[0-9]|20)$ ]] || { echo "Use normal [1-20]" >&2; exit 2; }
+    modeset=n
+    requested_package=metrics
+elif [[ $runtime_package == clean ]]; then
+    echo "Use clean normal [1-20]" >&2
+    exit 2
+elif [[ $runtime_package == remote || $runtime_package == finish || $runtime_package == slots || $runtime_package == presenter ]]; then
     [[ $mode == receiver ]] || exit 2
     requested_package=peer
     modeset=n
@@ -41,7 +50,7 @@ if [[ ( $requested_package == delkey || $requested_package == phase || $requeste
     mode=check
 fi
 if [[ $package_variant == metrics ]]; then
-    [[ $mode == app-frame || $mode == check ]] || exit 2
+    [[ $mode == app-frame || $mode == check || $mode == normal ]] || exit 2
     if [[ $mode == check ]]; then keys=1; mode=app-frame; fi
     : "${FRAME_WORK_RECT:?Set FRAME_WORK_RECT to left,top,right,bottom}"
     python3 - "$FRAME_WORK_RECT" <<'PYRECT'
@@ -71,6 +80,7 @@ if [[ $mode == diagnose ]]; then
 fi
 case $mode in
     menu|dialogs|repeat) ;;
+    normal) frame8=1; command -v flock >/dev/null ;;
     app-frame) [[ $package_variant == keepframe || $package_variant == clientframe || $package_variant == metrics ]] || exit 2; frame8=1 ;;
     frame|resize) [[ ${1:-} == vkclip3 || ${1:-} == workarea || ${1:-} == keepframe ]] || exit 2 ;;
     bounds) [[ ${1:-} == bounds || ${1:-} == vkclip2 || ${1:-} == vkclip3 ]] || exit 2 ;;
@@ -138,7 +148,13 @@ fi
 if [[ $requested_package == peer ]]; then
     echo "webview_disable_gpu_requested=$webview_control"
 fi
-export WINEDEBUG='-all,+pid,trace+loaddll,err+wgl,trace+clientclip,err+waylanddrv'
+if [[ $mode == normal ]]; then
+    export WINEDEBUG=-all DXVK_LOG_LEVEL=none VKD3D_DEBUG=none
+    unset WAYLAND_DEBUG
+    export WINUM_WORK_RECT="$FRAME_WORK_RECT"
+else
+    export WINEDEBUG='-all,+pid,trace+loaddll,err+wgl,trace+clientclip,err+waylanddrv'
+fi
 test -d "$WINEPREFIX/drive_c"
 test -r "$HOME/inventor-on-linux/scripts/launch.sh"
 # Each run has its own restoration trap, including after an early failure.
@@ -169,9 +185,11 @@ restore_setting() {
         return 1
     fi
 }
-test -t 0 || { echo "Use an interactive terminal."; exit 1; }
-command -v python3 >/dev/null
-test -r "$here/roles.py"
+if [[ $mode != normal ]]; then
+    test -t 0 || { echo "Use an interactive terminal."; exit 1; }
+    command -v python3 >/dev/null
+    test -r "$here/roles.py"
+fi
 if [[ $mode == dialogs || $mode == menu || $mode == app-frame ]]; then
     folder=$(mktemp -d "$WINEPREFIX/drive_c/popup.XXXXXX")
     cp "$bundle/$probe-x86_64.exe" "$folder/"
@@ -223,6 +241,17 @@ if [[ ${prior:-} != "$modeset" || $frame8 == 1 ]]; then
     fi
 else
     echo 'registry=unchanged'
+fi
+if [[ $mode == normal ]]; then
+    echo "Normal session. Close AutoCAD to finish. No terminal input required."
+    rc=0
+    bash "$HOME/inventor-on-linux/scripts/launch.sh" >"$INV_LOGDIR/launcher.txt" 2>&1 || rc=$?
+    echo "launcher_exit=$rc"
+    if [[ -f $restore ]]; then
+        trap - EXIT INT TERM
+        restore_setting || exit 1
+    fi
+    exit "$rc"
 fi
 if [[ $mode == frame || $mode == resize || $mode == bounds || $mode == panel || $mode == backend || $mode == delete ]]; then
     export WINEDEBUG='-all,+pid,+timestamp,acad.exe:trace+key'
@@ -424,7 +453,7 @@ exit "$((rc || watch_rc))"
 )
 
 batch=
-if [[ $mode != repeat ]]; then
+if [[ $mode != repeat && $mode != normal ]]; then
     run_acad
     exit
 fi
@@ -433,7 +462,7 @@ flock -n 9 || { echo "A repeat trial is running."; exit 1; }
 batch="$(mktemp -d "$work/repeat.XXXXXX")"
 echo "batch=$batch"
 for ((i=1; i<=runs; i++)); do
-    if (( i > 1 )); then
+    if [[ $mode == repeat ]] && (( i > 1 )); then
         read -r -p "Enter to start the next session, q to finish: " answer || break
         [[ -z $answer ]] || break
     fi

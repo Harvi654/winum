@@ -921,3 +921,29 @@ attempts, not successful presentation. Slot overlaps count observed GPU
 waits from the last close through root destruction. A pending interval
 may reflect a process that exited without logging a return. Zero observed
 waits cannot exclude blocking before acquisition or in other GPU calls.
+
+### Dimension preview without MEASURE
+
+Two further presenter sessions reportedly closed quickly. The second
+session ended before the watch was armed. Its exit has no watch timing.
+The interactive issue was intermittent cursor lag near geometry during
+dimensioning. Compare the same drawing, snap settings, zoom, layout
+and pointer path with the same launcher and no running watcher.
+
+    FRAME_WORK_RECT=0,0,1920,1040 bash "$POPUP_TEST" presenter normal
+    FRAME_WORK_RECT=0,0,1920,1040 bash "$POPUP_TEST" clean normal 3
+
+Use the actual primary work rectangle at 96 DPI. Both commands keep the
+WebView2 GL, presenter, work rectangle and temporary registry settings.
+Normal mode requests WINEDEBUG=-all and disables DXVK and VKD3D logging.
+No MEASURE binary is downloaded or started. There is no keyboard trace,
+timing helper, watch interval or terminal prompt. The launcher output and
+exit status remain local. The optional last argument is a session count
+from 1 to 20, default 1. Close normally to advance. A launcher failure
+or failed restoration stops the batch.
+
+The clean package also omits the diagnostic patches listed in
+patches/candidates/wayland-presenter-clean/README.md. Compare motion
+over empty space, over a line and at an endpoint before placing the
+dimension. Test on a copy. Report responsiveness and whether exit was
+quick. A quick exit without instrumentation is a qualitative observation.

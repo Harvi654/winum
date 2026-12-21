@@ -17,6 +17,7 @@ popup_runtime() {
         vkclip3) run=50663240292 artifact=vk-clip-v3-debug commit=f660d13 pkg=vk-clip-v3-50663240292 ;;
         workarea) run=50677980728 artifact=max-frame-debug commit=32db64f pkg=max-frame-50677980728 ;;
         packet) run=50864182529 artifact=port-source-debug commit=be91a7c pkg=port-source-50864182529 ;;
+        clean) run=50909429730 artifact=webview-clean commit=185bd83 pkg=webview-clean-50909429730 ;;
         slots|presenter) run=50896831913 artifact=webview-$mode-debug commit=67c1800 pkg=webview-$mode-50896831913 ;;
         remote|finish) run=50886367636 artifact=webview-$mode-debug commit=fcd8b24 pkg=webview-$mode-50886367636 ;;
         peer) run=50873192454 artifact=pipe-peer-debug commit=a845910 pkg=pipe-peer-50873192454 ;;
@@ -27,7 +28,7 @@ popup_runtime() {
         metrics) run=50786729916 artifact=frame-metrics-debug commit=c225d00 pkg=frame-metrics-50786729916 ;;
         clientframe) run=50772726009 artifact=client-frame-debug commit=db51934 pkg=client-frame-50772726009 ;;
         keepframe) run=50684088600 artifact=keep-frame-debug commit=77d1438 pkg=keep-frame-50684088600 ;;
-        *) echo "Use baseline, candidate, move, modal, cancel, flash, handoff, vkclip, bounds, vkclip2, vkclip3, workarea, keepframe, clientframe, metrics, delkey, phase, ime, port, packet, peer, remote, finish, slots or presenter." >&2; return 2 ;;
+        *) echo "Use baseline, candidate, move, modal, cancel, flash, handoff, vkclip, bounds, vkclip2, vkclip3, workarea, keepframe, clientframe, metrics, delkey, phase, ime, port, packet, peer, remote, finish, slots, presenter or clean." >&2; return 2 ;;
     esac
     local webview=$mode
     if [[ $mode == slots || $mode == presenter ]]; then mode=finish; fi
@@ -53,6 +54,13 @@ popup_runtime() {
     info="$dest/$name/BUILDINFO"
     grep -E "^commit: +${commit}[0-9a-f]*$" "$info"
     grep -Fx 'trial-base:  144ea4e5aedb584794ced4f9b818ab5baf76158a' "$info"
+    if [[ $mode == clean ]]; then
+        local manifest
+        manifest="$(dirname "${BASH_SOURCE[0]}")/../../../patches/candidates/wayland-presenter-clean/manifest"
+        awk '/  winewayland-client-subsurface-zorder.patch$/ {show=1} show && /^[0-9a-f]+  .*\.patch$/ {print $1, $2}' "$info" | diff -u "$manifest" - || return 1
+        echo "verified=$webview run=$run"
+        return 0
+    fi
     cat > "$dest/expected" <<'END'
 dc35aa6f5f142777 winewayland-client-subsurface-zorder.patch
 f167465fb7688b04 winewayland-remote-child-zorder.patch
