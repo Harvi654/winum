@@ -800,3 +800,20 @@ optional reply data only with sync tracing enabled. The server labels
 posts, job messages, direct fd completions and async completions and
 distinguishes the two named pipe endpoints. Use only the paired trial.
 No change to the release series.
+
+### Broken pipe timing
+
+In the first slow packet run the receiver waited 87944 ms. Its signaling
+thread dequeued an async server pipe completion with STATUS_PIPE_BROKEN
+in the signal millisecond. Its server I/O age was 87939 ms with 0 ms
+queue residence. Another broken pipe preceded the wait by 3 ms.
+This does not identify the client or establish that a disconnection
+is itself abnormal during shutdown.
+
+Run `python3 -B "$POPUP_DIR/pipe-history.py" SLOW_LOG_DIR FAST_LOG_DIR`
+on saved packet traces. Process labels are local to each run. Counts
+of pipe packets and last sync timestamps cover the interval starting
+250 ms before the receiver wait through trace end. Broken packet
+details stop 250 ms after the signal. Near counts include both sides
+of the signal. A last trace is not proof of process exit, and nearby
+client and server packets need not refer to the same pipe.
