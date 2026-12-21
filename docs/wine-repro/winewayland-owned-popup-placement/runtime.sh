@@ -17,6 +17,7 @@ popup_runtime() {
         vkclip3) run=50663240292 artifact=vk-clip-v3-debug commit=f660d13 pkg=vk-clip-v3-50663240292 ;;
         workarea) run=50677980728 artifact=max-frame-debug commit=32db64f pkg=max-frame-50677980728 ;;
         packet) run=50864182529 artifact=port-source-debug commit=be91a7c pkg=port-source-50864182529 ;;
+        remote|finish) run=50886367636 artifact=webview-$mode-debug commit=fcd8b24 pkg=webview-$mode-50886367636 ;;
         peer) run=50873192454 artifact=pipe-peer-debug commit=a845910 pkg=pipe-peer-50873192454 ;;
         port) run=50837325512 artifact=completion-wait-debug commit=ab092a4 pkg=completion-wait-50837325512 ;;
         ime) run=50823553988 artifact=ime-delete-debug commit=b349110 pkg=ime-delete-50823553988 ;;
@@ -25,8 +26,10 @@ popup_runtime() {
         metrics) run=50786729916 artifact=frame-metrics-debug commit=c225d00 pkg=frame-metrics-50786729916 ;;
         clientframe) run=50772726009 artifact=client-frame-debug commit=db51934 pkg=client-frame-50772726009 ;;
         keepframe) run=50684088600 artifact=keep-frame-debug commit=77d1438 pkg=keep-frame-50684088600 ;;
-        *) echo "Use baseline, candidate, move, modal, cancel, flash, handoff, vkclip, bounds, vkclip2, vkclip3, workarea, keepframe, clientframe, metrics, delkey, phase, ime, port, packet or peer." >&2; return 2 ;;
+        *) echo "Use baseline, candidate, move, modal, cancel, flash, handoff, vkclip, bounds, vkclip2, vkclip3, workarea, keepframe, clientframe, metrics, delkey, phase, ime, port, packet, peer, remote or finish." >&2; return 2 ;;
     esac
+    local webview=$mode
+    if [[ $mode == remote || $mode == finish ]]; then mode=peer; fi
     local requested=$mode
     unset WINUM_FRAME_TRIAL WINUM_CLIENT_FRAME WINUM_WORK_RECT
     if [[ $mode == metrics || $mode == delkey || $mode == phase || $mode == ime || $mode == port || $mode == packet || $mode == peer ]]; then mode=vkclip3; fi
@@ -110,10 +113,16 @@ END
             if [[ $requested == peer ]]; then echo "d148ce0dc4578ed7 pipe-peer.patch" >> "$dest/expected"; fi
         fi
     fi
+    if [[ $webview == remote || $webview == finish ]]; then
+        echo '0b699fc19e911caf winewayland-gl-other-process.patch' >> "$dest/expected"
+        if [[ $webview == finish ]]; then
+            echo 'f8f74f8b73078afb win32u-remote-swapchain-finish.patch' >> "$dest/expected"
+        fi
+    fi
     if [[ $requested == clientframe ]]; then
         echo '7102a1e3f0efd2b6 client-frame.patch' >> "$dest/expected"
     fi
     awk '/  winewayland-client-subsurface-zorder.patch$/ {show=1} show && /^[0-9a-f]+  .*\.patch$/ {print $1, $2}' "$info" | diff -u "$dest/expected" -
     if [[ $requested == workarea || $requested == keepframe || $requested == clientframe ]]; then export WINUM_FRAME_TRIAL=1920x1040; fi
-    echo "verified=$requested run=$run"
+    echo "verified=$webview run=$run"
 }

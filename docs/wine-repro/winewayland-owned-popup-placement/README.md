@@ -859,3 +859,35 @@ Chromium may still start GPU processes for software rendering. Loaded
 modules alone do not prove which backend rendered frames. GPU role
 timestamps are relative to the receiver signal. Thread counts and last
 activity cover only sync traces during the receiver wait.
+
+### Paired GPU WebView2 trial from PR 14
+
+With the peer build and --disable-gpu, root destruction took 2340,
+2058 and 2133 ms and the WebView2 destroy replies took 46, 46 and 44 ms.
+Start stayed gray in all three runs. This control is not a usable fix.
+The slow accelerated sample took 87782 ms and included an 85599 ms wait.
+The difference can also reflect the missing content.
+
+Run 50886367636 keeps the 24 peer patches and adds krokosik's targeted
+remote GL path from 8b2084b to both builds. Only finish adds 9deb677
+(glFinish before queuing the image). Both request ANGLE GL with GPU
+enabled and temporarily set the WebView2 EmulateModeset override to n.
+This changes two variables relative to peer. Compare remote with finish
+to isolate the barrier. No changes to the normal series.
+
+    FRAME_WORK_RECT=0,0,1920,1040 bash "$POPUP_TEST" remote receiver
+    FRAME_WORK_RECT=0,0,1920,1040 bash "$POPUP_TEST" finish receiver
+
+Use the measured work rectangle. Before starting the watch check Start
+content, hover and restore/maximize, then use the same blank drawing
+procedure for both. Close once after the watch and discard changes.
+Alternate runs, checking the summary and registry restoration each time.
+Reject blank Start even with quick exits. Share only summaries.
+
+The presenter candidate a999394 needs a separate integration. Its
+WM_WINE_SWAPCHAIN_INVALIDATE lParam carries time where the existing
+remote ordering patch uses order_only. Preserve both semantics and
+target the real root for refresh and handoff before testing it. Its
+current-surface dependency overlaps our existing surface selection.
+PR 14 reports Inventor rendering and latency results, not an AutoCAD
+shutdown fix. X11 and cross-app checks remain open.

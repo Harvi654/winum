@@ -5,7 +5,16 @@ umask 077
 here=$(cd "$(dirname "$0")" && pwd)
 unset GH_TOKEN
 mode=${2:-menu}
-readonly requested_package=${1:-baseline}
+readonly runtime_package=${1:-baseline}
+requested_package=$runtime_package
+modeset=y
+if [[ $runtime_package == remote || $runtime_package == finish ]]; then
+    [[ $mode == receiver ]] || exit 2
+    requested_package=peer
+    modeset=n
+    echo "webview_trial=$runtime_package EmulateModeset=$modeset"
+fi
+readonly requested_package modeset
 package_variant=$requested_package
 webview_control=0
 if [[ $mode == receiver-cpu ]]; then
@@ -110,7 +119,7 @@ if [[ $mode == dialogs || $mode == menu || $mode == app-frame ]]; then
     (cd "$bundle" && sha256sum -c SHA256SUMS && grep -F "commit $measure_commit" README.txt)
 fi
 runtime="$(mktemp -d "$work/runtime.XXXXXX")"
-popup_runtime "$requested_package" "$runtime"
+popup_runtime "$runtime_package" "$runtime"
 unset DISPLAY WINEARCH WINEDLLPATH WINEPATH
 export PATH="$runtime/$name/bin:$PATH"
 export WINELOADER="$runtime/$name/bin/wine"
@@ -189,7 +198,7 @@ if (( frame8 )); then
     [[ $border =~ ^-?[0-9]+$ ]] || { echo 'Cannot preserve BorderWidth.' >&2; exit 1; }
     echo "BorderWidth=$border trial=5"
 fi
-if [[ ${prior:-} != y || $frame8 == 1 ]]; then
+if [[ ${prior:-} != "$modeset" || $frame8 == 1 ]]; then
     {
         printf '#!/usr/bin/env bash\nset -eu\nunset DISPLAY\n'
         printf 'export WINEPREFIX=%q WINESERVER=%q WINELOADER=%q WINEDEBUG=-all\n' "$WINEPREFIX" "$WINESERVER" "$WINELOADER"
@@ -197,7 +206,7 @@ if [[ ${prior:-} != y || $frame8 == 1 ]]; then
             printf '%q ' "$WINELOADER" reg add "$metrics" /v BorderWidth /t REG_SZ /d "$border" /f
             printf '\n'
         fi
-        if [[ ${prior:-} != y ]]; then
+        if [[ ${prior:-} != "$modeset" ]]; then
             printf '%q ' "$WINELOADER" reg "${restore_cmd[@]}"
             printf '\n'
         fi
@@ -205,8 +214,8 @@ if [[ ${prior:-} != y || $frame8 == 1 ]]; then
     trap restore_setting EXIT
     trap 'exit 130' INT
     trap 'exit 143' TERM
-    if [[ ${prior:-} != y ]]; then
-        reg add "$key" /v EmulateModeset /t REG_SZ /d y /f >/dev/null
+    if [[ ${prior:-} != "$modeset" ]]; then
+        reg add "$key" /v EmulateModeset /t REG_SZ /d "$modeset" /f >/dev/null
     fi
     if (( frame8 )); then
         reg add "$metrics" /v BorderWidth /t REG_SZ /d 5 /f >/dev/null
