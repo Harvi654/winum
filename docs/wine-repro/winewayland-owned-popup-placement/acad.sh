@@ -6,6 +6,8 @@ here=$(cd "$(dirname "$0")" && pwd)
 unset GH_TOKEN
 mode=${2:-menu}
 package_variant=${1:-baseline}
+# Both use the same frame settings. Pass the original package name to popup_runtime.
+if [[ $package_variant == delkey ]]; then package_variant=metrics; fi
 frame8=0
 keys=0
 if [[ $package_variant == metrics ]]; then
@@ -315,7 +317,11 @@ if [[ $mode == app-frame ]]; then
     echo "watch_exit=$watch_rc"
     if [[ $package_variant == metrics ]]; then
         python3 -B "$here/frame-history.py" --one "$INV_LOGDIR"
-        if (( keys )); then python3 -B "$here/delete-route.py" "$INV_LOGDIR"; fi
+        if (( keys )); then
+            python3 -B "$here/delete-route.py" "$INV_LOGDIR"
+            python3 -B "$here/delete-summary.py" "$INV_LOGDIR"
+            python3 -B "$here/frame-events.py" --detail "$INV_LOGDIR"
+        fi
     fi
     exit "$((rc || watch_rc))"
 fi

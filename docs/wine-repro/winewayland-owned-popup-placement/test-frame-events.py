@@ -56,3 +56,12 @@ with redirect_stdout(out):
 s = out.getvalue()
 assert 'strips=1 R[0,8)/sub' in s and 'mark=2 max=0 strips=0' in s, s
 assert '0xdef' not in s
+
+# The metrics check has no Shift checkpoints. Ignore nested dialog closes.
+unmarked = rows[:2] + [
+    'message:spy_enter_message (0xdef) "PRIVATE" [0010] WM_CLOSE sent from self wp=0 lp=0',
+] + rows[9:]
+out = StringIO()
+with redirect_stdout(out):
+    summarize((f'{n}.000:0001:0002:trace:{row}' for n,row in enumerate(unmarked)), detail=True)
+assert 'close_return_ms=1000 destroy_ms=2000' in out.getvalue(), out.getvalue()

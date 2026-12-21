@@ -138,8 +138,8 @@ def summarize(rows, detail=False, borders=False):
                     counts[k]['click'] += 1
             elif k and (p := nclick.match(s)) and 10 <= int(p[2],16) <= 17:
                 counts[k]['down'] += 1
-            elif (p := close.match(s)) and root == (pid,p[1]):
-                shutdown = dict(start=last, prev=last, thread=thread, root=root, gaps=[], messages=Counter(), stack=[], other=Counter(), label="start")
+            elif (p := close.match(s)) and (root if marks else k) == (pid,p[1]):
+                shutdown = dict(start=last, prev=last, thread=thread, root=(pid,p[1]), gaps=[], messages=Counter(), stack=[], other=Counter(), label="start")
         elif fn == 'spy_exit_message' and 'DefWindowProc:' not in s:
             if (p := hit.match(s)) and points[thread,p[1]]:
                 k, near, maximized, interval, distance = points[thread,p[1]].pop()
@@ -198,6 +198,8 @@ def summarize(rows, detail=False, borders=False):
     if borders:
         print(f'marks={marks}')
         return
+    if not shutdown and detail:
+        print(f'marks={marks} close_thread=unidentified')
     if shutdown:
         gaps = shutdown['gaps']
         print(f"close_return_ms={shutdown.get('return','?')} destroy_ms={shutdown.get('destroy','?')} "

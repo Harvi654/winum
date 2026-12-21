@@ -22,3 +22,21 @@ require U+007F and extended scan 0x53. A zero translation count does
 not exclude direct ToUnicodeEx calls or an application message filter.
 A probe difference alone cannot establish why an application ignores Delete.
 Share only counts and probe results.
+
+## Candidate retest
+
+Use `bash "$POPUP_BASE" delkey delete-key` for the combined package from
+run 50797231003 (75d330e). The script requires both architectures to
+match all seven phases with no held modifiers and a foreground window.
+Both measured decimal separators are accepted. Check the language in
+the output if a control differs.
+
+On the same 1920x1040 work area, run
+`FRAME_WORK_RECT=0,0,1920,1040 bash "$POPUP_TEST" delkey check`.
+Use only a blank drawing and test keys. After the watch, finish a line,
+press Esc twice, select the line and tap dedicated Delete once. Check
+whether the selection disappears or command input gains a caret. Close
+without saving and share the summaries only. An unmarked trace can now
+be inspected with `python3 -B "$POPUP_DIR/frame-events.py" --detail LOG_DIR`.
+It uses the largest tracked top-level window for the process when no
+left Shift checkpoint is available.

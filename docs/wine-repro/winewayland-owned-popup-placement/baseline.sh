@@ -89,6 +89,9 @@ for arch in x86_64 i686; do
     if [[ ${2:-} == edge8 ]]; then
         python3 -B "$here/../winewayland-maximized-frame/check-routing.py" "$log" || failed=1
     fi
+    if [[ $probe == delete-key && ${1:-} == delkey ]]; then
+        python3 -B "$here/../winewayland-delete-translation/check.py" "$log" || failed=1
+    fi
     if (( rc )); then failed=1; fi
 done
 if [[ $probe == vk-clip ]]; then
