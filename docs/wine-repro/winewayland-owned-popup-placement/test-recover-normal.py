@@ -14,8 +14,11 @@ with tempfile.TemporaryDirectory() as tmp:
     bindir.mkdir(parents=True)
     wine = bindir / 'wine'
     server = bindir / 'wineserver'
-    server.write_text('#!/bin/bash\nexit 0\n')
+    server.write_text('#!/bin/bash\n[[ ! -e /proc/$$/fd/9 ]] || exit 9\nexit 0\n')
     wine.write_text('''#!/bin/bash
+[[ ! -e /proc/$$/fd/9 ]] || exit 9
+# The parent must still exclude a concurrent launcher.
+if flock -n "$CLIP_WORK/auto-repeat.lock" true; then exit 10; fi
 case $2 in
 add) echo "$9" > "$CLIP_WORK/$5";;
 delete) echo deleted > "$CLIP_WORK/$5";;
@@ -65,6 +68,7 @@ if [[ $ACTION == add ]]; then restore_cmd=(add "$key" /v EmulateModeset /t REG_S
         os.utime(file,(1,1))
         (log/'launcher.txt').touch()
         run = subprocess.run(['bash',script,log],env=env)
+        subprocess.run(['flock', '-n', work/'auto-repeat.lock', 'true'], check=True)
         assert (run.returncode == 0) == (result == 'ok')
         assert file.exists() == (result == 'denied')
         assert (work/'BorderWidth').read_text().strip() == '1'

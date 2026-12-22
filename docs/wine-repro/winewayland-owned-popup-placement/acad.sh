@@ -485,7 +485,11 @@ if [[ $mode != repeat && $mode != normal && $mode != dim ]]; then
     exit
 fi
 exec 9>"$work/auto-repeat.lock"
-flock -n 9 || { echo "A repeat trial is running."; exit 1; }
+flock -w 10 9 || {
+    echo "Trial lock busy. Close any running trial before retrying." >&2
+    if command -v fuser >/dev/null; then fuser -v "$work/auto-repeat.lock" >&2 || true; fi
+    exit 1
+}
 batch="$(mktemp -d "$work/repeat.XXXXXX")"
 echo "batch=$batch"
 for ((i=1; i<=runs; i++)); do
