@@ -1058,15 +1058,25 @@ formatting message counters cover the whole marked interval only.
 
 ### Isolated EDIT timing
 
+Trial 51046677634 recorded zero qualifying user32 samples in AutoCAD.
+This leaves the active implementation and the time spent in it unknown.
+Trial 51059164246 instruments both user32 and comctl32_v6. First run
+`bash "$POPUP_BASE" editcost edit-long` as a positive control in a
+disposable prefix. Both architectures must produce numeric samples.
+The synthetic workload does not establish which DLL AutoCAD uses.
+
 Run `FRAME_WORK_RECT=0,0,1920,1040 bash "$POPUP_TEST" editcost dim`
 with the actual work area. Use a single blank drawing, DYNMODE 3,
 DYNPROMPT 1 and hover a line in DIM for ten seconds. Close without
 saving. No key markers. Share only edit-summary.txt. The separate
-diagnostic runtime adds edit-cost.patch to the clean trial stack.
+diagnostic runtime adds edit-cost.patch and edit-v6-cost.patch to the clean trial stack.
 
-The editcost channel aggregates multiline non-password sets of at least
-100 UTF-16 units throughout the session, including startup. It records
-counts and dimensions without text. Groups are ranked by total cost.
+The editcost (user32) and editv6 (comctl32_v6) channels measure nonempty
+multiline non-password sets throughout the session, including startup.
+Each channel marks first entry even for other sets. trace_counts includes
+these markers, DLL load log matches and unparsed channel lines. The v6
+NotifyWinEvent timing is reported separately after total.
+The counters contain no text. Groups are ranked by total cost.
 All times are microseconds. total starts after optional ANSI conversion
 and counting. replace ends after replacement. layout covers line
 rebuilding including region creation. setup and analyse accumulate DC

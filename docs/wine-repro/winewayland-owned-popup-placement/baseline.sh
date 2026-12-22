@@ -61,8 +61,12 @@ for arch in x86_64 i686; do
     rc=0
     debug='-all,+pid,trace+loaddll,trace+waylanddrv'
     if [[ $probe == edit-wrap || $probe == edit-long ]]; then debug='-all,+pid,trace+loaddll'; fi
+    if [[ ${1:-} == editcost && $probe == edit-long ]]; then debug+=",trace+editcost,trace+editv6"; fi
     WINEDEBUG="$debug" timeout 90s "$WINELOADER" "C:\\$probe-$arch.exe" >"$log" 2>&1 || rc=$?
     echo "$arch exit=$rc"
+    if [[ ${1:-} == editcost && $probe == edit-long ]]; then
+        python3 -B "$here/edit-cost.py" "$log" || failed=1
+    fi
     if [[ ( ${1:-} == workarea || ${1:-} == keepframe ) && $probe == max-frame ]]; then
         awk -f "$here/check-work.awk" "$log" || failed=1
     fi

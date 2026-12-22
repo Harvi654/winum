@@ -15,3 +15,15 @@ with redirect_stdout(out):
 s = out.getvalue()
 assert 'edit_samples=3 groups=2' in s and 'n=2 ge16ms=2' in s
 assert 'total=40000' in s and 'total_p95_us=42000' in s and 'private' not in s
+
+out = StringIO()
+with redirect_stdout(out):
+    assert summarize([row, row.replace('editcost', 'editv6'),
+                      ':trace:editv6:EDIT_WM_SetText notify_us=21000',
+                      ':trace:editcost:EDIT_WM_SetText active=1',
+                      ':trace:editv6:EDIT_WM_SetText private',
+                      ':trace:loaddll:module USER32.dll'])
+s = out.getvalue()
+assert 'user32=1 comctl32=0 editcost=2 editv6=3 unmatched=1' in s
+assert 'notify_n=1 ge16ms=1 sum_us=21000' in s and 'private' not in s
+assert 'edit_samples=2 groups=2' in s
