@@ -204,3 +204,23 @@ immediately after the operation, first and next follow a fresh set.
 The unpopulated m1 starts with zero. Compare m0 to 23/24/24 when the
 width matches and the advances agree. Preserve the 12 native rows for
 the separate formatting rectangle investigation.
+
+### Boundary results, bundle 51103577218
+
+Windows 10 and 11 agreed on both architectures in all 12 samples.
+At 24 advances minus one pixel, exactly 24 and one pixel above, the
+first length and second line index were 23/24/24 and the line counts
+were 5/4/4. The pre-replacement lengths matched except for the empty
+m1 control (0/0/0). All four modes retained the requested widths.
+
+| System and mode | Wanted px | Actual px | First length | Lines |
+| --- | --- | --- | --- | --- |
+| Windows, m0 through m3 | 167/168/169 | 167/168/169 | 23/24/24 | 5/4/4 |
+| fallback 9b6b87c, m0 | 191/192/193 | 191/192/193 | 22/23/23 | 5/5/5 |
+| fallback, m1 | 191/192/193 | 185/186/187 | 22/22/22 | 5/5/5 |
+| fallback, m2 and m3 | 191/192/193 | 994/994/994 | 96/96/96 | 1/1/1 |
+
+Both Wine architectures agreed. Compare at the measured advance (7 px
+on Windows, 8 px here on Wine). Run edit-boundary on wrap to isolate
+m0, then on rect to check all four modes. Run edit-metrics to separate
+remaining glyph and control-character differences.

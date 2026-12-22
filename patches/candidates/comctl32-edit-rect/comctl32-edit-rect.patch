@@ -1,0 +1,111 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] comctl32: Reflow a multiline EDIT when changing its format width.
+
+AI-assisted (Codex), original code; LGPL-2.1-or-later. Not submitted upstream.
+
+Windows 10 and 11 keep the requested width for EM_SETRECT and EM_SETRECTNP
+and immediately rewrap existing text. Wine subtracted margins again or
+rejected the width based on the previous line. Limit the change to width
+updates inside borderless wrapping controls with unchanged vertical bounds
+and left edge. Keep the existing path for automatic layout and other rects.
+
+--- a/dlls/comctl32/tests/edit.c
++++ b/dlls/comctl32/tests/edit.c
+@@ -3934,6 +3934,43 @@
+     }
+ }
+ 
++static void test_edit_rect_width(void)
++{
++    HWND edit;
++    HFONT font;
++    WCHAR text[97];
++    RECT rect, actual;
++    int i, mode, before, first;
++
++    font = CreateFontW(-12, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, DEFAULT_CHARSET,
++                       0, 0, DEFAULT_QUALITY, 0, L"Segoe UI");
++    ok(!!font, "Failed to create font.\n");
++    if (!font) return;
++    for (i = 0; i < 96; ++i) text[i] = 'X';
++    text[96] = 0;
++    for (mode = 0; mode < 3; ++mode)
++    {
++        edit = create_editcontrolW(ES_MULTILINE | WS_POPUP, 0);
++        if (!edit) break;
++        SetWindowPos(edit, NULL, 0, 0, 1000, 500, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
++        SetWindowTextW(edit, L"");
++        SendMessageW(edit, WM_SETFONT, (WPARAM)font, FALSE);
++        SendMessageW(edit, EM_GETRECT, 0, (LPARAM)&rect);
++        rect.right = rect.left + 168;
++        if (mode) SetWindowTextW(edit, text);
++        SendMessageW(edit, mode == 2 ? EM_SETRECT : EM_SETRECTNP, 0, (LPARAM)&rect);
++        SendMessageW(edit, EM_GETRECT, 0, (LPARAM)&actual);
++        ok(actual.right - actual.left == 168, "mode %d, width %ld.\n", mode, actual.right - actual.left);
++        before = SendMessageW(edit, EM_LINELENGTH, 0, 0);
++        SetWindowTextW(edit, text);
++        first = SendMessageW(edit, EM_LINELENGTH, 0, 0);
++        ok(first > 0 && first < 96, "mode %d, first length %d.\n", mode, first);
++        ok(before == (mode ? first : 0), "mode %d, before %d, first %d.\n", mode, before, first);
++        DestroyWindow(edit);
++    }
++    DeleteObject(font);
++}
++
+ static void test_PASSWORDCHAR(void)
+ {
+     HWND hwEdit;
+@@ -4030,6 +4067,7 @@
+     test_forced_wrap_count();
+     test_format_rect();
+     test_PASSWORDCHAR();
++    test_edit_rect_width();
+ 
+     UnregisterWindowClasses();
+ 
+--- a/dlls/comctl32_v6/edit.c
++++ b/dlls/comctl32_v6/edit.c
+@@ -2301,6 +2301,26 @@
+ 	EDIT_AdjustFormatRect(es);
+ }
+ 
++
++/* A width change to the current formatting rectangle already includes the margins.
++ * Reflow the text even when the previous line was wider than the new rectangle. */
++static void EDIT_SetFormatWidth(EDITSTATE *es, const RECT *rc)
++{
++    RECT client;
++
++    if (!(es->style & (ES_AUTOHSCROLL | WS_BORDER)) &&
++        !(GetWindowLongPtrW(es->hwndSelf, GWL_EXSTYLE) & WS_EX_CLIENTEDGE) &&
++        rc->left == es->format_rect.left && rc->top == es->format_rect.top &&
++        rc->bottom == es->format_rect.bottom && !IsRectEmpty(rc) &&
++        GetClientRect(es->hwndSelf, &client) && rc->left >= client.left &&
++        rc->right <= client.right && rc->right - rc->left >= es->char_width)
++    {
++        es->format_rect.right = rc->right;
++        EDIT_AdjustFormatRect(es);
++    }
++    else
++        EDIT_SetRectNP(es, rc);
++}
+ 
+ /*********************************************************************
+  *
+@@ -4528,14 +4548,14 @@
+     case EM_SETRECT:
+         if ((es->style & ES_MULTILINE) && lParam)
+         {
+-            EDIT_SetRectNP(es, (RECT *)lParam);
++            EDIT_SetFormatWidth(es, (RECT *)lParam);
+             EDIT_UpdateText(es, NULL, TRUE);
+         }
+         break;
+ 
+     case EM_SETRECTNP:
+         if ((es->style & ES_MULTILINE) && lParam)
+-            EDIT_SetRectNP(es, (LPRECT)lParam);
++            EDIT_SetFormatWidth(es, (LPRECT)lParam);
+         break;
+ 
+     case EM_SCROLL:
