@@ -1083,3 +1083,20 @@ rebuilding including region creation. setup and analyse accumulate DC
 setup and ScriptStringAnalyse times during the set. calls and units
 count analyses and input units across them. Timing fields overlap.
 The probe cannot identify time spent outside Wine's EDIT implementation.
+
+Trial 51059164246 captured 510 user32 sets on each edit-long architecture.
+AutoCAD used v6 exclusively for the captured sets. All 268 instances of
+the seven-line 557-unit group exceeded 16 ms. Median total 40728 us,
+23 analyses over 3490 units and 40295 us inside ScriptStringAnalyse.
+The separate notification peaked at 5 us across 5131 samples.
+
+Trial 51069290907 adds shape-cost.patch. Use the same commands above.
+The summary now requires both EDIT and shaping samples. It ranks successful
+non-password SSA_TAB glyph analyses of at least 32 UTF-16 units by total
+time across the session. These include startup and may include other
+callers. ctrl counts ASCII controls, run is the longest identical-unit
+sequence. Font height and weight are logical values. Times in microseconds
+cover ScriptItemize, fallback checks, fallback handling including font
+selection, ScriptShape and ScriptPlace. Other includes allocations and
+layout. Logging overhead affects the enclosing EDIT timer. No text or
+font names are emitted by the probe.

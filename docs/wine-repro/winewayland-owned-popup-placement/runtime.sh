@@ -17,7 +17,7 @@ popup_runtime() {
         vkclip3) run=50663240292 artifact=vk-clip-v3-debug commit=f660d13 pkg=vk-clip-v3-50663240292 ;;
         workarea) run=50677980728 artifact=max-frame-debug commit=32db64f pkg=max-frame-50677980728 ;;
         packet) run=50864182529 artifact=port-source-debug commit=be91a7c pkg=port-source-50864182529 ;;
-        editcost) run=51059164246 artifact=edit-cost commit=fbc639d pkg=edit-cost-51059164246 ;;
+        editcost) run=51069290907 artifact=edit-cost commit=2479491 pkg=edit-cost-51069290907 ;;
         clean) run=50909429730 artifact=webview-clean commit=185bd83 pkg=webview-clean-50909429730 ;;
         slots|presenter) run=50896831913 artifact=webview-$mode-debug commit=67c1800 pkg=webview-$mode-50896831913 ;;
         remote|finish) run=50886367636 artifact=webview-$mode-debug commit=fcd8b24 pkg=webview-$mode-50886367636 ;;
@@ -59,7 +59,7 @@ popup_runtime() {
         local manifest
         manifest="$(dirname "${BASH_SOURCE[0]}")/../../../patches/candidates/wayland-presenter-clean/manifest"
         if [[ $mode == editcost ]]; then
-            { cat "$manifest"; echo "a59b17eb1191bd32 edit-cost.patch"; echo "51d3227dfa3c31fc edit-v6-cost.patch"; } > "$dest/expected-edit"
+            { cat "$manifest"; echo "a59b17eb1191bd32 edit-cost.patch"; echo "51d3227dfa3c31fc edit-v6-cost.patch"; echo "47da0566a7142d47 shape-cost.patch"; } > "$dest/expected-edit"
             manifest="$dest/expected-edit"
         fi
         awk '/  winewayland-client-subsurface-zorder.patch$/ {show=1} show && /^[0-9a-f]+  .*\.patch$/ {print $1, $2}' "$info" | diff -u "$manifest" - || return 1

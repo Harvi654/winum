@@ -248,7 +248,7 @@ else
 fi
 if [[ $mode == normal || $mode == dim ]]; then
     if [[ $runtime_package == editcost ]]; then
-        export WINEDEBUG='-all,+pid,+timestamp,acad.exe:trace+editcost,acad.exe:trace+editv6,acad.exe:trace+loaddll'
+        export WINEDEBUG='-all,+pid,+timestamp,acad.exe:trace+editcost,acad.exe:trace+editv6,acad.exe:trace+shapeprobe,acad.exe:trace+loaddll'
         echo "Blank drawing only. DYNMODE 3, DYNPROMPT 1. DIM hover for 10s, Esc, close. No markers."
     elif [[ $mode == dim ]]; then
         export WINEDEBUG='-all,+pid,+timestamp,acad.exe:trace+key,acad.exe:trace+waylanddrv,acad.exe:trace+cursor'
