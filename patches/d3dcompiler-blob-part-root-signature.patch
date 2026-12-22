@@ -1,0 +1,251 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] d3dcompiler: Extract root signature blob parts.
+
+AI-assisted (Codex; v2 by Claude), original code; LGPL-2.1-or-later. Not submitted upstream.
+
+Windows 10 build 19045.6466 returns a one-section DXBC containing RTS0
+from d3dcompiler_47, for either a shader containing the section or a
+standalone root signature. When a container holds several RTS0
+sections, it returns the first one in directory order. A shader
+without RTS0 returns E_FAIL. Nonzero flags return D3DERR_INVALIDCALL.
+
+Wine 11.23 does not select RTS0 for D3D_BLOB_ROOT_SIGNATURE. AutoCAD
+then builds root signatures that do not match its shaders. Select the
+first RTS0 section and use the existing DXBC serializer. Limit the
+change to version 47, which was measured, and keep the existing
+argument validation and handling for all other parts.
+
+2026-12-07 v1: Add the implementation after the measured test passed
+on Windows on both architectures.
+
+2026-12-07 v2: Return the first of several RTS0 sections instead of
+failing, as Windows 10 does (measured in the DBCT round on both
+architectures); add three two-section inputs to the test.
+
+diff --git a/dlls/d3dcompiler_43/blob.c b/dlls/d3dcompiler_43/blob.c
+--- a/dlls/d3dcompiler_43/blob.c
++++ b/dlls/d3dcompiler_43/blob.c
+@@ -184,6 +184,12 @@
+             if (tag == TAG_PCSG) add = TRUE;
+             break;
+ 
++#if D3D_COMPILER_VERSION >= 47
++        case D3D_BLOB_ROOT_SIGNATURE:
++            if (tag == TAG_RTS0) add = TRUE;
++            break;
++#endif
++
+         case D3D_BLOB_ALL_SIGNATURE_BLOB:
+             if (tag == TAG_ISGN || tag == TAG_OSGN || tag == TAG_OSG5 || tag == TAG_PCSG) add = TRUE;
+             break;
+@@ -271,6 +277,14 @@
+                 section_count = 0;
+             break;
+ 
++#if D3D_COMPILER_VERSION >= 47
++        case D3D_BLOB_ROOT_SIGNATURE:
++            /* Several sections: Windows returns the first one. */
++            if (section_count > 1)
++                section_count = 1;
++            break;
++#endif
++
+         case D3D_BLOB_INPUT_AND_OUTPUT_SIGNATURE_BLOB:
+             if (section_count != 2)
+                 section_count = 0;
+diff --git a/dlls/d3dcompiler_43/d3dcompiler_private.h b/dlls/d3dcompiler_43/d3dcompiler_private.h
+--- a/dlls/d3dcompiler_43/d3dcompiler_private.h
++++ b/dlls/d3dcompiler_43/d3dcompiler_private.h
+@@ -526,6 +526,7 @@
+ #define TAG_OSG5 MAKE_TAG('O', 'S', 'G', '5')
+ #define TAG_PCSG MAKE_TAG('P', 'C', 'S', 'G')
+ #define TAG_RDEF MAKE_TAG('R', 'D', 'E', 'F')
++#define TAG_RTS0 MAKE_TAG('R', 'T', 'S', '0')
+ #define TAG_SDBG MAKE_TAG('S', 'D', 'B', 'G')
+ #define TAG_STAT MAKE_TAG('S', 'T', 'A', 'T')
+ #define TAG_XNAP MAKE_TAG('X', 'N', 'A', 'P')
+diff --git a/dlls/d3dcompiler_43/tests/blob.c b/dlls/d3dcompiler_43/tests/blob.c
+--- a/dlls/d3dcompiler_43/tests/blob.c
++++ b/dlls/d3dcompiler_43/tests/blob.c
+@@ -910,12 +910,181 @@
+ #endif
+ #endif
+ 
++#if D3D_COMPILER_VERSION >= 47
++static void test_get_root_signature_blob_part(void)
++{
++    /* Original pixel shader and root signature from measure.c in winum's
++     * d3dcompiler-blob-part-root-signature reproducer. */
++    static const DWORD shader_rts0[] =
++    {
++        0x43425844, 0xf4431557, 0x6cc201f8, 0xcdfcc0c8, 0x740da81c, 0x00000001, 0x000002bc,
++        0x00000006, 0x00000038, 0x00000148, 0x00000158, 0x0000018c, 0x000001e8, 0x00000284,
++        0x46454452, 0x00000108, 0x00000001, 0x0000006c, 0x00000001, 0x0000003c, 0xffff0501,
++        0x00000500, 0x000000e0, 0x25441313, 0x0000003c, 0x00000018, 0x00000028, 0x00000028,
++        0x00000024, 0x0000000c, 0x00000000, 0x00000064, 0x00000000, 0x00000000, 0x00000000,
++        0x00000000, 0x00000000, 0x00000001, 0x00000001, 0x00000000, 0x00000000, 0x75706e49,
++        0xabab0074, 0x00000064, 0x00000001, 0x00000084, 0x00000010, 0x00000000, 0x00000000,
++        0x000000ac, 0x00000000, 0x00000010, 0x00000002, 0x000000bc, 0x00000000, 0xffffffff,
++        0x00000000, 0xffffffff, 0x00000000, 0x6f6c6f63, 0x6c660072, 0x3474616f, 0xababab00,
++        0x00030001, 0x00040001, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
++        0x00000000, 0x000000b2, 0x7263694d, 0x666f736f, 0x52282074, 0x4c482029, 0x53204c53,
++        0x65646168, 0x6f432072, 0x6c69706d, 0x31207265, 0x00312e30, 0x4e475349, 0x00000008,
++        0x00000000, 0x00000008, 0x4e47534f, 0x0000002c, 0x00000001, 0x00000008, 0x00000020,
++        0x00000000, 0x00000000, 0x00000003, 0x00000000, 0x0000000f, 0x545f5653, 0x65677261,
++        0xabab0074, 0x58454853, 0x00000054, 0x00000051, 0x00000015, 0x0100086a, 0x07000059,
++        0x00308e46, 0x00000000, 0x00000000, 0x00000000, 0x00000001, 0x00000000, 0x03000065,
++        0x001020f2, 0x00000000, 0x07000036, 0x001020f2, 0x00000000, 0x00308e46, 0x00000000,
++        0x00000000, 0x00000000, 0x0100003e, 0x54415453, 0x00000094, 0x00000002, 0x00000000,
++        0x00000000, 0x00000001, 0x00000000, 0x00000000, 0x00000000, 0x00000001, 0x00000000,
++        0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
++        0x00000000, 0x00000000, 0x00000000, 0x00000001, 0x00000000, 0x00000000, 0x00000000,
++        0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
++        0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
++        0x30535452, 0x00000030, 0x00000002, 0x00000001, 0x00000018, 0x00000000, 0x00000030,
++        0x00000000, 0x00000002, 0x00000000, 0x00000024, 0x00000000, 0x00000000, 0x00000000,
++    };
++    static const DWORD shader_plain[] =
++    {
++        0x43425844, 0x3b83623a, 0x13e1dccf, 0x32035c05, 0xf664fcc0, 0x00000001, 0x00000280,
++        0x00000005, 0x00000034, 0x00000144, 0x00000154, 0x00000188, 0x000001e4, 0x46454452,
++        0x00000108, 0x00000001, 0x0000006c, 0x00000001, 0x0000003c, 0xffff0501, 0x00000500,
++        0x000000e0, 0x25441313, 0x0000003c, 0x00000018, 0x00000028, 0x00000028, 0x00000024,
++        0x0000000c, 0x00000000, 0x00000064, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
++        0x00000000, 0x00000001, 0x00000001, 0x00000000, 0x00000000, 0x75706e49, 0xabab0074,
++        0x00000064, 0x00000001, 0x00000084, 0x00000010, 0x00000000, 0x00000000, 0x000000ac,
++        0x00000000, 0x00000010, 0x00000002, 0x000000bc, 0x00000000, 0xffffffff, 0x00000000,
++        0xffffffff, 0x00000000, 0x6f6c6f63, 0x6c660072, 0x3474616f, 0xababab00, 0x00030001,
++        0x00040001, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
++        0x000000b2, 0x7263694d, 0x666f736f, 0x52282074, 0x4c482029, 0x53204c53, 0x65646168,
++        0x6f432072, 0x6c69706d, 0x31207265, 0x00312e30, 0x4e475349, 0x00000008, 0x00000000,
++        0x00000008, 0x4e47534f, 0x0000002c, 0x00000001, 0x00000008, 0x00000020, 0x00000000,
++        0x00000000, 0x00000003, 0x00000000, 0x0000000f, 0x545f5653, 0x65677261, 0xabab0074,
++        0x58454853, 0x00000054, 0x00000051, 0x00000015, 0x0100086a, 0x07000059, 0x00308e46,
++        0x00000000, 0x00000000, 0x00000000, 0x00000001, 0x00000000, 0x03000065, 0x001020f2,
++        0x00000000, 0x07000036, 0x001020f2, 0x00000000, 0x00308e46, 0x00000000, 0x00000000,
++        0x00000000, 0x0100003e, 0x54415453, 0x00000094, 0x00000002, 0x00000000, 0x00000000,
++        0x00000001, 0x00000000, 0x00000000, 0x00000000, 0x00000001, 0x00000000, 0x00000000,
++        0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
++        0x00000000, 0x00000000, 0x00000001, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
++        0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
++        0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
++    };
++    static const DWORD root_only[] =
++    {
++        0x43425844, 0x6f01a202, 0xb6622d71, 0xb8391689, 0x7f3c29b0, 0x00000001, 0x00000058,
++        0x00000001, 0x00000024, 0x30535452, 0x0000002c, 0x00000001, 0x00000001, 0x00000018,
++        0x00000000, 0x0000002c, 0x00000000, 0x00000002, 0x00000000, 0x00000024, 0x00000000,
++        0x00000000,
++    };
++    static const DWORD shader_root_part[] =
++    {
++        0x43425844, 0xff3ecb5e, 0x7fb5a2d1, 0x035b4dfd, 0x605d991e, 0x00000001, 0x0000005c,
++        0x00000001, 0x00000024, 0x30535452, 0x00000030, 0x00000002, 0x00000001, 0x00000018,
++        0x00000000, 0x00000030, 0x00000000, 0x00000002, 0x00000000, 0x00000024, 0x00000000,
++        0x00000000, 0x00000000,
++    };
++    /* Two RTS0 sections (1.1 then 1.0, 1.0 then 1.1, 1.1 twice) taken from
++     * the fixtures above; Windows returns the first one. */
++    static const DWORD root_11_10[] =
++    {
++        0x43425844, 0xd269004a, 0x185849b7, 0x75f5ca44, 0xfac4ea2e, 0x00000001, 0x00000094,
++        0x00000002, 0x00000028, 0x00000060, 0x30535452, 0x00000030, 0x00000002, 0x00000001,
++        0x00000018, 0x00000000, 0x00000030, 0x00000000, 0x00000002, 0x00000000, 0x00000024,
++        0x00000000, 0x00000000, 0x00000000, 0x30535452, 0x0000002c, 0x00000001, 0x00000001,
++        0x00000018, 0x00000000, 0x0000002c, 0x00000000, 0x00000002, 0x00000000, 0x00000024,
++        0x00000000, 0x00000000,
++    };
++    static const DWORD root_10_11[] =
++    {
++        0x43425844, 0x28838a5c, 0x74729a04, 0x6fbd9660, 0xc1ca0a32, 0x00000001, 0x00000094,
++        0x00000002, 0x00000028, 0x0000005c, 0x30535452, 0x0000002c, 0x00000001, 0x00000001,
++        0x00000018, 0x00000000, 0x0000002c, 0x00000000, 0x00000002, 0x00000000, 0x00000024,
++        0x00000000, 0x00000000, 0x30535452, 0x00000030, 0x00000002, 0x00000001, 0x00000018,
++        0x00000000, 0x00000030, 0x00000000, 0x00000002, 0x00000000, 0x00000024, 0x00000000,
++        0x00000000, 0x00000000,
++    };
++    static const DWORD root_11_11[] =
++    {
++        0x43425844, 0x8c9127e6, 0xd384a5eb, 0xf2e9c56b, 0x431b0e20, 0x00000001, 0x00000098,
++        0x00000002, 0x00000028, 0x00000060, 0x30535452, 0x00000030, 0x00000002, 0x00000001,
++        0x00000018, 0x00000000, 0x00000030, 0x00000000, 0x00000002, 0x00000000, 0x00000024,
++        0x00000000, 0x00000000, 0x00000000, 0x30535452, 0x00000030, 0x00000002, 0x00000001,
++        0x00000018, 0x00000000, 0x00000030, 0x00000000, 0x00000002, 0x00000000, 0x00000024,
++        0x00000000, 0x00000000, 0x00000000,
++    };
++    static const DWORD output_signature[] =
++    {
++        0x43425844, 0xedf9567d, 0x1277a9ef, 0xa46c5e68, 0x51a30934, 0x00000001, 0x00000058,
++        0x00000001, 0x00000024, 0x4e47534f, 0x0000002c, 0x00000001, 0x00000008, 0x00000020,
++        0x00000000, 0x00000000, 0x00000003, 0x00000000, 0x0000000f, 0x545f5653, 0x65677261,
++        0xabab0074,
++    };
++
++    static const struct
++    {
++        const DWORD *input;
++        SIZE_T input_size;
++        D3D_BLOB_PART part;
++        UINT flags;
++        HRESULT hr;
++        const DWORD *output;
++        SIZE_T output_size;
++    }
++    tests[] =
++    {
++        {shader_rts0, sizeof(shader_rts0), D3D_BLOB_ROOT_SIGNATURE, 0,
++            S_OK, shader_root_part, sizeof(shader_root_part)},
++        {shader_plain, sizeof(shader_plain), D3D_BLOB_ROOT_SIGNATURE, 0, E_FAIL},
++        {root_only, sizeof(root_only), D3D_BLOB_ROOT_SIGNATURE, 0, S_OK, root_only, sizeof(root_only)},
++        {root_11_10, sizeof(root_11_10), D3D_BLOB_ROOT_SIGNATURE, 0,
++            S_OK, shader_root_part, sizeof(shader_root_part)},
++        {root_10_11, sizeof(root_10_11), D3D_BLOB_ROOT_SIGNATURE, 0, S_OK, root_only, sizeof(root_only)},
++        {root_11_11, sizeof(root_11_11), D3D_BLOB_ROOT_SIGNATURE, 0,
++            S_OK, shader_root_part, sizeof(shader_root_part)},
++        {shader_rts0, sizeof(shader_rts0), D3D_BLOB_ROOT_SIGNATURE, 1, D3DERR_INVALIDCALL},
++        {shader_plain, sizeof(shader_plain), D3D_BLOB_ROOT_SIGNATURE, 1, D3DERR_INVALIDCALL},
++        {root_only, sizeof(root_only), D3D_BLOB_ROOT_SIGNATURE, 1, D3DERR_INVALIDCALL},
++        {shader_rts0, sizeof(shader_rts0), D3D_BLOB_OUTPUT_SIGNATURE_BLOB, 0,
++            S_OK, output_signature, sizeof(output_signature)},
++        {shader_plain, sizeof(shader_plain), D3D_BLOB_OUTPUT_SIGNATURE_BLOB, 0,
++            S_OK, output_signature, sizeof(output_signature)},
++    };
++    unsigned int i;
++    ID3DBlob *blob;
++    SIZE_T size;
++    HRESULT hr;
++
++    for (i = 0; i < ARRAY_SIZE(tests); ++i)
++    {
++        winetest_push_context("case %u", i);
++        blob = NULL;
++        hr = D3DGetBlobPart(tests[i].input, tests[i].input_size, tests[i].part, tests[i].flags, &blob);
++        ok(hr == tests[i].hr, "Got hr %#lx, expected %#lx.\n", hr, tests[i].hr);
++        ok(!!blob == !!tests[i].output, "Got blob %p, expected %s.\n", blob,
++                tests[i].output ? "a blob" : "NULL");
++        if (blob)
++        {
++            size = ID3D10Blob_GetBufferSize(blob);
++            ok(size == tests[i].output_size, "Got size %llu, expected %llu.\n",
++                    (unsigned long long)size, (unsigned long long)tests[i].output_size);
++            if (tests[i].output && size == tests[i].output_size)
++                ok(!memcmp(ID3D10Blob_GetBufferPointer(blob), tests[i].output, size), "Unexpected blob contents.\n");
++            ID3D10Blob_Release(blob);
++        }
++        winetest_pop_context();
++    }
++}
++#endif
++
+ START_TEST(blob)
+ {
+ #if D3D_COMPILER_VERSION >= 43
+     test_create_blob();
+     test_get_blob_part();
+     test_get_blob_part2();
++#if D3D_COMPILER_VERSION >= 47
++    test_get_root_signature_blob_part();
++#endif
+ #if D3D_COMPILER_VERSION >= 46
+     test_D3DReadFileToBlob();
+     test_D3DWriteBlobToFile();

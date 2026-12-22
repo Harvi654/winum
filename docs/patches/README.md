@@ -1,11 +1,12 @@
 # Patch status overview
 
-One row per patch of `patches/series` (winum-11.23-1 candidate, 85 patches), in
-series order. Details, dates and evidence are on each patch's page, which
-is authoritative; this table is updated with every release (last:
-winum-11.23-1 candidate, 2026-11-29). The L1 column follows the page markers that
-`scripts/check-series.sh` checks (85 of 85: L1 74, L3 only 9, known
-deviation 2). "Since" is the first winum release with the patch. Earlier
+The winum-11.23-2 candidate contains 90 patches in `patches/series`
+order. Each page records the evidence for its patch. The L1 column
+follows the markers checked by `scripts/check-series.sh`. There are
+78 L1 entries, 10 L3-only exceptions and two known deviations.
+"Since" gives the first release or proposed release. The L2 column
+records individual checks. See the [candidate notes](../release/winum-11.23-2.md)
+for the separate collection comparison. Earlier
 versions of this file: `docs/archive/patches-overview-2026-11-06.md` and
 the git history.
 
@@ -35,10 +36,10 @@ not planned for the patch.
 | 15 | [riched20-caret-rewrap](riched20-caret-rewrap.md) | riched20 | 11.20-1 | yes | yes | - | - | yes | confirm | - |
 | 16 | [riched20-scf-word-insertion-point](riched20-scf-word-insertion-point.md) | riched20 | 11.20-1 | yes | yes | - | - | yes | confirm | - |
 | 17 | [riched20-textfont-applytmp](riched20-textfont-applytmp.md) | riched20 | 11.20-1 | yes | yes | - | - | yes | confirm | - |
-| 18 | [riched20-default-tab-stop](riched20-default-tab-stop.md) | riched20 | 11.23-1 | pending | yes | pending | - | yes (11.22 overlay) | - | yes |
-| 19 | [riched20-textrange-expand-paragraph](riched20-textrange-expand-paragraph.md) | riched20 | 11.23-1 | pending | yes | pending | - | yes (11.22 overlay) | - | yes |
-| 20 | [riched20-target-device-scroll](riched20-target-device-scroll.md) | riched20 | 11.23-1 | pending | yes | pending | - | yes (11.22 overlay) | - | yes |
-| 21 | [ole32-revokedragdrop-cross-process](ole32-revokedragdrop-cross-process.md) | ole32 | 11.23-1 | pending | yes | pending | - | yes (11.22 overlay) | - | yes |
+| 18 | [riched20-default-tab-stop](riched20-default-tab-stop.md) | riched20 | 11.23-1 | yes | yes | yes (11.22) | - | yes (11.22 overlay) | - | yes |
+| 19 | [riched20-textrange-expand-paragraph](riched20-textrange-expand-paragraph.md) | riched20 | 11.23-1 | yes | yes | yes (11.22) | - | yes (11.22 overlay) | - | yes |
+| 20 | [riched20-target-device-scroll](riched20-target-device-scroll.md) | riched20 | 11.23-1 | yes | yes | pending | - | yes (11.22 overlay) | - | yes |
+| 21 | [ole32-revokedragdrop-cross-process](ole32-revokedragdrop-cross-process.md) | ole32 | 11.23-1 | yes | yes | yes (11.22) | - | yes (11.22 overlay) | - | yes |
 | 22 | [rpcrt4-ndrstubcall3](rpcrt4-ndrstubcall3.md) | rpcrt4 | 11.20-1 | yes | L3 only | - | - | yes | confirm | - |
 | 23 | [server-mousemove-on-show-hide](server-mousemove-on-show-hide.md) | server | 11.20-1 | yes | yes | - | - | yes | confirm | - |
 | 24 | [shell32-folderview-selection](shell32-folderview-selection.md) | shell32 | 11.20-1 | yes | yes | - | - | yes | confirm | - |
@@ -102,23 +103,29 @@ not planned for the patch.
 | 82 | [wbemdisp-method-invoke](wbemdisp-method-invoke.md) | wbemdisp | 11.22-3 | yes | yes | yes | yes | yes | - | yes |
 | 83 | [msado15-stream-charset](msado15-stream-charset.md) | msado15 | 11.22-3 | yes | yes | yes | yes | yes | - | yes |
 | 84 | [win32u-font-smoothing](win32u-font-smoothing.md) | win32u | 11.22-3 | yes | yes | yes | yes | yes | - | yes |
-| 85 | [msxml3-selection-removeall](msxml3-selection-removeall.md) | msxml3 | 11.23-1 | pending | yes | yes (11.22) | yes | Inventor (11.22) | - | yes |
+| 85 | [msxml3-selection-removeall](msxml3-selection-removeall.md) | msxml3 | 11.23-1 | yes | yes | yes (11.22) | yes | Inventor (11.22) | - | yes |
+| 86 | [server-restore-ancestor-visibility](server-restore-ancestor-visibility.md) | server | 11.23-1 | yes | yes | yes | - | Inventor | - | yes |
+| 87 | [d3dcompiler-blob-part-root-signature](d3dcompiler-blob-part-root-signature.md) | d3dcompiler_47 | 11.23-2 | yes | yes | yes | yes | yes | - | yes |
+| 88 | [win32u-blank-separator-chars](win32u-blank-separator-chars.md) | win32u | 11.23-2 | yes | yes | yes | - | yes | - | yes |
+| 89 | [winewayland-client-subsurface-zorder](winewayland-client-subsurface-zorder.md) | winewayland.drv | 11.23-2 | yes | L3 only | yes | yes | yes | - | yes |
+| 90 | [win32u-cursor-foreign-process](win32u-cursor-foreign-process.md) | win32u, server | 11.23-2 | yes | yes | yes | yes | yes | - | yes |
 
 ## By release
 
 | Release | Date | Patches | New in it |
 | --- | --- | --- | --- |
-| [winum-11.20-1](../release/winum-11.20-1.md) | 2026-11-11 | 62 | rows 1-62: the Inventor project's former `wine-11.20-6` series, the SOLIDWORKS fixes, 17 MSI feature-selection fixes, typelib cache, OpenGL pixel format |
-| [winum-11.20-2](../release/winum-11.20-2.md) | 2026-11-12 | 66 | rows 63-66: Import CAD Reference Model (ole32, packager), contributed by @krokosik |
+| [winum-11.20-1](../release/winum-11.20-1.md) | 2026-11-11 | 62 | rows 1-17 and 22-66, the Inventor project's former `wine-11.20-6` series, the SOLIDWORKS fixes, 17 MSI feature-selection fixes, typelib cache, OpenGL pixel format |
+| [winum-11.20-2](../release/winum-11.20-2.md) | 2026-11-12 | 66 | rows 67-70, Import CAD Reference Model (ole32, packager), contributed by @krokosik |
 | [winum-11.22-1](../release/winum-11.22-1.md) | 2026-11-16 | 66 | the same 66 on Wine 11.22 |
-| [winum-11.22-2](../release/winum-11.22-2.md) | 2026-11-23 | 73 | rows 67-73: Inventor's Open/Save dialogs (shell32), msxml3 same node (@Lukas10999), AutoCAD Save As (ucrtbase) and "Connection Lost" (server) |
-| [winum-11.22-3](../release/winum-11.22-3.md) | 2026-11-25 | 80 | rows 74-80: Inventor Nastran 2027 (token integrity in server and ntdll, per-user COM classes, HKCR reads, WMI methods, ADODB.Stream text), ClearType font smoothing (@krokosik) |
-| [winum-11.23-1](../release/winum-11.23-1.md) | pending | 85 | Wine 11.23 rebase, three RichEdit changes, the ole32 drag-and-drop fix and MSXML selection removal |
+| [winum-11.22-2](../release/winum-11.22-2.md) | 2026-11-23 | 73 | rows 71-77, Inventor's Open/Save dialogs (shell32), msxml3 same node (@Lukas10999), AutoCAD Save As (ucrtbase) and "Connection Lost" (server) |
+| [winum-11.22-3](../release/winum-11.22-3.md) | 2026-11-25 | 80 | rows 78-84, Inventor Nastran 2027 (token integrity in server and ntdll, per-user COM classes, HKCR reads, WMI methods, ADODB.Stream text), ClearType font smoothing (@krokosik) |
+| [winum-11.23-1](../release/winum-11.23-1.md) | 2026-12-03 | 86 | rows 18-21 and 85-86, Wine 11.23 rebase, three RichEdit changes, ole32 drag-and-drop, MSXML selection removal and ancestor visibility |
+| [winum-11.23-2](../release/winum-11.23-2.md) | candidate | 90 | rows 87-90, root signature extraction, blank separators, Wayland stacking and cross-process cursors |
 
 ## What is missing, by kind
 
 Every patch of the series has a Wine test that passed on Windows 10 or a
-recorded exception (`check-series.sh`, 85 of 85). L5 is the maintainer's
+recorded exception (`check-series.sh`, 90 of 90). L5 is the maintainer's
 confirmation after a week of use; rows marked **confirm** wait for it.
 SOLIDWORKS and AutoCAD L4 are recorded as deferred where the program was
 not being worked on. Open measurements and follow-ups are on each page and

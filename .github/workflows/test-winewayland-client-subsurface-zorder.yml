@@ -1,0 +1,137 @@
+# L2 and L3 of the candidate winewayland-client-subsurface-zorder, paired:
+# baseline = the trial series without the candidate, candidate = with it.
+# Each variant builds Wine with its tests (scripts/test-series.sh), runs the
+# user32 and win32u suites under Xvfb (X11 driver, the usual L2), then the
+# same Wine under the Wayland driver with lavapipe, twice
+# (scripts/test-wayland-zorder.sh): under KWin's virtual backend (KDE Plasma
+# is the target desktop) present-stack-vk in its three placements, read back
+# from WAYLAND_DEBUG by wl-stack.py, a few window test units for the paired
+# Wayland L2, and present-churn-vk (window changes while a Vulkan child
+# presents from another thread), checked for invalid subsurface requests
+# and the order of two recreated popups; under a headless Weston the same
+# without the units (Weston 15.0.1 aborts on its own assertion under the
+# user32 tests, 2026-12-09). Publishes nothing.
+name: Compare the winewayland client subsurface z-order candidate
+on:
+  push:
+    branches: ['test-run/winum-11.23-2-wayland-zorder-trial']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: winewayland-client-subsurface-zorder-l2
+  cancel-in-progress: true
+jobs:
+  suites:
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [baseline, candidate]
+    runs-on: ubuntu-24.04
+    container: archlinux:base-devel
+    timeout-minutes: 340
+    env:
+      VARIANT: ${{ matrix.variant }}
+      TESTS: user32 win32u
+      GROUP: zorder
+      MAKE_L1: '0'
+      WORK: /tmp/zorder-tests
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Dependencies (official Arch repositories)
+        run: |
+          pacman-key --init
+          pacman -Syu --noconfirm --needed git python curl xz mingw-w64-gcc xorg-server-xvfb xorg-xauth \
+            alsa-lib libpulse gnutls krb5 dbus fontconfig freetype2 ttf-dejavu \
+            libx11 libxext libxi libxrandr libxrender libxcursor libxcomposite libxinerama libxxf86vm libxkbcommon \
+            wayland wayland-protocols mesa libglvnd vulkan-icd-loader vulkan-headers vulkan-swrast weston kwin \
+            gst-plugins-base-libs sdl2 libcups libgphoto2 sane libpcap v4l-utils pcsclite unixodbc ocl-icd opencl-headers giflib
+          mkdir -p /tmp/vkinc
+          cp -r /usr/include/vulkan /usr/include/vk_video /tmp/vkinc/
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Build and run the user32 and win32u suites (X11)
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          if [[ "$VARIANT" == baseline ]]; then
+            sed -i '/^winewayland-client-subsurface-zorder\.patch$/d' patches/series
+          fi
+          grep -c . patches/series
+          bash scripts/test-series.sh series out
+      - name: Wayland driver (KWin virtual backend, lavapipe)
+        if: always()
+        run: |
+          src=$(ls -d "$WORK"/wine-*/build)
+          if [[ "$VARIANT" == baseline ]]; then export EXPECT="" CHURN_CHECK=0; else export EXPECT="A B B" CHURN_CHECK=1; fi
+          COMPOSITOR=kwin bash scripts/test-wayland-zorder.sh "$src" out/wayland
+      - name: Wayland driver (headless Weston, lavapipe, no units)
+        if: always()
+        run: |
+          src=$(ls -d "$WORK"/wine-*/build)
+          if [[ "$VARIANT" == baseline ]]; then export EXPECT="" CHURN_CHECK=0; else export EXPECT="A B B" CHURN_CHECK=1; fi
+          # Weston 15 aborts on its own assertions under this load: what the
+          # abort left unobserved is reported as incomplete, a failure seen
+          # before it still fails; KWin above is the gate
+          COMPOSITOR=weston WAYLAND_UNITS=- COMP_END_INCOMPLETE=1 bash scripts/test-wayland-zorder.sh "$src" out/wayland-weston
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: zorder-l2-${{ matrix.variant }}
+          path: |
+            out/results-series-zorder.json
+            out/logs/
+            out/wayland/*.out
+            out/wayland/*.wl.gz
+            out/wayland/kwin-*.log
+            out/wayland/results-wayland.json
+            out/wayland/logs/
+            out/wayland-weston/*.out
+            out/wayland-weston/*.wl.gz
+            out/wayland-weston/weston-*.log
+          if-no-files-found: warn
+  compare:
+    needs: suites
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: zorder-l2-*
+          path: results
+      - name: Compare (X11 suites, then the Wayland units)
+        run: |
+          mkdir -p x11/baseline x11/candidate wl/baseline wl/candidate
+          for v in baseline candidate; do
+            cp results/zorder-l2-$v/results-series-zorder.json x11/$v/ || true
+            cp results/zorder-l2-$v/wayland/results-wayland.json wl/$v/ || true
+          done
+          # the gate's own checks on synthetic logs first
+          bash scripts/selftest-zorder-gate.sh
+          # a regression, a missing side or an error of the comparison fails
+          # the job; so does an incomplete Wayland pair (compositor ended,
+          # timeout, missing unit): exit 2, re-run until every pair compares
+          # user32 win and msg do not finish under vanilla winewayland: their
+          # main process ends on a Wayland error (msg: wp_pointer_warp_v1
+          # warp_pointer with a null surface) on both sides, so they are
+          # compared where they can be but do not hold the gate; win32u does
+          # win32u.c:792 and :848 (NtUserBuildHimcList, default IME contexts)
+          # failed now only in vanilla, now only with the candidate, on both
+          # architectures, in six runs on 2026-12-09; the patch does not
+          # touch IME contexts
+          flaky="win32u.c:792 win32u.c:848"
+          units="" advisory=""
+          for arch in x86_64 i386; do
+            units="$units win32u.$arch.win32u user32.$arch.win user32.$arch.msg"
+            advisory="$advisory user32.$arch.win user32.$arch.msg"
+          done
+          echo "## X11 (Xvfb): user32, win32u" | tee -a "$GITHUB_STEP_SUMMARY"
+          x11=0; python3 scripts/compare-tests.py compare x11/baseline x11/candidate > x11.md || x11=$?
+          echo "## Wayland (KWin virtual backend): window units" > wl.md
+          wl=0; python3 scripts/compare-tests.py compare wl/baseline wl/candidate \
+            --require-complete --expect-units "$units" --advisory-units "$advisory" \
+            --known-flaky "$flaky" >> wl.md || wl=$?
+          cat x11.md wl.md | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "compare exit: X11 $x11, Wayland $wl"
+          [ "$x11" = 0 ] && [ "$wl" = 0 ]
