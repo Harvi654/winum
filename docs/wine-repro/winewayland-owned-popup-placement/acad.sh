@@ -247,7 +247,7 @@ else
 fi
 if [[ $mode == normal || $mode == dim ]]; then
     if [[ $mode == dim ]]; then
-        export WINEDEBUG='-all,+pid,+timestamp,acad.exe:trace+key,acad.exe:trace+waylanddrv'
+        export WINEDEBUG='-all,+pid,+timestamp,acad.exe:trace+key,acad.exe:trace+waylanddrv,acad.exe:trace+cursor'
         echo "Local key and window trace. Blank drawing only. No private input."
         echo "DYNMODE 3. DYNPROMPT 0 then 1. Each time start DIM, hover a line, tap left Shift, move for 6s, tap left Shift, Esc."
     else

@@ -967,3 +967,11 @@ positive dimensions up to 800 by 160 pixels, a heuristic that can include
 unrelated windows. Changes exclude the first rectangle per window per pair.
 Small SHM counts buffer attachment traces across the process. Compare similar
 durations and motion rates. Reprocess with `python3 -B "$POPUP_DIR/dim.py" "$logdir"`.
+
+For extra Shift presses, run
+`python3 -B "$POPUP_DIR/dim.py" --intervals "$logdir"` to show every
+adjacent interval. Esc and other key-down counts help identify setup
+intervals. Confirm marker order before assigning settings. A dash for
+motion means no samples were observed. Logs from 05abe4b lack the cursor
+channel and only support window and buffer analysis. SHM rates count
+attachments per second, not displayed frames.
