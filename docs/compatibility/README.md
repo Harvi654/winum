@@ -1,0 +1,32 @@
+# Compatibility guide
+
+Start with a visible failure. Find the smallest Windows operation that
+explains it, then check where Wine first diverges. A successful CAD session
+can still hide a regression in another renderer or window arrangement.
+
+| Question | Read first |
+| --- | --- |
+| Who owns this window, where can it draw, and who gets the click? | [Windows and coordinates](windows.md) |
+| The app presents frames. Why is the wrong one visible? | [Rendering and composition](rendering.md) |
+| Is the UI waiting, losing input or doing expensive work? | [Input, text and waits](input.md) |
+| How can another person reproduce or disprove the explanation? | [Evidence and experiment template](evidence.md) |
+| Which combinations matter for the upcoming integration? | [Wayland coverage](wayland.md) |
+| Starting a new Claude or Codex review? | [Independent review brief](review.md) |
+
+## Where to write a finding
+
+1. Keep reusable questions, API references and a short worked example here.
+   Add a new topic to this index when a mechanism spans multiple fixes.
+2. Keep the actual probe, commands and sanitized results in
+   [wine-repro](../wine-repro/). Link the exact revision when the probe
+   lives on a separate branch.
+3. Put implementation history, validation levels and remaining risks on
+   the [patch page](../patches/README.md). Keep rebuild steps in the
+   candidate directory. Only [series](../../patches/series) selects normal patches.
+4. When a result changes, add the new build and conditions to the evidence
+   record. Link the superseding result and retain the earlier counterexample.
+
+[Repository rules](../../AGENTS.md) govern clean-room work, validation and
+review. This guide adds working examples. Its proposed tests carry no
+validation credit until someone runs them. The initial scope is windowing
+and text on Wine 11.23. Recheck source paths and assumptions on each rebase.

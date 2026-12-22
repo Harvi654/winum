@@ -157,6 +157,7 @@ Every patch:
    overview of all of them is [docs/patches/README.md](docs/patches/README.md).
 
 Rules for contributors and AI assistants are in [AGENTS.md](AGENTS.md).
+See the [compatibility guide](docs/compatibility/README.md) for Windows references, Wayland test cases and the independent review brief.
 
 ## About AI
 
