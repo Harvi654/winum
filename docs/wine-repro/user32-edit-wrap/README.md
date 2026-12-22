@@ -81,7 +81,7 @@ Compare ratios on each host. A clean exit does not assert a speed target.
 Windows 10, Windows 11 and clean Wine 185bd83 each completed 14 cases
 on x86_64 and i686. None of the 2688 timed sets reached 16 ms. Maximum
 set times in microseconds (x86_64 / i686) were 1227 / 1073 on Windows 10,
-619 / 777 on Windows 11 and 6310 / 4983 on Wine. Even hard7 and soft_full,
+859 / 777 on Windows 11 and 6310 / 4983 on Wine. Even hard7 and soft_full,
 which read back seven lines and 557 units with an 81-unit first line,
 did not reproduce the application delay. The application returned
 81,81,81,81,81,114,38 in 227 of 228 slow sets and
