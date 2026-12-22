@@ -67,8 +67,10 @@ jobs:
             actual=$(sha256sum "trial/$file")
             test "${actual:0:16}" = "$hash"
           done < "$clean/manifest"
-          cp patches/debug/edit-cost/edit-cost.patch trial/
-          echo edit-cost.patch >> trial/series
+          for file in edit-cost.patch edit-v6-cost.patch; do
+            cp "patches/debug/edit-cost/$file" trial/
+            echo "$file" >> trial/series
+          done
           sed -i 's|wine_apply_patches "\$SRC" "\$HERE/patches"|wine_apply_patches "$SRC" "$HERE/trial"|' scripts/build-wine.sh scripts/test-series.sh
           sed -i "/^commit: /a trial-base:  $BASE" scripts/build-wine.sh
       - name: Build the combined package
@@ -80,8 +82,10 @@ jobs:
           tar -xOf winum-11.23-2-x86_64.tar.xz winum-11.23-2-x86_64/BUILDINFO > BUILDINFO
           grep -Fx "trial-base:  $BASE" BUILDINFO
           grep -A20 '  winewayland-client-subsurface-zorder.patch$' BUILDINFO | awk '{print $1, $2}' | diff -u ../patches/candidates/wayland-presenter-clean/manifest -
-          hash=$(sha256sum ../trial/edit-cost.patch)
-          grep -Fx "${hash:0:16}  edit-cost.patch" BUILDINFO
+          for file in edit-cost.patch edit-v6-cost.patch; do
+            hash=$(sha256sum "../trial/$file")
+            grep -Fx "${hash:0:16}  $file" BUILDINFO
+          done
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: edit-cost

@@ -66,11 +66,16 @@
 +    unsigned int tabs = 0, breaks = 0, spaces = 0, nonascii = 0, length = 0;
      if (!unicode && text)
      {
-@@ -3950,4 +3977,20 @@
+@@ -3950,4 +3977,25 @@
      }
  
++    {
++        static LONG seen;
++        if (TRACE_ON(editcost) && InterlockedIncrement(&seen) == 1)
++            TRACE_(editcost)("active=1\n");
++    }
 +    probe = TRACE_ON(editcost) && (es->style & ES_MULTILINE) && !(es->style & ES_PASSWORD)
-+            && !es->measuring && text && lstrlenW(text) >= 100;
++            && !es->measuring && text && lstrlenW(text) > 0;
 +    if (probe)
 +    {
 +        for (; text[length]; length++)
@@ -87,13 +92,13 @@
 +    }
      if (es->flags & EF_UPDATE)
  	/* fixed this bug once; complain if we see it about to happen again. */
-@@ -3968,4 +4011,5 @@
+@@ -3968,4 +4016,5 @@
  	EDIT_EM_ReplaceSel(es, FALSE, NULL, 0, FALSE, FALSE);
      }
 +    if (probe) replaced = edit_ticks();
      es->x_offset = 0;
      es->flags &= ~EF_MODIFIED;
-@@ -3984,4 +4028,19 @@
+@@ -3984,4 +4033,19 @@
      EDIT_UpdateScrollInfo(es);    
      EDIT_InvalidateUniscribeData(es);
 +    if (probe)
