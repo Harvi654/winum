@@ -8,14 +8,17 @@ mode=${2:-menu}
 readonly runtime_package=${1:-baseline}
 requested_package=$runtime_package
 modeset=y
-if [[ $mode == normal ]]; then
+if [[ $mode == normal || $mode == dim ]]; then
     [[ $runtime_package == clean || $runtime_package == presenter ]] || exit 2
+    if [[ $mode == dim ]]; then
+        [[ $runtime_package == clean && $# == 2 ]] || exit 2
+    fi
     runs=${3:-1}
     [[ $runs =~ ^([1-9]|1[0-9]|20)$ ]] || { echo "Use normal [1-20]" >&2; exit 2; }
     modeset=n
     requested_package=metrics
 elif [[ $runtime_package == clean ]]; then
-    echo "Use clean normal [1-20]" >&2
+    echo "Use clean normal [1-20] or clean dim" >&2
     exit 2
 elif [[ $runtime_package == remote || $runtime_package == finish || $runtime_package == slots || $runtime_package == presenter ]]; then
     [[ $mode == receiver ]] || exit 2
@@ -50,7 +53,7 @@ if [[ ( $requested_package == delkey || $requested_package == phase || $requeste
     mode=check
 fi
 if [[ $package_variant == metrics ]]; then
-    [[ $mode == app-frame || $mode == check || $mode == normal ]] || exit 2
+    [[ $mode == app-frame || $mode == check || $mode == normal || $mode == dim ]] || exit 2
     if [[ $mode == check ]]; then keys=1; mode=app-frame; fi
     : "${FRAME_WORK_RECT:?Set FRAME_WORK_RECT to left,top,right,bottom}"
     python3 - "$FRAME_WORK_RECT" <<'PYRECT'
@@ -80,7 +83,7 @@ if [[ $mode == diagnose ]]; then
 fi
 case $mode in
     menu|dialogs|repeat) ;;
-    normal) frame8=1; command -v flock >/dev/null ;;
+    normal|dim) frame8=1; command -v flock >/dev/null ;;
     app-frame) [[ $package_variant == keepframe || $package_variant == clientframe || $package_variant == metrics ]] || exit 2; frame8=1 ;;
     frame|resize) [[ ${1:-} == vkclip3 || ${1:-} == workarea || ${1:-} == keepframe ]] || exit 2 ;;
     bounds) [[ ${1:-} == bounds || ${1:-} == vkclip2 || ${1:-} == vkclip3 ]] || exit 2 ;;
@@ -148,7 +151,7 @@ fi
 if [[ $requested_package == peer ]]; then
     echo "webview_disable_gpu_requested=$webview_control"
 fi
-if [[ $mode == normal ]]; then
+if [[ $mode == normal || $mode == dim ]]; then
     export WINEDEBUG=-all DXVK_LOG_LEVEL=none VKD3D_DEBUG=none
     unset WAYLAND_DEBUG
     export WINUM_WORK_RECT="$FRAME_WORK_RECT"
@@ -185,7 +188,7 @@ restore_setting() {
         return 1
     fi
 }
-if [[ $mode != normal ]]; then
+if [[ $mode != normal && $mode != dim ]]; then
     test -t 0 || { echo "Use an interactive terminal."; exit 1; }
     command -v python3 >/dev/null
     test -r "$here/roles.py"
@@ -242,14 +245,23 @@ if [[ ${prior:-} != "$modeset" || $frame8 == 1 ]]; then
 else
     echo 'registry=unchanged'
 fi
-if [[ $mode == normal ]]; then
-    echo "Normal session. Close AutoCAD to finish. No terminal input required."
+if [[ $mode == normal || $mode == dim ]]; then
+    if [[ $mode == dim ]]; then
+        export WINEDEBUG='-all,+pid,+timestamp,acad.exe:trace+key,acad.exe:trace+waylanddrv'
+        echo "Local key and window trace. Blank drawing only. No private input."
+        echo "DYNMODE 3. DYNPROMPT 0 then 1. Each time start DIM, hover a line, tap left Shift, move for 6s, tap left Shift, Esc."
+    else
+        echo "Normal session. Close AutoCAD to finish. No terminal input required."
+    fi
     rc=0
     bash "$HOME/inventor-on-linux/scripts/launch.sh" >"$INV_LOGDIR/launcher.txt" 2>&1 || rc=$?
     echo "launcher_exit=$rc"
     if [[ -f $restore ]]; then
         trap - EXIT INT TERM
         restore_setting || exit 1
+    fi
+    if [[ $mode == dim && $rc == 0 ]]; then
+        python3 -B "$here/dim.py" "$INV_LOGDIR" | tee "$INV_LOGDIR/dim-summary.txt"
     fi
     exit "$rc"
 fi
@@ -453,7 +465,7 @@ exit "$((rc || watch_rc))"
 )
 
 batch=
-if [[ $mode != repeat && $mode != normal ]]; then
+if [[ $mode != repeat && $mode != normal && $mode != dim ]]; then
     run_acad
     exit
 fi

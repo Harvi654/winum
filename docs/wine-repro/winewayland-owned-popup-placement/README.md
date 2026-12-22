@@ -947,3 +947,23 @@ patches/candidates/wayland-presenter-clean/README.md. Compare motion
 over empty space, over a line and at an endpoint before placing the
 dimension. Test on a copy. Report responsiveness and whether exit was
 quick. A quick exit without instrumentation is a qualitative observation.
+
+### DIM hover comparison on the clean runtime
+
+Use `FRAME_WORK_RECT=0,0,1920,1040 bash "$POPUP_TEST" clean dim` for that
+work area. This single session enables local key and Wayland traces for
+acad.exe. Use only a blank drawing and test commands. Logs can be large
+and contain sensitive input. Share only dim-summary.txt.
+
+Record original settings. Keep DYNMODE at 3 and DYNPIVIS constant. Draw a
+line. With DYNPROMPT 0, start DIM and hover the line without clicking.
+Tap left Shift, move continuously across the line for six seconds, tap
+left Shift again, then Esc. Repeat with DYNPROMPT 1 at the same speed.
+Restore settings and close without saving. Avoid other left Shift presses.
+Pair labels reflect order only. Check that the perceived difference persists.
+
+Motion gaps measure driver trace cadence, not display latency. Small means
+positive dimensions up to 800 by 160 pixels, a heuristic that can include
+unrelated windows. Changes exclude the first rectangle per window per pair.
+Small SHM counts buffer attachment traces across the process. Compare similar
+durations and motion rates. Reprocess with `python3 -B "$POPUP_DIR/dim.py" "$logdir"`.
