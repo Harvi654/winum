@@ -22,6 +22,7 @@ case ${2:-popup} in
     edit-wrap) run=51042794565 commit=ffedde6 probe=edit-wrap samples=30 ;;
     edit-long) run=51045255088 commit=a43966c probe=edit-long samples=14 ;;
     edit-control) run=51082400582 commit=35f8e0d probe=edit-control samples=6 ;;
+    edit-metrics) run=51100774523 commit=6de0a19 probe=edit-metrics samples=8 ;;
     *) exit 2 ;;
 esac
 bundle="$work/popup-$run"
@@ -61,7 +62,7 @@ for arch in x86_64 i686; do
     log="$trial/$arch.log"
     rc=0
     debug='-all,+pid,trace+loaddll,trace+waylanddrv'
-    if [[ $probe == edit-control || $probe == edit-wrap || $probe == edit-long ]]; then debug='-all,+pid,trace+loaddll'; fi
+    if [[ $probe == edit-metrics || $probe == edit-control || $probe == edit-wrap || $probe == edit-long ]]; then debug='-all,+pid,trace+loaddll'; fi
     if [[ ${1:-} == editcost && $probe == edit-long ]]; then debug+=",trace+editcost,trace+editv6,trace+shapeprobe"; fi
     WINEDEBUG="$debug" timeout 90s "$WINELOADER" "C:\\$probe-$arch.exe" >"$log" 2>&1 || rc=$?
     echo "$arch exit=$rc"

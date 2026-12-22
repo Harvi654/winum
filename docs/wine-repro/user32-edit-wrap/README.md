@@ -148,3 +148,26 @@ font realization and control glyph widths separately before attributing
 the breaks to the wrapping algorithm. DEL here is U+007F in a string,
 independent of the physical Delete key. This is a MEASURE comparison.
 The Wine test suite still needs separate validation.
+
+## Isolate the source of line length differences
+
+Run `bash "$POPUP_BASE" fallback edit-metrics`. Use the printed bundle
+directory from run 51100774523 on Windows 10 and 11. Run the batch file
+from a fresh copy on each system. Compare both architectures.
+
+The requested fonts are Segoe UI (f0) and Arial (f1) at height -12.
+The test records the realized face, DPI, average width, glyph index
+(65535 means missing), GDI extent of 24 repeated units, Uniscribe first
+advance and total width. Glyph numbers are font-specific. The fit column
+counts logical widths that fit in the EDIT format rectangle. Compare it
+with the first line length. w0, w1 and w2 report actual width and first
+line length at one pixel below, exactly at and one pixel above the
+24-unit advance when that width is usable.
+
+Check font substitution first, then GDI and Uniscribe, then EDIT.
+In Wine 11.23 comctl32_v6 EDIT_BuildLineDefs_ML decrements a zero-based
+index while subtracting advances and later uses the index as a count.
+An exact-fit case can isolate this potential one-unit error. It cannot
+alone explain a 19-unit difference or the DEL case. Check ordinary
+words, hard breaks, tabs, combining marks, surrogate pairs, RTL,
+caret placement and selection before changing shared code.
