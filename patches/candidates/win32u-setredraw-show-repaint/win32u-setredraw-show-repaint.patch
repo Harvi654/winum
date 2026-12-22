@@ -1,0 +1,160 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] win32u: Paint a hidden top-level window that its style makes visible.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted upstream.
+Found and tested by Milliedog121.
+
+Windows: not measured yet. The expected values in the test are inferred
+from Autodesk Inventor 2027, whose "Non-Unique Project File Names" dialog
+becomes visible only through WM_SETREDRAW(TRUE) (nothing calls ShowWindow
+for it) and is drawn on Windows. docs/wine-repro/win32u-setredraw-hidden-toplevel
+is the MEASURE program for the offline Windows 10 VM; if Windows differs,
+the test is wrong and this patch with it.
+
+Wine: DefWindowProc(WM_SETREDRAW, TRUE) and SetWindowLong(GWL_STYLE) set
+WS_VISIBLE on the hidden window. For a top-level window update_window_state()
+then gives it its first real window surface and the driver maps it, but with
+SWP_NOREDRAW, so nothing is invalidated: the window shows an empty surface
+and neither it nor its children get WM_PAINT. In Inventor only the focused
+button, which invalidates itself, was drawn.
+
+When update_window_state() replaces the dummy surface of a top-level window
+(it was not on screen) by a real one, invalidate the window and its
+children. A window that is already on screen keeps its surface and is not
+invalidated, so WM_SETREDRAW FALSE/TRUE on a visible window still leaves
+the redraw to the application; child windows are not affected.
+
+v1 2026-12-14.
+
+diff --git a/dlls/user32/tests/win.c b/dlls/user32/tests/win.c
+index f2a0b00..9813f35 100644
+--- a/dlls/user32/tests/win.c
++++ b/dlls/user32/tests/win.c
+@@ -11248,6 +11248,83 @@ static void test_map_points(void)
+     DestroyWindow(wnd0);
+ }
+ 
++static int setredraw_paints;
++
++static LRESULT WINAPI setredraw_wndproc( HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam )
++{
++    if (msg == WM_PAINT) setredraw_paints++;
++    return DefWindowProcA( hwnd, msg, wparam, lparam );
++}
++
++/* A hidden top-level window that becomes visible through its style alone
++ * (WM_SETREDRAW TRUE, or WS_VISIBLE set with SetWindowLong) has never been
++ * drawn, so it and its children are painted. */
++static void test_setredraw_hidden_toplevel(void)
++{
++    WNDCLASSA cls = {0};
++    HWND hwnd, child;
++    RECT rect;
++    BOOL ret;
++    int i;
++
++    cls.lpfnWndProc = setredraw_wndproc;
++    cls.hInstance = GetModuleHandleA( 0 );
++    cls.hCursor = LoadCursorA( 0, (LPCSTR)IDC_ARROW );
++    cls.hbrBackground = GetStockObject( WHITE_BRUSH );
++    cls.lpszClassName = "setredraw_class";
++    ok( RegisterClassA( &cls ), "RegisterClass failed, error %lu\n", GetLastError() );
++
++    for (i = 0; i < 2; i++)
++    {
++        winetest_push_context( "%s", i ? "SetWindowLong" : "WM_SETREDRAW" );
++        hwnd = CreateWindowExA( 0, "setredraw_class", NULL, WS_POPUP | WS_CAPTION | WS_SYSMENU,
++                                100, 100, 200, 150, 0, 0, GetModuleHandleA( 0 ), NULL );
++        ok( hwnd != NULL, "CreateWindowEx failed, error %lu\n", GetLastError() );
++        child = CreateWindowExA( 0, "setredraw_class", NULL, WS_CHILD | WS_VISIBLE,
++                                 10, 10, 50, 50, hwnd, 0, GetModuleHandleA( 0 ), NULL );
++        ok( child != NULL, "CreateWindowEx failed, error %lu\n", GetLastError() );
++        flush_events( TRUE );
++        ok( !IsWindowVisible( hwnd ), "window is visible\n" );
++        setredraw_paints = 0;
++
++        if (i) SetWindowLongA( hwnd, GWL_STYLE, GetWindowLongA( hwnd, GWL_STYLE ) | WS_VISIBLE );
++        else
++        {
++            SendMessageA( hwnd, WM_SETREDRAW, FALSE, 0 );
++            SendMessageA( hwnd, WM_SETREDRAW, TRUE, 0 );
++        }
++        ok( IsWindowVisible( hwnd ), "window is not visible\n" );
++        ok( setredraw_paints == 0, "got %d WM_PAINT before dispatching\n", setredraw_paints );
++        ret = GetUpdateRect( hwnd, &rect, FALSE );
++        ok( ret, "window has no update region\n" );
++        ret = GetUpdateRect( child, &rect, FALSE );
++        ok( ret, "child has no update region\n" );
++
++        flush_events( TRUE );
++        ok( setredraw_paints == 2, "got %d WM_PAINT\n", setredraw_paints );
++        ret = GetUpdateRect( hwnd, &rect, FALSE );
++        ok( !ret, "window still has an update region\n" );
++
++        DestroyWindow( hwnd );
++        winetest_pop_context();
++    }
++
++    /* a window that is on screen is not invalidated when redraw is turned back on */
++    hwnd = CreateWindowExA( 0, "setredraw_class", NULL, WS_POPUP | WS_CAPTION | WS_SYSMENU | WS_VISIBLE,
++                            100, 100, 200, 150, 0, 0, GetModuleHandleA( 0 ), NULL );
++    ok( hwnd != NULL, "CreateWindowEx failed, error %lu\n", GetLastError() );
++    flush_events( TRUE );
++    ok( !GetUpdateRect( hwnd, &rect, FALSE ), "visible window has an update region\n" );
++    SendMessageA( hwnd, WM_SETREDRAW, FALSE, 0 );
++    SendMessageA( hwnd, WM_SETREDRAW, TRUE, 0 );
++    ok( IsWindowVisible( hwnd ), "window is not visible\n" );
++    ret = GetUpdateRect( hwnd, &rect, FALSE );
++    ok( !ret, "visible window got an update region\n" );
++    DestroyWindow( hwnd );
++
++    UnregisterClassA( "setredraw_class", GetModuleHandleA( 0 ) );
++}
++
+ static void test_update_region(void)
+ {
+     HWND hwnd, parent, child;
+@@ -15190,6 +15267,7 @@ START_TEST(win)
+     test_winregion();
+     test_map_points();
+     test_update_region();
++    test_setredraw_hidden_toplevel();
+     test_window_without_child_style();
+     test_smresult();
+     test_GetMessagePos();
+diff --git a/dlls/win32u/window.c b/dlls/win32u/window.c
+index b00ef70..6e801b4 100644
+--- a/dlls/win32u/window.c
++++ b/dlls/win32u/window.c
+@@ -4979,6 +4979,8 @@ void update_window_state( HWND hwnd )
+     RECT valid_rects[2], surface_rect;
+     struct window_surface *surface;
+     struct window_rects new_rects;
++    BOOL repaint = FALSE;
++    WND *win;
+ 
+     if (!is_current_thread_window( hwnd ))
+     {
+@@ -4991,9 +4993,22 @@ void update_window_state( HWND hwnd )
+     valid_rects[0] = valid_rects[1] = new_rects.client;
+ 
+     surface = get_window_surface( hwnd, swp_flags, FALSE, &new_rects, &surface_rect );
++
++    /* A top-level window that had no surface of its own was not on screen
++     * (WM_SETREDRAW or SetWindowLong made a hidden window visible): nothing
++     * in its new surface is valid, so all of it has to be painted. */
++    if (surface && surface != &dummy_surface && (win = get_win_ptr( hwnd )) &&
++        win != WND_DESKTOP && win != WND_OTHER_PROCESS)
++    {
++        repaint = !win->surface || win->surface == &dummy_surface;
++        release_win_ptr( win );
++    }
++
+     apply_window_pos( hwnd, 0, swp_flags, surface, &new_rects, valid_rects );
+     if (surface) window_surface_release( surface );
+ 
++    if (repaint) NtUserRedrawWindow( hwnd, NULL, 0, RDW_INVALIDATE | RDW_ERASE | RDW_FRAME | RDW_ALLCHILDREN );
++
+     set_thread_dpi_awareness_context( context );
+ }
+ 
