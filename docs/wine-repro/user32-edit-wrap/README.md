@@ -102,3 +102,24 @@ The real control code is unknown. Use compare.py on Wayland to check
 format width, line count, first line length and total read units between
 clean and fallback. Each binary also checks text round trips. Send the
 Windows batch results separately. Font metrics can differ between hosts.
+
+### Wine comparison on 2026-12-22
+
+Median WM_SETTEXT time in microseconds, 32 timed iterations per case.
+Clean 185bd83 (50909429730) and fallback 9b6b87c (51082554554)
+used the same v6 bundle 35f8e0d on Wayland.
+
+| Case | x86_64 clean | x86_64 fallback | i686 clean | i686 fallback |
+|---|---:|---:|---:|---:|
+| ascii | 1056 | 1069 | 1154 | 1150 |
+| soh | 30222 | 3347 | 33291 | 5216 |
+| us | 9983 | 1151 | 10997 | 1820 |
+| del | 10980 | 1147 | 12024 | 1818 |
+| mixed | 28003 | 3308 | 33516 | 5168 |
+| again | 28744 | 3361 | 31577 | 5216 |
+
+All 12 pairs agreed on format width, line count, first line length and
+total read units. All text round trips passed. Sets taking at least
+16 ms fell from 192/384 to 0/384. The ASCII median stayed close,
+although its p95 rose from 1066 to 1300 us on x86_64 and from 1174
+to 1487 us on i686 in this run. Repeat before interpreting that tail.

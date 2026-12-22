@@ -17,3 +17,15 @@ set. Compare paired clean and fallback rows on each architecture. Check
 the blank drawing with DYNMODE 3, DYNPROMPT 1, DIM and DIMLINEAR.
 Windows 10/11 edit-control, release validation and cross-review pending.
 No absolute time threshold is a Windows API contract.
+
+## Trial results on 2026-12-22
+
+| Level | Evidence |
+|---|---|
+| L0 | 9b6b87c built in run 51082554554. |
+| L3 | [v6 control comparison](../wine-repro/user32-edit-wrap/README.md#wine-comparison-on-2026-12-22) matched all 12 sets of layout metrics against 185bd83. No timed set reached 16 ms after the change. |
+| L4 | The maintainer reported smooth DIM in AutoCAD 2027 on Wayland with the fallback build. The launcher exited successfully and registry settings were restored. |
+
+The timing comparison covers synthetic controls. The application result
+is qualitative. Native Windows comparison, nonempty registry override
+coverage, Wine regression tests and independent review remain open.
