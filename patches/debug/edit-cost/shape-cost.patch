@@ -1,0 +1,111 @@
+--- a/dlls/gdi32/uniscribe/usp10.c
++++ b/dlls/gdi32/uniscribe/usp10.c
+@@ -44,4 +44,12 @@
+ 
+ WINE_DEFAULT_DEBUG_CHANNEL(uniscribe);
++WINE_DECLARE_DEBUG_CHANNEL(shapeprobe);
++
++static LONGLONG shape_ticks(void)
++{
++    LARGE_INTEGER ticks;
++    QueryPerformanceCounter(&ticks);
++    return ticks.QuadPart;
++}
+ 
+ static const struct usp10_script_range
+@@ -1906,4 +1914,6 @@
+     SCRIPT_STATE sState;
+     int i, num_items = cString + 1;
++    LONGLONG begin = 0, stamp = 0, item = 0, check = 0, fallback = 0, shape = 0, place = 0;
++    unsigned int fallbacks = 0, selected = 0;
+     BYTE   *BidiLevel = NULL;
+     WCHAR *iString = NULL;
+@@ -1954,4 +1964,7 @@
+     }
+ 
++    if (TRACE_ON(shapeprobe) && (dwFlags & SSA_TAB) && (dwFlags & SSA_GLYPHS)
++            && !(dwFlags & SSA_PASSWORD) && cString >= 32)
++        begin = shape_ticks();
+     hr = ScriptItemize(pString, cString, num_items, &sControl, &sState, analysis->pItem,
+                        &analysis->numItems);
+@@ -1959,4 +1972,5 @@
+         goto error;
+ 
++    if (begin) item = shape_ticks() - begin;
+     /* Having as many items as codepoints is the worst case scenario, try to reclaim some memory. */
+     if ((items = realloc(analysis->pItem, (analysis->numItems + 1) * sizeof(*analysis->pItem))))
+@@ -2013,7 +2027,15 @@
+             }
+ 
++            if (begin) stamp = shape_ticks();
+             if ((dwFlags & SSA_FALLBACK) && requires_fallback(hdc, sc, &analysis->pItem[i].a, &pStr[analysis->pItem[i].iCharPos], cChar))
+             {
+                 LOGFONTW lf;
++                if (begin)
++                {
++                    LONGLONG now = shape_ticks();
++                    check += now - stamp;
++                    stamp = now;
++                    fallbacks++;
++                }
+                 GetObjectW(GetCurrentObject(hdc, OBJ_FONT), sizeof(lf), & lf);
+                 lf.lfCharSet = scriptInformation[analysis->pItem[i].a.eScript].props.bCharSet;
+@@ -2029,5 +2051,11 @@
+                     }
+                 }
++                if (begin)
++                {
++                    fallback += shape_ticks() - stamp;
++                    if (originalFont) selected++;
++                }
+             }
++            else if (begin) check += shape_ticks() - stamp;
+ 
+             /* FIXME: When we properly shape Hangul remove this check */
+@@ -2063,6 +2091,8 @@
+                 }
+ 
++                if (begin) stamp = shape_ticks();
+                 hr = ScriptShape(hdc, sc, &pStr[analysis->pItem[i].iCharPos], cChar, numGlyphs,
+                                  &analysis->pItem[i].a, glyphs, pwLogClust, psva, &numGlyphsReturned);
++                if (begin) shape += shape_ticks() - stamp;
+                 if (hr == E_OUTOFMEMORY)
+                 {
+@@ -2071,6 +2101,8 @@
+                 }
+ 
++                if (begin) stamp = shape_ticks();
+                 hr = ScriptPlace(hdc, sc, glyphs, numGlyphsReturned, psva, &analysis->pItem[i].a,
+                                  piAdvance, pGoffset, &analysis->glyphs[i].abc);
++                if (begin) place += shape_ticks() - stamp;
+                 break;
+             }
+@@ -2120,4 +2152,28 @@
+     free(BidiLevel);
+ 
++    if (begin)
++    {
++        LONGLONG elapsed = shape_ticks() - begin;
++        const WCHAR *str = pString;
++        unsigned int controls = 0, high = 0, run = 0, longest = 0;
++        LARGE_INTEGER freq;
++        LOGFONTW lf = {0};
++        QueryPerformanceFrequency(&freq);
++        GetObjectW(GetCurrentObject(hdc, OBJ_FONT), sizeof(lf), &lf);
++        for (i = 0; i < cString; ++i)
++        {
++            controls += str[i] < 32 || str[i] == 127;
++            high += str[i] > 127;
++            run = i && str[i] == str[i-1] ? run + 1 : 1;
++            if (run > longest) longest = run;
++        }
++#define SHAPE_US(t) ((unsigned int)((t) * 1000000 / freq.QuadPart))
++        TRACE_(shapeprobe)("len=%d ctrl=%u high=%u run=%u height=%ld weight=%ld items=%d fallback=%u selected=%u "
++                           "total=%u item=%u check=%u switch=%u shape=%u place=%u\n",
++                           cString, controls, high, longest, lf.lfHeight, lf.lfWeight, analysis->numItems,
++                           fallbacks, selected, SHAPE_US(elapsed), SHAPE_US(item), SHAPE_US(check),
++                           SHAPE_US(fallback), SHAPE_US(shape), SHAPE_US(place));
++#undef SHAPE_US
++    }
+     *pssa = analysis;
+     free(iString);

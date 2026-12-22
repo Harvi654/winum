@@ -67,7 +67,7 @@ jobs:
             actual=$(sha256sum "trial/$file")
             test "${actual:0:16}" = "$hash"
           done < "$clean/manifest"
-          for file in edit-cost.patch edit-v6-cost.patch; do
+          for file in edit-cost.patch edit-v6-cost.patch shape-cost.patch; do
             cp "patches/debug/edit-cost/$file" trial/
             echo "$file" >> trial/series
           done
@@ -82,7 +82,7 @@ jobs:
           tar -xOf winum-11.23-2-x86_64.tar.xz winum-11.23-2-x86_64/BUILDINFO > BUILDINFO
           grep -Fx "trial-base:  $BASE" BUILDINFO
           grep -A20 '  winewayland-client-subsurface-zorder.patch$' BUILDINFO | awk '{print $1, $2}' | diff -u ../patches/candidates/wayland-presenter-clean/manifest -
-          for file in edit-cost.patch edit-v6-cost.patch; do
+          for file in edit-cost.patch edit-v6-cost.patch shape-cost.patch; do
             hash=$(sha256sum "../trial/$file")
             grep -Fx "${hash:0:16}  $file" BUILDINFO
           done
