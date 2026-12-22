@@ -23,7 +23,7 @@ export PATH="$bin:$PATH" WINELOADER="$bin/wine" WINESERVER="$bin/wineserver"
 export INV_PREFIX="$WINEPREFIX" INV_LOGDIR="$run_dir" INV_WINE=system
 export INV_PRODUCT=revit INV_APP=revit INV_YEAR=2027 INV_EXPERIMENTAL_PRODUCTS=1
 export WINUM_WORK_RECT=0,0,1920,1040 WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--use-angle=gl
-export WINEDEBUG='-all,revit.exe:trace+loaddll'
+export WINEDEBUG='-all,err+all,revit.exe:trace+loaddll'
 export DXVK_LOG_PATH="$run_dir" DXVK_LOG_LEVEL=info DXVK_HUD=devinfo,fps
 export VKD3D_DEBUG=info VKD3D_LOG_FILE="$run_dir/vkd3d.log"
 export WINEDLLOVERRIDES='dxgi,d3d11,d3d10core,d3d12,d3d12core=n,b;d3dcompiler_47,concrt140=n,b'
@@ -61,36 +61,41 @@ if [[ ${2:-} == --restore ]]; then
     cleanup
     exit
 fi
-unpack "https://github.com/doitsujin/dxvk/releases/download/v2.7.1/$dx.tar.gz" d85ce7c79f57ecd765aaa1b9e7007cb875e6fde9f6d331df799bce73d513ce87
-unpack "https://github.com/Harvi654/winum/releases/download/$vk/$vk.tar.zst" 7d20a226388830a268943c6d0845e0e51f0569fd540df0e2f0153e31a838c8b7
+if [[ ${2:-} == --builtin ]]; then
+    [[ ! -e $stage ]] || { echo "Run --restore first"; exit 1; }
+    export WINEDLLOVERRIDES='dxgi,d3d11,d3d10core,d3d12,d3d12core=b;d3dcompiler_47,concrt140=n,b'
+    echo "graphics=wine_builtin"
+elif [[ $# == 1 ]]; then
+    unpack "https://github.com/doitsujin/dxvk/releases/download/v2.7.1/$dx.tar.gz" d85ce7c79f57ecd765aaa1b9e7007cb875e6fde9f6d331df799bce73d513ce87
+    unpack "https://github.com/Harvi654/winum/releases/download/$vk/$vk.tar.zst" 7d20a226388830a268943c6d0845e0e51f0569fd540df0e2f0153e31a838c8b7
 
-idle || exit 1
-mkdir "$stage" || { echo "Check for an interrupted trial. Use --restore."; exit 1; }
-touch "$stage/.owned"
-trap cleanup EXIT
-for dll in "${dlls[@]}"; do
-    pkg=$dx
-    if [[ $dll == d3d12* ]]; then pkg=$vk; fi
-    ref="$run_dir/$pkg/x64/$dll"
-    test -s "$ref"
-    existing=$(find "$app" -maxdepth 1 -iname "$dll" -print -quit)
-    if [[ -n $existing ]]; then
-        cmp -s "$ref" "$existing" || { echo "Different app-local $dll. Stopping."; exit 1; }
-        echo "$dll=matched_app"
-    elif cmp -s "$ref" "$WINEPREFIX/drive_c/windows/system32/$dll"; then
-        echo "$dll=matched_system32"
-    else
-        cp "$ref" "$stage/$dll"
-        ln -T "$stage/$dll" "$app/$dll"
-        echo "$dll=temporary_app"
-    fi
-done
+    idle || exit 1
+    mkdir "$stage" || { echo "Check for an interrupted trial. Use --restore."; exit 1; }
+    touch "$stage/.owned"
+    trap cleanup EXIT
+    for dll in "${dlls[@]}"; do
+        pkg=$dx
+        if [[ $dll == d3d12* ]]; then pkg=$vk; fi
+        ref="$run_dir/$pkg/x64/$dll"
+        test -s "$ref"
+        existing=$(find "$app" -maxdepth 1 -iname "$dll" -print -quit)
+        if [[ -n $existing ]]; then
+            cmp -s "$ref" "$existing" || { echo "Different app-local $dll. Stopping."; exit 1; }
+            echo "$dll=matched_app"
+        elif cmp -s "$ref" "$WINEPREFIX/drive_c/windows/system32/$dll"; then
+            echo "$dll=matched_system32"
+        else
+            cp "$ref" "$stage/$dll"
+            ln -T "$stage/$dll" "$app/$dll"
+            echo "$dll=temporary_app"
+        fi
+    done
+else
+    echo "Use a prefix and optionally --builtin or --restore"
+    exit 2
+fi
 rc=0
 bash "$launcher" >"$run_dir/launcher.txt" 2>&1 || rc=$?
 echo "launcher_exit=$rc"
-for dll in winewayland.drv winex11.drv "${dlls[@]}"; do
-    if grep -Fih "\\$dll\"" "$run_dir"/revit-*.log 2>/dev/null | grep -i 'loaddll' > "$run_dir/load-$dll.txt"; then
-        echo "$dll=$(awk '{print $NF}' "$run_dir/load-$dll.txt" | sort -u | paste -sd,)"
-    fi
-done
+python3 -B "$here/revit-summary.py" "$run_dir"
 exit "$rc"

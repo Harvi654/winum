@@ -1121,3 +1121,13 @@ Check Revit's DXVK log and the 3D view. D3D12 can remain unused.
 After an interruption, close the prefix and repeat the command with
 `--restore` appended. Only trial hard links still matching the staged files
 are removed from the application directory. Keep logs local.
+
+Use `python3 -B "$POPUP_DIR/revit-summary.py" "$CLIP_WORK"` before a new
+launch to inspect the newest Revit launcher log, or pass its run directory.
+The launcher prints the Revit process exit code and can itself return zero
+after a failed start. Module loads and keyword counts are diagnostic hints.
+The vkd3d log covers the session, including helper processes.
+
+For a control run append `--builtin` to the launch command. This keeps the
+rect runtime and Wayland, forces Wine's DXGI and D3D libraries for the
+session and skips GPU package staging. Both modes include Wine errors.
