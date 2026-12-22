@@ -51,6 +51,14 @@ def read_report(rows, times, c):
               f'distinct_indices={stats([len(r.indices) for r in group])} '
               f'read_units={stats(totals)} first_read={stats([r.lengths[0] for r in group if r.lengths])}')
 
+        if slow:
+            seven = [r for r in group if len(r.lengths) == 7 and len(r.indices) == 7]
+            shapes = Counter(tuple(r.lengths) for r in seven)
+            print(f'    seven_reads_and_indices={len(seven)}/{len(group)} '
+                  f'units557={totals.count(557)} units622={totals.count(622)}')
+            for lengths, count in shapes.most_common(3):
+                print(f'    line_units={",".join(map(str,lengths))} occurrences={count}')
+
 
 class Text:
     def __init__(self):

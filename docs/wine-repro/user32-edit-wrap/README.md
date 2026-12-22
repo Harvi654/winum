@@ -47,3 +47,31 @@ The slow application control had a creation and last client size of
 1000 by 1000 and ES_MULTILINE without ES_AUTOHSCROLL. This probe did
 not test that geometry or establish its effective formatting rectangle.
 The narrow-field difference alone does not explain the hover delay.
+
+## Long replacement follow-up
+
+Use `bash "$POPUP_BASE" clean edit-long` for the hidden 1000 by 1000
+multiline EDIT. On Windows run the new bundle in a fresh directory.
+The bundle includes the original width sweep as a control. Compare
+result-edit-long files from the same commit, recording OS and DPI.
+
+The application trace associated 228 slow sets with a median of seven
+line reads, 557 units total and 81 on the first read. These aggregates
+do not reveal text, separators, font, tabs or effective formatting width.
+The synthetic cases are hypotheses. No application strings are needed.
+
+* coord7, short122, prose557 and prose622 vary input length. after_short
+  measures the 557-unit set after an untimed seven-unit replacement.
+* nowrap enables ES_AUTOHSCROLL. Compare with prose557.
+* hard7 inserts six CRLF boundaries in a 557-unit digit and space
+  sequence. soft_full uses the same content without separators.
+* soft81 and hard81 use a formatting width based on the first 81 units.
+  prose81 and token81 compare prose with a continuous digit string.
+* tabs and tabs_nowrap exercise tab expansion with and without wrapping.
+
+Each phase warms up twice and reports 32 samples. Set and read timings
+are microseconds. The latter includes the count and all line reads.
+lines, first and units describe the final readback. The full text is
+checked separately. loop_cpu_ms is coarse thread CPU time for the whole
+measured loop including verification and any resets (-1 if unavailable).
+Compare ratios on each host. A clean exit does not assert a speed target.

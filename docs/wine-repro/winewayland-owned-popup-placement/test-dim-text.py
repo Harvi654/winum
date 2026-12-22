@@ -46,3 +46,14 @@ s = out.getvalue()
 assert 'setrect=1' in s and 'set_ms=lt16 n=1' in s
 assert 'distinct_indices=1/1/1 read_units=42/42/42' in s
 assert 'dead' not in s and 'private' not in s
+assert 'seven_reads_and_indices=0/1' in s
+read_report = run_path(str(Path(__file__).with_name('dim-text.py')))['read_report']
+from collections import Counter
+from types import SimpleNamespace
+seven = SimpleNamespace(indices=set(range(7)), lengths=[81]*6+[71])
+six = SimpleNamespace(indices=set(range(6)), lengths=[81]*6)
+out = StringIO()
+with redirect_stdout(out):
+    read_report([seven, six, seven], [41, 18, 1], Counter())
+assert 'seven_reads_and_indices=1/2 units557=1 units622=0' in out.getvalue()
+assert 'line_units=81,81,81,81,81,81,71 occurrences=1' in out.getvalue()
