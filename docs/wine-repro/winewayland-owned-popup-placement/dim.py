@@ -16,11 +16,58 @@ def gaps(times):
     return f'{intervals[(95*len(intervals)-1)//100]}/{intervals[-1]}'
 
 
+class Dispatch:
+    """Pair nested mouse callbacks per thread and window, excluding DefWindowProc."""
+    pattern = re.compile(r'\s*\(' + handle + r'\) .*\[0200\] WM_MOUSEMOVE (sent|dispatched|returned) ')
+
+    def __init__(self):
+        self.stack = defaultdict(list)
+        self.calls = defaultdict(list)
+        self.sent = self.seen = self.unmatched = 0
+
+    def record(self, line, tid, fn, data):
+        if fn not in ('spy_enter_message', 'spy_exit_message') or 'DefWindowProc:' in data:
+            return
+        self.seen += 1
+        if not (p := self.pattern.match(data)):
+            return
+        now = round(float(line.split(':', 1)[0])*1000)
+        key = tid, p[1]
+        if fn == 'spy_enter_message' and p[2] != 'returned':
+            self.stack[key].append((now, p[2]))
+            self.sent += p[2] == 'sent'
+        elif fn == 'spy_exit_message' and p[2] == 'returned':
+            if not self.stack[key]:
+                self.unmatched += 1
+                return
+            start, kind = self.stack[key].pop()
+            if kind == 'dispatched' and now >= start:
+                self.calls[key].append((start, now))
+
+    def report(self):
+        print(f'  spy_events={self.seen} dispatched_pairs={sum(map(len,self.calls.values()))} '
+              f'sent_moves={self.sent} unmatched={self.unmatched+sum(map(len,self.stack.values()))}')
+        for rank, rows in enumerate(sorted(self.calls.values(), key=len, reverse=True)[:3], 1):
+            rows.sort()
+            durations = [b-a for a,b in rows]
+            between = [c-b for (_,b),(c,_) in zip(rows,rows[1:]) if c >= b]
+            print(f'  target_rank={rank} moves={len(rows)} handler_p50/p95/max_ms={stats(durations)} '
+                  f'between_p50/p95/max_ms={stats(between)} handler_ge16ms={sum(t>=16 for t in durations)}')
+
+
+def stats(values):
+    if not values:
+        return '-'
+    values = sorted(values)
+    return '/'.join(str(values[(p*len(values)-1)//100]) for p in (50,95,100))
+
+
 class Activity:
     """Compare small-window updates in full 50 ms bins with sustained motion."""
 
     def __init__(self, start):
         self.start = start
+        self.dispatch = Dispatch()
         self.points = defaultdict(list)
         self.shm = Counter()
         self.windows = defaultdict(Counter)
@@ -70,6 +117,8 @@ class Activity:
               f'{len(win.keys()-sub.keys())}/{len(sub.keys()-win.keys())}')
 
     def report(self, span, ids):
+        if self.dispatch.seen:
+            self.dispatch.report()
         active = set()
         for slot, points in self.points.items():
             if 0 <= slot < span//50 and len(points) >= 3 and any(
@@ -138,6 +187,8 @@ def summarize(lines, intervals=False, activity=False):
                 counts.clear()
                 continue
             start = None
+        elif start is not None and pid == owner and activity and channel == 'message':
+            bins.dispatch.record(line, tid, fn, data)
         elif start is not None and pid == owner and channel in ('cursor', 'waylanddrv'):
             if activity:
                 slot = bins.record(line, tid, fn, data)

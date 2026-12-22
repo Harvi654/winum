@@ -248,6 +248,10 @@ fi
 if [[ $mode == normal || $mode == dim ]]; then
     if [[ $mode == dim ]]; then
         export WINEDEBUG='-all,+pid,+timestamp,acad.exe:trace+key,acad.exe:trace+waylanddrv,acad.exe:trace+cursor'
+        if [[ ${DIM_MESSAGES:-0} == 1 ]]; then
+            export WINEDEBUG="$WINEDEBUG,acad.exe:trace+message"
+            echo "Large local message trace. Share only the summary."
+        fi
         echo "Local key and window trace. Blank drawing only. No private input."
         echo "DYNMODE 3. DYNPROMPT 0 then 1. Each time start DIM, hover a line, tap left Shift, move for 6s, tap left Shift, Esc."
     else
@@ -261,7 +265,7 @@ if [[ $mode == normal || $mode == dim ]]; then
         restore_setting || exit 1
     fi
     if [[ $mode == dim && $rc == 0 ]]; then
-        python3 -B "$here/dim.py" "$INV_LOGDIR" | tee "$INV_LOGDIR/dim-summary.txt"
+        python3 -B "$here/dim.py" --activity "$INV_LOGDIR" | tee "$INV_LOGDIR/dim-summary.txt"
     fi
     exit "$rc"
 fi

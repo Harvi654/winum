@@ -1000,3 +1000,18 @@ active_moves and the both/only counts use active bins only. A move can
 cross a bin boundary, and a child or toplevel may have no sub trace.
 Do not equate missing matches with dropped frames. Moving an owned
 subsurface can commit the parent while reusing an existing child buffer.
+
+For a local WM_MOUSEMOVE comparison use
+`DIM_MESSAGES=1 FRAME_WORK_RECT=0,0,1920,1040 bash "$POPUP_TEST" clean dim`.
+This adds acad.exe message tracing to the same two pairs. The log can
+be large, expose private input and affect timing. Use one blank drawing
+and share only the summary. Compare the two pairs within this run.
+
+The activity report counts completed dispatched WM_MOUSEMOVE callbacks.
+Each pair ranks up to three thread/window combinations by callback count.
+Ranks can change between pairs. Handler spans include nested calls and
+tracing overhead. Between spans measure the previous return to the next
+entry for that target, including idle time and other work. Sent messages
+are tracked separately, and DefWindowProc is excluded. No one-to-one
+mapping to pointer samples is assumed. Missing spy events or unmatched
+calls limit interpretation. These timings do not measure display latency.

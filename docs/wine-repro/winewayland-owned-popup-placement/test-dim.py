@@ -70,3 +70,23 @@ out = StringIO()
 with redirect_stdout(out):
     a.compare('0xdead', set(range(6)))
 assert 'sub_calls=6 active_moves_win/sub=2/2 bins_both/win_only/sub_only=1/1/1' in out.getvalue()
+
+
+def mouse(t, kind, tid='10', title='private'):
+    action = 'exit' if kind == 'returned' else 'enter'
+    text = f'message:spy_{action}_message   (0xdead) {title} [0200] WM_MOUSEMOVE {kind}  wp=0'
+    return event(t, text).replace(':10:', f':{tid}:')
+
+
+out = StringIO()
+with redirect_stdout(out):
+    assert summarize([mark(1), mouse(1.01, 'dispatched'), mouse(1.012, 'sent'),
+                      mouse(1.015, 'returned'), mouse(1.016, 'returned', title='DefWindowProc:'),
+                      mouse(1.02, 'returned', tid='11'), mouse(1.03, 'returned'),
+                      mouse(1.04, 'dispatched'), mouse(1.041, 'returned'), mark(2),
+                      mark(3), mouse(3.1, 'dispatched'), mark(4)], activity=True)
+s = out.getvalue()
+assert 'dispatched_pairs=2 sent_moves=1 unmatched=1' in s
+assert 'handler_p50/p95/max_ms=1/20/20 between_p50/p95/max_ms=10/10/10 handler_ge16ms=1' in s
+assert 'dispatched_pairs=0 sent_moves=0 unmatched=1' in s
+assert 'dead' not in s and 'private' not in s
