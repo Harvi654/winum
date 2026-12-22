@@ -135,7 +135,8 @@ every other missing character, control or not, is drawn as glyph 0.
 glyph), so the special case is in drawing, not in the font mapping.
 Wine draws glyph 0 (a box) for all of them.
 
-Plan:
+Original v1 test plan (2026-12-07)
+
 - Test in `dlls/gdi32/tests/` (font.c or dib.c): for each of the nine
   characters and for "Pan\r" vs "Pan", `ExtTextOutW` into a 32-bit DIB
   in a font that exists on Windows and in Wine (Tahoma), checked by ink
@@ -149,4 +150,7 @@ Plan:
   quality, middle mouse button lists) without the boxes; DirectX 11
   and 12 recorded.
 
-Candidate: `patches/candidates/win32u-blank-separator-chars/` (v1, 2026-12-07).
+The [release patch](../../patches/win32u-blank-separator-chars.md) is v3.
+It uses strict checks in gdi32 font.c. The completed application run
+covered Inventor 2027 on DirectX 11 and AutoCAD 2027.1.1 on DirectX 12.
+The proposed Inventor DirectX 12 run was outside that trial.

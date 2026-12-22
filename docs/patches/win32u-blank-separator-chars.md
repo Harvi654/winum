@@ -68,8 +68,8 @@ drawing the default glyph for other missing characters. Test:
 ## History
 
 - v1 2026-12-07: first version.
-- v3 2026-12-07: the test checks both SelectObject calls (39 checks); wording scoped to the seven fonts (cross review of v2).
 - v2 2026-12-07: blank result cached under the character, not a fallback index; the test checks the calls it relies on; header scoped to the measured fonts and DIB path (cross review P2/P3).
+- v3 2026-12-07: the test checks both SelectObject calls (39 checks); wording scoped to the seven fonts (cross review of v2).
 
 [l2v3]: https://github.com/Harvi654/winum/actions/runs/47932440112
 [trial]: https://github.com/Harvi654/winum/actions/runs/47949344802

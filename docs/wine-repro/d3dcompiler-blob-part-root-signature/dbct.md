@@ -4,8 +4,7 @@ Pilot of [Deep Behavioral Conformance Testing](../../dbct.md) on the
 candidate `patches/candidates/d3dcompiler-blob-part-root-signature/`
 (patch SHA-256 `b822657b103e81df23f69e33cb254138ca0e2ced012a551d4c504b34001a18fe`,
 revision v1). Started 2026-12-07 by Claude, continuing Codex's
-interrupted round (Codex committed nothing in it). The patch itself is
-unchanged by this round.
+interrupted round (Codex committed nothing in it). The baseline comparison below uses v1. The series now contains v2.
 
 ## Checkpoint
 
@@ -24,12 +23,11 @@ unchanged by this round.
   ([cross-review-v2-2026-12-07.md](cross-review-v2-2026-12-07.md)).
 - **v2 L4 trial build:** Build Wine run 47797126467 on
   `test-run/d3dcompiler-blob-part-root-signature` (`f688b14`,
-  winum-11.23-1 series + v2), for the maintainer's L4 in AutoCAD and
-  Inventor.
-- **Next step:** the maintainer's L4 with that build (record the
-  graphics setup); `measure-ext.c` revision 3 (directory-only swap,
-  input integrity) with a new Windows run and its own review; then the
-  maintainer decides on promotion. Separate later topics: D5 strip
+  winum-11.23-1 series + v2). The maintainer completed L4 on 2026-12-07.
+  See the [setup and results](../../patches/d3dcompiler-blob-part-root-signature.md#validation).
+  The release series included v2 on 2026-12-10.
+- **Follow-up:** measure a directory-only swap and input integrity with
+  a new Windows run and review of `measure-ext.c` revision 3. Separate later topics: D5 strip
   flag, D2-D4 container validation and the over-read.
 - **Not to repeat:** round 1 (`measure.c`) and L1 on Windows 10
   19045.6466; L0/L2 run 47739276007; the maintainer's AutoCAD L4.
@@ -56,6 +54,9 @@ Round 1 initialised the output pointer to NULL, so it did not show
 whether Windows writes NULL or leaves the pointer alone on failure.
 
 ## Impact analysis
+
+This analysis and the comparison tables below describe v1. The
+checkpoint above records the v2 correction to B2 for multiple RTS0 entries.
 
 Source: Wine 11.23 `dlls/d3dcompiler_43/blob.c` with the full winum
 series (no series patch touches d3dcompiler), and the bundled
@@ -325,7 +326,7 @@ refcount 1).
 
 ### Decisions
 
-- **D1 needs a patch revision (v2):** for part 11, use the first RTS0
+- **D1, implemented in v2:** for part 11, use the first RTS0
   section when there are several, instead of failing. Test first: add
   two-RTS0 inputs to the Wine test (they fail on v1), then L1 on
   Windows again because the test changes, then the fix, then an
@@ -341,12 +342,12 @@ refcount 1).
   `D3DCOMPILER_STRIP_ROOT_SIGNATURE`), now with measured expectations.
   AutoCAD does not need it.
 
-## Remaining unknowns
+## Round 2 questions and remaining unknowns
 
 Answered by the Windows run (see the comparison above); the table is
 kept as the question list of round 2.
 
-| Question | Wine (candidate) | Why it matters |
+| Question | Wine (v1) | Why it matters |
 | --- | --- | --- |
 | Two or more RTS0 entries | `E_FAIL` | decides whether the B2 rule is right |
 | Payload validation (empty, 3 bytes, garbage, version 3) | copied as is | if Windows rejects them, the patch returns data Windows would not |

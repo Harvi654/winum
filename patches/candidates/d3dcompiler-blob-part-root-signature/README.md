@@ -1,4 +1,8 @@
-# Root signature blob part candidate
+# Root signature blob part history
+
+The [release patch][patch] is v2, included on 2026-12-10 for winum-11.23-2.
+
+## Original v1 trial
 
 The test targets Wine 11.23 and runs in the d3dcompiler_47 blob unit.
 Its inputs and expected bytes come from the offline Windows 10
@@ -21,8 +25,7 @@ paired L2 with the same base series and d3dcompiler_43/_47 tests on
 both builds. Only the implementation differs. Run 47739276007 passed
 on 2026-12-07 (L0, L2); the Claude cross review (no P1/P2) and the
 maintainer's AutoCAD smoke test (L4) passed too. The outcomes are on
-the [patch page][patch]. A deeper conformance round (DBCT) is in
-progress; its extended MEASURE program and record are in the
+the [patch page][patch]. The extended DBCT measurement program and record are in the
 [measurement directory][measure] (`measure-ext.c`, `dbct.md`).
 
 To build a candidate runtime locally, check out
@@ -64,5 +67,6 @@ two-section inputs to the test (built from the measured fixtures; they
 fail on v1) and keeps the first section for this part only. Local Wine
 11.23 with v2: 36 checks, 0 failures on x86-64 and i686. The paired run
 for v2 (run 47784985905) passed L0/L2, and L1 passed on Windows 10
-19045.6466 (36 checks per architecture, zero failures). An independent
-cross review is pending.
+19045.6466 (36 checks per architecture, zero failures). Codex completed the v2 review. The maintainer verified v2 in AutoCAD
+and checked Inventor with its own native compiler. See the [patch page][patch]
+for the remaining measurement gaps.

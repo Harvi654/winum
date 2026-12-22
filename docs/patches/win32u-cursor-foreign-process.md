@@ -4,9 +4,9 @@
 
 Windows 10 measured `GetIconInfo` success for a private monochrome
 cursor in a second same-bitness process, with hotspot 7,13 and matching
-32-by-64 AND/XOR mask checksums 2156d97e and 2cd3e08f. Wine 11.23-2
+32-by-64 AND/XOR mask checksums 2156d97e and 2cd3e08f. The pre-fix winum-11.23-2 trial `07e6450`
 returned 1402 on x86_64 and i686. Both local controls succeeded.
-The separate AutoCAD v3 trace reports 80 foreign icon-handle warnings
+The separate AutoCAD z-order v3 trace before the cursor fix reports 80 foreign icon-handle warnings
 and 38 Wayland buffer lookup errors.
 [Windows and Wine measurements](https://github.com/Harvi654/winum/blob/0aec6e8/docs/wine-repro/winewayland-webview2/TEST-PLAN.md#windows-and-wine-reference-2026-12-10)
 
@@ -15,10 +15,10 @@ same relevant cursor lookup as 11.23. The inspected commit history and
 WineHQ Bugzilla summary searches for GetIconInfo and cursor/other
 process did not identify a matching fix. These searches are bounded.
 
-V1 publishes a copy of static cursor bitmap data to the server, keyed
+The v4 patch retains the v1 implementation. It publishes a copy of static cursor bitmap data to the server, keyed
 by the full typed USER handle and its desktop. The owner alone can
 publish it. The server discards it at handle destruction or owner exit.
-Readers get new local GDI bitmaps. Bounds cap the resource cost. The
+Readers get new local GDI bitmaps. Each snapshot is limited to 256 KiB. The
 foreign path covers static cursor image information. Foreign icons and
 animated cursors are not published. GetIconInfo on those foreign handles
 still fails in Wine; their Windows behavior was not measured here.
@@ -49,7 +49,7 @@ The initial standalone MEASURE supplies the expected values for the
 strict test. L1 validates those assertions on Windows. The candidate's
 behavior on Wine is assessed separately by the paired runs.
 
-The 11.23-2 collection includes v4 immediately after the client
+The winum-11.23-2 release candidate includes v4 immediately after the client
 subsurface z-order patch. The earlier token-integrity patch advances the
 server protocol to 989. The cursor patch advances it to 990.
 The full collection applies to Wine 11.23 with `--fuzz=0`.

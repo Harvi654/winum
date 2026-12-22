@@ -1,4 +1,7 @@
-# Blank separator characters candidate
+# Blank separator characters history
+
+The [v3 patch](../../../docs/patches/win32u-blank-separator-chars.md)
+entered the series on 2026-12-10 for winum-11.23-2.
 
 Inventor 2027 shows a box after some entries of its option lists
 ("DirectX 11", "Smooth", "Pan", "Orbit"): the strings end in a carriage
@@ -74,7 +77,7 @@ all three and the P3 wording. Its review verified locally on x86-64:
 full `gdi32` `font` unit 10 -> 0 failures (75,620 checks per side) -
 that is v1 evidence, from the review of v1; v2 and v3 change the
 implementation's cache key and the test, so it does not stand for them.
-v2 needs L1 and paired L2 again and a new cross review of the changes.
+The v2 changes required fresh L1, paired L2 and review.
 L1 for v2 passed on Windows 10 19045.6466 (x86_64 and i686, 37 tests,
 0 failures, 0 skipped).
 
@@ -107,14 +110,13 @@ v3: L0 and paired L2 passed (run 47932440112), L1 passed on Windows 10
 review of v3 with no open P1 or P2, and L4 passed in Inventor 2027
 (DirectX 11) and AutoCAD 2027.1.1 (DirectX 12) with the trial build of
 `test-run/winum-11.23-2-trial` (Build Wine run 47949344802: the
-winum-11.23-1 series plus d3dcompiler v2 and this patch). Ready for
-`patches/series`; the maintainer decides when the next release is made.
+winum-11.23-1 series plus d3dcompiler v2 and this patch). The maintainer included v3 on 2026-12-10.
 The status of 2026-12-07 is kept below.
 
-## Status (2026-12-07)
+## Historical v1 status (2026-12-07)
 
 v1 written; syntax-checked; applies with `--fuzz=0` on Wine 11.23 with
 the series' win32u/gdi32 patches. L1 passed on Windows 10 19045.6466
-(x86_64 and i686, 18 tests, 0 failures, 0 skipped). Pending: L0 and
+(x86_64 and i686, 18 tests, 0 failures, 0 skipped). At that point the outstanding checks were L0 and
 L2 (CI, `test-run/win32u-blank-separator-chars`), cross review (Codex),
 L4 (Inventor Application Options, DirectX 11 and 12).

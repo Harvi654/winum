@@ -22,10 +22,11 @@ restored orbit, ViewCube, dynamic input, and save/reopen.
 
 ## Change
 
-Version 47 selects the RTS0 section (the first one, when a container
-holds several, as Windows does) and writes it into a standalone DXBC
-through the existing serializer. This preserves the container
-and checksum that the measured caller expects. The usual argument
+Version 47 selects the first RTS0 entry in directory order and writes
+a standalone DXBC with its own checksum through the existing serializer.
+Windows returned the first section in the measured fixtures. Directory
+order and physical order agreed in those fixtures. The v2 patch header
+overstates the evidence for Windows when the two orders differ. The usual argument
 validation still rejects nonzero flags. When the input contains no
 RTS0 section, there is nothing to extract. Root signatures arrived with
 Direct3D 12 and d3dcompiler_47. The implementation and the new checks
@@ -44,6 +45,10 @@ See the [AutoCAD results][autocad], [MEASURE commands][measure], and
 
 ## Validation
 
+The initial rows describe v1. The release series uses v2, SHA-256
+`eb38f115e56aa4e9bb0182e91257215291a9a6d4bbb1c76c58b2598f55218fff`.
+The v2 L4 row records the graphics setup and application results.
+
 | Level | Date and build | Result |
 | --- | --- | --- |
 | Test first | 2026-12-07, unpatched winum-11.23-1 x86-64 | Four expected assertion failures for the two inputs containing RTS0. Output signature, missing section, and flags controls passed. |
@@ -51,7 +56,7 @@ See the [AutoCAD results][autocad], [MEASURE commands][measure], and
 | DLL smoke | 2026-12-07, targeted Wine 11.23 build | Built the patched DLL for both architectures. With it loaded as builtin on x86-64, all 24 checks passed. The local i686 runner crashed on both runtimes before it could report checks. |
 | L1 | 2026-12-07, offline Windows 10 19045.6466, d3dcompiler_47 | x86-64 and i686 each ran 24 checks with zero failures, todos, flaky results or skips. |
 | L2 | 2026-12-07, Wine 11.23 full series with and without the fix, [paired CI run][pair] | Passed. Both variants ran the same test sources; only the implementation differed. All 20 units (`asm`, `blob`, `hlsl_d3d11`, `hlsl_d3d9`, `reflection` of d3dcompiler_43 and d3dcompiler_47, x86-64 and i386) finished on both sides. `d3dcompiler_47` `blob`: 4 failures to 0 on each architecture (4 more checks counted); every other unit 0 to 0. No new failure line, no new skip (checked by the run's compare step). |
-| L4 | 2026-12-07, AutoCAD 2027.1.1, DirectX 12 | Passed (maintainer's report): the patched builtin d3dcompiler_47 works correctly in AutoCAD. The setup line of the run is to be added to the [AutoCAD results][autocad]. |
+| L4 | 2026-12-07, AutoCAD 2027.1.1, DirectX 12 | Passed (maintainer's report): the patched builtin d3dcompiler_47 works correctly in AutoCAD. See the v2 run below for the full setup. |
 | DBCT | 2026-12-07, round 2 | Extended MEASURE (26 cases) measured on Windows 10 19045.6466 (x86-64, i686) and on local Wine 11.23 baseline and v1. One defect in v1: with several RTS0 sections Windows returns the first, v1 failed. Five other differences are pre-existing or outside the patch. See [dbct.md][dbct]. |
 | v2 test first | 2026-12-07, local Wine 11.23 + series + v1 | The three new two-RTS0 cases fail (6 failures, both architectures). |
 | v2 local | 2026-12-07, local Wine 11.23 + series + v2 | 36 checks, 0 failures, x86-64 and i686. The DBCT program's two-RTS0 results now match Windows byte for byte; every single-RTS0 result is identical to v1. |
@@ -60,7 +65,7 @@ See the [AutoCAD results][autocad], [MEASURE commands][measure], and
 | v2 cross review | 2026-12-07, Codex, commits `2cd32d0`, `723a3b0`, `f688b14` | No blocking defect. Two P2 gaps in the measurement (directory vs physical order of several RTS0; input buffer integrity) and one P3 wording point; see [cross-review-v2-2026-12-07.md][review2]. |
 | v2 L4 | 2026-12-07, Build Wine [run 47797126467][trial2] (`f688b14`, winum-11.23-1 series + v2) | Build passed; artifact `winum-11.23-2-binary` (zip SHA-256 `bc3f0eb8...`), `winum-11.23-2-x86_64.tar.xz` SHA-256 `067d2317b5f24aeb1703d0c2d67a35aa47fdf192b58e0b4adddb015f93173e9a`; the build log lists the patch in the applied series. **Passed** (maintainer, 2026-12-07, on copies of the prefixes). AutoCAD 2027.1.1: GRAPHICSCONFIG DirectX 12, vkd3d-proton 3.0.1-winum-1 with DXVK 2.7.1's `dxgi`, `concrt140=native,builtin`, RX 9060 XT, RADV / Mesa 26.3.1; `+loaddll` shows `system32\D3DCOMPILER_47.dll: builtin`, 0 root-signature FIXMEs, asserts, device-lost or stub exceptions; orbit, ViewCube, dynamic input (LINE, CIRCLE), save/reopen and restart work. Inventor 2027: Graphics Driver DirectX 12; it loads its own `Bin\D3DCOMPILER_47.dll` (native), so this confirms only that v2 changes nothing there; part, assembly, save/reopen and restart work, 0 errors of the kinds above. |
 
-## Open points
+## Review history and open points
 
 Claude's cross review (2026-12-07,
 [cross-review-2026-12-07.md](../wine-repro/d3dcompiler-blob-part-root-signature/cross-review-2026-12-07.md),
@@ -68,8 +73,7 @@ revision `63a68a8`) found no P1 or P2 defect. Its P3 points: the L0
 row is now recorded with the CI result; the AutoCAD notes were
 fast-forwarded into that repository's `main` (2026-12-07); the
 unmeasured edges (two RTS0 sections, DXIL and zero-checksum containers,
-`D3DStripShader` with `D3DCOMPILER_STRIP_ROOT_SIGNATURE`) are the
-subject of the DBCT round below; the doubled spaces in the L1 script
+`D3DStripShader` with `D3DCOMPILER_STRIP_ROOT_SIGNATURE`) were investigated in the DBCT round below; the doubled spaces in the L1 script
 are cosmetic and left as they are.
 
 The candidate is the pilot of [Deep Behavioral Conformance
@@ -78,11 +82,9 @@ test-to-branch map, the new measurements and the remaining unknowns, is
 [dbct.md][dbct]. Round 2 found one defect (several RTS0 sections), fixed in v2.
 The cross review above covers v1 (revision `63a68a8`) only; v2 has L0/L2,
 L1 and Codex's cross review ([cross-review-v2-2026-12-07.md][review2]).
-v1 and v2 return the same for every input with one RTS0 section, which
-is what AutoCAD's fxc shaders contain. The maintainer asked for a trial
-build of v2 for L4 in AutoCAD and Inventor (run 47797126467); the
-candidate stays outside `patches/series` until the maintainer decides
-on promotion.
+The measured single-RTS0 results were unchanged. The maintainer
+completed L4 with run 47797126467 before v2 entered the series.
+The directory-order and input-integrity follow-ups remain open.
 
 ## WineHQ bug report draft
 

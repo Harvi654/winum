@@ -29,7 +29,7 @@ and published as versioned releases.
 > [!NOTE]
 > <div align="justify">
 >
-> **Status (6 December 2026).** Current release:
+> **Current release**
 > [`winum-11.23-1`](docs/release/winum-11.23-1.md) - Wine 11.23 with 86
 > patches: the 80 of [`winum-11.22-3`](docs/release/winum-11.22-3.md)
 > plus RichEdit and TOM fixes for Revit's text engine (default tab stop,
