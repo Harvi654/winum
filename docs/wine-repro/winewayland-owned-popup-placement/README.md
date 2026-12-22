@@ -990,3 +990,13 @@ without a change for that handle, including times when it might be hidden.
 quiet_thread is the subset with no cursor or waylanddrv trace on the
 thread that reported the most changes for that handle. Silence does not
 prove blocking. Neither bin counts nor attachments measure displayed FPS.
+
+The activity report also compares top-left changes for each ranked handle
+across all sizes. The win stage observes WAYLAND_WindowPosChanged and the
+sub stage observes wayland_surface_reconfigure_subsurface just before
+wl_subsurface_set_position. Each stage ignores its first observation and
+duplicate positions. sub_calls includes all observed calls in the pair.
+active_moves and the both/only counts use active bins only. A move can
+cross a bin boundary, and a child or toplevel may have no sub trace.
+Do not equate missing matches with dropped frames. Moving an owned
+subsurface can commit the parent while reusing an existing child buffer.

@@ -5,7 +5,7 @@ from pathlib import Path
 import argparse
 import re
 
-from panel import prefix
+from panel import prefix, handle, rect as surface_rect
 from roles import position
 
 
@@ -27,14 +27,47 @@ class Activity:
         self.threads = defaultdict(Counter)
         self.events = defaultdict(Counter)
         self.sizes = defaultdict(Counter)
+        self.sub_calls = Counter()
+        self.last = {}
+        self.moves = defaultdict(Counter)
+
+    def track(self, stage, hwnd, xy, slot):
+        key = stage, hwnd
+        if key in self.last and self.last[key] != xy:
+            self.moves[key][slot] += 1
+        self.last[key] = xy
 
     def record(self, line, tid, fn, data):
-        slot = (round(float(line.split(':', 1)[0])*1000) - self.start) // 50
+        ms = round(float(line.split(':', 1)[0])*1000) - self.start
+        slot = ms // 50
+        if fn == 'wayland_surface_reconfigure_subsurface':
+            h = re.match('hwnd=' + handle + ' ', data)
+            box = surface_rect.search(data)
+            if h and box:
+                self.sub_calls[h[1]] += 1
+                self.track('sub', h[1], (int(box[1]), int(box[2])), slot)
+        elif fn == 'WAYLAND_WindowPosChanged' and (p := position.match(data)):
+            self.track('win', p[1], (int(p[2]), int(p[3])), slot)
+        elif fn == 'WAYLAND_DestroyWindow':
+            for stage in ('win', 'sub'):
+                self.last.pop((stage, data.strip()), None)
         self.events[tid][slot] += 1
         if fn == 'pointer_handle_motion_internal' and (
                 p := re.search(r' screen_xy=(-?\d+),(-?\d+)', data)):
             self.points[slot].append(tuple(map(int, p.groups())))
         return slot
+
+    def compare(self, h, active):
+        # Compare cadence without assuming the two coordinate origins agree.
+        stages = []
+        for stage in ('win', 'sub'):
+            rows = self.moves[stage, h]
+            bins = {k: v for k,v in rows.items() if k in active}
+            stages.append(bins)
+        win, sub = stages
+        print(f'    sub_calls={self.sub_calls[h]} active_moves_win/sub={sum(win.values())}/{sum(sub.values())} '
+              f'bins_both/win_only/sub_only={len(win.keys() & sub.keys())}/'
+              f'{len(win.keys()-sub.keys())}/{len(sub.keys()-win.keys())}')
 
     def report(self, span, ids):
         active = set()
@@ -45,6 +78,8 @@ class Activity:
         moving = set().union(*(set(w) for w in self.windows.values()))
         print(f'  bins50={span//50} active={len(active)} no_change={len(active-moving)} '
               f'no_shm={len(active-self.shm.keys())} neither={len(active-moving-self.shm.keys())}')
+        print(f'  active_motion={sum(len(self.points[k]) for k in active)} '
+              f'sub_calls_all={sum(self.sub_calls.values())}')
         for h in sorted(self.windows, key=lambda h: sum(self.windows[h].values()), reverse=True)[:5]:
             changes = self.windows[h]
             tid = self.threads[h].most_common(1)[0][0]
@@ -53,6 +88,7 @@ class Activity:
             print(f'  W{ids[h]} common_size={width}x{height} changes={sum(changes.values())} '
                   f'active_changes={sum(changes[k] for k in active)} no_change={len(missing)} '
                   f'quiet_thread={len(missing-self.events[tid].keys())}')
+            self.compare(h, active)
 
 
 def summarize(lines, intervals=False, activity=False):

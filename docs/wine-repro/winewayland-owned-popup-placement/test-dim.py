@@ -53,3 +53,20 @@ assert 'bins50=3 active=2 no_change=1 no_shm=1 neither=1' in s
 assert 'W1 common_size=120x30 changes=1 active_changes=1 no_change=1 quiet_thread=1' in s
 assert 'bins50=20 active=0' in s
 assert '4321' not in s and 'dead' not in s and 'private' not in s
+
+from dim import Activity
+a = Activity(1000)
+sub = 'wayland_surface_reconfigure_subsurface'
+def record(t, name, data):
+    a.record(f'{t}:', '10', name, data)
+
+for i, (x, sx) in enumerate([(0,4), (5,9), (8,9), (8,12), (8,12)]):
+    t = 1.01 + i*.05
+    record(t, 'WAYLAND_WindowPosChanged', f'hwnd 0xdead new_rects {{ window ({x},0)-({120+i},30)')
+    record(t, sub, f'hwnd=0xdead rect=({sx},4)-(125,34)')
+record(1.27, 'WAYLAND_DestroyWindow', '0xdead')
+record(1.28, sub, 'hwnd=0xdead rect=(19,4)-(125,34)')
+out = StringIO()
+with redirect_stdout(out):
+    a.compare('0xdead', set(range(6)))
+assert 'sub_calls=6 active_moves_win/sub=2/2 bins_both/win_only/sub_only=1/1/1' in out.getvalue()
