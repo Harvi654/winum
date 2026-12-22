@@ -1047,3 +1047,11 @@ For dim-text.py, created is the creation size and last_client is the last
 WM_SIZE observed up to the closing marker, including pre-marker history.
 auto_hscroll reflects the creation style. These hints do not determine
 the formatting rectangle. See ../user32-edit-wrap for the isolated probe.
+
+For targets with EM_GETLINE, dim-text.py groups WM_SETTEXT spans below
+16 ms and at least 16 ms. For each completed set it counts subsequent
+line reads until the next set on that thread and handle or the marker.
+Statistics are median, p95 and maximum. read_units sums successful line
+read return counts per set with observed returns. Repeated indices and
+truncation can make this differ from the original text length. The
+formatting message counters cover the whole marked interval only.

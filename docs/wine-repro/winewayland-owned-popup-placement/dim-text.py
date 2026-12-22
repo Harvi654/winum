@@ -22,9 +22,40 @@ def kind(name):
     return 'other'
 
 
+class Reads:
+    """Summarize line readbacks after a completed set, keeping no text."""
+    def __init__(self):
+        self.lengths = []
+        self.indices = set()
+
+    def add(self, fn, data):
+        if fn == 'spy_enter_message':
+            if p := re.search(r' wp=([0-9a-f]+) ', data):
+                self.indices.add(int(p[1], 16))
+        elif p := re.search(r' returned ([0-9a-f]+)\s*$', data):
+            n = int(p[1], 16)
+            if n <= 0x7fffffff:
+                self.lengths.append(n)
+
+
+def read_report(rows, times, c):
+    print(f'    setrect={c["00b3"]+c["00b4"]} setfont={c["0030"]} '
+          f'setmargins={c["00d3"]} wordbreak={c["00d0"]} getlinecount={c["00ba"]}')
+    for slow in (False, True):
+        group = [r for r,t in zip(rows,times) if (t >= 16) == slow]
+        if not group:
+            continue
+        totals = [sum(r.lengths) for r in group if r.lengths]
+        print(f'    set_ms={"ge16" if slow else "lt16"} n={len(group)} '
+              f'with_returns={len(totals)} reads_p50/p95/max={stats([len(r.lengths) for r in group])} '
+              f'distinct_indices={stats([len(r.indices) for r in group])} '
+              f'read_units={stats(totals)} first_read={stats([r.lengths[0] for r in group if r.lengths])}')
+
+
 class Text:
     def __init__(self):
         self.mouse = Dispatch()
+        self.reads = defaultdict(list)
         self.pending = defaultdict(list)
         self.durations = defaultdict(list)
         self.counts = defaultdict(Counter)
@@ -33,13 +64,19 @@ class Text:
 
     def add(self, line, tid, fn, data, p):
         self.mouse.record(line, tid, fn, data)
-        if not p or p[2] not in ('000c', '00c4'):
+        if not p or p[2] not in ('000c', '00c4', '00b3', '00b4', '0030', '00d3', '00d0', '00ba'):
             return
         h, code = p.groups()
         key = tid, h
         now = round(float(line.split(':', 1)[0])*1000)
         counts = self.counts[key]
+        if code not in ('000c', '00c4'):
+            if fn == 'spy_enter_message':
+                counts[code] += 1
+            return
         if code == '00c4':
+            if not self.pending.get(key) and self.reads.get(key):
+                self.reads[key][-1].add(fn, data)
             if fn == 'spy_enter_message':
                 counts['line'] += 1
                 if key in self.line_next:
@@ -54,6 +91,7 @@ class Text:
             elapsed = now-self.pending[key].pop()
             if elapsed >= 0:
                 self.durations[key].append(elapsed)
+                self.reads[key].append(Reads())
                 self.line_next.add(key)
         else:
             counts['orphan'] += 1
@@ -82,6 +120,8 @@ class Text:
                   f'size={size} calls={len(times)} self={c["self"]} sum_ms={sum(times)} '
                   f'p50/p95/max_ms={stats(times)} ge16={sum(t>=16 for t in times)} '
                   f'getline={c["line"]} followed_by_getline={c["follow"]}')
+            if c["line"]:
+                read_report(self.reads[key], times, c)
         return True
 
 

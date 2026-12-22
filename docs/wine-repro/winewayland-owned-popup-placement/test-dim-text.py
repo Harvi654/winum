@@ -34,3 +34,15 @@ assert 'T1 kind=edit parent=? multiline=1' in s and 'calls=1 self=1 sum_ms=42' i
 assert 'ge16=1 getline=2 followed_by_getline=1' in s and 'pair=2 targets=0' in s
 assert 'dead' not in s and 'private' not in s and 'beef' not in s
 assert 'created=1x1 last_client=0x19 auto_hscroll=0' in s
+assert 'set_ms=ge16 n=1 with_returns=1 reads_p50/p95/max=2/2/2' in s
+assert 'read_units=2/2/2' in s
+out = StringIO()
+extra = [*call(49,'00b4','EM_SETRECTNP',0), *call(49,'000c','WM_SETTEXT',0)]
+extra.extend(line.replace('wp=0','wp=00000001 lp=dead').replace('returned 1','returned 0000002a')
+             for line in call(49,'00c4','EM_GETLINE',0))
+with redirect_stdout(out):
+    assert summarize(rows[:13]+extra+rows[13:])
+s = out.getvalue()
+assert 'setrect=1' in s and 'set_ms=lt16 n=1' in s
+assert 'distinct_indices=1/1/1 read_units=42/42/42' in s
+assert 'dead' not in s and 'private' not in s
