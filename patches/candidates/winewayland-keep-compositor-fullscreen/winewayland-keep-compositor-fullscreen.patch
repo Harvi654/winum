@@ -1,0 +1,55 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] winewayland: Don't leave a fullscreen state the compositor set on its own.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted
+upstream.
+Contributed by krokosik (Wayland driver work for Inventor 2027 on
+Hyprland, winum pull request from krokosik/winum).
+
+When the user makes a window fullscreen from the compositor (a key
+binding), the window state Wine derives from the Win32 window does not
+include fullscreen (a maximized window with a caption is reported as
+maximized). The next state update outside a configure, e.g. on a click
+that activates a window, then sent xdg_toplevel_unset_fullscreen, and
+compositors that follow it (Hyprland) left fullscreen. Only unset a
+fullscreen state that Wine requested itself.
+
+Original code, written with AI help.
+---
+diff --git a/dlls/winewayland.drv/waylanddrv.h b/dlls/winewayland.drv/waylanddrv.h
+index 1cb525b2..d9f1d0e8 100644
+--- a/dlls/winewayland.drv/waylanddrv.h
++++ b/dlls/winewayland.drv/waylanddrv.h
+@@ -305,6 +305,7 @@ struct wayland_surface
+ 
+     struct wayland_surface_config pending, requested, processing, current;
+     BOOL resizing;
++    BOOL fullscreen_requested;
+     struct wayland_window_config window;
+     int content_width, content_height;
+     HCURSOR hcursor;
+diff --git a/dlls/winewayland.drv/window.c b/dlls/winewayland.drv/window.c
+index 270fdfb4..7e797302 100644
+--- a/dlls/winewayland.drv/window.c
++++ b/dlls/winewayland.drv/window.c
+@@ -262,9 +262,11 @@ static void wayland_surface_update_state_toplevel(struct wayland_surface *surfac
+         {
+             xdg_toplevel_unset_maximized(surface->xdg_toplevel);
+         }
++        /* Only leave a fullscreen state we asked for: one the user set in
++         * the compositor isn't reflected in the window state. */
+         if (!(surface->window.state & WAYLAND_SURFACE_CONFIG_STATE_FULLSCREEN) &&
+             (surface->current.state & WAYLAND_SURFACE_CONFIG_STATE_FULLSCREEN) &&
+-            !surface->window.minimized)
++            !surface->window.minimized && surface->fullscreen_requested)
+         {
+             xdg_toplevel_unset_fullscreen(surface->xdg_toplevel);
+         }
+@@ -283,6 +285,7 @@ static void wayland_surface_update_state_toplevel(struct wayland_surface *surfac
+         {
+             xdg_toplevel_set_minimized(surface->xdg_toplevel);
+         }
++        surface->fullscreen_requested = !!(surface->window.state & WAYLAND_SURFACE_CONFIG_STATE_FULLSCREEN);
+     }
+     else
+     {

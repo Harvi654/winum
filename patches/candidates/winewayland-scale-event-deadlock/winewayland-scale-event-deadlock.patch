@@ -1,0 +1,44 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] winewayland: Don't update client surfaces with the win data locked on scale events.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted
+upstream.
+Contributed by krokosik (Wayland driver work for Inventor 2027 on
+Hyprland, winum pull request from krokosik/winum).
+
+wp_fractional_scale_handle_scale() called update_client_surfaces() with
+the window data locked. update_client_surfaces() takes the win32u user
+lock (NtUserGetAncestor()). A thread moving a window holds the user lock
+in apply_window_pos() while its window surface is flushed, and the flush
+locks the window data: the two threads deadlock. Seen in Inventor when a
+dialog closes at a fractional scale.
+
+Original code, written with AI help.
+---
+diff --git a/dlls/winewayland.drv/wayland_surface.c b/dlls/winewayland.drv/wayland_surface.c
+index 9b6bcb5d..3e3a81d0 100644
+--- a/dlls/winewayland.drv/wayland_surface.c
++++ b/dlls/winewayland.drv/wayland_surface.c
+@@ -246,9 +246,6 @@ void wp_fractional_scale_handle_scale(void* user_data,
+ 
+     surface->window.scale = scale;
+ 
+-    /* reattach client surfaces as their rects have changed */
+-    update_client_surfaces(hwnd);
+-
+     /* the subsurface rect has changed */
+     if (surface->role == WAYLAND_SURFACE_ROLE_SUBSURFACE)
+     {
+@@ -258,6 +255,12 @@ void wp_fractional_scale_handle_scale(void* user_data,
+ 
+     wayland_win_data_release(data);
+ 
++    /* reattach client surfaces as their rects have changed; this takes the
++     * win32u user lock, so it must not be called with the win data locked:
++     * a thread changing a window holds the user lock while flushing its
++     * surface, which locks the win data */
++    update_client_surfaces(hwnd);
++
+     NtUserExposeWindowSurface(hwnd, 0, NULL);
+ }
+ 

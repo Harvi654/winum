@@ -1,0 +1,91 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] winewayland: Start a toplevel at the expected scale, not 1.0.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted
+upstream.
+Contributed by krokosik (Wayland driver work for Inventor 2027 on
+Hyprland, winum pull request from krokosik/winum).
+
+A new toplevel's surface used scale 1.0 until the compositor sent its
+preferred fractional scale. Hyprland sends the first configure before
+that, and the window committed its first size unscaled: a 1902x2142
+(physical) window was set to 1902x2142 logical on a 1.25 output, larger
+than the output, and corrected only on the next commit. Hyprland keeps
+the first committed size as the window's floating size, so floating the
+window later made it too large, past the screen edges.
+
+Start a toplevel at the last scale the compositor preferred for a
+surface of this process, or, before any, at the scale of the outputs
+when they all have the same one (longer side of the mode over the
+longer logical side, rounded to the 120ths the protocol uses). A
+compositor that prefers another scale still corrects it as before.
+
+--- a/dlls/winewayland.drv/wayland_surface.c
++++ b/dlls/winewayland.drv/wayland_surface.c
+@@ -226,6 +226,47 @@
+     xdg_toplevel_handle_close
+ };
+ 
++/* The last scale the compositor preferred for a surface of this process,
++ * in 120ths (0 if none yet). */
++static LONG last_preferred_scale;
++
++/* The scale a new toplevel starts with, before the compositor tells its own:
++ * the compositor may configure it, and the window then commits its first
++ * size, before the preferred scale arrives. A size committed at scale 1.0
++ * while the output is scaled is too large, and compositors remember the first
++ * size (e.g. as the size of the window when it is made floating). */
++static double wayland_surface_initial_scale(void)
++{
++    struct wayland_output *output;
++    LONG fixed = ReadNoFence(&last_preferred_scale);
++    double scale = 0.0;
++
++    if (fixed) return fixed / 120.0;
++
++    /* nothing known yet: the scale of the outputs, if they all have the same */
++    pthread_mutex_lock(&process_wayland.output_mutex);
++    wl_list_for_each(output, &process_wayland.output_list, link)
++    {
++        struct wayland_output_mode *mode = output->current.current_mode;
++        double output_scale;
++
++        if (!mode || !output->current.logical_w || !output->current.logical_h) continue;
++        /* longer sides, as the mode is not rotated with the output */
++        output_scale = (double)max(mode->width, mode->height) /
++                       max(output->current.logical_w, output->current.logical_h);
++        if (scale && fabs(output_scale - scale) > 0.001)
++        {
++            scale = 0.0;
++            break;
++        }
++        scale = output_scale;
++    }
++    pthread_mutex_unlock(&process_wayland.output_mutex);
++
++    /* the compositor gives fractional scales in 120ths */
++    return scale > 0.0 ? round(scale * 120.0) / 120.0 : 1.0;
++}
++
+ void wp_fractional_scale_handle_scale(void* user_data,
+                                       struct wp_fractional_scale_v1 *fractional_scale_v1,
+                                       uint32_t scale_fixed)
+@@ -237,6 +278,8 @@
+ 
+     TRACE("hwnd=%p scale=%lf\n", hwnd, scale);
+ 
++    WriteNoFence(&last_preferred_scale, scale_fixed);
++
+     if (!(data = wayland_win_data_get(hwnd))) return;
+     if (!(surface = data->wayland_surface) || scale == surface->window.scale)
+     {
+@@ -447,7 +490,8 @@
+ 
+     wayland_surface_assign_icon(surface);
+ 
+-    wayland_surface_init_fractional_scale(surface, 1.0);
++    wayland_surface_init_fractional_scale(surface,
++        process_wayland.wp_fractional_scale_manager_v1 ? wayland_surface_initial_scale() : 1.0);
+ 
+     wl_surface_commit(surface->wl_surface);
+     wl_display_flush(process_wayland.wl_display);
