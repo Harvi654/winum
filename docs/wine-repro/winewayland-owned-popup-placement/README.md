@@ -1015,3 +1015,19 @@ entry for that target, including idle time and other work. Sent messages
 are tracked separately, and DefWindowProc is excluded. No one-to-one
 mapping to pointer samples is assumed. Missing spy events or unmatched
 calls limit interpretation. These timings do not measure display latency.
+
+Run `python3 -B "$POPUP_DIR/dim-gaps.py" "$logdir"` on an existing
+DIM_MESSAGES=1 log. Per pair the busiest dispatched WM_MOUSEMOVE target
+defines gaps from callback return to the next dispatch. For gaps of at
+least 40 ms, with_motion requires three or more process pointer samples
+spanning at least half the gap. This heuristic discounts pauses and
+does not require continuous input. Only qualifying gaps contribute to
+the timing distributions and top three examples.
+
+innermost_ms assigns each millisecond once to the innermost observed
+message on that thread, excluding DefWindowProc. outside includes
+unobserved work and messages already open at the gap boundary. Events
+at the exact boundary timestamps are excluded. entries counts message
+starts. quiet_edges counts the boundaries of the longest trace silence
+per gap. in/out labels use hexadecimal message IDs. Silence is relative
+to the selected trace channels and does not establish a wait or its cause.
