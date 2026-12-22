@@ -9,11 +9,21 @@ native Wayland behavior.
 
 ## Parallel release
 
-Release candidate 278403e has the same series and build inputs as 144ea4e.
+Release candidate 6a17f03 has the same series and build inputs as 144ea4e.
 Review the [paired suite](https://github.com/Harvi654/winum/actions/runs/51100586984)
 for missing units and regressions before merging the release branch.
 The maintainer signs the release tag. Keep the 11.23-2 series separate
 from the following integration work and retain the prior package for rollback.
+
+## Separate EDIT integration candidates
+
+Keep the v6 [forced line break](patches/comctl32-edit-forced-wrap.md)
+and [format width](patches/comctl32-edit-rect.md) patches together for
+integration testing after the GDI fallback improvement. Keep their tests
+and commits separate. Neither patch is in winum-11.23-2.
+The [boundary results](wine-repro/user32-edit-wrap/README.md#first-linux-retest)
+support the layout fixes. Preserve the intermittent DIM hang as an open
+issue and verify the embedded tests and paired controls before promotion.
 
 ## Comparison and order
 

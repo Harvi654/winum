@@ -234,7 +234,11 @@ indices at the respective advances. The X and U+0001 fit/first pairs
 were 124/124 and 110/110. U+007F still had zero advance.
 
 AutoCAD became unresponsive with DIM active during the first rect
-normal session. The user interrupted it. Cause unknown. Hold promotion.
+normal session. The user interrupted it. The maintainer then exercised
+dimensioning and text input on fallback 9b6b87c, wrap 5c982e6 and rect
+8190ece. Each normal session exited with status 0 and restored the
+registry. The hang did not recur. Its cause remains unknown. Keep both
+EDIT changes as integration candidates pending further validation.
 After closing the prefix, check the interrupted normal session using
 `bash "$POPUP_DIR/recover-normal.sh" "$log"` with the exact logs directory.
 Only use this for the latest run. Compare fallback, wrap and rect on
