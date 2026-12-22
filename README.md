@@ -43,14 +43,12 @@ and published as versioned releases.
 > `patches/series` has a Wine test that passed on Windows 10 (L1) or a
 > recorded reason why not; `scripts/check-series.sh` checks it.
 >
-> **In progress:** the candidate `winex11-unmanaged-before-map`
-> (@Lukas10999, PR #11): dark-theme menus of the Vault client.
+> **Release candidate:** [winum-11.23-2](docs/release/winum-11.23-2.md)
+> adds four fixes to the current release. Native Wayland is the focus
+> for AutoCAD and Inventor. X11 remains optional. The installer default
+> is a separate change.
 >
-> **Next: Wine 12.0.** Wine 12.0-rc1 (5 December 2026) starts Wine's
-> yearly code freeze; the final 12.0 usually follows in January. winum
-> does not follow the release candidates: the next release,
-> `winum-12.0-1`, is built on the final Wine 12.0. Until then a
-> candidate can at most get an apply check on a `test-run/` branch.
+> **Wine 12.0.** The next upstream rebase targets the final Wine 12.0.
 > Planned for the move:
 >
 > - Rebase all patches with `--fuzz=0`; L0 and paired L2 as for every
