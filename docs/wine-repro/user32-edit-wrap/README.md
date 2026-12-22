@@ -75,3 +75,20 @@ lines, first and units describe the final readback. The full text is
 checked separately. loop_cpu_ms is coarse thread CPU time for the whole
 measured loop including verification and any resets (-1 if unavailable).
 Compare ratios on each host. A clean exit does not assert a speed target.
+
+## Comparison on a43966c
+
+Windows 10, Windows 11 and clean Wine 185bd83 each completed 14 cases
+on x86_64 and i686. None of the 2688 timed sets reached 16 ms. Maximum
+set times in microseconds (x86_64 / i686) were 1227 / 1073 on Windows 10,
+619 / 777 on Windows 11 and 6310 / 4983 on Wine. Even hard7 and soft_full,
+which read back seven lines and 557 units with an 81-unit first line,
+did not reproduce the application delay. The application returned
+81,81,81,81,81,114,38 in 227 of 228 slow sets and
+81,81,81,81,81,183,34 once. Line lengths cannot establish break types.
+
+Both native systems reported seven lines for soft81 and hard81 on both
+architectures. Wine reported two and thirteen respectively. On x86_64,
+for a calibrated width of 645 pixels, the effective formatting width
+was 645 on Windows 10 and 637 on Wine. Treat this difference separately
+from timing and check margins before comparing the wrapping algorithm.

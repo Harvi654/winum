@@ -1055,3 +1055,21 @@ Statistics are median, p95 and maximum. read_units sums successful line
 read return counts per set with observed returns. Repeated indices and
 truncation can make this differ from the original text length. The
 formatting message counters cover the whole marked interval only.
+
+### Isolated EDIT timing
+
+Run `FRAME_WORK_RECT=0,0,1920,1040 bash "$POPUP_TEST" editcost dim`
+with the actual work area. Use a single blank drawing, DYNMODE 3,
+DYNPROMPT 1 and hover a line in DIM for ten seconds. Close without
+saving. No key markers. Share only edit-summary.txt. The separate
+diagnostic runtime adds edit-cost.patch to the clean trial stack.
+
+The editcost channel aggregates multiline non-password sets of at least
+100 UTF-16 units throughout the session, including startup. It records
+counts and dimensions without text. Groups are ranked by total cost.
+All times are microseconds. total starts after optional ANSI conversion
+and counting. replace ends after replacement. layout covers line
+rebuilding including region creation. setup and analyse accumulate DC
+setup and ScriptStringAnalyse times during the set. calls and units
+count analyses and input units across them. Timing fields overlap.
+The probe cannot identify time spent outside Wine's EDIT implementation.

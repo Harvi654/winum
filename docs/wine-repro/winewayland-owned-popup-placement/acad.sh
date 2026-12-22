@@ -8,10 +8,11 @@ mode=${2:-menu}
 readonly runtime_package=${1:-baseline}
 requested_package=$runtime_package
 modeset=y
+if [[ $runtime_package == editcost && $mode != dim ]]; then exit 2; fi
 if [[ $mode == normal || $mode == dim ]]; then
-    [[ $runtime_package == clean || $runtime_package == presenter ]] || exit 2
+    [[ $runtime_package == clean || $runtime_package == presenter || $runtime_package == editcost ]] || exit 2
     if [[ $mode == dim ]]; then
-        [[ $runtime_package == clean && $# == 2 ]] || exit 2
+        [[ ( $runtime_package == clean || $runtime_package == editcost ) && $# == 2 ]] || exit 2
     fi
     runs=${3:-1}
     [[ $runs =~ ^([1-9]|1[0-9]|20)$ ]] || { echo "Use normal [1-20]" >&2; exit 2; }
@@ -246,7 +247,10 @@ else
     echo 'registry=unchanged'
 fi
 if [[ $mode == normal || $mode == dim ]]; then
-    if [[ $mode == dim ]]; then
+    if [[ $runtime_package == editcost ]]; then
+        export WINEDEBUG='-all,+pid,+timestamp,acad.exe:trace+editcost'
+        echo "Blank drawing only. DYNMODE 3, DYNPROMPT 1. DIM hover for 10s, Esc, close. No markers."
+    elif [[ $mode == dim ]]; then
         export WINEDEBUG='-all,+pid,+timestamp,acad.exe:trace+key,acad.exe:trace+waylanddrv,acad.exe:trace+cursor'
         if [[ ${DIM_MESSAGES:-0} == 1 ]]; then
             export WINEDEBUG="$WINEDEBUG,acad.exe:trace+message"
@@ -264,7 +268,9 @@ if [[ $mode == normal || $mode == dim ]]; then
         trap - EXIT INT TERM
         restore_setting || exit 1
     fi
-    if [[ $mode == dim && $rc == 0 ]]; then
+    if [[ $runtime_package == editcost && $rc == 0 ]]; then
+        python3 -B "$here/edit-cost.py" "$INV_LOGDIR" | tee "$INV_LOGDIR/edit-summary.txt"
+    elif [[ $mode == dim && $rc == 0 ]]; then
         python3 -B "$here/dim.py" --activity "$INV_LOGDIR" | tee "$INV_LOGDIR/dim-summary.txt"
     fi
     exit "$rc"
