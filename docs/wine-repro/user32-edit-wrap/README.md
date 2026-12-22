@@ -224,3 +224,21 @@ Both Wine architectures agreed. Compare at the measured advance (7 px
 on Windows, 8 px here on Wine). Run edit-boundary on wrap to isolate
 m0, then on rect to check all four modes. Run edit-metrics to separate
 remaining glyph and control-character differences.
+
+### First Linux retest
+
+On both architectures wrap 5c982e6 matched the native m0 lengths,
+while m1 lost six pixels and m2/m3 retained 994. With rect 8190ece
+all twelve samples matched the native line counts, lengths and next
+indices at the respective advances. The X and U+0001 fit/first pairs
+were 124/124 and 110/110. U+007F still had zero advance.
+
+AutoCAD became unresponsive with DIM active during the first rect
+normal session. The user interrupted it. Cause unknown. Hold promotion.
+After closing the prefix, check the interrupted normal session using
+`bash "$POPUP_DIR/recover-normal.sh" "$log"` with the exact logs directory.
+Only use this for the latest run. Compare fallback, wrap and rect on
+a disposable drawing. During a freeze run `python3 -B "$POPUP_DIR/dim-hang.py"`
+in another terminal before interrupting. This samples CPU ticks for
+surviving threads and leader wait channels over five seconds. It cannot
+identify a specific blocked function or prove a deadlock.
