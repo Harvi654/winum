@@ -1100,3 +1100,24 @@ cover ScriptItemize, fallback checks, fallback handling including font
 selection, ScriptShape and ScriptPlace. Other includes allocations and
 layout. Logging overhead affects the enclosing EDIT timer. No text or
 font names are emitted by the probe.
+
+### Revit 2027 temporary GPU trial
+
+From a Wayland terminal with CLIP_WORK and POPUP_DIR set, close all
+applications using the prefix. Run
+`bash "$POPUP_DIR/revit-gpu.sh" /path/to/revit-prefix` with the experimental
+Revit launcher installed in `~/inventor-on-linux`. This uses the rect runtime
+and the 1920x1040 work area from the AutoCAD test. The launcher can run
+normal prefix migrations. Use a disposable prefix for full isolation.
+
+The test compares x64 libraries against verified DXVK 2.7.1 and
+vkd3d-proton 3.0.1-winum-1. It temporarily adds missing matches beside
+Revit.exe and refuses to replace conflicting application files. The
+native-first override applies to this launcher session. The normal Revit
+profile disables these packages because D3D11 class linkage and WARP
+can fail. A native DLL load alone does not demonstrate device creation.
+Check Revit's DXVK log and the 3D view. D3D12 can remain unused.
+
+After an interruption, close the prefix and repeat the command with
+`--restore` appended. Only trial hard links still matching the staged files
+are removed from the application directory. Keep logs local.
