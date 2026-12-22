@@ -35,7 +35,9 @@ trials linked on each patch page.
 ## Validation
 
 The [collection build](https://github.com/Harvi654/winum/actions/runs/48474661274)
-passed at `144ea4e`. All 90 entries have a recorded validation category.
+passed at `144ea4e`. The [candidate build](https://github.com/Harvi654/winum/actions/runs/51137880009)
+at `6a17f03` produced both the binary and the source archive.
+All 90 entries have a recorded validation category.
 Of these four additions, three have Windows 10 L1 tests. The Wayland
 driver uses the documented L3 exception and a Windows 10 Vulkan reference.
 
@@ -44,5 +46,10 @@ compared 580 units across six groups at `ddfe011`. The comparison flagged
 one new failure location in `urlmon.x86_64.url` (`url.c:3535`, three
 occurrences). [The previous release](winum-11.23-1.md) also records
 intermittent failures at this line. The [g3 repeat](https://github.com/Harvi654/winum/actions/runs/51126233209)
-uses the same commit. The individual D3DCompiler and native Wayland
-comparisons are separate from this six-group suite.
+compared 238 units at the same commit and reported no regressions.
+This time `url.c:3535` failed only on vanilla Wine. The reversal is
+consistent with the earlier intermittent results. The patch series
+and patch files at `ddfe011` and `6a17f03` are identical.
+
+The individual D3DCompiler and native Wayland comparisons are separate
+from this six-group suite.
