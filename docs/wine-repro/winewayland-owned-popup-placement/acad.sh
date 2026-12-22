@@ -10,7 +10,7 @@ requested_package=$runtime_package
 modeset=y
 if [[ $runtime_package == editcost && $mode != dim ]]; then exit 2; fi
 if [[ $mode == normal || $mode == dim ]]; then
-    [[ $runtime_package == clean || $runtime_package == presenter || $runtime_package == editcost ]] || exit 2
+    [[ $runtime_package == clean || $runtime_package == fallback || $runtime_package == presenter || $runtime_package == editcost ]] || exit 2
     if [[ $mode == dim ]]; then
         [[ ( $runtime_package == clean || $runtime_package == editcost ) && $# == 2 ]] || exit 2
     fi
@@ -18,8 +18,8 @@ if [[ $mode == normal || $mode == dim ]]; then
     [[ $runs =~ ^([1-9]|1[0-9]|20)$ ]] || { echo "Use normal [1-20]" >&2; exit 2; }
     modeset=n
     requested_package=metrics
-elif [[ $runtime_package == clean ]]; then
-    echo "Use clean normal [1-20] or clean dim" >&2
+elif [[ $runtime_package == clean || $runtime_package == fallback ]]; then
+    echo "Use clean normal [1-20] or clean dim or fallback normal [1-20]" >&2
     exit 2
 elif [[ $runtime_package == remote || $runtime_package == finish || $runtime_package == slots || $runtime_package == presenter ]]; then
     [[ $mode == receiver ]] || exit 2

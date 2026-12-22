@@ -92,3 +92,13 @@ architectures. Wine reported two and thirteen respectively. On x86_64,
 for a calibrated width of 645 pixels, the effective formatting width
 was 645 on Windows 10 and 637 on Wine. Treat this difference separately
 from timing and check margins before comparing the wrapping algorithm.
+
+## Repeated control workload
+
+Bundle 51082400582 embeds the common controls v6 dependency. The test
+alternates a short coordinate with 500 synthetic padding units and a
+57-unit suffix. It uses ASCII, SOH, US, DEL, mixed and repeated SOH cases.
+The real control code is unknown. Use compare.py on Wayland to check
+format width, line count, first line length and total read units between
+clean and fallback. Each binary also checks text round trips. Send the
+Windows batch results separately. Font metrics can differ between hosts.
