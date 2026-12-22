@@ -1031,3 +1031,14 @@ at the exact boundary timestamps are excluded. entries counts message
 starts. quiet_edges counts the boundaries of the longest trace silence
 per gap. in/out labels use hexadecimal message IDs. Silence is relative
 to the selected trace channels and does not establish a wait or its cause.
+
+Use `python3 -B "$POPUP_DIR/dim-text.py" "$logdir"` on the same saved
+DIM_MESSAGES=1 trace. Each pair covers the entire marked interval on the
+busiest mouse dispatch thread, including short gaps. Up to six anonymous
+targets are ranked by summed inclusive WM_SETTEXT duration. Nested calls
+can overlap. self counts sends marked "from self". followed_by_getline
+counts completed sets followed by EM_GETLINE on that thread and handle
+before another set, allowing unrelated intervening events. Neither message
+identifies the text content. Class families and edit styles are hints from
+creation records. A missing record yields ?. Sizes are the most frequently
+observed window sizes during that pair. IDs assume no handle reuse.
