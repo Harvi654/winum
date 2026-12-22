@@ -44,6 +44,13 @@ unpack() {
 }
 dlls=(dxgi.dll d3d11.dll d3d10core.dll d3d12.dll d3d12core.dll)
 stage="$app/.winum-gpu-trial"
+key='HKCU\Software\Wine\Drivers'
+reg_graphics() { LC_ALL=C WINEDEBUG=-all "$WINELOADER" reg "$@" ; }
+graphics_value() {
+    local out
+    out=$(reg_graphics query "$key" /v Graphics 2>/dev/null) || return 1
+    awk '$1=="Graphics" && $2=="REG_SZ" && NF==3 {sub(/\r$/, "", $3); print $3}' <<<"$out"
+}
 cleanup() {
     idle || { echo "Prefix busy. Close Revit and rerun with --restore."; return 1; }
     for dll in "${dlls[@]}"; do
@@ -69,8 +76,25 @@ elif [[ $# == 1 ]]; then
     unpack "https://github.com/doitsujin/dxvk/releases/download/v2.7.1/$dx.tar.gz" d85ce7c79f57ecd765aaa1b9e7007cb875e6fde9f6d331df799bce73d513ce87
     unpack "https://github.com/Harvi654/winum/releases/download/$vk/$vk.tar.zst" 7d20a226388830a268943c6d0845e0e51f0569fd540df0e2f0153e31a838c8b7
 
-    idle || exit 1
-    mkdir "$stage" || { echo "Check for an interrupted trial. Use --restore."; exit 1; }
+else
+    echo "Use a prefix and optionally --builtin or --restore"
+    exit 2
+fi
+idle || exit 1
+[[ ! -e $stage ]] || { echo "Check for an interrupted trial. Use --restore."; exit 1; }
+if original=$(graphics_value); then
+    echo "Graphics_before=$original"
+else
+    echo "Graphics_before=missing_or_unreadable"
+fi
+if [[ ${original:-} != wayland ]]; then
+    reg_graphics add "$key" /v Graphics /t REG_SZ /d wayland /f
+fi
+[[ $(graphics_value) == wayland ]] || { echo "Wayland setting failed"; exit 1; }
+echo "Graphics_persistent=wayland"
+idle || exit 1
+if [[ $# == 1 ]]; then
+    mkdir "$stage"
     touch "$stage/.owned"
     trap cleanup EXIT
     for dll in "${dlls[@]}"; do
@@ -90,9 +114,6 @@ elif [[ $# == 1 ]]; then
             echo "$dll=temporary_app"
         fi
     done
-else
-    echo "Use a prefix and optionally --builtin or --restore"
-    exit 2
 fi
 rc=0
 bash "$launcher" >"$run_dir/launcher.txt" 2>&1 || rc=$?

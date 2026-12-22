@@ -1131,3 +1131,10 @@ The vkd3d log covers the session, including helper processes.
 For a control run append `--builtin` to the launch command. This keeps the
 rect runtime and Wayland, forces Wine's DXGI and D3D libraries for the
 session and skips GPU package staging. Both modes include Wine errors.
+
+Both launch modes **persistently set** HKCU\Software\Wine\Drivers Graphics
+to wayland in the supplied Revit prefix. They verify the value and wait
+for the old Wine session to end before launching. The --restore option
+only cleans up temporary libraries. A prefix restricted to x11 could
+previously fail to create windows when DISPLAY was unset. Check the
+winediag function counts in the old run before assigning a cause.

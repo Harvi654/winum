@@ -36,8 +36,16 @@ for p in sorted(run.glob("*.log")):
         continue
     hits = Counter()
     seen = {}
+    diagnostics = Counter()
     with p.open(errors="replace") as f:
         for line in f:
+            diag = re.search(r"err:winediag:([a-zA-Z0-9_]+)", line)
+            if diag:
+                diagnostics[diag[1]] += 1
+            if "no driver could be loaded" in line.lower():
+                diagnostics["no_driver"] += 1
+            if "explorer process failed" in line.lower():
+                diagnostics["explorer_failed"] += 1
             if "loaddll" in line:
                 m = modules.search(line.lower())
                 if m and m[1] in ("revit.exe","winewayland.drv","winex11.drv","dxgi.dll",
@@ -47,4 +55,6 @@ for p in sorted(run.glob("*.log")):
             else:
                 hits.update(v.lower() for v in events.findall(line))
     print(kind, "bytes=" + str(p.stat().st_size), *[f"{k}={v}" for k,v in seen.items()])
+    if diagnostics:
+        print("winediag", *[f"{k}={v}" for k,v in diagnostics.items()])
     print("signals", *[f"{k}={v}" for k,v in hits.most_common(16)])
