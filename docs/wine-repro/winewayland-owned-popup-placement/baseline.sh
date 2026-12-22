@@ -19,6 +19,7 @@ case ${2:-popup} in
     max-frame) run=50677423168 commit=8d4ce50 probe=max-frame samples=8 ;;
     edge-hit|edge8) run=50691266255 commit=1c6e351 probe=edge-hit samples=5 ;;
     delete-key) run=50795383705 commit=307ee07 probe=delete-key samples=7 ;;
+    edit-wrap) run=51042794565 commit=ffedde6 probe=edit-wrap samples=30 ;;
     *) exit 2 ;;
 esac
 bundle="$work/popup-$run"
@@ -57,7 +58,9 @@ for arch in x86_64 i686; do
     cp "$bundle/$probe-$arch.exe" .
     log="$trial/$arch.log"
     rc=0
-    WINEDEBUG='-all,+pid,trace+loaddll,trace+waylanddrv' timeout 90s "$WINELOADER" "C:\\$probe-$arch.exe" >"$log" 2>&1 || rc=$?
+    debug='-all,+pid,trace+loaddll,trace+waylanddrv'
+    if [[ $probe == edit-wrap ]]; then debug='-all,+pid,trace+loaddll'; fi
+    WINEDEBUG="$debug" timeout 90s "$WINELOADER" "C:\\$probe-$arch.exe" >"$log" 2>&1 || rc=$?
     echo "$arch exit=$rc"
     if [[ ( ${1:-} == workarea || ${1:-} == keepframe ) && $probe == max-frame ]]; then
         awk -f "$here/check-work.awk" "$log" || failed=1

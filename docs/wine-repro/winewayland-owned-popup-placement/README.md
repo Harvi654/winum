@@ -1042,3 +1042,8 @@ before another set, allowing unrelated intervening events. Neither message
 identifies the text content. Class families and edit styles are hints from
 creation records. A missing record yields ?. Sizes are the most frequently
 observed window sizes during that pair. IDs assume no handle reuse.
+
+For dim-text.py, created is the creation size and last_client is the last
+WM_SIZE observed up to the closing marker, including pre-marker history.
+auto_hscroll reflects the creation style. These hints do not determine
+the formatting rectangle. See ../user32-edit-wrap for the isolated probe.

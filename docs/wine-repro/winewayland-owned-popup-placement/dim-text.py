@@ -11,7 +11,7 @@ from roles import position
 
 marker = re.compile(r' key=42 scan=\w+ state=(?:0x)?1\b')
 msg = re.compile(r'\s*\(' + handle + r'\) .*\[([a-f0-9]{4})\] ')
-creation = re.compile(r'(?:L?"([^"]*)"|#\d+) ex=[a-f0-9]+ style=([a-f0-9]+) .* parent=(\S+) menu=')
+creation = re.compile(r'(?:L?"([^"]*)"|#\d+) ex=[a-f0-9]+ style=([a-f0-9]+) -?\d+,-?\d+ (-?\d+x-?\d+) parent=(\S+) menu=')
 
 
 def kind(name):
@@ -58,7 +58,7 @@ class Text:
         else:
             counts['orphan'] += 1
 
-    def report(self, number, meta, ids):
+    def report(self, number, meta, ids, sizes_before):
         if not self.mouse.calls:
             print(f'pair={number} no_mouse_dispatch=1')
             return False
@@ -71,12 +71,14 @@ class Text:
         for key in keys[:6]:
             h = key[1]
             times, c = self.durations[key], self.counts[key]
-            family, style, parent = meta.get(h, ('?', 0, None))
+            family, style, parent, initial = meta.get(h, ('?', 0, None, '-'))
             multi = int(bool(style & 4)) if family in ('edit', 'richedit') else '-'
             parent_kind = meta.get(parent, ('?',))[0]
             sizes = self.sizes[h].most_common(1)
             size = sizes[0][0] if sizes else '-'
             print(f'  T{ids.setdefault(h,len(ids)+1)} kind={family} parent={parent_kind} multiline={multi} '
+                  f'created={initial} last_client={sizes_before.get(h, "-")} '
+                  f'auto_hscroll={int(bool(style & 128)) if family == "edit" else "-"} '
                   f'size={size} calls={len(times)} self={c["self"]} sum_ms={sum(times)} '
                   f'p50/p95/max_ms={stats(times)} ge16={sum(t>=16 for t in times)} '
                   f'getline={c["line"]} followed_by_getline={c["follow"]}')
@@ -86,6 +88,7 @@ class Text:
 def summarize(lines):
     marks, pair, valid = 0, None, True
     creating, ids, meta = {}, defaultdict(dict), defaultdict(dict)
+    clients, sizing = defaultdict(dict), {}
     for line in lines:
         if not (m := prefix.match(line)):
             continue
@@ -97,16 +100,26 @@ def summarize(lines):
             elif owner != pid:
                 return False
             else:
-                valid = pair.report(marks//2, meta[pid], ids[pid]) and valid
+                valid = pair.report(marks//2, meta[pid], ids[pid], clients[pid]) and valid
                 pair = None
         elif fn == 'SPY_DumpStructure' and (pid,tid) in creating:
             h = creating.pop((pid,tid))
             if p := creation.search(data):
-                meta[pid][h] = kind(p[1]), int(p[2],16), p[3]
+                meta[pid][h] = kind(p[1]), int(p[2],16), p[4], p[3]
+        elif fn == 'SPY_DumpStructure' and (pid,tid) in sizing:
+            h = sizing.pop((pid,tid))
+            if p := re.search(r'cx=(\d+) cy=(\d+)', data):
+                clients[pid][h] = f'{p[1]}x{p[2]}'
         elif fn in ('spy_enter_message','spy_exit_message') and 'DefWindowProc:' not in data:
             p = msg.match(data)
             if fn == 'spy_enter_message':
                 creating.pop((pid,tid), None)
+                sizing.pop((pid,tid), None)
+                if p and p[2] == '0005':
+                    sizing[pid,tid] = p[1]
+                if p and p[2] == '0081':
+                    clients[pid].pop(p[1], None)
+                    meta[pid].pop(p[1], None)
                 if p and p[2] in ('0081','0001'):
                     creating[pid,tid] = p[1]
             if pair and pid == owner:
