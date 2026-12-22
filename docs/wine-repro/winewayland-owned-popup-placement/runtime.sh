@@ -18,6 +18,7 @@ popup_runtime() {
         workarea) run=50677980728 artifact=max-frame-debug commit=32db64f pkg=max-frame-50677980728 ;;
         packet) run=50864182529 artifact=port-source-debug commit=be91a7c pkg=port-source-50864182529 ;;
         fallback) run=51082554554 artifact=empty-fallback commit=9b6b87c pkg=empty-fallback-51082554554 ;;
+        wrap) run=51103800309 artifact=forced-wrap commit=5c982e6 pkg=forced-wrap-51103800309 ;;
         editcost) run=51069290907 artifact=edit-cost commit=2479491 pkg=edit-cost-51069290907 ;;
         clean) run=50909429730 artifact=webview-clean commit=185bd83 pkg=webview-clean-50909429730 ;;
         slots|presenter) run=50896831913 artifact=webview-$mode-debug commit=67c1800 pkg=webview-$mode-50896831913 ;;
@@ -30,7 +31,7 @@ popup_runtime() {
         metrics) run=50786729916 artifact=frame-metrics-debug commit=c225d00 pkg=frame-metrics-50786729916 ;;
         clientframe) run=50772726009 artifact=client-frame-debug commit=db51934 pkg=client-frame-50772726009 ;;
         keepframe) run=50684088600 artifact=keep-frame-debug commit=77d1438 pkg=keep-frame-50684088600 ;;
-        *) echo "Use baseline, candidate, move, modal, cancel, flash, handoff, vkclip, bounds, vkclip2, vkclip3, workarea, keepframe, clientframe, metrics, delkey, phase, ime, port, packet, peer, remote, finish, slots, presenter, clean, fallback or editcost." >&2; return 2 ;;
+        *) echo "Use baseline, candidate, move, modal, cancel, flash, handoff, vkclip, bounds, vkclip2, vkclip3, workarea, keepframe, clientframe, metrics, delkey, phase, ime, port, packet, peer, remote, finish, slots, presenter, clean, fallback, wrap or editcost." >&2; return 2 ;;
     esac
     local webview=$mode
     if [[ $mode == slots || $mode == presenter ]]; then mode=finish; fi
@@ -56,12 +57,15 @@ popup_runtime() {
     info="$dest/$name/BUILDINFO"
     grep -E "^commit: +${commit}[0-9a-f]*$" "$info"
     grep -Fx 'trial-base:  144ea4e5aedb584794ced4f9b818ab5baf76158a' "$info"
-    if [[ $mode == clean || $mode == fallback || $mode == editcost ]]; then
+    if [[ $mode == clean || $mode == fallback || $mode == wrap || $mode == editcost ]]; then
         local manifest
         manifest="$(dirname "${BASH_SOURCE[0]}")/../../../patches/candidates/wayland-presenter-clean/manifest"
         if [[ $mode == editcost ]]; then
             { cat "$manifest"; echo "a59b17eb1191bd32 edit-cost.patch"; echo "51d3227dfa3c31fc edit-v6-cost.patch"; echo "47da0566a7142d47 shape-cost.patch"; } > "$dest/expected-edit"
             manifest="$dest/expected-edit"
+        elif [[ $mode == wrap ]]; then
+            { cat "$manifest"; echo "bd985c6a6e100228 gdi32-empty-fallback.patch"; echo "3f814688f163326b comctl32-edit-forced-wrap.patch"; } > "$dest/expected-wrap"
+            manifest="$dest/expected-wrap"
         elif [[ $mode == fallback ]]; then
             { cat "$manifest"; echo "bd985c6a6e100228 gdi32-empty-fallback.patch"; } > "$dest/expected-fallback"
             manifest="$dest/expected-fallback"

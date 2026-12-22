@@ -171,3 +171,36 @@ An exact-fit case can isolate this potential one-unit error. It cannot
 alone explain a 19-unit difference or the DEL case. Check ordinary
 words, hard breaks, tabs, combining marks, surrogate pairs, RTL,
 caret placement and selection before changing shared code.
+
+### Metrics comparison, 2026-12-22
+
+All eight rows of 6de0a19 matched across Windows 10 and 11 on both
+architectures. The actual fonts differed on Wine in the disposable
+prefix. All runs used 96 dpi and a natural format width of 994 pixels.
+Entries below are first logical advance, fitting units and first line
+length. Arial and Segoe UI both resolved to Liberation Sans on Wine.
+
+| Input | Windows Segoe UI | Windows Arial | Wine 9b6b87c |
+|---|---|---|---|
+| X | 7/142/142 | 7/142/142 | 8/124/123 |
+| U+0001 | 8/124/124 | 4/248/248 | 9/110/109 |
+| U+001F | 0/557/557 | 0/557/557 | 0/557/557 |
+| U+007F | 4/248/248 | 4/248/248 | 0/557/557 |
+
+For nonzero advances, the Windows boundaries gave 23, 24 and 24.
+Wine kept the original 994 pixels. EDIT_is_valid_format_rect rejects
+a new width below the old text width. EDIT_SetRectNP then takes the
+client rectangle and adds margins. The Wine w0..w2 values therefore
+do not measure the requested boundaries. U+007F needs separate work
+on Uniscribe control handling with matched fonts.
+
+### Boundary probe
+
+Run `bash "$POPUP_BASE" fallback edit-boundary` then repeat on wrap.
+Bundle 51103577218 uses 96 X characters. m0 resizes the window, m1
+uses EM_SETRECTNP before text, m2 after text and m3 uses EM_SETRECT
+after text. Compare wanted and actual first. before is the line length
+immediately after the operation, first and next follow a fresh set.
+The unpopulated m1 starts with zero. Compare m0 to 23/24/24 when the
+width matches and the advances agree. Preserve the 12 native rows for
+the separate formatting rectangle investigation.
