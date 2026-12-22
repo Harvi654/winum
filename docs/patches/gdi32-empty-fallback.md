@@ -15,7 +15,7 @@ An override changed during analysis may be seen only on the next call.
 Run python3 -B docs/wine-repro/user32-edit-wrap/compare.py with CLIP_WORK
 set. Compare paired clean and fallback rows on each architecture. Check
 the blank drawing with DYNMODE 3, DYNPROMPT 1, DIM and DIMLINEAR.
-Windows 10/11 edit-control, release validation and cross-review pending.
+Release validation and cross-review pending.
 No absolute time threshold is a Windows API contract.
 
 ## Trial results on 2026-12-22
@@ -27,5 +27,8 @@ No absolute time threshold is a Windows API contract.
 | L4 | The maintainer reported smooth DIM in AutoCAD 2027 on Wayland with the fallback build. The launcher exited successfully and registry settings were restored. |
 
 The timing comparison covers synthetic controls. The application result
-is qualitative. Native Windows comparison, nonempty registry override
+is qualitative. [Windows 10 and 11 measurements](../wine-repro/user32-edit-wrap/README.md#windows-10-and-11-comparison-on-2026-12-22)
+agree across both architectures. Five of six cases have different first
+line lengths on Wine, including two with different line counts. Both
+Wine builds give the same layout metrics. Nonempty registry override
 coverage, Wine regression tests and independent review remain open.

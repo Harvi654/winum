@@ -123,3 +123,28 @@ total read units. All text round trips passed. Sets taking at least
 16 ms fell from 192/384 to 0/384. The ASCII median stayed close,
 although its p95 rose from 1066 to 1300 us on x86_64 and from 1174
 to 1487 us on i686 in this run. Repeat before interpreting that tail.
+
+### Windows 10 and 11 comparison on 2026-12-22
+
+All four edit-control runs exited successfully. All 768 timed sets
+finished in under 16 ms. Maximum elapsed times were 1820 and 1697 us on
+Windows 10 and 793 and 833 us on Windows 11 (x86_64 then i686). Some
+Windows 10 CPU times were unavailable. The table uses elapsed medians
+in microseconds. Layout columns give line count and first line length
+in UTF-16 units. All runs reported format width 994 and 557 units read.
+
+| Case | Win10 x64 | Win10 i686 | Win11 x64 | Win11 i686 | All Windows layouts | Both Wine layouts |
+|---|---:|---:|---:|---:|---:|---:|
+| ascii | 320 | 388 | 315 | 337 | 4/142 | 5/123 |
+| soh | 695 | 734 | 501 | 506 | 5/124 | 5/109 |
+| us | 87 | 78 | 76 | 72 | 1/557 | 1/557 |
+| del | 152 | 142 | 134 | 134 | 3/248 | 1/557 |
+| mixed | 689 | 727 | 536 | 551 | 5/124 | 5/109 |
+| again | 705 | 681 | 495 | 505 | 5/124 | 5/109 |
+
+Only US matched both line metrics across Wine and Windows. The differences
+already existed in clean and stayed unchanged in fallback. Check actual
+font realization and control glyph widths separately before attributing
+the breaks to the wrapping algorithm. DEL here is U+007F in a string,
+independent of the physical Delete key. This is a MEASURE comparison.
+The Wine test suite still needs separate validation.
