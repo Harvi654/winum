@@ -1,0 +1,115 @@
+--- a/dlls/user32/edit.c
++++ b/dlls/user32/edit.c
+@@ -36,4 +36,5 @@
+ WINE_DEFAULT_DEBUG_CHANNEL(edit);
+ WINE_DECLARE_DEBUG_CHANNEL(combo);
++WINE_DECLARE_DEBUG_CHANNEL(editcost);
+ WINE_DECLARE_DEBUG_CHANNEL(relay);
+ 
+@@ -134,5 +135,16 @@
+ 	SCRIPT_LOGATTR *logAttr;
+ 	SCRIPT_STRING_ANALYSIS ssa; /* Uniscribe Data for single line controls */
++        /* Diagnostic only. Accumulate costs without logging text. */
++        BOOL measuring;
++        unsigned int analyses, analysed;
++        LONGLONG layout_ticks, analyse_ticks, setup_ticks;
+ } EDITSTATE;
++
++static LONGLONG edit_ticks(void)
++{
++    LARGE_INTEGER value;
++    QueryPerformanceCounter(&value);
++    return value.QuadPart;
++}
+ 
+ 
+@@ -387,4 +399,5 @@
+ 		SCRIPT_TABDEF tabdef;
+ 		HRESULT hr;
++                LONGLONG start = es->measuring ? edit_ticks() : 0;
+ 
+ 		if (!udc)
+@@ -397,4 +410,12 @@
+ 		tabdef.pTabStops = es->tabs;
+ 		tabdef.iTabOrigin = 0;
++                if (start)
++                {
++                    LONGLONG now = edit_ticks();
++                    es->setup_ticks += now - start;
++                    start = now;
++                    es->analyses++;
++                    es->analysed += line_def->net_length;
++                }
+ 
+ 		if (es->style & ES_PASSWORD)
+@@ -409,4 +430,5 @@
+                                                   NULL, NULL, NULL, &tabdef, NULL, &line_def->ssa);
+ 
++                if (start) es->analyse_ticks += edit_ticks() - start;
+ 		if (FAILED(hr))
+ 		{
+@@ -2638,7 +2660,9 @@
+ 		INT vlc = get_vertical_line_count(es);
+ 
++		LONGLONG begin = es->measuring ? edit_ticks() : 0;
+ 		hrgn = CreateRectRgn(0, 0, 0, 0);
+ 		EDIT_BuildLineDefs_ML(es, st, st + strl,
+ 				strl - abs(es->selection_end - es->selection_start), hrgn);
++		if (begin) es->layout_ticks += edit_ticks() - begin;
+ 		/* if text is too long undo all changes */
+ 		if (honor_limit && !(es->style & ES_AUTOVSCROLL) && (es->line_count > vlc)) {
+@@ -3940,4 +3964,7 @@
+ {
+     LPWSTR textW = NULL;
++    BOOL probe;
++    LONGLONG begin = 0, replaced = 0;
++    unsigned int tabs = 0, breaks = 0, spaces = 0, nonascii = 0, length = 0;
+     if (!unicode && text)
+     {
+@@ -3950,4 +3977,20 @@
+     }
+ 
++    probe = TRACE_ON(editcost) && (es->style & ES_MULTILINE) && !(es->style & ES_PASSWORD)
++            && !es->measuring && text && lstrlenW(text) >= 100;
++    if (probe)
++    {
++        for (; text[length]; length++)
++        {
++            tabs += text[length] == '\t';
++            breaks += text[length] == '\n';
++            spaces += text[length] == ' ';
++            nonascii += text[length] > 127;
++        }
++        es->measuring = TRUE;
++        es->analyses = es->analysed = 0;
++        es->layout_ticks = es->analyse_ticks = es->setup_ticks = 0;
++        begin = edit_ticks();
++    }
+     if (es->flags & EF_UPDATE)
+ 	/* fixed this bug once; complain if we see it about to happen again. */
+@@ -3968,4 +4011,5 @@
+ 	EDIT_EM_ReplaceSel(es, FALSE, NULL, 0, FALSE, FALSE);
+     }
++    if (probe) replaced = edit_ticks();
+     es->x_offset = 0;
+     es->flags &= ~EF_MODIFIED;
+@@ -3984,4 +4028,19 @@
+     EDIT_UpdateScrollInfo(es);    
+     EDIT_InvalidateUniscribeData(es);
++    if (probe)
++    {
++        LONGLONG end = edit_ticks();
++        LARGE_INTEGER freq;
++        es->measuring = FALSE;
++        QueryPerformanceFrequency(&freq);
++#define EDIT_US(t) ((unsigned int)(((t) * 1000000) / freq.QuadPart))
++        TRACE_(editcost)("len=%u tabs=%u lf=%u spaces=%u high=%u width=%d avg=%d lines=%d "
++                          "calls=%u units=%u total=%u replace=%u layout=%u setup=%u analyse=%u\n",
++                          length, tabs, breaks, spaces, nonascii,
++                          (int)(es->format_rect.right - es->format_rect.left), es->char_width, es->line_count,
++                          es->analyses, es->analysed, EDIT_US(end - begin), EDIT_US(replaced - begin),
++                          EDIT_US(es->layout_ticks), EDIT_US(es->setup_ticks), EDIT_US(es->analyse_ticks));
++#undef EDIT_US
++    }
+ }
+ 
