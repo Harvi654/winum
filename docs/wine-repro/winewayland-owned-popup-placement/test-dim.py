@@ -34,3 +34,22 @@ assert 'interval=2-3 ms=2000 motion=1' in s
 assert 'interval=4-5 ms=2000 motion=-' in s and 'esc=1 other_down=0' in s
 assert 'marks=5 intervals=4' in s and 'shm_per_s=1.0' in s
 assert 'dead' not in s and 'private' not in s
+
+# Two moving bins, a stationary bin and a partial bin. Only the first
+# moving bin includes a changed rectangle and a buffer attachment.
+samples = [mark(1), event(1.001, pos+'(0,0)-(120,30)')]
+for i in range(4):
+    for j in range(3):
+        x = 4321 + (0 if i == 2 else j*3)
+        samples.append(event(1.002+i*.05+j*.005, motion+f' screen_xy={x},77').replace(':10:', ':11:'))
+    if i == 0:
+        samples.extend([event(1.02, pos+'(2,2)-(122,32)'),
+                        event(1.03, 'waylanddrv:attach surface=x shm_buffer=y (120x30)')])
+out = StringIO()
+with redirect_stdout(out):
+    assert summarize(samples + [mark(1.18), mark(2), mark(3)], activity=True)
+s = out.getvalue()
+assert 'bins50=3 active=2 no_change=1 no_shm=1 neither=1' in s
+assert 'W1 common_size=120x30 changes=1 active_changes=1 no_change=1 quiet_thread=1' in s
+assert 'bins50=20 active=0' in s
+assert '4321' not in s and 'dead' not in s and 'private' not in s

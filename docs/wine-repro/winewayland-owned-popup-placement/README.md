@@ -975,3 +975,18 @@ intervals. Confirm marker order before assigning settings. A dash for
 motion means no samples were observed. Logs from 05abe4b lack the cursor
 channel and only support window and buffer analysis. SHM rates count
 attachments per second, not displayed frames.
+
+Use `python3 -B "$POPUP_DIR/dim.py" --activity "$logdir"` on logs from
+79d218e or later to compare complete 50 ms bins. A bin is active if it
+contains at least three pointer samples spanning at least five screen
+pixels on either axis. The first line counts active bins without a small
+window rectangle change, without a small SHM attachment, and without either.
+These are process-wide counts. Compare fractions of active bins across pairs.
+
+The next lines rank up to five small windows by changed rectangle count.
+IDs are local to the log and assume no handle reuse. Common size is the
+most frequent size at a change. Per-window no_change counts active bins
+without a change for that handle, including times when it might be hidden.
+quiet_thread is the subset with no cursor or waylanddrv trace on the
+thread that reported the most changes for that handle. Silence does not
+prove blocking. Neither bin counts nor attachments measure displayed FPS.
