@@ -1,0 +1,101 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] comctl32: Keep the last fitting character when forcing an EDIT line break.
+
+AI-assisted (Codex), original code; LGPL-2.1-or-later. Not submitted upstream.
+
+Windows 10 and 11 fit 23, 24 and 24 repeated X characters at widths
+one pixel below, at and above 24 advances. Wine lost one character
+even at the natural width. Count the remaining units, avoid splitting
+a surrogate pair and discard the analysis of the longer original run.
+Leave word boundaries, explicit rectangle policy and GDI metrics alone.
+
+--- a/dlls/comctl32/tests/edit.c
++++ b/dlls/comctl32/tests/edit.c
+@@ -3845,6 +3845,47 @@
+     DestroyWindow(hwnd);
+ }
+ 
++static void test_forced_wrap_count(void)
++{
++    HWND edit = create_editcontrolW(ES_MULTILINE | WS_POPUP, 0);
++    HFONT font = CreateFontW(-12, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, DEFAULT_CHARSET,
++                             0, 0, DEFAULT_QUALITY, 0, L"Segoe UI");
++    WCHAR text[97];
++    HDC dc;
++    HFONT old;
++    SIZE size;
++    RECT rect;
++    int i, width, count, next;
++
++    if (!edit || !font) goto done;
++    SendMessageW(edit, WM_SETFONT, (WPARAM)font, FALSE);
++    dc = GetDC(edit);
++    old = SelectObject(dc, font);
++    GetTextExtentPoint32W(dc, L"X", 1, &size);
++    SelectObject(dc, old);
++    ReleaseDC(edit, dc);
++    for (i = 0; i < 96; ++i) text[i] = 'X';
++    text[96] = 0;
++    for (i = -1; i <= 1; ++i)
++    {
++        GetWindowRect(edit, &rect);
++        width = rect.right - rect.left;
++        SendMessageW(edit, EM_GETRECT, 0, (LPARAM)&rect);
++        width += 24 * size.cx + i - (rect.right - rect.left);
++        SetWindowPos(edit, NULL, 0, 0, width, 500, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
++        SendMessageW(edit, EM_GETRECT, 0, (LPARAM)&rect);
++        ok(rect.right - rect.left == 24 * size.cx + i, "Unexpected width %ld.\n", rect.right - rect.left);
++        SetWindowTextW(edit, text);
++        count = SendMessageW(edit, EM_LINELENGTH, 0, 0);
++        next = SendMessageW(edit, EM_LINEINDEX, 1, 0);
++        ok(count == 24 - (i < 0), "delta %d, first line %d.\n", i, count);
++        ok(next == count, "delta %d, next index %d, length %d.\n", i, next, count);
++    }
++done:
++    DestroyWindow(edit);
++    DeleteObject(font);
++}
++
+ static void test_format_rect(void)
+ {
+     HWND edit;
+@@ -3986,6 +4027,7 @@
+     test_change_focus();
+     test_cue_banner();
+     test_ime();
++    test_forced_wrap_count();
+     test_format_rect();
+     test_PASSWORDCHAR();
+ 
+--- a/dlls/comctl32_v6/edit.c
++++ b/dlls/comctl32_v6/edit.c
+@@ -38,6 +38,7 @@
+ #include "windef.h"
+ #include "winbase.h"
+ #include "winnt.h"
++#include "winnls.h"
+ #include "wingdi.h"
+ #include "imm.h"
+ #include "usp10.h"
+@@ -592,13 +593,14 @@
+ 					piDx = Alloc(sizeof(INT) * (*count));
+ 					ScriptStringGetLogicalWidths(current_line->ssa,piDx);
+ 
+-					prev = current_line->net_length-1;
+-					do {
+-						current_line->width -= piDx[prev];
+-						prev--;
+-					} while ( prev > 0 && current_line->width > fw);
+-					if (prev<=0)
+-						prev = 1;
++					/* Keep a count, not the index of the last fitting character. */
++					prev = current_line->net_length;
++					while (prev > 1 && current_line->width > fw)
++						current_line->width -= piDx[--prev];
++					if (prev < current_line->net_length &&
++					    IS_SURROGATE_PAIR(current_position[prev - 1], current_position[prev]))
++						prev = prev > 1 ? prev - 1 : 2;
++					EDIT_InvalidateUniscribeData_linedef(current_line);
+ 					Free(piDx);
+ 				}
+ 				else
