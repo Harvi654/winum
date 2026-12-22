@@ -112,6 +112,7 @@ fi
 mkdir -p tmp
 export TMPDIR="$work/tmp"
 source "$here/runtime.sh"
+if [[ $mode == normal || $mode == dim ]]; then source "$here/restore-normal.sh"; fi
 if [[ $mode == dialogs || $mode == menu || $mode == app-frame ]]; then
     probe=owned-popup
     measure_run=50487893530
@@ -172,7 +173,11 @@ reg() { LC_ALL=C WINEDEBUG=-all "$WINELOADER" reg "$@"; }
 timeout 5s "$WINESERVER" -w || { echo 'Close the previous acad-wl session first.' >&2; exit 1; }
 echo "logs=$INV_LOGDIR"
 restore_setting() {
-    if bash "$restore"; then
+    if [[ ( $mode == normal || $mode == dim ) && ${restore_cmd[0]} == delete ]]; then
+        restore_normal "$restore" "$WINESERVER" || { echo "Recovery pending in $restore" >&2; return 1; }
+        mv "$restore" "$INV_LOGDIR/restored.sh" || return 1
+        echo 'registry=restored'
+    elif bash "$restore"; then
         if (( frame8 )); then
             local check
             check="$(reg query "$metrics" /v BorderWidth)" || return 1

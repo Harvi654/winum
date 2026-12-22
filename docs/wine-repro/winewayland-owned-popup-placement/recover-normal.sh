@@ -17,6 +17,7 @@ server=$(sed -nE 's|^export WINEPREFIX=/mnt/nvme/acad-wl WINESERVER=([^ ]+) WINE
 [[ $server == "$work"/runtime.??????/winum-11.23-2-x86_64/bin/wineserver && -x $server ]] || exit 2
 export WINEPREFIX=/mnt/nvme/acad-wl
 timeout 5s "$server" -w || { echo "Prefix still busy"; exit 1; }
-bash "$file"
+source "$(dirname "$0")/restore-normal.sh"
+restore_normal "$file" "$server" || { echo "Recovery verification failed. Recovery file retained." >&2; exit 1; }
 mv "$file" "$log/restored.sh"
 echo registry=restored
