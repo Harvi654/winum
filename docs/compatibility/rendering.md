@@ -32,8 +32,31 @@ view separately, especially when a web view shares a frame with a CAD canvas.
 - On Wayland inspect [wl_subsurface](https://wayland.freedesktop.org/docs/html/apa.html#protocol-spec-wl_subsurface)
   for position, stacking and synchronized content. Position and stacking
   changes require the parent commit even when content is desynchronized.
+  If the parent is itself effectively synchronized, follow pending state
+  up to the ancestor whose commit applies it. A desynchronized child
+  can still inherit synchronization. Wine 11.23 requests desync for both
+  paths in wayland_surface.c. Trace the actual surface tree.
   Check the [xdg-shell protocol](https://wayland.app/protocols/xdg-shell)
   separately for configure, window geometry and popup roles.
+
+## When the compositor controls the next frame
+
+- With xdg-shell, honor the specified maximized window geometry or risk
+  invalid_surface_state. Tiled edge flags describe adjacent edges. Record
+  the configure serial, size, state, acknowledgement and committed window
+  geometry. A state transition can leave dimensions unchanged.
+- A [frame callback](https://wayland.freedesktop.org/docs/html/apa.html#protocol-spec-wl_surface)
+  schedules drawing. The compositor should avoid sending it for a fully
+  invisible surface. Check reveal and resume separately. A callback alone
+  cannot establish that the pixels were displayed.
+- With [fractional scale](https://wayland.app/protocols/fractional-scale-v1)
+  and [viewporter](https://wayland.app/protocols/viewporter), record the
+  preferred scale in 120ths, integer buffer extent, source crop and logical
+  destination. Check rounding at odd sizes and monitor boundaries.
+- Where [explicit sync](https://wayland.app/protocols/linux-drm-syncobj-v1)
+  is negotiated, track acquire and release timeline points per buffer.
+  Distinguish readiness for compositor access from safe reuse by the
+  producer. Record which protocol was actually used.
 
 ## Worked case from winum-11.23-2
 

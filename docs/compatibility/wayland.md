@@ -12,15 +12,26 @@
 | [AutoCAD at 9b6b87c](https://github.com/Harvi654/winum/tree/9b6b87c29c1a283162895fe6fc2f6cd854b1b633/patches/candidates) | Historical fallback trial, run 51082554554 |
 | [Earlier comparison notes](https://github.com/Harvi654/winum/blob/f86074c9aa4645b622d63f5fd9e6e9b06f1f348d/docs/wayland-integration-14.md) | Historical plan. Its parallel release section predates publication. |
 
-The two candidate trees have different bases. Identify the actual applied
+PR 14 at eac7111 retains the winum-11.23-1 normal series and build number.
+The four additions in winum-11.23-2 are already in the integration baseline. Identify the actual applied
 series in each trial before comparing results. A directory can contain
 unused alternatives. Recheck a changed PR head before importing anything.
 
 ## Proposed cases for the combined build
 
-All rows below are **pending** for the combined build. Run native Wayland
-on KDE/AMD at 100% and Hyprland/NVIDIA at 125% where available. Record
-unavailable cells. A shared Wine test under Xvfb leaves native Wayland
+All rows below are **pending** for the combined build.
+See the [harness assessment](harness.md) before using any automated result.
+
+| Native session | 100% | 125% | Method |
+| --- | --- | --- | --- |
+| KDE / AMD | pending | pending | Manual or separate KWin probe |
+| Hyprland / NVIDIA | pending | pending | Nested Hyprland harness after validation |
+
+Compare scales within each row on the same host. Between rows both GPU
+and compositor vary. To isolate compositor effects run both compositors
+on the same GPU at fixed scale. To isolate GPU effects hold compositor
+and scale fixed and document driver differences. Mark missing cells
+unavailable. The PR harness uses Hyprland-specific controls. A shared Wine test under Xvfb leaves native Wayland
 untested. Preserve explicit driver selection in shared code.
 
 | Mechanism | Reproducer or transition | Check and control |
@@ -31,6 +42,8 @@ untested. Preserve explicit driver selection in shared code.
 | Owned windows | Open, move owner, cancel, reopen, disable owner with modal dialog | Check placement, focus return and clicks on background |
 | Frame and scale | Floating → tile → drag maximize → restore → button maximize | Compare client, work area, edges and pointer on both monitors, repeat without trial registry overrides |
 | Layering and fullscreen | Show shadow, hide, restore, toggle fullscreen | Check alpha, stale pixels and pointer confinement, include ordinary captioned windows |
+| Hidden or synchronized child | Cover → resize → reveal a nested child | Track ancestor commits, suppressed callbacks and first fresh frame |
+| Buffer lifetime | Resize an odd width at fractional scale during presentation | Check viewport and acquire/release evidence where supported |
 | Cursor and keyboard | Move over embedded content, select line and Delete | Check local and [foreign cursor](../patches/win32u-cursor-foreign-process.md), focus and actual erase |
 | Shutdown | Close after Home and after editing, repeat | Count complete exits, measure pickup to reply and timeouts, retain slow outliers |
 

@@ -40,6 +40,16 @@ reply, destruction and last driver activity with a common clock. Label
 processes and threads with local aliases. Compare a fast and a slow run.
 An early pickup and late reply directs the next probe to the receiver.
 The last logged function alone cannot identify the cause of the gap.
+During a cross-thread SendMessage wait the sender can service incoming
+nonqueued messages. Record nested calls and check for SMTO_BLOCK when
+SendMessageTimeout is used.
+
+A cross-thread parent/child relationship can implicitly attach input
+queues, even across processes. Check the [input queue explanation](https://devblogs.microsoft.com/oldnewthing/20130607-00/?p=4143)
+and [AttachThreadInput](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-attachthreadinput).
+Map HWNDs to GUI threads and compare with a detached top-level control.
+A stalled WebView could affect its host through shared input. Confirm the
+relationship and blocked operation before attributing a hang to it.
 
 Keep a hang during editing separate from a delay after Close. Record
 unfinished runs, timeouts and manual interrupts. A successful retry leaves

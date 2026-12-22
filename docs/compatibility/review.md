@@ -2,6 +2,12 @@
 
 [Guide](README.md) · [Comparison and test matrix](wayland.md)
 
+## Current status
+
+The initial independent review covered the guide at d519432 and the
+harness at eac7111. Read the [findings](harness.md) first. Use the first
+assignment to recheck revised harness code. The full PR review remains open.
+
 ## First assignment
 
 Review the Wayland harness from PR #14 at
@@ -19,7 +25,8 @@ unchanged. No application session or credentials are needed.
 3. Check how a prefix and display are selected, which processes can be
    stopped, cleanup after failure or interruption, handling of existing
    files, screenshots and logs, and assumptions about hardware and scale.
-   In frametest.c compare the green client and blue GL child in custom,
+   In frametest.c check the green client, blue GL child and green bottom
+   margin in custom,
    remote and lazy scenarios. Check that the captured area includes the
    bottom edge and a new frame when one is expected. A correct solid color
    alone cannot prove that the remote producer is still presenting.

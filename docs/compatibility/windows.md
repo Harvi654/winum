@@ -29,12 +29,17 @@ while an ancestor hides it. See the [Inventor regression](../patches/server-rest
    A panel or taskbar can leave less usable space than the monitor.
 2. [GetWindowRect](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-getwindowrect)
    reports screen coordinates and may include invisible resize borders.
-   DPI virtualization matters. [GetClientRect](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-getclientrect)
+   For visible frame bounds also query
+   [DWMWA_EXTENDED_FRAME_BOUNDS](https://learn.microsoft.com/en-us/windows/win32/api/dwmapi/ne-dwmapi-dwmwindowattribute).
+   These bounds are in screen space without DPI adjustment. Normalize units
+   before comparing them to a virtualized GetWindowRect result. [GetClientRect](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-getclientrect)
    starts at the client's own origin. Use
    [MapWindowPoints](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-mapwindowpoints)
    on a single rectangle at a time. Preserve negative coordinates and use
    exclusive right and bottom edges.
-3. Capture the proposed and returned rectangles around
+3. Log [WM_GETMINMAXINFO](https://learn.microsoft.com/en-us/windows/win32/winmsg/wm-getminmaxinfo)
+   before and after the application handles it. It can override the default
+   maximized size, position and tracking limits. Capture the proposed and returned rectangles around
    [WM_NCCALCSIZE](https://learn.microsoft.com/en-us/windows/win32/winmsg/wm-nccalcsize).
    Record the eventual geometry after the change settles. Compare button
    maximize and drag-to-top separately, then restore and repeat.
@@ -45,9 +50,12 @@ while an ancestor hides it. See the [Inventor regression](../patches/server-rest
 5. Cross monitors in both directions. Record the suggested rectangle on
    [WM_DPICHANGED](https://learn.microsoft.com/en-us/windows/win32/hidpi/wm-dpichanged),
    the application's response and the compositor scale. Keep logical
-   coordinates separate from buffer pixels.
+   coordinates separate from buffer pixels. For Per-Monitor v2 also record
+   child notifications [before](https://learn.microsoft.com/en-us/windows/win32/hidpi/wm-dpichanged-beforeparent)
+   and [after](https://learn.microsoft.com/en-us/windows/win32/hidpi/wm-dpichanged-afterparent)
+   the top-level DPI change. Check the final child bounds after both.
 
-**Example calculation.** An outer rectangle starting at (-8,-8) with size
+**Example calculation.** For a custom frame with no separate caption, an outer rectangle starting at (-8,-8) with size
 1936×1056 and eight-pixel insets on each side yields a client at (0,0)
 of size 1920×1040. In another transition a 1920×1040 outer window with
 a two-pixel bottom inset gives 1920×1038. That difference suggests where

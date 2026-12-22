@@ -37,6 +37,34 @@ raw traces, private drawings and identifying information out of this work.
    exceptions need a reason and a reproducer. Preserve dissenting results
    and distinguish known deviations from untested combinations.
 
+## Prove that the check can fail
+
+Before counting automated evidence, run a known-bad control through the
+same decision path. For example, obscure a required image region, then
+force capture failure with a valid previous image present. Record the
+expected and actual verdict for both. See the [stack test](../../scripts/test-wayland-zorder.sh)
+for separate accounting of failures and incomplete steps.
+
+- **PASS** requires the intended target and transitions, a valid control
+  and all required observations. Record the test revision and executable
+  or script SHA-256, run ID and per-step capture identity. Use fresh paths,
+  successful capture and a producer marker where a new frame is required.
+- **FAIL** means a validated observation contradicts the expected behavior.
+  A verified app missing its stated deadline can be a failure.
+- **INCOMPLETE** means the check cannot decide, including a failed observer,
+  unverified target, stale capture or failed control. Preserve any confirmed
+  failures alongside incomplete steps. Neither outcome qualifies as a pass.
+
+## Intermittent failures
+
+Choose repetitions and a timeout before testing. Alternate matched variants,
+record the order and separate incomplete attempts. Report failures / valid
+attempts per setup. For zero failures in n independent trials at a constant
+rate, the exact one-sided 95% upper bound is 1 − 0.05^(1/n), about 22%
+for 12 trials. Runs sharing a warm process or prefix can be correlated.
+Do not infer a fix from a clean streak. Report paired outcomes for paired
+runs and retain the failing sequence for replay.
+
 ## Copy into the relevant probe or patch record
 
 ```md
@@ -45,6 +73,10 @@ User-visible failure and smallest operation:
 Documented contract and URL:
 Observed Windows behavior, OS build, architecture and probe revision:
 Hypothesis and observation that would disprove it:
+Test revision, SHA-256, run ID, fresh capture or frame evidence:
+Known-bad control and expected/actual verdict, observer failure check:
+Planned repeats, order, deadline, valid and incomplete counts:
+Verdict per step (PASS / FAIL / INCOMPLETE) and reason:
 Build IDs, ordered patches, test command and setup:
 App version, graphics path, GPU/driver, compositor, DPI and work area:
 Window tree, owner, process boundary and action sequence:

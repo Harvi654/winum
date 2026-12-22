@@ -11,6 +11,7 @@ can still hide a regression in another renderer or window arrangement.
 | Is the UI waiting, losing input or doing expensive work? | [Input, text and waits](input.md) |
 | How can another person reproduce or disprove the explanation? | [Evidence and experiment template](evidence.md) |
 | Which combinations matter for the upcoming integration? | [Wayland coverage](wayland.md) |
+| Can the PR 14 harness establish a pass? | [Harness findings and controls](harness.md) |
 | Starting a new Claude or Codex review? | [Independent review brief](review.md) |
 
 ## Where to write a finding
