@@ -1,4 +1,4 @@
-name: Build Multiline EDIT wrapping MEASURE
+name: Build Multiline EDIT v6 controls MEASURE
 
 on:
   push:
@@ -22,7 +22,8 @@ jobs:
       - name: Build
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          bash scripts/build-measure-bundle.sh out docs/wine-repro/user32-edit-wrap/edit.list
+          sed -i '/<trustInfo/i\  <dependency><dependentAssembly><assemblyIdentity type="win32" name="Microsoft.Windows.Common-Controls" version="6.0.0.0" processorArchitecture="*" publicKeyToken="6595b64144ccf1df" language="*"/></dependentAssembly></dependency>' scripts/build-measure-bundle.sh
+          bash scripts/build-measure-bundle.sh out docs/wine-repro/user32-edit-wrap/edit-control.list
           cd out
           sha256sum -c SHA256SUMS
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
