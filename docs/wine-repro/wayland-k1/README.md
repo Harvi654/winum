@@ -422,3 +422,40 @@ Check the strip and overlap independently on show before the blue swap.
 In the local scene the sibling context is current during the quiet show.
 The producer context is rebound before blue. In the remote scene the
 helper retains its current context. The producer still swaps only twice.
+
+### K1-N2 sibling repaint results
+
+The five samples below are ordered left strip, overlap, right control.
+Windows files print overlap first. Both builds used RGB10 and default
+routing on Wayland. The two Linux architectures agreed within each path.
+
+| Path | Green | Hidden | Hidden after yellow | Shown without producer swap | Blue |
+| --- | --- | --- | --- | --- | --- |
+| Windows 10 and 11, generic GL, local and remote | GGR | KGR | KYY | KYY | BBY |
+| Wayland local, both variants | GGR | KRR | KYY | GGY | BBY |
+| Wayland remote B01 | GGR | unresolved | GGY observed during yellow interval | unresolved | BBY |
+| Wayland remote A01 + B01 | GGR | KRR | KYY | GGY | BBY |
+
+All eight Windows scenes returned identical desktop samples, with generic
+format 4. In the earlier quiet test the hidden overlap stayed green.
+Here yellow replaced green while the producer remained hidden. This
+supports residual pixels in the generic GL path. The earlier green
+overlap alone cannot establish that the producer was still visible.
+Showing the producer did not restore its last green frame in these VMs.
+
+Linux observations were manual. The B01 remote report was GGR → GGY → BBY.
+Yellow reached the right edge, but the observer saw no KYY interval.
+The shorter report cannot independently resolve hidden and shown.
+The trace showed a sibling buffer between the two producer submissions.
+B01 freed the first external chain and created a second without a recorded
+producer detach in between. With A01 the wrapper committed an empty
+attachment before the sibling update and remapped before the second
+producer submission. One chain served both frames. All four invocations
+reported two queues, two releases, no unmatched chain creations and no
+counted framebuffer or protocol errors.
+
+A01 + B01 matches the local Wayland control and the native hidden repaint
+and final blue samples. Quiet hide and show still differ from the generic
+Windows reference. Do not require dropping the retained GL content on
+show based on this evidence alone. An accelerated native reference and
+phase-aligned Wayland capture would resolve different remaining questions.

@@ -4,8 +4,9 @@
 
 Second review of 72e12fe. Source observations below are pinned to vanilla
 Wine 11.23 unless a release patch or PR revision is named. The [Home trace](remote-order.md) records 34 missing local lookups.
-The visible consequence for K1 remains **open**. No live CAD, IME or compositor result is
-implied. Start with the first three experiments before combining stacks.
+The [paired K1 probes](remote-order.md#paired-k1-observation) subsequently
+showed a visible difference in synthetic GL scenes. Attribution to live
+CAD, other rendering paths and IME behavior remains open.
 
 ## 1. Remote GL and sibling order (K1, V1, V2, S3, S4)
 

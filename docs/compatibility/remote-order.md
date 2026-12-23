@@ -94,20 +94,23 @@ Local controls were unchanged. Keep A01 for further integration testing.
 The manual observations support the ordering hypothesis. The early quiet
 raise still differs from generic Windows GL. The [parent commit check](../wine-repro/wayland-k1/README.md#parent-commit-check)
 found matching client requests in both variants. The [default routing control](../wine-repro/wayland-k1/README.md#default-routing-results)
-reproduced the difference without the helper override. Independent
-lifetime controls remain open, beginning with [quiet visibility](../wine-repro/wayland-k1/README.md#k1-n2-quiet-visibility).
+reproduced the difference without the helper override. The [quiet visibility experiment](../wine-repro/wayland-k1/README.md#k1-n2-quiet-visibility)
+tests a separate transition.
 
 ## Quiet visibility result
 
 The [K1-N2 measurements](../wine-repro/wayland-k1/README.md#k1-n2-observations)
 show two distinct comparisons. A01 + B01 reproduced local Wayland hide
 and show behavior in the remote scene with one external chain creation.
-Generic Windows retained green in the overlap and black on the strip
-until the next swap. Keep native parity and attachment lifetime open.
 The [attachment trace](../wine-repro/wayland-k1/README.md#k1-n2-attachment-evidence)
-shows an empty wrapper commit and remap with A01. Check the underlying
-sibling with an [explicit repaint while hidden](../wine-repro/wayland-k1/README.md#k1-n2-sibling-repaint-control)
-before attributing retained overlap pixels to the producer.
+shows an empty wrapper commit and remap with A01. In the
+[sibling repaint control](../wine-repro/wayland-k1/README.md#k1-n2-sibling-repaint-results)
+yellow replaced green at the hidden overlap on generic Windows and
+with A01 + B01 on Wayland. The right edge changed to yellow in the B01
+remote report, but the observer saw no yellow overlap. Keep A01 for
+integration review. Its quiet show restores green like local Wayland,
+whereas the tested Windows VMs retained yellow until blue. Accelerated
+native behavior remains open.
 
 ## Follow-up register
 

@@ -94,10 +94,11 @@ The linked candidate directories include the author's notes. Treat
 
 ## Next experiment
 
-1. Start with the [partial overlap test](remote-order.md) on R with
-   helper-only modeset emulation. Require a single foreign client and
-   swapchain before attributing K1. Repeat on R+B01 and R+A01+B01.
-   Isolate hide/show, replacement, menus and Vulkan in separate runs.
+1. Review the [paired overlap](remote-order.md#paired-k1-observation)
+   and [visibility](remote-order.md#quiet-visibility-result) observations.
+   Both paired builds used the same RGB10 control on the test system.
+   Next isolate producer loss and replacement, then menus and Vulkan in
+   separate runs. Keep single-client ordering distinct from replacement.
 2. Keep B11 and the presenter out of that comparison. Then add B11 and
    compare presentation latency and image identity. A19 needs its own
    matched ordering and handoff context.
