@@ -283,6 +283,22 @@ static BOOL geometry(HWND host, HWND view, int x, int w, BOOL visible)
            r.right == p.x + w && r.bottom == p.y + 160;
 }
 
+#ifdef K1_AUTO
+static char color_code(COLORREF color)
+{
+    switch (color)
+    {
+    case RGB(0,0,0): return 'K';
+    case RGB(255,0,0): return 'R';
+    case RGB(0,255,0): return 'G';
+    case RGB(0,0,255): return 'B';
+    case RGB(0,255,255): return 'C';
+    case RGB(255,255,0): return 'Y';
+    default: return '?';
+    }
+}
+#endif
+
 static BOOL sample(HWND host, HWND red, HANDLE process, unsigned phase)
 {
     static const char *names[] = {"green", "raised", "blue", "repaint", "cyan"};
@@ -307,6 +323,13 @@ static BOOL sample(HWND host, HWND red, HANDLE process, unsigned phase)
     printf("case=%s phase=%s top=%s overlap/strip/control_bgr=%08lx/%08lx/%08lx\n",
            process ? "remote" : "local", hide_test ? visibility[phase] : names[phase], red_top ? "red" : "producer",
            overlap, strip, control);
+#ifdef K1_AUTO
+    if (!GetWindowRect(host, &r)) return failure("capture_geometry");
+    printf("sample=%s/%s foreground=%d outer=%ldx%ld origin=%ld,%ld colors=%c%c%c\n",
+           process ? "remote" : "local", hide_test ? visibility[phase] : names[phase],
+           GetForegroundWindow() == host, r.right - r.left, r.bottom - r.top,
+           pt.x - r.left, pt.y - r.top, color_code(strip), color_code(overlap), color_code(control));
+#endif
     fflush(stdout);
     return pump(process, 0, 1800, FALSE);
 }
