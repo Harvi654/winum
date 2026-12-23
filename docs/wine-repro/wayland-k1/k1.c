@@ -17,6 +17,41 @@ static BOOL failure(const char *step)
     return FALSE;
 }
 
+/* GL error flags persist until queried. Never attribute a Win32 last
+ * error to a GL operation. Keep setup errors visible even if drawing works. */
+static unsigned gl_errors;
+
+static BOOL check_gl(const char *stage)
+{
+    unsigned i;
+    for (i = 0; i < 16; ++i)
+    {
+        GLenum code = glGetError();
+        if (code == GL_NO_ERROR) return !i;
+        gl_errors++;
+        printf("diagnostic=%s stage=%s gl_error=0x%04x\n", role, stage, (unsigned)code);
+    }
+    printf("diagnostic=%s stage=%s error_limit=1\n", role, stage);
+    return FALSE;
+}
+
+static void failed_draw_info(void)
+{
+    typedef GLenum (APIENTRY *check_status_fn)(GLenum);
+    union { PROC proc; check_status_fn check; } status;
+    GLint viewport[4] = {0};
+    glGetIntegerv(GL_VIEWPORT, viewport);
+    if (check_gl("viewport"))
+        printf("diagnostic=%s viewport=%dx%d\n", role, viewport[2], viewport[3]);
+    status.proc = wglGetProcAddress("glCheckFramebufferStatus");
+    if ((uintptr_t)status.proc > 3 && (uintptr_t)status.proc != UINTPTR_MAX)
+    {
+        GLenum value = status.check(0x8d40 /* GL_FRAMEBUFFER */);
+        if (check_gl("framebuffer_query"))
+            printf("diagnostic=%s framebuffer=0x%04x\n", role, (unsigned)value);
+    }
+}
+
 static BOOL setup_gl(HWND hwnd, HDC *dc, HGLRC *rc)
 {
     PIXELFORMATDESCRIPTOR pfd = {0};
@@ -32,6 +67,7 @@ static BOOL setup_gl(HWND hwnd, HDC *dc, HGLRC *rc)
     if (!SetPixelFormat(*dc, format, &pfd)) return failure("SetPixelFormat");
     if (!(*rc = wglCreateContext(*dc))) return failure("wglCreateContext");
     if (!wglMakeCurrent(*dc, *rc)) return failure("wglMakeCurrent");
+    check_gl("after_make_current");
     printf("diagnostic=%s format=%d generic=%d\n", role, format,
            DescribePixelFormat(*dc, format, sizeof(pfd), &pfd) ? !!(pfd.dwFlags & PFD_GENERIC_FORMAT) : -1);
     return TRUE;
@@ -39,10 +75,17 @@ static BOOL setup_gl(HWND hwnd, HDC *dc, HGLRC *rc)
 
 static BOOL draw(HDC dc, BOOL r, BOOL g, BOOL b)
 {
+    check_gl("before_color");
     glClearColor(r, g, b, 1);
+    if (!check_gl("glClearColor")) return FALSE;
     glClear(GL_COLOR_BUFFER_BIT);
-    if (glGetError()) return failure("glClear");
+    if (!check_gl("glClear"))
+    {
+        failed_draw_info();
+        return FALSE;
+    }
     if (!SwapBuffers(dc)) return failure("SwapBuffers");
+    check_gl("after_swap");
     return TRUE;
 }
 
@@ -120,7 +163,8 @@ static int produce(HWND host)
     }
     wglMakeCurrent(NULL, NULL);
     cleanup(view, dc, rc);
-    return 0;
+    printf("diagnostic=helper gl_errors=%u\n", gl_errors);
+    return gl_errors ? 40 : 0;
 }
 
 /* Pump CREATE and PRESENT even when waiting for a helper handshake. */
@@ -196,7 +240,7 @@ static int scene(BOOL remote, BOOL separate)
     DWORD len, status;
     int result = 1;
     role = remote ? "remote" : "local";
-    ready = 0;
+    ready = gl_errors = 0;
     child = NULL;
     if (!AdjustWindowRect(&rect, style, FALSE)) return 1;
     host = CreateWindowW(L"K1Host", remote ? L"K1 remote" : L"K1 local", style | WS_VISIBLE,
@@ -248,8 +292,9 @@ static int scene(BOOL remote, BOOL separate)
     else if (!wglMakeCurrent(dc, rc) || !draw(dc, FALSE, TRUE, TRUE)) goto end;
     if (!sample(host, red, pi.hProcess, 4)) goto end;
     if (remote && (!PostMessageW(child, STEP, 3, 0) || !pump(pi.hProcess, 0, 10000, TRUE))) goto end;
-    result = 0;
+    result = gl_errors != 0;
 end:
+    printf("diagnostic=%s gl_errors=%u\n", role, gl_errors);
     if (pi.hProcess)
     {
         if (GetExitCodeProcess(pi.hProcess, &status))
