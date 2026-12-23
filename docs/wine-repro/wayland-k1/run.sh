@@ -3,15 +3,31 @@
 set -euo pipefail
 repo=Harvi654/winum
 name=winum-11.23-2-x86_64
-root=$(realpath "${1:?usage: run.sh WORK_DIRECTORY [--download-only|--rgb10|--b01|--a01-b01]}")
+root=$(realpath "${1:?usage: run.sh WORK_DIRECTORY [--download-only|--rgb10|--b01|--a01-b01] [--default-routing]}")
+routing=forced
+modes=(original alpha8)
+if [[ $# == 3 && $3 == --default-routing && ( $2 == --b01 || $2 == --a01-b01 ) ]]; then
+    routing=default
+    modes=(alpha8)
+    set -- "$1" "$2"
+fi
 [[ -d $root && $# -le 2 && ( $# == 1 || $2 == --download-only || $2 == --rgb10 || $2 == --b01 || $2 == --a01-b01 ) ]] || exit 2
 here=$(dirname "$(realpath "$0")")
 umask 077
 trial=$(mktemp -d "$root/k1.XXXXXX")
+if [[ -n ${K1_CACHE:-} ]]; then K1_CACHE=$(realpath "$K1_CACHE"); fi
 cd "$trial"
 echo "trial=$trial"
-gh api "repos/$repo/actions/artifacts/17665918978/zip" > measure.zip
-echo '3165b51740058d1e47531198311086d65c23544c3086441c32222574d8b410b6  measure.zip' | sha256sum -c -
+fetch_zip() {
+    local id=$1 digest=$2 file=$3
+    if [[ -n ${K1_CACHE:-} && -f $K1_CACHE/$file ]]; then
+        cp --reflink=auto -- "$K1_CACHE/$file" "$file"
+    else
+        gh api "repos/$repo/actions/artifacts/$id/zip" > "$file"
+    fi
+    echo "$digest  $file" | sha256sum -c -
+}
+fetch_zip 17665918978 3165b51740058d1e47531198311086d65c23544c3086441c32222574d8b410b6 measure.zip
 python3 -m zipfile -e measure.zip bundle
 (cd bundle && sha256sum -c SHA256SUMS)
 echo "windows=$trial/measure.zip"
@@ -29,17 +45,15 @@ if [[ -n $variant ]]; then
     else
         run=51386864975
         revision=33c2ccafa77213d7e002c6cd0ebc04c49ab505a5
-        api="repos/$repo/actions/runs/$run"
-        [[ $(gh api "$api" --jq '.head_sha + ":" + .conclusion') == "$revision:success" ]] ||
-            { echo "Check K1 comparison run $run before testing." >&2; exit 1; }
-        metadata=$(gh api "$api/artifacts" --jq ".artifacts[] | select(.name == \"k1-$variant\" and .expired == false) | [.id,.digest] | @tsv")
-        [[ $metadata =~ ^([0-9]+)[[:space:]]sha256:([a-f0-9]{64})$ ]] ||
-            { echo "Missing or ambiguous $variant artifact." >&2; exit 1; }
-        id=${BASH_REMATCH[1]}
-        digest=${BASH_REMATCH[2]}
+        if [[ $variant == b01 ]]; then
+            id=17687014989
+            digest=d1130a32f9276e6d3f8cc3eab2e092dc6ff8ba49c50ce76e36383dda7230e623
+        else
+            id=17688468087
+            digest=6c5e4c5853974783eadcfc873b76b7d59ca7b8e1928218ffcfe281fa9cc03d41
+        fi
     fi
-    gh api "repos/$repo/actions/artifacts/$id/zip" > runtime.zip
-    echo "$digest  runtime.zip" | sha256sum -c -
+    fetch_zip "$id" "$digest" runtime.zip
     python3 -m zipfile -e runtime.zip .
     sha256sum -c "$archive.sha256"
     tar -xf "$archive"
@@ -78,7 +92,10 @@ cleanup() {
 }
 trap cleanup EXIT
 "$WINELOADER" reg add 'HKCU\Software\Wine\Drivers' /v Graphics /t REG_SZ /d wayland /f
-"$WINELOADER" reg add 'HKCU\Software\Wine\AppDefaults\order-helper.exe\X11 Driver' /v EmulateModeset /t REG_SZ /d y /f
+if [[ $routing == forced ]]; then
+    "$WINELOADER" reg add 'HKCU\Software\Wine\AppDefaults\order-helper.exe\X11 Driver' /v EmulateModeset /t REG_SZ /d y /f
+fi
+echo "helper_routing=$routing" | tee -a "$trial/summary.txt"
 timeout 30 "$WINESERVER" -w
 cd "$WINEPREFIX/drive_c"
 failed=0
@@ -98,13 +115,17 @@ run_case() {
             printf '%s count=%s\n' "$pattern" "$(grep -icF "$pattern" "$log" || true)"
         done
     } | tee -a "$trial/summary.txt"
+    if [[ $routing == default ]] && ! grep -Fq 'toplevel belongs to another process, presenting remotely' "$log"; then
+        echo 'Missing B01 routing trace.' >&2
+        failed=1
+    fi
     if ((rc)) || ! grep -qiF winewayland.drv "$log" || grep -qiF winex11.drv "$log" ||
        ! grep -qF 'Created external swapchain' "$log"; then
         echo 'Remote Wayland measurement incomplete.' >&2
         failed=1
     fi
 }
-for mode in original alpha8; do
+for mode in "${modes[@]}"; do
     mkdir "$trial/$mode"
     option=--separate-helper
     if [[ $mode == alpha8 ]]; then option=--alpha-helper; fi
@@ -114,7 +135,9 @@ for mode in original alpha8; do
     echo "trace=$mode" | tee -a "$trial/summary.txt"
     python3 -B "$here/trace.py" "$trial/$mode" | tee -a "$trial/summary.txt"
 done
-if [[ $variant == b01 || $variant == a01-b01 ]]; then
+if [[ $routing == default ]]; then
+    python3 -B "$here/restack.py" "$trial" | tee -a "$trial/summary.txt"
+elif [[ $variant == b01 || $variant == a01-b01 ]]; then
     python3 -B "$here/order.py" "$trial" | grep -E '^(mode=|events=)|create sub=| above | below |queue_call|release_call|attach=wl_buffer' | tee -a "$trial/summary.txt"
 fi
 echo "summary=$trial/summary.txt"

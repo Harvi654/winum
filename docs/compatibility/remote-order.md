@@ -92,8 +92,9 @@ B01 ends with cyan covering the overlap after red repaints. Adding A01
 restores the red overlap while leaving the exposed cyan strip visible.
 Local controls were unchanged. Keep A01 for further integration testing.
 The manual observations support the ordering hypothesis. The early quiet
-raise still differs from generic Windows GL. Verify parent commits, routing
-without helper emulation and independent lifetime controls before promotion.
+raise still differs from generic Windows GL. The [parent commit check](../wine-repro/wayland-k1/README.md#parent-commit-check)
+found matching client requests in both variants. Check routing without
+helper emulation and independent lifetime controls before promotion.
 
 ## Follow-up register
 

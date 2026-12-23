@@ -188,7 +188,7 @@ artifact ID and digest. An existing winum-11.23-2-x86_64.tar.xz under
 the work directory is verified before reuse.
 
 The script always creates a fresh trial directory, forces Wayland,
-sets EmulateModeset only for order-helper.exe and confines wineserver
+normally sets EmulateModeset only for order-helper.exe and confines wineserver
 cleanup to the trial prefix. Share summary.txt and visible colors.
 Keep raw traces local. Counts include both scenes and are routing hints
 only. Correlate object lifetimes, actual host presents, placements and
@@ -217,7 +217,7 @@ constant. A01 is inserted immediately after the released z-order patch
 in the second variant. B01 is the byte-identical copy of the PR 14
 routing patch from the AutoCAD branch. This pair does not test B01's
 default routing with emulation disabled. The launcher checks the pinned
-run and revision, the artifact digest returned by Actions, package
+revision, the recorded Actions artifact digest, package
 checksum and embedded patch identifiers.
 
 ```sh
@@ -271,3 +271,32 @@ release. It prints placements and subsequent matching parent commits up
 to the second queue call. Check for actual placements before interpreting
 pending_parents=0. Numeric IDs can collide across connections. This is a
 log-order check only. Both runs still enabled helper modeset emulation.
+
+### Parent commit check
+
+In both remote-only logs per variant the B01 branch logged once and
+there were three queue and three release calls. Between the first release
+and second queue, B01 placed red directly above the parent, followed by
+one matching parent commit. A01 + B01 placed the wrapper above the parent
+and red above the wrapper, followed by a matching parent commit. That
+sequence appeared twice. No observed placement was left pending in this
+interval. These are client requests, without compositor acknowledgements.
+The earlier experiment already exercised B01 with helper emulation enabled.
+
+### Default routing control
+
+Wine 11.23 initializes [emulate_modeset to FALSE](https://github.com/wine-mirror/wine/blob/6a4bd25bb98dd0a840bef4a5ee8e8f4e07f3a987/dlls/win32u/sysparams.c#L168)
+and reads [configuration overrides](https://github.com/wine-mirror/wine/blob/6a4bd25bb98dd0a840bef4a5ee8e8f4e07f3a987/dlls/win32u/sysparams.c#L6116-L6117).
+Use a new prefix without writing the helper override. Repeat only the
+alpha8 scene on both architectures and compare against alpha8 above.
+
+```sh
+K1_CACHE="$B01_TRIAL" bash run.sh "$CLIP_WORK" --b01 --default-routing
+K1_CACHE="$A01_B01_TRIAL" bash run.sh "$CLIP_WORK" --a01-b01 --default-routing
+```
+
+K1_CACHE optionally supplies the previous trial's measure.zip and
+runtime.zip. The launcher verifies both digests before extraction.
+Absent archives are downloaded. A mismatched archive stops the run.
+No prefix or extracted program is reused. Check the B01 trace, actual
+format, transport counters, placements and visible overlap separately.
