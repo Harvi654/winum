@@ -11,6 +11,7 @@ can still hide a regression in another renderer or window arrangement.
 | Which Wine function places the window or presents a frame? | [Wine 11.23 source map](wine-11.23.md) |
 | Which overlaps need live experiments before integration? | [Integration risks](integration-risks.md) |
 | Which candidates were selected, duplicated or blocked? | [Patch inventory](inventory.md) |
+| What changes on Wine 12 and what should we retest? | [External comparison](external-comparison.md) |
 | Is the UI waiting, losing input or doing expensive work? | [Input, text and waits](input.md) |
 | How can another person reproduce or disprove the explanation? | [Evidence and experiment template](evidence.md) |
 | Which combinations matter for the upcoming integration? | [Wayland coverage](wayland.md) |

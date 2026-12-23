@@ -1,6 +1,6 @@
 # Wayland candidate inventory for Wine 11.23
 
-[Guide](README.md) · [Source map](wine-11.23.md) · [Risks](integration-risks.md) · [Replay](../wine-repro/wayland-inventory/README.md)
+[Guide](README.md) · [Source map](wine-11.23.md) · [Risks](integration-risks.md) · [Replay](../wine-repro/wayland-inventory/README.md) · [External comparison](external-comparison.md)
 
 **Decision.** Preserve the released baseline. Test the foreign child case
 before porting visibility or changing the presenter. No row below approves
