@@ -3,11 +3,17 @@
 set -euo pipefail
 repo=Harvi654/winum
 name=winum-11.23-2-x86_64
-root=$(realpath "${1:?usage: run.sh WORK_DIRECTORY [--download-only|--rgb10|--b01|--a01-b01] [--default-routing|--hide|--repaint]}")
+root=$(realpath "${1:?usage: run.sh WORK_DIRECTORY [--download-only|--rgb10|--b01|--a01-b01] [--default-routing|--hide|--repaint|--auto]}")
 program=k1
 routing=forced
 modes=(original alpha8)
-if [[ $# == 3 && ( $3 == --hide || $3 == --repaint ) && ( $2 == --b01 || $2 == --a01-b01 || $2 == --download-only ) ]]; then
+auto=0
+if [[ $# == 3 && $3 == --auto && ( $2 == --b01 || $2 == --a01-b01 || $2 == --download-only ) ]]; then
+    auto=1
+    routing=default
+    modes=(original hide repaint)
+    set -- "$1" "$2"
+elif [[ $# == 3 && ( $3 == --hide || $3 == --repaint ) && ( $2 == --b01 || $2 == --a01-b01 || $2 == --download-only ) ]]; then
     program=k1-${3#--}
     routing=default
     modes=("${3#--}")
@@ -33,7 +39,10 @@ fetch_zip() {
     fi
     echo "$digest  $file" | sha256sum -c -
 }
-if [[ $program == k1-repaint ]]; then
+if ((auto)); then
+    measure=k1-auto.zip
+    fetch_zip 17707407581 3bdfca86939ba7c1fd30fa5b63699a146185f2f9207e202fb1a9e2e25714fa85 "$measure"
+elif [[ $program == k1-repaint ]]; then
     measure=k1-repaint.zip
     fetch_zip 17704659062 c84db5b66738e12ebc903bf0560287467be8db71615186936d4bc8c013787a21 "$measure"
 elif [[ $program == k1-hide ]]; then
@@ -48,6 +57,11 @@ python3 -m zipfile -e "$measure" bundle
 echo "windows=$trial/$measure"
 if [[ ${2:-} == --download-only ]]; then exit 0; fi
 : "${WAYLAND_DISPLAY:?Start this test in a Wayland session}"
+if ((auto)); then
+    command -v spectacle >/dev/null && python3 -c 'from PIL import Image' && [[ -w /dev/shm ]] ||
+        { echo 'Need KDE Spectacle, Python Pillow and writable /dev/shm.' >&2; exit 2; }
+    echo 'Sampling active window only. Keep K1 focused and unobscured. Do not switch windows.'
+fi
 archive="$name.tar.xz"
 variant=${2:-}
 variant=${variant#--}
@@ -119,13 +133,20 @@ run_case() {
     cp "$trial/bundle/$program-$arch.exe" k1.exe
     cp k1.exe order-helper.exe
     echo "arch=$arch mode=$mode. Keep the scene unobscured."
-    MESA_DEBUG=1 WAYLAND_DEBUG=client WINEDEBUG='-all,+pid,trace+loaddll,trace+wgl,fixme+wgl,warn+wgl,err+wgl,err+waylanddrv,trace+d3dkmt,warn+d3dkmt,err+d3dkmt,trace+waylanddrv,trace+win' \
-        timeout -k 5 90 "$WINELOADER" 'C:\k1.exe' "$option" > "$trial/$mode/$arch.out" 2>"$log" || rc=$?
+    launch_probe() {
+        MESA_DEBUG=1 WAYLAND_DEBUG=client WINEDEBUG='-all,+pid,trace+loaddll,trace+wgl,fixme+wgl,warn+wgl,err+wgl,err+waylanddrv,trace+d3dkmt,warn+d3dkmt,err+d3dkmt,trace+waylanddrv,trace+win' \
+            timeout -k 5 90 "$WINELOADER" 'C:\k1.exe' "$option" 2>"$log"
+    }
+    if ((auto)); then
+        launch_probe | timeout -k 2 98 python3 -B "$here/capture.py" "$mode" > "$trial/$mode/$arch.out" || rc=$?
+    else
+        launch_probe > "$trial/$mode/$arch.out" || rc=$?
+    fi
     cleanup
     timeout 15 "$WINESERVER" -w
     {
         echo "arch=$arch mode=$mode exit=$rc"
-        tr -d '\r' < "$trial/$mode/$arch.out" | grep -E '^(case=|measurement=|diagnostic=)' || true
+        tr -d '\r' < "$trial/$mode/$arch.out" | grep -E '^(case=|measurement=|diagnostic=|visual=|visual_status=)' || true
         for pattern in winewayland.drv winex11.drv 'Created external swapchain' 'place_above('; do
             printf '%s count=%s\n' "$pattern" "$(grep -icF "$pattern" "$log" || true)"
         done
@@ -141,6 +162,10 @@ run_case() {
     fi
 }
 for mode in "${modes[@]}"; do
+    if ((auto)); then
+        program=k1
+        if [[ $mode != original ]]; then program=k1-$mode; fi
+    fi
     mkdir "$trial/$mode"
     option=--separate-helper
     if [[ $mode == alpha8 ]]; then option=--alpha-helper; fi
@@ -150,7 +175,11 @@ for mode in "${modes[@]}"; do
     echo "trace=$mode" | tee -a "$trial/summary.txt"
     python3 -B "$here/trace.py" "$trial/$mode" | tee -a "$trial/summary.txt"
 done
-if [[ $program == k1-repaint ]]; then
+if ((auto)); then
+    grep -E '^(runtime=|arch=.*exit=|visual=|visual_status=)' "$trial/summary.txt" > "$trial/colors.txt"
+    echo "run_failed=$failed" | tee -a "$trial/colors.txt" "$trial/summary.txt"
+    echo "colors=$trial/colors.txt"
+elif [[ $program == k1-repaint ]]; then
     echo 'Record green, hidden, hidden-yellow, shown and blue in each scene.'
     python3 -B "$here/visibility.py" "$trial" | tee -a "$trial/summary.txt"
 elif [[ $program == k1-hide ]]; then

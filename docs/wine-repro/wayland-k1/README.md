@@ -1,5 +1,45 @@
 # K1 partial overlap measurement
 
+## Automatic color observations
+
+For new runs use the [combined bundle](https://github.com/Harvi654/winum/actions/runs/51438455001)
+at a7b62ff. It runs overlap, quiet hide and hidden repaint, each local
+and remote on both architectures. Allow about three minutes per variant.
+Keep K1 focused and unobscured at 100% scale. Move the pointer away and
+leave the test desktop alone. No manual color list is needed.
+
+```sh
+bash run.sh "$CLIP_WORK" --download-only --auto
+K1_CACHE="$B01_TRIAL" bash run.sh "$CLIP_WORK" --b01 --auto
+K1_CACHE="$A01_B01_TRIAL" bash run.sh "$CLIP_WORK" --a01-b01 --auto
+```
+
+On Windows extract k1-auto.zip into a fresh folder and run run-measure.bat.
+Return summary.txt for each OS. The sample lines include the foreground flag,
+geometry and desktop GetPixel colors in left, overlap, right order. A question
+mark, foreground=0, failed exit or missing phase needs investigation.
+Keep the generic flag with the results when comparing hardware and VM runs.
+
+On KDE Wayland install spectacle and python-pillow. The opt-in --auto
+launcher samples the active window on each flushed phase marker. It
+creates a fresh private directory in /dev/shm per PNG and removes it
+after reading. Do not switch to a private window. Spectacle settings
+may affect clipboard or history. Use a clean test desktop. No image
+is uploaded or included in the report. Return summary.txt, or colors.txt
+for a short visual report. Linux visual lines come from Spectacle,
+not Wine desktop reads. Each mode records every phase, including repeats.
+
+A sampled observation is not a pass. The observer checks foreground,
+window or client size, black margins and the interiors of the three
+regions with a 32-level per-channel tolerance. It checks the exposed
+controls and phase order without requiring a particular overlap color.
+It cannot prove GPU frame identity or guarantee the compositor presented
+a new frame. Results outside the time budget, mixed regions, missing
+markers and unavailable capture are incomplete. If capture fails, retain
+the text report for diagnosis. Earlier manual instructions below describe
+the individual historical probes.
+
+
 [Experiment and interpretation](../../compatibility/remote-order.md) ·
 [Build 51343679026](https://github.com/Harvi654/winum/actions/runs/51343679026)
 

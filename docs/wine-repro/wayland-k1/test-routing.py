@@ -18,7 +18,7 @@ with tempfile.TemporaryDirectory() as work:
     root = Path(work)
     cache = root / "cache"
     cache.mkdir()
-    for script in ("trace.py", "restack.py", "order.py", "visibility.py"):
+    for script in ("trace.py", "restack.py", "order.py", "visibility.py", "capture.py"):
         shutil.copy(here / script, root)
     launcher = (here / "run.sh").read_text()
     with zipfile.ZipFile(cache / "measure.zip", "w") as archive:
@@ -37,6 +37,12 @@ with tempfile.TemporaryDirectory() as work:
             archive.writestr(f"k1-repaint-{arch}.exe", b"")
         archive.writestr("SHA256SUMS", hashlib.sha256(b"").hexdigest() + "  k1-repaint-i686.exe\n")
     launcher = launcher.replace("c84db5b66738e12ebc903bf0560287467be8db71615186936d4bc8c013787a21", digest(cache / "k1-repaint.zip"))
+    with zipfile.ZipFile(cache / "k1-auto.zip", "w") as archive:
+        for arch in ("i686", "x86_64"):
+            for name in ("k1", "k1-hide", "k1-repaint"):
+                archive.writestr(f"{name}-{arch}.exe", b"")
+        archive.writestr("SHA256SUMS", hashlib.sha256(b"").hexdigest() + "  k1-i686.exe\n")
+    launcher = launcher.replace("3bdfca86939ba7c1fd30fa5b63699a146185f2f9207e202fb1a9e2e25714fa85", digest(cache / "k1-auto.zip"))
     package = root / "winum-11.23-2-x86_64"
     binaries = package / "bin"
     binaries.mkdir(parents=True)
@@ -80,3 +86,16 @@ bce5c1d726400bd0  win32u-rgb10-framebuffer.patch
             assert calls.count("EmulateModeset") == (0 if options else 1)
             assert calls.count("--alpha-helper") == (0 if options in (["--hide"], ["--repaint"]) else 2)
             assert calls.count("--separate-helper") == (0 if options == ["--default-routing"] else 2)
+    # Missing phase output must prevent a successful auto run.
+    (root / "spectacle").write_text("#!/bin/sh\nexit 1\n")
+    (root / "spectacle").chmod(0o755)
+    env["PATH"] = str(root) + ":" + env["PATH"]
+    result = subprocess.run(["bash", script, root, variant, "--auto"], env=env,
+                            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    assert result.returncode == 1
+    assert result.stdout.count("visual_status=INCOMPLETE") == 6
+    report = Path(result.stdout.split("colors=")[-1].splitlines()[0])
+    assert report.read_text().count("visual_status=INCOMPLETE") == 6
+    assert "run_failed=1" in report.read_text()
+    subprocess.run(["bash", script, root, "--download-only", "--auto"], env=env,
+                   stdout=subprocess.DEVNULL, check=True)
