@@ -110,7 +110,9 @@ with A01 + B01 on Wayland. The right edge changed to yellow in the B01
 remote report, but the observer saw no yellow overlap. Keep A01 for
 integration review. Its quiet show restores green like local Wayland,
 whereas the tested Windows VMs retained yellow until blue. Accelerated
-native behavior remains open.
+native behavior remains open. The [automatic observations](../wine-repro/wayland-k1/README.md#automatic-k1-observations)
+confirm local and remote agreement in all 28 phase pairs with A01 + B01.
+The B01-only hidden and shown phases still need automatic sampling.
 
 ## Follow-up register
 

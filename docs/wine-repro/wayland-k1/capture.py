@@ -68,6 +68,7 @@ def capture(geometry):
 def observe(lines, mode, grab=capture):
     expected = [(scene, phase) for scene in ("local","remote") for phase in PHASES[mode].split()]
     seen = []
+    samples = {}
     complete = True
     ended = False
     for line in lines:
@@ -96,9 +97,15 @@ def observe(lines, mode, grab=capture):
         elif phase in ("green", "blue", "cyan") and result[0] != phase[0].upper():
             result += "-strip"
             complete = False
+        samples[scene, phase] = result
         print(f"visual={scene}/{phase} result={result} ms={elapsed}", flush=True)
     complete = complete and seen == expected and ended
     print("visual_status=" + ("sampled" if complete else "INCOMPLETE"))
+    if complete:
+        differences = [f"{phase}:{samples['local', phase]}/{samples['remote', phase]}"
+                       for phase in PHASES[mode].split()
+                       if samples["local", phase] != samples["remote", phase]]
+        print("visual_local_remote_diffs=" + (",".join(differences) or "none"))
     return complete
 
 

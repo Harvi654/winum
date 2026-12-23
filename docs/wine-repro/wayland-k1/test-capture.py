@@ -67,3 +67,9 @@ exit "$CAPTURE_RC"
         assert capture(outer) == "capture"
     paths = history.read_text().splitlines()
     assert len(set(paths)) == 2 and all(not Path(name).exists() for name in paths)
+
+assert "visual_local_remote_diffs=none" in check(lines, colors, True)
+changed = colors.copy()
+changed[7:9] = ["GGY", "GGY"]
+assert "visual_local_remote_diffs=hidden-yellow:KYY/GGY,shown:KYY/GGY" in check(lines, changed, True)
+assert "visual_local_remote_diffs=" not in check(lines[:-1], colors, False)

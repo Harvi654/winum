@@ -499,3 +499,32 @@ and final blue samples. Quiet hide and show still differ from the generic
 Windows reference. Do not require dropping the retained GL content on
 show based on this evidence alone. An accelerated native reference and
 phase-aligned Wayland capture would resolve different remaining questions.
+
+### Automatic K1 observations
+
+The Windows 10 and 11 VM summaries from the combined bundle were byte
+identical. Each recorded 56 foreground samples across six successful
+invocations using generic format 4. On KDE, A01 + B01 (33c2cca, RGB10,
+default routing) recorded 56 Spectacle samples. Each row below held for
+local and remote scenes on both i686 and x86_64. Each code reads left
+strip, overlap, right control.
+
+| Probe and phase order | Windows VMs | KDE A01 + B01 |
+| --- | --- | --- |
+| Original — green, raised, blue, repaint, cyan | GGR GGR BGR BRR CRR | GGR GRR BRR BRR CRR |
+| Hide — green, hidden, shown, blue | GGR KGR KGR BBR | GGR KRR GGR BBR |
+| Repaint — green, hidden, hidden-yellow, shown, blue | GGR KGR KYY KYY BBY | GGR KRR KYY GGY BBY |
+
+All six Wayland traces recorded one external chain creation each,
+matching queue/release counts (3/3, 2/2, 2/2 per architecture) and no
+counted protocol errors. The two platforms agree after sibling repaint
+and on every final sample. Six of fourteen phase codes differ per path.
+The same differences occur locally, so this comparison alone does not
+attribute them to remote routing. Repeat on accelerated Windows before
+treating generic GL pixel retention as a compatibility target.
+
+New KDE reports include `visual_local_remote_diffs` for each fully sampled
+pair. Entries give phase and local/remote codes. `none` only compares the
+two scenes within that invocation. Check exit, routing and trace evidence
+separately. Run B01 alone with the same bundle to resolve the earlier
+manual gaps during hide and show.

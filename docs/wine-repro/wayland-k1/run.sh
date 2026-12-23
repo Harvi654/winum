@@ -146,7 +146,7 @@ run_case() {
     timeout 15 "$WINESERVER" -w
     {
         echo "arch=$arch mode=$mode exit=$rc"
-        tr -d '\r' < "$trial/$mode/$arch.out" | grep -E '^(case=|measurement=|diagnostic=|visual=|visual_status=)' || true
+        tr -d '\r' < "$trial/$mode/$arch.out" | grep -E '^(case=|measurement=|diagnostic=|visual=|visual_status=|visual_local_remote_diffs=)' || true
         for pattern in winewayland.drv winex11.drv 'Created external swapchain' 'place_above('; do
             printf '%s count=%s\n' "$pattern" "$(grep -icF "$pattern" "$log" || true)"
         done
@@ -176,7 +176,7 @@ for mode in "${modes[@]}"; do
     python3 -B "$here/trace.py" "$trial/$mode" | tee -a "$trial/summary.txt"
 done
 if ((auto)); then
-    grep -E '^(runtime=|arch=.*exit=|visual=|visual_status=)' "$trial/summary.txt" > "$trial/colors.txt"
+    grep -E '^(runtime=|arch=.*exit=|visual=|visual_status=|visual_local_remote_diffs=)' "$trial/summary.txt" > "$trial/colors.txt"
     echo "run_failed=$failed" | tee -a "$trial/colors.txt" "$trial/summary.txt"
     echo "colors=$trial/colors.txt"
 elif [[ $program == k1-repaint ]]; then
