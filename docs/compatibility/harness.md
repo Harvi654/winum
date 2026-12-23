@@ -40,3 +40,11 @@ Hyprland run was used for this assessment.
 
 Use [three verdicts](evidence.md) per step and aggregate them explicitly.
 A successful shell exit by itself cannot certify a scenario.
+
+## Review scope and follow-up
+
+The first supplied report details H1–H8. Its additional M1–M11 and
+N1–N2 findings referenced in the second review remain deferred pending
+their original text. Do not infer their contents from the second review's
+separate numbering. The expanded [replay](../wine-repro/wayland-harness-review/README.md)
+checks displaced windows and shifted or undersized children as well.

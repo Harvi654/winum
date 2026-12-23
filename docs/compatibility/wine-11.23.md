@@ -8,6 +8,9 @@ commit. The last section identifies changes already in winum-11.23-2.
 These paths cover the initial CAD cases. Verify which path ran before
 using this map to explain a failure.
 
+**Source evidence only.** See [integration risks and falsification tests](integration-risks.md)
+for path selection, foreign windows, IME lock order and Windows controls.
+
 ## Start with the visible symptom
 
 | Symptom | First comparison | Next place to look |
@@ -84,7 +87,8 @@ one top-level host. Count their content surfaces separately.
 | Local OpenGL window | [Drawable selection](https://github.com/wine-mirror/wine/blob/6a4bd25bb98dd0a840bef4a5ee8e8f4e07f3a987/dlls/win32u/opengl.c#L2327-L2365) → [EGL window creation](https://github.com/wine-mirror/wine/blob/6a4bd25bb98dd0a840bef4a5ee8e8f4e07f3a987/dlls/winewayland.drv/opengl.c#L71-L115) → [WGL swap](https://github.com/wine-mirror/wine/blob/6a4bd25bb98dd0a840bef4a5ee8e8f4e07f3a987/dlls/win32u/opengl.c#L3317-L3342) → [driver flush and swap](https://github.com/wine-mirror/wine/blob/6a4bd25bb98dd0a840bef4a5ee8e8f4e07f3a987/dlls/winewayland.drv/opengl.c#L129-L151) | Virtual vs monitor size, pending EGL resize, frame ID and displayed bounds. A memory pbuffer takes a different branch. |
 | Vulkan window | [Win32 surface](https://github.com/wine-mirror/wine/blob/6a4bd25bb98dd0a840bef4a5ee8e8f4e07f3a987/dlls/win32u/vulkan.c#L1539-L1572) → [Wayland surface binding](https://github.com/wine-mirror/wine/blob/6a4bd25bb98dd0a840bef4a5ee8e8f4e07f3a987/dlls/winewayland.drv/vulkan.c#L40-L58) → [queue present](https://github.com/wine-mirror/wine/blob/6a4bd25bb98dd0a840bef4a5ee8e8f4e07f3a987/dlls/win32u/vulkan.c#L2045-L2084) | Log each swapchain's extent and result as well as the queue result. Identify native Vulkan, DXVK or vkd3d-proton separately. |
 
-**Ordering matters.** The Wayland GL swap calls client_surface_present
+**Ordering matters.** [opengl_drawable_swap](https://github.com/wine-mirror/wine/blob/6a4bd25bb98dd0a840bef4a5ee8e8f4e07f3a987/dlls/win32u/opengl.c#L452-L457)
+updates the client before invoking the driver. The Wayland GL swap calls client_surface_present
 before eglSwapBuffers and returns TRUE without propagating its result.
 The Vulkan path calls client_surface_update before the host queue present,
 then client_surface_present before checking the per-chain failure.
@@ -116,11 +120,13 @@ updates and cannot establish successful display.
    use an owner hint for an unmanaged window with a surface. win32u can
    derive that hint from a nearby window when GW_OWNER is absent. Log both.
    [Role selection](https://github.com/wine-mirror/wine/blob/6a4bd25bb98dd0a840bef4a5ee8e8f4e07f3a987/dlls/winewayland.drv/window.c#L179-L207) and
-   [owned subsurface placement](https://github.com/wine-mirror/wine/blob/6a4bd25bb98dd0a840bef4a5ee8e8f4e07f3a987/dlls/winewayland.drv/wayland_surface.c#L841-L875)
+   [owned subsurface placement](https://github.com/wine-mirror/wine/blob/6a4bd25bb98dd0a840bef4a5ee8e8f4e07f3a987/dlls/winewayland.drv/wayland_surface.c#L839-L884)
    are separate from client placement. Test a menu extending past the owner.
 
 ## Remote OpenGL handoff
 
+The default Wayland window drawable bypasses this route. Check the
+[framebuffer selection conditions](integration-risks.md) first.
 For the [framebuffer swapchain path](https://github.com/wine-mirror/wine/blob/6a4bd25bb98dd0a840bef4a5ee8e8f4e07f3a987/dlls/win32u/opengl.c#L967-L1003),
 check the producer PID, target HWND PID and root HWND PID. The
 [remote creation helper](https://github.com/wine-mirror/wine/blob/6a4bd25bb98dd0a840bef4a5ee8e8f4e07f3a987/dlls/win32u/d3dkmt.c#L2215-L2246) declines
@@ -134,6 +140,11 @@ global handle and image index. The helper returns success without checking
 the post result. Follow the [receiver](https://github.com/wine-mirror/wine/blob/6a4bd25bb98dd0a840bef4a5ee8e8f4e07f3a987/dlls/win32u/message.c#L2266-L2274)
 to [present_opengl_swapchain](https://github.com/wine-mirror/wine/blob/6a4bd25bb98dd0a840bef4a5ee8e8f4e07f3a987/dlls/win32u/opengl.c#L3945-L3985).
 Match the same image through lookup, blit, drawable swap and release.
+[Failed acquisition](https://github.com/wine-mirror/wine/blob/6a4bd25bb98dd0a840bef4a5ee8e8f4e07f3a987/dlls/win32u/opengl.c#L1019-L1031)
+warns and can leave no image to queue. With a valid index,
+[glFlush precedes queueing](https://github.com/wine-mirror/wine/blob/6a4bd25bb98dd0a840bef4a5ee8e8f4e07f3a987/dlls/win32u/opengl.c#L1103-L1108).
+This alone cannot establish GPU completion. Check implicit synchronization
+and compare producer and receiver markers before proposing a forced wait.
 Separate the time before pickup from the time until release. An old blue
 frame can survive a stopped producer. Require a changing marker on a
 requested redraw. Check idle lazy mode separately.
@@ -144,11 +155,11 @@ not identify a blocked image or a specific lock.
 
 ## Lock order and the release boundary
 
-In vanilla the present path holds surfaces_lock across driver callbacks.
+In vanilla the present path holds win32u/window.c surfaces_lock across driver callbacks.
 Those callbacks can [acquire win_data_mutex](https://github.com/wine-mirror/wine/blob/6a4bd25bb98dd0a840bef4a5ee8e8f4e07f3a987/dlls/winewayland.drv/window.c#L112-L133).
 In the other direction both the role replacement above and the
 [fractional scale callback](https://github.com/wine-mirror/wine/blob/6a4bd25bb98dd0a840bef4a5ee8e8f4e07f3a987/dlls/winewayland.drv/wayland_surface.c#L229-L263)
-can call [update_client_surfaces](https://github.com/wine-mirror/wine/blob/6a4bd25bb98dd0a840bef4a5ee8e8f4e07f3a987/dlls/win32u/window.c#L376-L393)
+can call [update_client_surfaces](https://github.com/wine-mirror/wine/blob/6a4bd25bb98dd0a840bef4a5ee8e8f4e07f3a987/dlls/win32u/window.c#L375-L394)
 while holding window data. A recursive mutex still blocks another thread.
 
 The released [v3 patch](../../patches/winewayland-client-subsurface-zorder.patch)
@@ -159,3 +170,11 @@ either lock order, use a stale parent after releasing a lock or restack
 on each present. Review the [foreign cursor change](../patches/win32u-cursor-foreign-process.md)
 separately. Sharing a process boundary does not make cursor lookup part
 of the GL handoff.
+
+Other active baseline changes to review alongside v3 include
+[ancestor visibility](../patches/server-restore-ancestor-visibility.md),
+[child topmost handling](../patches/win32u-child-topmost-ignore.md),
+[input attachment](../patches/server-input-attachment-components.md) and
+[mouse movement on show/hide](../patches/server-mousemove-on-show-hide.md).
+Keep these fixed in matched comparisons. The [series](../../patches/series)
+is the complete release inventory at the release tag.

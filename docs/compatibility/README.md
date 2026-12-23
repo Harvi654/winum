@@ -9,6 +9,7 @@ can still hide a regression in another renderer or window arrangement.
 | Who owns this window, where can it draw, and who gets the click? | [Windows and coordinates](windows.md) |
 | The app presents frames. Why is the wrong one visible? | [Rendering and composition](rendering.md) |
 | Which Wine function places the window or presents a frame? | [Wine 11.23 source map](wine-11.23.md) |
+| Which overlaps need live experiments before integration? | [Integration risks](integration-risks.md) |
 | Is the UI waiting, losing input or doing expensive work? | [Input, text and waits](input.md) |
 | How can another person reproduce or disprove the explanation? | [Evidence and experiment template](evidence.md) |
 | Which combinations matter for the upcoming integration? | [Wayland coverage](wayland.md) |

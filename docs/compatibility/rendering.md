@@ -73,3 +73,13 @@ on vanilla and A/B/B on Windows 10 and v3. A separate churn probe exposed
 lock ordering and stale parent lifetime problems. Keep both tests when
 changing clipping. Correct ordering of two visible children says nothing
 about a child whose parent was recreated.
+
+## Suspension and fractional placement
+
+Where xdg-shell supports the suspended state, distinguish a compositor
+request to save work from unmapped or destroyed content. Log negotiated
+versions, state removal and redraw on resume. The vanilla driver search
+found no named suspended handler. Fractional-scale leaves subsurface
+position and size rounding unspecified. Record logical and physical
+bounds and predeclare acceptable edge rounding per compositor. Check
+interior markers independently so tolerance cannot hide a missing child.

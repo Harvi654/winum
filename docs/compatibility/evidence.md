@@ -95,3 +95,14 @@ Validation level with date, reviewer and decision:
 
 Record only sanitized summaries. Link a versioned test or CI run so a
 reviewer can reproduce the observation without access to the original chat.
+
+## Choosing a sample size for a rare failure
+
+Set a maximum tolerable rate p and a confidence level before the experiment.
+For a one-sided 95% zero-failure demonstration, plan at least
+ceil(log(0.05) / log(1 − p)) independent valid runs. For example, 59
+clean runs support an upper bound below 5%, and 299 below 1%. These are
+examples for a specific reliability claim. A confirmed failure defeats
+this zero-failure criterion. Too few valid runs or unverified independence
+leave the claim open. Record interruptions separately, investigate hangs
+and never discard a failure by restarting the count.

@@ -47,6 +47,10 @@ untested. Preserve explicit driver selection in shared code.
 | Cursor and keyboard | Move over embedded content, select line and Delete | Check local and [foreign cursor](../patches/win32u-cursor-foreign-process.md), focus and actual erase |
 | Shutdown | Close after Home and after editing, repeat | Count complete exits, measure pickup to reply and timeouts, retain slow outliers |
 
+First check [remote GL with released v3](integration-risks.md), especially
+foreign children missing from the host driver lookup. Follow with mixed
+GDI/GPU overlap and the independent IME lock-order experiment.
+
 Start with the overlapping surfaces. Check for duplicate presenters,
 foreign cursor handling and scale-event locking. Compare hide-obscured-client
 and current-client-surface together with clipping and z-order. Then tackle
