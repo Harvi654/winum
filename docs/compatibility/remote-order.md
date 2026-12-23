@@ -4,8 +4,8 @@
 
 Claude reviewed the inventory at 11b35a4 against A01, A03, A09, A19,
 v3 and PR 14 at eac7111. This page records the review and source
-cross-checks. The experiment is a specification. No new runtime results
-or approval for the series follow from it.
+cross-checks. The [first measurements](../wine-repro/wayland-k1/README.md)
+revise the overlap prediction. Remote Wayland attribution remains open.
 
 ## What is established
 
@@ -44,11 +44,14 @@ control. Start at 96 DPI, scale 1, with an unobscured stationary host.
    swap, host processing and a fresh compositor capture after the
    relevant parent commit. Capture while both processes are alive.
    Map client points to the capture. Retain the red-only check.
-4. Repeat with a local GL child and on native Windows 10 and 11. The
-   predicted overlap/strip result is red/blue. Record native observations
-   before accepting that as a reference. Use the same architecture and
-   scene across controls. Wine-specific trace requirements apply only
-   to the remote Wine run.
+4. In the first Windows 10 and 11 runs all eight local and remote
+   scenes retained green at the overlap despite red being topmost.
+   The exposed strip turned blue. This contradicts the initial red/blue
+   prediction. Both remote Wayland sequences were incomplete.
+5. In the follow-up, explicitly swap red again, then swap cyan below.
+   Record both samples before teardown. Compare local and remote
+   scenes at the same architecture and graphics settings. Confirm
+   native behavior separately for these additional phases.
 
 Require **one** foreign host-side client surface and one swapchain
 generation from creation through capture. Correlate create, present,
@@ -58,12 +61,12 @@ counts as a replacement. Missing evidence, an invalid control, stale
 capture, timeout or extra generation means **INCOMPLETE** for attribution.
 A successful SwapBuffers call alone cannot certify delivery.
 
-| Overlap / strip | Interpretation after red-only control |
+| Overlap / strip | Interpretation at blue with red-only control |
 | --- | --- |
 | Blue / blue | Live blue covers red. Check for the missing foreign placement in a completed restack and verify the parent commit before attributing K1. |
-| Red / blue | Expected order in this scene. Does not settle replacement or popup behavior. |
+| Red / blue | Consistent with the top HWND but different from the first native quiet-raise measurement. Compare after explicit repaint. |
 | Green / green | No visible blue update. Investigate delivery and capture timing. |
-| Green / blue | Mixed generations or incomplete damage are possible. Check the trace before claiming two surfaces. |
+| Green / blue | Observed natively before repaint. Insufficient evidence of mixed generations. |
 | Other | Preserve as unexplained. No pass. |
 
 Repeat with R+B01 and R+A01+B01 using the same routing settings within

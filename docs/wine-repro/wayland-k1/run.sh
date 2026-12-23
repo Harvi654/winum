@@ -5,12 +5,13 @@ repo=Harvi654/winum
 name=winum-11.23-2-x86_64
 root=$(realpath "${1:?usage: run.sh WORK_DIRECTORY [--download-only]}")
 [[ -d $root && $# -le 2 && ( $# == 1 || $2 == --download-only ) ]] || exit 2
+here=$(dirname "$(realpath "$0")")
 umask 077
 trial=$(mktemp -d "$root/k1.XXXXXX")
 cd "$trial"
 echo "trial=$trial"
-gh api "repos/$repo/actions/artifacts/17660194918/zip" > measure.zip
-echo 'f867fbec4429e911dd7d84798855bc070b81b00d7685af87b1567a37332299e5  measure.zip' | sha256sum -c -
+gh api "repos/$repo/actions/artifacts/17663221265/zip" > measure.zip
+echo 'c78c65c5a9b39e85aa644aadd26f08420bd580c8a62b40b6b8a6999ff1830d35  measure.zip' | sha256sum -c -
 python3 -m zipfile -e measure.zip bundle
 (cd bundle && sha256sum -c SHA256SUMS)
 echo "windows=$trial/measure.zip"
@@ -45,14 +46,14 @@ for arch in x86_64 i686; do
     echo "$arch: watch K1 local then K1 remote. Keep both windows unobscured."
     log="$trial/$arch.log"
     rc=0
-    WAYLAND_DEBUG=client WINEDEBUG='-all,+pid,trace+loaddll,trace+wgl,trace+d3dkmt,trace+waylanddrv,trace+win' \
+    WAYLAND_DEBUG=client WINEDEBUG='-all,+pid,trace+loaddll,trace+wgl,warn+wgl,trace+d3dkmt,warn+d3dkmt,trace+waylanddrv,trace+win' \
         timeout -k 5 90 "$WINELOADER" 'C:\k1.exe' --separate-helper > "$trial/$arch.out" 2>"$log" || rc=$?
     cleanup
     timeout 15 "$WINESERVER" -w
     {
         echo "arch=$arch exit=$rc"
-        tr -d '\r' < "$trial/$arch.out" | grep -E '^(case=|measurement=)' || true
-        for pattern in winewayland.drv winex11.drv 'Created external swapchain' 'wl_subsurface@' 'place_above('; do
+        tr -d '\r' < "$trial/$arch.out" | grep -E '^(case=|measurement=|diagnostic=)' || true
+        for pattern in winewayland.drv winex11.drv 'Created external swapchain' 'place_above('; do
             printf '%s count=%s\n' "$pattern" "$(grep -icF "$pattern" "$log" || true)"
         done
     } | tee -a "$trial/summary.txt"
@@ -62,5 +63,6 @@ for arch in x86_64 i686; do
         failed=1
     fi
 done
+python3 -B "$here/trace.py" "$trial" | tee -a "$trial/summary.txt"
 echo "summary=$trial/summary.txt"
 exit "$failed"

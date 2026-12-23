@@ -1,23 +1,50 @@
 # K1 partial overlap measurement
 
 [Experiment and interpretation](../../compatibility/remote-order.md) ·
-[Build 51331197405](https://github.com/Harvi654/winum/actions/runs/51331197405)
+[Build 51334294385](https://github.com/Harvi654/winum/actions/runs/51334294385)
 
 The same executable draws two overlapping GL children, first in a
 single process and then with a helper owning the green/blue child.
 Keep the window visible at 100% scale. Move the pointer away and do
-not interact. Each scene takes about nine seconds.
+not interact. Each scene takes about fifteen seconds.
 
-| Phase | Left strip | Overlap | Right control |
-| --- | --- | --- | --- |
-| green | green | green | red |
-| raised | green | red | red |
-| blue | blue | red | red |
+## Native observations and follow-up
 
-These are predictions. Record the observed colors for both scenes,
-especially any difference after blue. Output lists **overlap first**,
+[First build](https://github.com/Harvi654/winum/actions/runs/51331197405)
+at f98f1fd, Windows 10 and 11, x86_64 and i686, local and remote.
+All eight sequences completed and agreed. The visual report agreed
+with desktop GetPixel. This records the tested configurations only.
+
+| Phase | Top HWND | Left strip | Overlap | Right control |
+| --- | --- | --- | --- | --- |
+| green | producer | green | green | red |
+| raised | red | green | green | red |
+| blue | red | blue | green | red |
+
+Our prediction of red in the overlap after raising the sibling was
+wrong here. The test originally drew red only before creating the
+producer. It did not issue another red swap on exposure. A retained
+green pixel does not by itself identify a stale Wayland surface.
+
+On Winum 11.23-2 both local sequences completed with unavailable
+desktop reads. The observer saw red in the overlap after raising.
+Both remote sequences exited incomplete before the first sample.
+No external swapchain creation was logged. The failing API is unknown.
+The previous wl_subsurface@ counter missed other protocol ID formats.
+
+The new build keeps these three phases, explicitly redraws the upper
+red sibling (repaint), then swaps cyan on the lower child (cyan).
+Record all five phases. Check whether red appears after repaint and
+stays visible while the left strip turns cyan. No reference yet for
+the two additional phases. The helper now uses a 32-bit handle field
+across processes and reports setup errors. Helper exit 10 means an
+invalid parent, 11 child setup, 12 GL setup, 21–23 draw or swap and
+31–33 ready notification. 259 at cleanup can mean still running.
+Last error is advisory because some APIs leave it unchanged.
+
+Output lists **overlap first**,
 then strip and control. Desktop GetPixel reports BGR values. Red is
-000000ff, green 0000ff00 and blue 00ff0000. ffffffff means unavailable.
+000000ff, green 0000ff00 and blue 00ff0000 and cyan 00ffff00. ffffffff means unavailable.
 A completed sequence only records progress and checks on geometry and
 window order. An inaccessible or misleading desktop readback requires
 independent compositor observations. Color reads alone cannot establish
@@ -41,7 +68,7 @@ bash docs/wine-repro/wayland-k1/run.sh "$CLIP_WORK"
 ```
 
 Append --download-only for just the Windows bundle. The launcher pins
-the artifact from f98f1fd and the published runtime by digest. Actions
+the artifact from f7d2009 and the published runtime by digest. Actions
 artifacts expire after 30 days. A rebuild requires updating both
 artifact ID and digest. An existing winum-11.23-2-x86_64.tar.xz under
 the work directory is verified before reuse.
@@ -53,3 +80,8 @@ Keep raw traces local. Counts include both scenes and are routing hints
 only. Correlate object lifetimes, actual host presents, placements and
 parent commits before diagnosing K1. The launcher does not automate
 compositor capture or infer a pass. N4 requires a separate experiment.
+
+For the original trial run `python3 -B trace.py /path/to/k1.TRIAL`
+from this directory. The script counts fixed markers in both logs.
+Counts apply to the entire run. A call marker records entry only.
+Zero means no matching trace line. Warnings were disabled in v1.
