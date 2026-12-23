@@ -26,8 +26,7 @@ replacement case separate, including two local clients.
 
 ## First experiment on release R
 
-Use an isolated prefix with released 11.23-2. Only the test EXE needs
-a new scene. Follow [ci-visible.sh](https://github.com/Harvi654/winum/blob/e01445dba19beef300b97699b41e6d1d093ef2c9/docs/wine-repro/winewayland-remote-child-zorder/ci-visible.sh#L30-L37)
+Use an isolated prefix with released 11.23-2. Use the [K1 MEASURE bundle](../wine-repro/wayland-k1/README.md) for the new scene. Follow [ci-visible.sh](https://github.com/Harvi654/winum/blob/e01445dba19beef300b97699b41e6d1d093ef2c9/docs/wine-repro/winewayland-remote-child-zorder/ci-visible.sh#L30-L37)
 for helper-only EmulateModeset=y and a separately named order-helper.exe.
 Verify actual remote transport. The [old scene](https://github.com/Harvi654/winum/blob/e01445dba19beef300b97699b41e6d1d093ef2c9/docs/wine-repro/winewayland-remote-child-zorder/visible-child.c#L83-L125)
 resizes and hides before testing full coverage. Keep it as a separate
@@ -83,7 +82,8 @@ test. A source path alone cannot establish a hang, stale pixel or race.
 | K1-N1 | [Root filtering](https://github.com/wine-mirror/wine/blob/6a4bd25bb98dd0a840bef4a5ee8e8f4e07f3a987/dlls/win32u/window.c#L377-L393) and [invalidation](https://github.com/wine-mirror/wine/blob/6a4bd25bb98dd0a840bef4a5ee8e8f4e07f3a987/dlls/win32u/opengl.c#L4005-L4020) can miss a vanished child. | Stop only the disposable producer abruptly. Resize host, start a different HWND and track old pixels, attachment and release. |
 | K1-N2 | [Unused list](https://github.com/wine-mirror/wine/blob/6a4bd25bb98dd0a840bef4a5ee8e8f4e07f3a987/dlls/win32u/window.c#L498-L511) and A01 cache detach differ. | Hide without another present on R+B01. Check attachment and pixels before showing again. |
 | K1-N3 | [A01 invalidation](https://github.com/Harvi654/winum/blob/e01445dba19beef300b97699b41e6d1d093ef2c9/patches/candidates/winewayland-remote-child-zorder/winewayland-remote-child-zorder.patch#L141-L144), A09 hold and [A19 size check](https://github.com/Harvi654/winum/blob/9b6b87c29c1a283162895fe6fc2f6cd854b1b633/patches/candidates/wayland-presenter-clean/win32u-presenter.patch#L306-L313) interact. | Move or send frame change without resize or new drawing. Compare A09 with and without A19. Watch past timer delivery for a blank view. |
-| K1-N4 | [Acquire waits and unchecked post](https://github.com/wine-mirror/wine/blob/6a4bd25bb98dd0a840bef4a5ee8e8f4e07f3a987/dlls/win32u/d3dkmt.c#L2280-L2303) versus [explicit destroy signal](https://github.com/wine-mirror/wine/blob/6a4bd25bb98dd0a840bef4a5ee8e8f4e07f3a987/dlls/win32u/d3dkmt.c#L2383-L2392). | Separately stop the host and block its UI in a synchronous child move with all slots occupied. Use an external watchdog. Record waits and releases with and without a presenter. A timeout alone cannot prove deadlock. |
+| K1-N4a | [Acquire waits and unchecked post](https://github.com/wine-mirror/wine/blob/6a4bd25bb98dd0a840bef4a5ee8e8f4e07f3a987/dlls/win32u/d3dkmt.c#L2280-L2303) versus [explicit destroy signal](https://github.com/wine-mirror/wine/blob/6a4bd25bb98dd0a840bef4a5ee8e8f4e07f3a987/dlls/win32u/d3dkmt.c#L2383-L2392). | Stop the host abruptly after confirming the producer is waiting for an image. Compare with orderly root destruction. Record synchronization signals, image ownership and producer progress. A19 and B12 retain this risk. |
+| K1-N4b | [Synchronous SetWindowPos](https://github.com/wine-mirror/wine/blob/6a4bd25bb98dd0a840bef4a5ee8e8f4e07f3a987/dlls/win32u/window.c#L4296-L4302) can wait on the child thread blocked in image acquisition. The [reply loop](https://github.com/wine-mirror/wine/blob/6a4bd25bb98dd0a840bef4a5ee8e8f4e07f3a987/dlls/win32u/message.c#L3780-L3811) handles sent messages while PRESENT is posted. | Compare synchronous and asynchronous positioning, normal message pumping and ancestor invalidation. Verify both waits and recovery. Confirm actual presenter routing for A19 and B12. |
 | K1-N5 | [A01 hidden frame release](https://github.com/Harvi654/winum/blob/e01445dba19beef300b97699b41e6d1d093ef2c9/patches/candidates/winewayland-remote-child-zorder/winewayland-remote-child-zorder.patch#L44-L60) need not retain the last image. | Draw a different color while hidden, show without drawing and compare Windows before any redraw. |
 | K1-N6 | [A09 timer](https://github.com/Harvi654/winum/blob/9b6b87c29c1a283162895fe6fc2f6cd854b1b633/patches/candidates/win32u-remote-frame-handoff/win32u-remote-frame-handoff.patch#L119-L133) targets the root. | Delay root message processing. Measure actual expiry and detach. The 500 ms interval gives no upper bound on delivery. |
 | K1-N7 | Cached clients leave the active update list. | Shrink the parent during a held frame. Compare A03/A09 with and without A19 at 100% and 125%. Record source, crop and exposed pixels. |
@@ -93,3 +93,32 @@ test. A source path alone cannot establish a hang, stale pixel or race.
 Trace lock acquisition across surface, driver and display locks, including
 teardown. This review did not establish the complete lock graph. The
 [IME inversion](integration-risks.md) remains independent.
+
+## K1-N4 controls for a separate experiment
+
+Both scenarios are source-based hypotheses. No causal link to AutoCAD
+or Inventor freezes has been established. The overlap probe does not
+exercise either scenario.
+
+Use a disposable host, a producer that owns its child and calls
+SwapBuffers on that same thread, and an external watchdog. Warm up
+with eight swaps while the host pumps messages. Drain outstanding
+presents and verify all three slots are free. Pause host dispatch.
+Record entry and return for four swaps and correlate the fourth with
+the actual wait, swapchain generation and outstanding images.
+
+- N4a requires a live wait **before** host loss. The
+  [window check](https://github.com/wine-mirror/wine/blob/6a4bd25bb98dd0a840bef4a5ee8e8f4e07f3a987/dlls/win32u/d3dkmt.c#L2261-L2267)
+  precedes the acquisition loop. An early exit tests a different path.
+  An active presenter can drain all slots while the UI is paused.
+  Without a confirmed wait, report this branch as incomplete.
+- For N4b keep both processes alive. Move only the foreign child in
+  sibling order on the host UI thread. Compare with SWP_ASYNCWINDOWPOS
+  followed by resumed dispatch. Separately test a change to a local
+  ancestor from its owning thread. Trace invalidation and wakeup.
+  A19 and B12 can break this cycle when a live presenter actually
+  handles PRESENT independently of the waiting UI thread.
+
+A watchdog timeout bounds the experiment. Require a trace of both sides
+before diagnosing a circular wait. Keep forced exits confined to the
+test's own processes. Measure native behavior before assigning expectations.
