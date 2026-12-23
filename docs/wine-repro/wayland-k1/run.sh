@@ -10,8 +10,8 @@ umask 077
 trial=$(mktemp -d "$root/k1.XXXXXX")
 cd "$trial"
 echo "trial=$trial"
-gh api "repos/$repo/actions/artifacts/17663221265/zip" > measure.zip
-echo 'c78c65c5a9b39e85aa644aadd26f08420bd580c8a62b40b6b8a6999ff1830d35  measure.zip' | sha256sum -c -
+gh api "repos/$repo/actions/artifacts/17667070861/zip" > measure.zip
+echo 'd3320954f3df74748c2f57910e2580215b59a2dc78eace1226a5b80923341c43  measure.zip' | sha256sum -c -
 python3 -m zipfile -e measure.zip bundle
 (cd bundle && sha256sum -c SHA256SUMS)
 echo "windows=$trial/measure.zip"
@@ -46,7 +46,7 @@ for arch in x86_64 i686; do
     echo "$arch: watch K1 local then K1 remote. Keep both windows unobscured."
     log="$trial/$arch.log"
     rc=0
-    WAYLAND_DEBUG=client WINEDEBUG='-all,+pid,trace+loaddll,trace+wgl,warn+wgl,trace+d3dkmt,warn+d3dkmt,trace+waylanddrv,trace+win' \
+    MESA_DEBUG=1 WAYLAND_DEBUG=client WINEDEBUG='-all,+pid,trace+loaddll,trace+wgl,warn+wgl,err+wgl,err+waylanddrv,trace+d3dkmt,warn+d3dkmt,err+d3dkmt,trace+waylanddrv,trace+win' \
         timeout -k 5 90 "$WINELOADER" 'C:\k1.exe' --separate-helper > "$trial/$arch.out" 2>"$log" || rc=$?
     cleanup
     timeout 15 "$WINESERVER" -w

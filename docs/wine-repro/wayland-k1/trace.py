@@ -5,6 +5,12 @@ from pathlib import Path
 
 patterns = {
     "helper_load": rb":loaddll:.*loaded.*order-helper\.exe",
+    "fb_init": rb"Initialized framebuffer ",
+    "fb_error": rb"glCheckFramebufferStatus returned ",
+    "fb_empty": rb"created color buffer [^,\n]+, \((?:0,\s*\d+|\d+,\s*0)\)",
+    "fb_child": rb"created color buffer [^,\n]+, \(240,\s*160\)",
+    "mesa_invalid_op": rb"Mesa: User error: GL_INVALID_OPERATION\b",
+    "mesa_invalid_fb": rb"Mesa: User error: GL_INVALID_FRAMEBUFFER_OPERATION\b",
     "try_remote": rb":d3dkmt:d3dkmt_swapchain_create_remote\b",
     "host_create": rb":wgl:create_opengl_swapchain\s+toplevel ",
     "created": rb"created external swapchain",

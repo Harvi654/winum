@@ -49,9 +49,11 @@ control. Start at 96 DPI, scale 1, with an unobscured stationary host.
    The exposed strip turned blue. This contradicts the initial red/blue
    prediction. Both remote Wayland sequences were incomplete.
 5. In the follow-up, explicitly swap red again, then swap cyan below.
-   Record both samples before teardown. Compare local and remote
-   scenes at the same architecture and graphics settings. Confirm
-   native behavior separately for these additional phases.
+   Both Windows versions (generic GL, both architectures, both process
+   arrangements) showed red over blue and then over cyan. The local
+   Wayland observation agreed after repaint. Remote Wayland stopped
+   before its first swap. Keep the generic Windows baseline separate
+   from accelerated GL and the quiet raise separate from repaint.
 
 Require **one** foreign host-side client surface and one swapchain
 generation from creation through capture. Correlate create, present,

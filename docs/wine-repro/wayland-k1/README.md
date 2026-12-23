@@ -1,7 +1,7 @@
 # K1 partial overlap measurement
 
 [Experiment and interpretation](../../compatibility/remote-order.md) ·
-[Build 51334294385](https://github.com/Harvi654/winum/actions/runs/51334294385)
+[Build 51342503520](https://github.com/Harvi654/winum/actions/runs/51342503520)
 
 The same executable draws two overlapping GL children, first in a
 single process and then with a helper owning the green/blue child.
@@ -32,11 +32,42 @@ Both remote sequences exited incomplete before the first sample.
 No external swapchain creation was logged. The failing API is unknown.
 The previous wl_subsurface@ counter missed other protocol ID formats.
 
-The new build keeps these three phases, explicitly redraws the upper
-red sibling (repaint), then swaps cyan on the lower child (cyan).
-Record all five phases. Check whether red appears after repaint and
-stays visible while the left strip turns cyan. No reference yet for
-the two additional phases. The helper now uses a 32-bit handle field
+## Explicit repaint results
+
+[Second build](https://github.com/Harvi654/winum/actions/runs/51334294385)
+at f7d2009. Windows 10 and 11 agreed across x86_64 and i686, local
+and remote. The first three phases matched the first build. All eight
+scenes reported format 4 with PFD_GENERIC_FORMAT set. No accelerated
+Windows reference has been established.
+
+| Phase | Left strip | Overlap | Right control |
+| --- | --- | --- | --- |
+| repaint upper red | blue | red | red |
+| cyan swap below | cyan | red | red |
+
+On Winum 11.23-2, both local runs reported format 245 without
+PFD_GENERIC_FORMAT. The observer saw red at overlap from the raise
+onward, matching the last two native frames. Desktop reads were
+unavailable. On both architectures the remote helper made its GL
+context current but exited with code 21 before calling SwapBuffers.
+The first glGetError was after both glClearColor and glClear. The
+reported Win32 last error 5 cannot identify a GL failure. Neither
+trial logged a remote creation attempt. The 15 placement calls per
+run cover all windows and cannot establish remote stacking.
+
+## Diagnostic follow-up
+
+The third build keeps the scene and reports GL errors after context
+activation, before setting color, after each clear operation and after
+swap. A pending error is recorded and drained to isolate later calls.
+Any recorded GL error invalidates the run even if subsequent draws
+succeed. A failed clear stops before swap and triggers a viewport and
+optional GL framebuffer query. The query reflects the application view.
+It may differ from Wine's internal framebuffer. Helper exit 40 indicates
+a completed sequence with GL errors. Linux enables Mesa diagnostics and
+Wine WGL errors. Trace counts are process-wide aggregates across the run.
+
+The helper now uses a 32-bit handle field
 across processes and reports setup errors. Helper exit 10 means an
 invalid parent, 11 child setup, 12 GL setup, 21–23 draw or swap and
 31–33 ready notification. 259 at cleanup can mean still running.
@@ -68,7 +99,7 @@ bash docs/wine-repro/wayland-k1/run.sh "$CLIP_WORK"
 ```
 
 Append --download-only for just the Windows bundle. The launcher pins
-the artifact from f7d2009 and the published runtime by digest. Actions
+the artifact from 307a560 and the published runtime by digest. Actions
 artifacts expire after 30 days. A rebuild requires updating both
 artifact ID and digest. An existing winum-11.23-2-x86_64.tar.xz under
 the work directory is verified before reuse.
