@@ -1,0 +1,21 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] win32u: Map fixed-point RGB10 without alpha to GL_RGB10.
+
+AI-assisted (Codex), original code; LGPL-2.1-or-later. Not submitted upstream.
+
+K1's foreign WGL producer can select a 10/10/10/0 format. The existing
+10/10/10/2 case does not cover it, leaving the texture internal format
+zero. Request RGB10 for that layout without adding an alpha channel.
+
+--- a/dlls/win32u/opengl.c
++++ b/dlls/win32u/opengl.c
+@@ -731,6 +731,9 @@ static GLenum color_format_from_pfd( const struct wgl_pixel_format *desc, BOOL srgb )
+         if (desc->pfd.cBlueBits == 10 && desc->pfd.cGreenBits == 10 &&
+             desc->pfd.cRedBits == 10 && desc->pfd.cAlphaBits == 2)
+             return GL_RGB10_A2;
++        if (desc->pixel_type == WGL_TYPE_RGBA_ARB && desc->pfd.cBlueBits == 10 &&
++            desc->pfd.cGreenBits == 10 && desc->pfd.cRedBits == 10 && !desc->pfd.cAlphaBits)
++            return GL_RGB10;
+         if (desc->pfd.cAlphaBits == 32) return GL_RGBA32UI;
+         if (desc->pfd.cAlphaBits == 16) return GL_RGBA16;
+         if (desc->pfd.cAlphaBits == 8) return srgb ? GL_SRGB8_ALPHA8 : GL_RGBA8;

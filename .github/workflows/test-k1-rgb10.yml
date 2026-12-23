@@ -1,0 +1,63 @@
+name: K1 RGB10 trial
+on:
+  push:
+    branches: ['topic/compatibility-guide']
+    paths:
+      - 'patches/candidates/win32u-rgb10-framebuffer/*.patch'
+      - '.github/workflows/test-k1-rgb10.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  trial:
+    runs-on: ubuntu-24.04
+    container: archlinux:base-devel
+    timeout-minutes: 340
+    env:
+      BASE: b70da6799a6f115b0f900c2ad6c8a446880e4e9a
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Dependencies (official Arch repositories)
+        run: |
+          pacman-key --init
+          pacman -Syu --noconfirm --needed git python xorg-xwininfo xdotool python-pillow curl xz mingw-w64-gcc xorg-server-xvfb xorg-xauth \
+            alsa-lib libpulse gnutls krb5 dbus fontconfig freetype2 ttf-dejavu \
+            libx11 libxext libxi libxrandr libxrender libxcursor libxcomposite libxinerama libxxf86vm libxkbcommon \
+            wayland wayland-protocols mesa libglvnd vulkan-icd-loader vulkan-headers vulkan-swrast weston kwin \
+            gst-plugins-base-libs sdl2 libcups libgphoto2 sane libpcap v4l-utils pcsclite unixodbc ocl-icd opencl-headers giflib
+          pacman -S --noconfirm --needed wine-mono wine-gecko pcsclite
+          mkdir -p /tmp/vkinc
+          cp -r /usr/include/vulkan /usr/include/vk_video /tmp/vkinc/
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+      - name: Assemble trial in a disposable directory
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git merge-base --is-ancestor "$BASE" HEAD
+          git diff --exit-code "$BASE" HEAD -- patches/series scripts/ wine/version.env 'patches/*.patch' ':!patches/candidates/**' ':!patches/debug/**'
+          dir=patches/candidates/win32u-rgb10-framebuffer
+          mkdir trial
+          cp patches/*.patch patches/series trial/
+          cp "$dir"/*.patch trial/
+          cat "$dir/series" >> trial/series
+          sed -i 's|wine_apply_patches "\$SRC" "\$HERE/patches"|wine_apply_patches "$SRC" "$HERE/trial"|' scripts/build-wine.sh
+          sed -i "/^commit: /a trial-base:  $BASE" scripts/build-wine.sh
+      - name: Build the combined package
+        run: |
+          export JOBS="$(nproc)"
+          bash scripts/build-wine.sh dist
+          cd dist
+          sha256sum -c winum-11.23-2-x86_64.tar.xz.sha256
+          tar -xOf winum-11.23-2-x86_64.tar.xz winum-11.23-2-x86_64/BUILDINFO > BUILDINFO
+          grep -Fx "trial-base:  $BASE" BUILDINFO
+          file=win32u-rgb10-framebuffer.patch
+          hash=$(sha256sum "../trial/$file")
+          grep -Fx "${hash:0:16}  $file" BUILDINFO
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: k1-rgb10
+          path: dist/
+          if-no-files-found: error
