@@ -286,7 +286,7 @@ static BOOL geometry(HWND host, HWND view, int x, int w, BOOL visible)
 static BOOL sample(HWND host, HWND red, HANDLE process, unsigned phase)
 {
     static const char *names[] = {"green", "raised", "blue", "repaint", "cyan"};
-    static const char *visibility[] = {"green", "hidden", "shown", "blue"};
+    static const char *visibility[] = {"green", "hidden", "shown", "blue", "hidden-yellow"};
     BOOL red_top = !hide_test && phase;
     POINT pt = {0, 0};
     RECT r;
@@ -296,7 +296,7 @@ static BOOL sample(HWND host, HWND red, HANDLE process, unsigned phase)
     if (!GetClientRect(host, &r) || r.right != 400 || r.bottom != 240 ||
         !ClientToScreen(host, &pt) || IsIconic(host)) return failure("host_geometry");
     if (!geometry(host, red, 160, 200, TRUE)) return failure("red_geometry");
-    if (!geometry(host, child, 40, 240, !hide_test || phase != 1)) return failure("child_geometry");
+    if (!geometry(host, child, 40, 240, !hide_test || (phase != 1 && phase != 4))) return failure("child_geometry");
     if (GetTopWindow(host) != (red_top ? red : child)) return failure("order");
     screen = GetDC(NULL);
     if (!screen) return failure("screen");
@@ -370,9 +370,25 @@ static int scene(BOOL remote, BOOL separate)
                     if (!PostMessageW(child, STEP, step - 1, 0) ||
                         !pump(pi.hProcess, step, 15000, FALSE)) goto end;
                 }
-                else if (!visibility_step(child, dc, step)) goto end;
+                else
+                {
+#ifdef K1_REPAINT
+                    /* Keep the producer unbound through the quiet show sample. */
+                    if (step == 4 && !wglMakeCurrent(dc, rc)) { failure("bind_producer"); goto end; }
+#endif
+                    if (!visibility_step(child, dc, step)) goto end;
+                }
             }
             if (!sample(host, red, pi.hProcess, step - 1)) goto end;
+#ifdef K1_REPAINT
+            /* The exposed right edge independently identifies the new sibling frame. */
+            if (step == 2)
+            {
+                if (IsWindowVisible(child)) { failure("still_visible"); goto end; }
+                if (!wglMakeCurrent(red_dc, red_rc)) { failure("bind_sibling"); goto end; }
+                if (!draw(red_dc, TRUE, TRUE, FALSE) || !sample(host, red, pi.hProcess, 4)) goto end;
+            }
+#endif
         }
         if (remote && (!PostMessageW(child, STEP, 4, 0) || !pump(pi.hProcess, 0, 10000, TRUE))) goto end;
         result = gl_errors != 0;

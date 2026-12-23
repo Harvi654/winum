@@ -1,0 +1,1 @@
+k1-repaint | docs/wine-repro/wayland-k1/k1.c | -DK1_HIDE -DK1_REPAINT -lopengl32 -lgdi32 -luser32

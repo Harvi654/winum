@@ -7,6 +7,7 @@ on:
       - 'docs/wine-repro/wayland-k1/k1.c'
       - 'docs/wine-repro/wayland-k1/measure.list'
       - 'docs/wine-repro/wayland-k1/hide.list'
+      - 'docs/wine-repro/wayland-k1/repaint.list'
       - '.github/workflows/build-k1.yml'
   workflow_dispatch:
 
@@ -27,6 +28,8 @@ jobs:
           bash scripts/build-measure-bundle.sh out docs/wine-repro/wayland-k1/measure.list
           bash scripts/build-measure-bundle.sh hide docs/wine-repro/wayland-k1/hide.list
           (cd hide && sha256sum -c SHA256SUMS)
+          bash scripts/build-measure-bundle.sh repaint docs/wine-repro/wayland-k1/repaint.list
+          (cd repaint && sha256sum -c SHA256SUMS)
           cd out
           sha256sum -c SHA256SUMS
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -38,4 +41,9 @@ jobs:
         with:
           name: k1-hide
           path: hide/
+          retention-days: 30
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: k1-repaint
+          path: repaint/
           retention-days: 30
