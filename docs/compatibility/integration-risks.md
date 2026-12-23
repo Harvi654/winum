@@ -3,8 +3,8 @@
 [Source map](wine-11.23.md) · [Matrix](wayland.md) · [Evidence](evidence.md)
 
 Second review of 72e12fe. Source observations below are pinned to vanilla
-Wine 11.23 unless a release patch or PR revision is named. All runtime
-predictions below are **open**. No live CAD, IME or compositor result is
+Wine 11.23 unless a release patch or PR revision is named. The [Home trace](remote-order.md) records 34 missing local lookups.
+The visible consequence for K1 remains **open**. No live CAD, IME or compositor result is
 implied. Start with the first three experiments before combining stacks.
 
 ## 1. Remote GL and sibling order (K1, V1, V2, S3, S4)
@@ -31,7 +31,7 @@ starts above existing siblings. Restacking only known clients can leave
 an untracked surface above a menu. Also, a bulk update can reattach an
 older client independently of the one selected by set_client_surface.
 
-**Experiment.** Compare vanilla, 11.23-2 and 11.23-2 plus the PR's
+**First isolate [single-surface K1](remote-order.md).** Then compare vanilla, 11.23-2 and 11.23-2 plus the PR's
 gl-other-process candidate. For attribution also compare a matched base
 with neither change, v3 only, remote GL only and both where applicable.
 Use a GL child with a partially overlapping Vulkan sibling and an owned

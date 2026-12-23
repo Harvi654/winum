@@ -1,0 +1,95 @@
+# K1 — distinguish wrong order from an old frame
+
+[Inventory and pinned patches](inventory.md) · [Integration risks](integration-risks.md) · [Capture requirements](harness.md)
+
+Claude reviewed the inventory at 11b35a4 against A01, A03, A09, A19,
+v3 and PR 14 at eac7111. This page records the review and source
+cross-checks. The experiment is a specification. No new runtime results
+or approval for the series follow from it.
+
+## What is established
+
+The [Home trace](https://github.com/Harvi654/winum/blob/e01445dba19beef300b97699b41e6d1d093ef2c9/docs/patches/winewayland-remote-child-zorder.md#L12-L14)
+found the foreign HWND in 34 applied painter lists and local data in
+zero. It cannot say whether Home was hidden or covered. In
+[v3](../../patches/winewayland-client-subsurface-zorder.patch#L513-L543)
+a missing local record skips placement. The remaining clients and owned
+windows are ordered relative to known surfaces. A new subsurface starts
+on top and [placement takes effect on parent commit](https://wayland.freedesktop.org/docs/html/apa.html#protocol-spec-wl_subsurface).
+The resulting pixels for a particular scene still need measurement.
+
+[A01](https://github.com/Harvi654/winum/blob/e01445dba19beef300b97699b41e6d1d093ef2c9/patches/candidates/winewayland-remote-child-zorder/winewayland-remote-child-zorder.patch#L358-L373) looks up a remote client when the local record
+is absent. It also detaches [cached](https://github.com/Harvi654/winum/blob/e01445dba19beef300b97699b41e6d1d093ef2c9/patches/candidates/winewayland-remote-child-zorder/winewayland-remote-child-zorder.patch#L122-L123) and
+[replaced](https://github.com/Harvi654/winum/blob/e01445dba19beef300b97699b41e6d1d093ef2c9/patches/candidates/winewayland-remote-child-zorder/winewayland-remote-child-zorder.patch#L334) remote clients. A better screenshot with A01
+alone cannot tell us which change mattered. Keep B03's same-HWND
+replacement case separate, including two local clients.
+
+## First experiment on release R
+
+Use an isolated prefix with released 11.23-2. Only the test EXE needs
+a new scene. Follow [ci-visible.sh](https://github.com/Harvi654/winum/blob/e01445dba19beef300b97699b41e6d1d093ef2c9/docs/wine-repro/winewayland-remote-child-zorder/ci-visible.sh#L30-L37)
+for helper-only EmulateModeset=y and a separately named order-helper.exe.
+Verify actual remote transport. The [old scene](https://github.com/Harvi654/winum/blob/e01445dba19beef300b97699b41e6d1d093ef2c9/docs/wine-repro/winewayland-remote-child-zorder/visible-child.c#L83-L125)
+resizes and hides before testing full coverage. Keep it as a separate
+control. Start at 96 DPI, scale 1, with an unobscured stationary host.
+
+1. Use a black 400 × 240 client. Create a local red GL sibling first
+   at (160,40), size 200 × 160. Create a foreign GL child once at
+   (40,40), size 240 × 160, above red. Use WS_CLIPSIBLINGS on both.
+   Draw green. Require green at overlap (220,120), green at exposed
+   strip (100,120) and red at red-only control (320,120).
+2. Raise red with HWND_TOP, SWP_NOMOVE, SWP_NOSIZE and SWP_NOACTIVATE.
+   Verify actual sibling order and record the quiet frame. Keep the
+   root, both children and their sizes fixed. No hide, menu or reparent.
+3. Signal the foreign producer to draw blue once. Require successful
+   swap, host processing and a fresh compositor capture after the
+   relevant parent commit. Capture while both processes are alive.
+   Map client points to the capture. Retain the red-only check.
+4. Repeat with a local GL child and on native Windows 10 and 11. The
+   predicted overlap/strip result is red/blue. Record native observations
+   before accepting that as a reference. Use the same architecture and
+   scene across controls. Wine-specific trace requirements apply only
+   to the remote Wine run.
+
+Require **one** foreign host-side client surface and one swapchain
+generation from creation through capture. Correlate create, present,
+placement, parent commit and teardown with HWND, process and generation.
+Check that tracing covers the interval. A handle reused after destruction
+counts as a replacement. Missing evidence, an invalid control, stale
+capture, timeout or extra generation means **INCOMPLETE** for attribution.
+A successful SwapBuffers call alone cannot certify delivery.
+
+| Overlap / strip | Interpretation after red-only control |
+| --- | --- |
+| Blue / blue | Live blue covers red. Check for the missing foreign placement in a completed restack and verify the parent commit before attributing K1. |
+| Red / blue | Expected order in this scene. Does not settle replacement or popup behavior. |
+| Green / green | No visible blue update. Investigate delivery and capture timing. |
+| Green / blue | Mixed generations or incomplete damage are possible. Check the trace before claiming two surfaces. |
+| Other | Preserve as unexplained. No pass. |
+
+Repeat with R+B01 and R+A01+B01 using the same routing settings within
+each comparison. Test B01's default routing separately with emulation
+off. Then isolate quiet hide, same-HWND replacement, menu, Vulkan
+sibling and parent recreation in separate runs. Add B11 only after
+the ordering controls. Compare A19 and B12 in their own dependency sets.
+
+## Follow-up register
+
+K1-N numbers refer only to this audit. Each row is a proposed failure
+test. A source path alone cannot establish a hang, stale pixel or race.
+
+| ID | Source lead | Test and evidence |
+| --- | --- | --- |
+| K1-N1 | [Root filtering](https://github.com/wine-mirror/wine/blob/6a4bd25bb98dd0a840bef4a5ee8e8f4e07f3a987/dlls/win32u/window.c#L377-L393) and [invalidation](https://github.com/wine-mirror/wine/blob/6a4bd25bb98dd0a840bef4a5ee8e8f4e07f3a987/dlls/win32u/opengl.c#L4005-L4020) can miss a vanished child. | Stop only the disposable producer abruptly. Resize host, start a different HWND and track old pixels, attachment and release. |
+| K1-N2 | [Unused list](https://github.com/wine-mirror/wine/blob/6a4bd25bb98dd0a840bef4a5ee8e8f4e07f3a987/dlls/win32u/window.c#L498-L511) and A01 cache detach differ. | Hide without another present on R+B01. Check attachment and pixels before showing again. |
+| K1-N3 | [A01 invalidation](https://github.com/Harvi654/winum/blob/e01445dba19beef300b97699b41e6d1d093ef2c9/patches/candidates/winewayland-remote-child-zorder/winewayland-remote-child-zorder.patch#L141-L144), A09 hold and [A19 size check](https://github.com/Harvi654/winum/blob/9b6b87c29c1a283162895fe6fc2f6cd854b1b633/patches/candidates/wayland-presenter-clean/win32u-presenter.patch#L306-L313) interact. | Move or send frame change without resize or new drawing. Compare A09 with and without A19. Watch past timer delivery for a blank view. |
+| K1-N4 | [Acquire waits and unchecked post](https://github.com/wine-mirror/wine/blob/6a4bd25bb98dd0a840bef4a5ee8e8f4e07f3a987/dlls/win32u/d3dkmt.c#L2280-L2303) versus [explicit destroy signal](https://github.com/wine-mirror/wine/blob/6a4bd25bb98dd0a840bef4a5ee8e8f4e07f3a987/dlls/win32u/d3dkmt.c#L2383-L2392). | Separately stop the host and block its UI in a synchronous child move with all slots occupied. Use an external watchdog. Record waits and releases with and without a presenter. A timeout alone cannot prove deadlock. |
+| K1-N5 | [A01 hidden frame release](https://github.com/Harvi654/winum/blob/e01445dba19beef300b97699b41e6d1d093ef2c9/patches/candidates/winewayland-remote-child-zorder/winewayland-remote-child-zorder.patch#L44-L60) need not retain the last image. | Draw a different color while hidden, show without drawing and compare Windows before any redraw. |
+| K1-N6 | [A09 timer](https://github.com/Harvi654/winum/blob/9b6b87c29c1a283162895fe6fc2f6cd854b1b633/patches/candidates/win32u-remote-frame-handoff/win32u-remote-frame-handoff.patch#L119-L133) targets the root. | Delay root message processing. Measure actual expiry and detach. The 500 ms interval gives no upper bound on delivery. |
+| K1-N7 | Cached clients leave the active update list. | Shrink the parent during a held frame. Compare A03/A09 with and without A19 at 100% and 125%. Record source, crop and exposed pixels. |
+| K1-N8 | A19 and B12 share presenter work across views. | Stall one view, measure another, destroy a root with queued images, then end the presenter and check restart and release. |
+| K1-N9 | B11/A18 waits on the producer side. [Host release](https://github.com/wine-mirror/wine/blob/6a4bd25bb98dd0a840bef4a5ee8e8f4e07f3a987/dlls/win32u/opengl.c#L3979-L3983) needs its own check. | Track image reuse against host GPU completion under load. A consumer-side overwrite remains hypothetical. |
+
+Trace lock acquisition across surface, driver and display locks, including
+teardown. This review did not establish the complete lock graph. The
+[IME inversion](integration-risks.md) remains independent.
