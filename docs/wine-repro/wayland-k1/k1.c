@@ -7,6 +7,11 @@
 #include <string.h>
 #include <wchar.h>
 
+#ifdef K1_HIDE
+static const BOOL hide_test = TRUE;
+#else
+static const BOOL hide_test = FALSE;
+#endif
 static BOOL alpha_helper;
 static const char *role = "host";
 
@@ -201,6 +206,19 @@ static void cleanup(HWND hwnd, HDC dc, HGLRC rc)
     if (hwnd) DestroyWindow(hwnd);
 }
 
+/* Execute on the child owner thread. Preserve geometry and sibling order.
+ * Only steps 1 and 4 submit GL frames. */
+static BOOL visibility_step(HWND view, HDC dc, unsigned step)
+{
+    if (step == 1 || step == 4) return draw(dc, FALSE, step == 1, step == 4);
+    if (!SetWindowPos(view, NULL, 0, 0, 0, 0,
+                      SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE |
+                      (step == 2 ? SWP_HIDEWINDOW : SWP_SHOWWINDOW)))
+        return failure("visibility");
+    if (!!IsWindowVisible(view) != (step == 3)) return failure("owner_visibility");
+    return TRUE;
+}
+
 static int produce(HWND host)
 {
     HWND view;
@@ -213,9 +231,9 @@ static int produce(HWND host)
     view = gl_child(host, 40, 240);
     if (!view) return 11;
     if (!setup_gl(view, &dc, &rc)) return 12;
-    for (i = 1; i <= 3; i++)
+    for (i = 1; i <= (hide_test ? 4 : 3); i++)
     {
-        if (!draw(dc, FALSE, i != 2, i != 1)) return 20 + i;
+        if (!(hide_test ? visibility_step(view, dc, i) : draw(dc, FALSE, i != 2, i != 1))) return 20 + i;
         if (!PostMessageW(host, READY, i, (LPARAM)view)) return 30 + i;
         for (;;)
         {
@@ -256,11 +274,11 @@ static BOOL pump(HANDLE process, unsigned target, DWORD ms, BOOL exiting)
     return TRUE;
 }
 
-static BOOL geometry(HWND host, HWND view, int x, int w)
+static BOOL geometry(HWND host, HWND view, int x, int w, BOOL visible)
 {
     RECT r;
     POINT p = {x, 40};
-    return GetParent(view) == host && IsWindowVisible(view) && ClientToScreen(host, &p) &&
+    return GetParent(view) == host && !!IsWindowVisible(view) == visible && ClientToScreen(host, &p) &&
            GetWindowRect(view, &r) && r.left == p.x && r.top == p.y &&
            r.right == p.x + w && r.bottom == p.y + 160;
 }
@@ -268,6 +286,8 @@ static BOOL geometry(HWND host, HWND view, int x, int w)
 static BOOL sample(HWND host, HWND red, HANDLE process, unsigned phase)
 {
     static const char *names[] = {"green", "raised", "blue", "repaint", "cyan"};
+    static const char *visibility[] = {"green", "hidden", "shown", "blue"};
+    BOOL red_top = !hide_test && phase;
     POINT pt = {0, 0};
     RECT r;
     HDC screen;
@@ -275,9 +295,9 @@ static BOOL sample(HWND host, HWND red, HANDLE process, unsigned phase)
     if (!pump(process, 0, 1200, FALSE)) return failure("settle");
     if (!GetClientRect(host, &r) || r.right != 400 || r.bottom != 240 ||
         !ClientToScreen(host, &pt) || IsIconic(host)) return failure("host_geometry");
-    if (!geometry(host, red, 160, 200)) return failure("red_geometry");
-    if (!geometry(host, child, 40, 240)) return failure("child_geometry");
-    if (GetTopWindow(host) != (phase ? red : child)) return failure("order");
+    if (!geometry(host, red, 160, 200, TRUE)) return failure("red_geometry");
+    if (!geometry(host, child, 40, 240, !hide_test || phase != 1)) return failure("child_geometry");
+    if (GetTopWindow(host) != (red_top ? red : child)) return failure("order");
     screen = GetDC(NULL);
     if (!screen) return failure("screen");
     overlap = GetPixel(screen, pt.x + 220, pt.y + 120);
@@ -285,7 +305,7 @@ static BOOL sample(HWND host, HWND red, HANDLE process, unsigned phase)
     control = GetPixel(screen, pt.x + 320, pt.y + 120);
     ReleaseDC(NULL, screen);
     printf("case=%s phase=%s top=%s overlap/strip/control_bgr=%08lx/%08lx/%08lx\n",
-           process ? "remote" : "local", names[phase], phase ? "red" : "producer",
+           process ? "remote" : "local", hide_test ? visibility[phase] : names[phase], red_top ? "red" : "producer",
            overlap, strip, control);
     fflush(stdout);
     return pump(process, 0, 1800, FALSE);
@@ -307,7 +327,8 @@ static int scene(BOOL remote, BOOL separate)
     ready = gl_errors = 0;
     child = NULL;
     if (!AdjustWindowRect(&rect, style, FALSE)) return 1;
-    host = CreateWindowW(L"K1Host", remote ? L"K1 remote" : L"K1 local", style | WS_VISIBLE,
+    host = CreateWindowW(L"K1Host", hide_test ? (remote ? L"K1 hide remote" : L"K1 hide local") :
+                         (remote ? L"K1 remote" : L"K1 local"), style | WS_VISIBLE,
                          80, 80, rect.right - rect.left, rect.bottom - rect.top,
                          NULL, NULL, GetModuleHandleW(NULL), NULL);
     if (!host) { failure("CreateWindowHost"); goto end; }
@@ -337,6 +358,26 @@ static int scene(BOOL remote, BOOL separate)
     }
     else if (!(child = gl_child(host, 40, 240)) || !setup_gl(child, &dc, &rc) ||
              !draw(dc, FALSE, TRUE, FALSE)) goto end;
+    if (hide_test)
+    {
+        unsigned step;
+        for (step = 1; step <= 4; ++step)
+        {
+            if (step > 1)
+            {
+                if (remote)
+                {
+                    if (!PostMessageW(child, STEP, step - 1, 0) ||
+                        !pump(pi.hProcess, step, 15000, FALSE)) goto end;
+                }
+                else if (!visibility_step(child, dc, step)) goto end;
+            }
+            if (!sample(host, red, pi.hProcess, step - 1)) goto end;
+        }
+        if (remote && (!PostMessageW(child, STEP, 4, 0) || !pump(pi.hProcess, 0, 10000, TRUE))) goto end;
+        result = gl_errors != 0;
+        goto end;
+    }
     if (!sample(host, red, pi.hProcess, 0) ||
         !SetWindowPos(red, HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE) ||
         !sample(host, red, pi.hProcess, 1)) goto end;

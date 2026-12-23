@@ -6,6 +6,7 @@ on:
     paths:
       - 'docs/wine-repro/wayland-k1/k1.c'
       - 'docs/wine-repro/wayland-k1/measure.list'
+      - 'docs/wine-repro/wayland-k1/hide.list'
       - '.github/workflows/build-k1.yml'
   workflow_dispatch:
 
@@ -24,10 +25,17 @@ jobs:
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           bash scripts/build-measure-bundle.sh out docs/wine-repro/wayland-k1/measure.list
+          bash scripts/build-measure-bundle.sh hide docs/wine-repro/wayland-k1/hide.list
+          (cd hide && sha256sum -c SHA256SUMS)
           cd out
           sha256sum -c SHA256SUMS
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: measure-bundle
           path: out/
+          retention-days: 30
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: k1-hide
+          path: hide/
           retention-days: 30
