@@ -7,6 +7,16 @@
 #include <string.h>
 #include <wchar.h>
 
+static const char *role = "host";
+
+static BOOL failure(const char *step)
+{
+    DWORD error = GetLastError();
+    printf("diagnostic=%s failed=%s last_error=%lu\n", role, step, error);
+    fflush(stdout);
+    return FALSE;
+}
+
 static BOOL setup_gl(HWND hwnd, HDC *dc, HGLRC *rc)
 {
     PIXELFORMATDESCRIPTOR pfd = {0};
@@ -16,17 +26,24 @@ static BOOL setup_gl(HWND hwnd, HDC *dc, HGLRC *rc)
     pfd.dwFlags = PFD_DRAW_TO_WINDOW | PFD_SUPPORT_OPENGL | PFD_DOUBLEBUFFER;
     pfd.iPixelType = PFD_TYPE_RGBA;
     pfd.cColorBits = 24;
-    if (!(*dc = GetDC(hwnd))) return FALSE;
+    if (!(*dc = GetDC(hwnd))) return failure("GetDC");
     format = ChoosePixelFormat(*dc, &pfd);
-    return format && SetPixelFormat(*dc, format, &pfd) &&
-           (*rc = wglCreateContext(*dc)) && wglMakeCurrent(*dc, *rc);
+    if (!format) return failure("ChoosePixelFormat");
+    if (!SetPixelFormat(*dc, format, &pfd)) return failure("SetPixelFormat");
+    if (!(*rc = wglCreateContext(*dc))) return failure("wglCreateContext");
+    if (!wglMakeCurrent(*dc, *rc)) return failure("wglMakeCurrent");
+    printf("diagnostic=%s format=%d generic=%d\n", role, format,
+           DescribePixelFormat(*dc, format, sizeof(pfd), &pfd) ? !!(pfd.dwFlags & PFD_GENERIC_FORMAT) : -1);
+    return TRUE;
 }
 
 static BOOL draw(HDC dc, BOOL r, BOOL g, BOOL b)
 {
     glClearColor(r, g, b, 1);
     glClear(GL_COLOR_BUFFER_BIT);
-    return !glGetError() && SwapBuffers(dc);
+    if (glGetError()) return failure("glClear");
+    if (!SwapBuffers(dc)) return failure("SwapBuffers");
+    return TRUE;
 }
 
 #define READY (WM_APP + 1)
@@ -43,7 +60,12 @@ static LRESULT CALLBACK host_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
         HWND from = (HWND)lp;
         GetWindowThreadProcessId(from, &pid);
         if (wp != ready + 1 || pid != helper_pid || GetParent(from) != hwnd ||
-            (child && child != from)) ready = 99;
+            (child && child != from))
+        {
+            printf("diagnostic=host handshake=%u pid_match=%d parent_match=%d same_view=%d\n",
+                   ready, pid == helper_pid, GetParent(from) == hwnd, !child || child == from);
+            ready = 99;
+        }
         else { child = from; ready++; }
         return 0;
     }
@@ -55,8 +77,10 @@ static HWND gl_child(HWND host, int x, int w)
 {
     HWND view = CreateWindowW(L"K1GL", NULL, WS_CHILD | WS_VISIBLE | WS_CLIPSIBLINGS,
                          x, 40, w, 160, host, NULL, GetModuleHandleW(NULL), NULL);
-    if (view && !SetWindowPos(view, HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE))
+    if (!view) { failure("CreateWindowChild"); return NULL; }
+    if (!SetWindowPos(view, HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE))
     {
+        failure("SetWindowPosChild");
         DestroyWindow(view);
         return NULL;
     }
@@ -72,16 +96,20 @@ static void cleanup(HWND hwnd, HDC dc, HGLRC rc)
 
 static int produce(HWND host)
 {
-    HWND view = gl_child(host, 40, 240);
+    HWND view;
     HDC dc = NULL;
     HGLRC rc = NULL;
     MSG msg;
     unsigned i;
-    if (!view || !setup_gl(view, &dc, &rc)) return 1;
-    for (i = 1; i <= 2; i++)
+    role = "helper";
+    if (!IsWindow(host)) { failure("parent"); return 10; }
+    view = gl_child(host, 40, 240);
+    if (!view) return 11;
+    if (!setup_gl(view, &dc, &rc)) return 12;
+    for (i = 1; i <= 3; i++)
     {
-        if (!draw(dc, FALSE, i == 1, i == 2) ||
-            !PostMessageW(host, READY, i, (LPARAM)view)) return 2;
+        if (!draw(dc, FALSE, i != 2, i != 1)) return 20 + i;
+        if (!PostMessageW(host, READY, i, (LPARAM)view)) return 30 + i;
         for (;;)
         {
             if (GetMessageW(&msg, NULL, 0, 0) <= 0) return 3;
@@ -103,7 +131,7 @@ static BOOL pump(HANDLE process, unsigned target, DWORD ms, BOOL exiting)
     do
     {
         DWORD r = MsgWaitForMultipleObjects(process ? 1 : 0, &process, FALSE, 20, QS_ALLINPUT);
-        if (r == WAIT_FAILED) return FALSE;
+        if (r == WAIT_FAILED) return failure("wait");
         if (process && r == WAIT_OBJECT_0)
             return exiting && GetExitCodeProcess(process, &status) && !status;
         while (PeekMessageW(&msg, NULL, 0, 0, PM_REMOVE))
@@ -116,7 +144,8 @@ static BOOL pump(HANDLE process, unsigned target, DWORD ms, BOOL exiting)
         }
         if (target && ready == target) return TRUE;
     } while (GetTickCount() - start < ms);
-    return !target && !exiting;
+    if (target || exiting) return failure("handshake_timeout");
+    return TRUE;
 }
 
 static BOOL geometry(HWND host, HWND view, int x, int w)
@@ -130,17 +159,19 @@ static BOOL geometry(HWND host, HWND view, int x, int w)
 
 static BOOL sample(HWND host, HWND red, HANDLE process, unsigned phase)
 {
-    static const char *names[] = {"green", "raised", "blue"};
+    static const char *names[] = {"green", "raised", "blue", "repaint", "cyan"};
     POINT pt = {0, 0};
     RECT r;
     HDC screen;
     COLORREF overlap, strip, control;
-    if (!pump(process, 0, 1200, FALSE) || !GetClientRect(host, &r) ||
-        r.right != 400 || r.bottom != 240 || !ClientToScreen(host, &pt) ||
-        !geometry(host, red, 160, 200) || !geometry(host, child, 40, 240) ||
-        GetTopWindow(host) != (phase ? red : child) || IsIconic(host)) return FALSE;
+    if (!pump(process, 0, 1200, FALSE)) return failure("settle");
+    if (!GetClientRect(host, &r) || r.right != 400 || r.bottom != 240 ||
+        !ClientToScreen(host, &pt) || IsIconic(host)) return failure("host_geometry");
+    if (!geometry(host, red, 160, 200)) return failure("red_geometry");
+    if (!geometry(host, child, 40, 240)) return failure("child_geometry");
+    if (GetTopWindow(host) != (phase ? red : child)) return failure("order");
     screen = GetDC(NULL);
-    if (!screen) return FALSE;
+    if (!screen) return failure("screen");
     overlap = GetPixel(screen, pt.x + 220, pt.y + 120);
     strip = GetPixel(screen, pt.x + 100, pt.y + 120);
     control = GetPixel(screen, pt.x + 320, pt.y + 120);
@@ -162,15 +193,17 @@ static int scene(BOOL remote, BOOL separate)
     PROCESS_INFORMATION pi = {0};
     STARTUPINFOW si = {0};
     WCHAR exe[MAX_PATH], cmd[MAX_PATH + 80], *tail;
-    DWORD len;
+    DWORD len, status;
     int result = 1;
+    role = remote ? "remote" : "local";
     ready = 0;
     child = NULL;
     if (!AdjustWindowRect(&rect, style, FALSE)) return 1;
     host = CreateWindowW(L"K1Host", remote ? L"K1 remote" : L"K1 local", style | WS_VISIBLE,
                          80, 80, rect.right - rect.left, rect.bottom - rect.top,
                          NULL, NULL, GetModuleHandleW(NULL), NULL);
-    if (!host || !(red = gl_child(host, 160, 200)) ||
+    if (!host) { failure("CreateWindowHost"); goto end; }
+    if (!(red = gl_child(host, 160, 200)) ||
         !setup_gl(red, &red_dc, &red_rc) || !draw(red_dc, TRUE, FALSE, FALSE)) goto end;
     if (remote)
     {
@@ -182,9 +215,13 @@ static int scene(BOOL remote, BOOL separate)
             if (!tail || tail - exe + 1 + wcslen(L"order-helper.exe") >= MAX_PATH) goto end;
             wcscpy(tail + 1, L"order-helper.exe");
         }
-        swprintf(cmd, MAX_PATH + 80, L"\"%ls\" child %llx", exe, (unsigned long long)(uintptr_t)host);
+        swprintf(cmd, MAX_PATH + 80, L"\"%ls\" child %lx", exe, (unsigned long)(uintptr_t)host);
         si.cb = sizeof(si);
-        if (!CreateProcessW(exe, cmd, NULL, NULL, FALSE, 0, NULL, NULL, &si, &pi)) goto end;
+        if (!CreateProcessW(exe, cmd, NULL, NULL, FALSE, 0, NULL, NULL, &si, &pi))
+        {
+            failure("CreateProcess");
+            goto end;
+        }
         CloseHandle(pi.hThread);
         helper_pid = pi.dwProcessId;
         if (!pump(pi.hProcess, 1, 15000, FALSE)) goto end;
@@ -200,11 +237,23 @@ static int scene(BOOL remote, BOOL separate)
     }
     else if (!draw(dc, FALSE, FALSE, TRUE)) goto end;
     if (!sample(host, red, pi.hProcess, 2)) goto end;
-    if (remote && (!PostMessageW(child, STEP, 2, 0) || !pump(pi.hProcess, 0, 10000, TRUE))) goto end;
+    /* Preserve the quiet raise and first lower swap. Now refresh the upper
+     * GL window, then change only the lower view from blue to cyan. */
+    if (!wglMakeCurrent(red_dc, red_rc) || !draw(red_dc, TRUE, FALSE, FALSE) ||
+        !sample(host, red, pi.hProcess, 3)) goto end;
+    if (remote)
+    {
+        if (!PostMessageW(child, STEP, 2, 0) || !pump(pi.hProcess, 3, 15000, FALSE)) goto end;
+    }
+    else if (!wglMakeCurrent(dc, rc) || !draw(dc, FALSE, TRUE, TRUE)) goto end;
+    if (!sample(host, red, pi.hProcess, 4)) goto end;
+    if (remote && (!PostMessageW(child, STEP, 3, 0) || !pump(pi.hProcess, 0, 10000, TRUE))) goto end;
     result = 0;
 end:
     if (pi.hProcess)
     {
+        if (GetExitCodeProcess(pi.hProcess, &status))
+            printf("diagnostic=host helper_exit=%lu ready=%u\n", status, ready);
         if (WaitForSingleObject(pi.hProcess, 0) == WAIT_TIMEOUT) TerminateProcess(pi.hProcess, 2);
         CloseHandle(pi.hProcess);
     }
@@ -220,6 +269,7 @@ int main(int argc, char **argv)
 {
     WNDCLASSW cls = {0};
     int local, remote;
+    setvbuf(stdout, NULL, _IONBF, 0);
     SetProcessDPIAware();
     cls.hInstance = GetModuleHandleW(NULL);
     cls.style = CS_OWNDC;
