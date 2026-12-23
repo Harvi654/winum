@@ -1,6 +1,6 @@
 # Wayland integration coverage
 
-[Guide](README.md) · [Review brief](review.md) · [Experiment record](evidence.md) · [Vanilla source map](wine-11.23.md)
+[Guide](README.md) · [Review brief](review.md) · [Experiment record](evidence.md) · [Vanilla source map](wine-11.23.md) · [Candidate inventory](inventory.md)
 
 ## Freeze the comparison
 

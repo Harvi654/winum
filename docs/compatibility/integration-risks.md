@@ -9,6 +9,10 @@ implied. Start with the first three experiments before combining stacks.
 
 ## 1. Remote GL and sibling order (K1, V1, V2, S3, S4)
 
+The [inventory](inventory.md) distinguishes release plus B01 from the
+AutoCAD stack, which already carries A01 for foreign children. Keep
+these as separate controls when interpreting the K1 prediction.
+
 **Source.** [The driver](https://github.com/wine-mirror/wine/blob/6a4bd25bb98dd0a840bef4a5ee8e8f4e07f3a987/dlls/winewayland.drv/opengl.c#L207-L216)
 supplies its own surface creation callback. On the ordinary window path
 [win32u](https://github.com/wine-mirror/wine/blob/6a4bd25bb98dd0a840bef4a5ee8e8f4e07f3a987/dlls/win32u/opengl.c#L2354-L2367) wraps the drawable in a
