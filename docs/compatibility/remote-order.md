@@ -97,6 +97,16 @@ found matching client requests in both variants. The [default routing control](.
 reproduced the difference without the helper override. Independent
 lifetime controls remain open, beginning with [quiet visibility](../wine-repro/wayland-k1/README.md#k1-n2-quiet-visibility).
 
+## Quiet visibility result
+
+The [K1-N2 measurements](../wine-repro/wayland-k1/README.md#k1-n2-observations)
+show two distinct comparisons. A01 + B01 reproduced local Wayland hide
+and show behavior in the remote scene with one external chain creation.
+Generic Windows retained green in the overlap and black on the strip
+until the next swap. Keep native parity and attachment lifetime open.
+Check the underlying sibling with an explicit repaint while hidden
+before attributing retained overlap pixels to the producer.
+
 ## Follow-up register
 
 K1-N numbers refer only to this audit. Each row is a proposed failure

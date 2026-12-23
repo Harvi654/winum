@@ -346,3 +346,38 @@ run run-measure.bat and retain result files and exitcodes.txt. Linux
 uses the same programs with a separately named helper and no modeset
 override. Its raw logs are under hide/ in the fresh trial directory.
 The three-swap restack analyzer is for the earlier overlap scene only.
+
+### K1-N2 observations
+
+| System and path | Green | Hidden | Shown without swap | Blue |
+| --- | --- | --- | --- | --- |
+| Windows 10 and 11 generic GL, local and remote | GGR | KGR | KGR | BBR |
+| Wayland local, both variants | GGR | KRR | GGR | BBR |
+| Wayland remote B01 | GGR | no visible change reported | no visible change reported | BBR |
+| Wayland remote A01 + B01 | GGR | KRR | GGR | BBR |
+
+Order is strip, overlap, control. All eight Windows scenes agreed by
+desktop readback (generic format 4, RGB8, depth 16, stencil 8). The
+black strip and retained green overlap persisted across both middle
+samples. A green overlap alone does not establish that the hidden
+producer remained mapped. The underlying red child never redrew.
+No accelerated Windows reference was available.
+
+Wayland colors are manual observations grouped by launch order on both
+architectures. The B01 remote report contained only GGR and BBR, so
+the two middle samples are not independently known. All four Linux
+invocations completed both scenes with ready=4, two queue and two
+release calls, zero counted framebuffer and protocol errors. The
+10/10/10/0 helper used depth 32 and no stencil. B01 logged two external
+swapchain creations per invocation and A01 + B01 logged one. A01
+matched the local Wayland visibility sequence. Both middle phases
+differed from generic Windows. Keep this distinction open.
+
+Run `python3 -B visibility.py "$B01_HIDE_TRIAL" "$A01_B01_HIDE_TRIAL"`
+on the two hide trial directories. Compare requests between release=1
+and queue=2. Look for an empty attachment and commit on the wrapper,
+then a buffer attachment and commit before the blue frame. The script
+numbers external chain creation records and pairs frees by the logged
+object and global handle. It includes local subsurface creations for
+context. A missing free can be a trace boundary. Object IDs may repeat
+across connections and file order does not establish compositor timing.
