@@ -10,8 +10,8 @@ umask 077
 trial=$(mktemp -d "$root/k1.XXXXXX")
 cd "$trial"
 echo "trial=$trial"
-gh api "repos/$repo/actions/artifacts/17667070861/zip" > measure.zip
-echo 'd3320954f3df74748c2f57910e2580215b59a2dc78eace1226a5b80923341c43  measure.zip' | sha256sum -c -
+gh api "repos/$repo/actions/artifacts/17665918978/zip" > measure.zip
+echo '3165b51740058d1e47531198311086d65c23544c3086441c32222574d8b410b6  measure.zip' | sha256sum -c -
 python3 -m zipfile -e measure.zip bundle
 (cd bundle && sha256sum -c SHA256SUMS)
 echo "windows=$trial/measure.zip"
@@ -40,19 +40,18 @@ trap cleanup EXIT
 timeout 30 "$WINESERVER" -w
 cd "$WINEPREFIX/drive_c"
 failed=0
-for arch in x86_64 i686; do
+run_case() {
+    local arch=$1 mode=$2 option=$3 rc=0 log="$trial/$2/$1.log"
     cp "$trial/bundle/k1-$arch.exe" k1.exe
     cp k1.exe order-helper.exe
-    echo "$arch: watch K1 local then K1 remote. Keep both windows unobscured."
-    log="$trial/$arch.log"
-    rc=0
+    echo "arch=$arch mode=$mode. Keep the scene unobscured."
     MESA_DEBUG=1 WAYLAND_DEBUG=client WINEDEBUG='-all,+pid,trace+loaddll,trace+wgl,warn+wgl,err+wgl,err+waylanddrv,trace+d3dkmt,warn+d3dkmt,err+d3dkmt,trace+waylanddrv,trace+win' \
-        timeout -k 5 90 "$WINELOADER" 'C:\k1.exe' --separate-helper > "$trial/$arch.out" 2>"$log" || rc=$?
+        timeout -k 5 90 "$WINELOADER" 'C:\k1.exe' "$option" > "$trial/$mode/$arch.out" 2>"$log" || rc=$?
     cleanup
     timeout 15 "$WINESERVER" -w
     {
-        echo "arch=$arch exit=$rc"
-        tr -d '\r' < "$trial/$arch.out" | grep -E '^(case=|measurement=|diagnostic=)' || true
+        echo "arch=$arch mode=$mode exit=$rc"
+        tr -d '\r' < "$trial/$mode/$arch.out" | grep -E '^(case=|measurement=|diagnostic=)' || true
         for pattern in winewayland.drv winex11.drv 'Created external swapchain' 'place_above('; do
             printf '%s count=%s\n' "$pattern" "$(grep -icF "$pattern" "$log" || true)"
         done
@@ -62,7 +61,16 @@ for arch in x86_64 i686; do
         echo 'Remote Wayland measurement incomplete.' >&2
         failed=1
     fi
+}
+for mode in original alpha8; do
+    mkdir "$trial/$mode"
+    option=--separate-helper
+    if [[ $mode == alpha8 ]]; then option=--alpha-helper; fi
+    for arch in x86_64 i686; do
+        run_case "$arch" "$mode" "$option"
+    done
+    echo "trace=$mode" | tee -a "$trial/summary.txt"
+    python3 -B "$here/trace.py" "$trial/$mode" | tee -a "$trial/summary.txt"
 done
-python3 -B "$here/trace.py" "$trial" | tee -a "$trial/summary.txt"
 echo "summary=$trial/summary.txt"
 exit "$failed"

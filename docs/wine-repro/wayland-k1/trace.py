@@ -1,4 +1,5 @@
 """Count fixed K1 trace markers. No log text or identifiers are printed."""
+from collections import Counter
 import re
 import sys
 from pathlib import Path
@@ -26,11 +27,27 @@ markers = re.compile(b"|".join(b"(?P<" + key.encode() + b">" + value + b")"
                                for key, value in patterns.items()), re.I)
 
 
+# Print only numeric GL fields from Wine's own framebuffer diagnostics.
+fields = {
+    "rgba": rb":wgl:color_format_from_pfd\s+format type \d+ bits (\d+/\d+/\d+/\d+)\b",
+    "stencil_depth": rb":wgl:depth_format_from_pfd\s+format bits (\d+/\d+)\b",
+    "fb_status": rb"glCheckFramebufferStatus returned (0x[0-9a-f]{1,8})\b",
+    "slot": rb":wgl:create_framebuffer\s+drawable \S+ created color buffer (0x[0-9a-f]+?)/\d+, \(",
+}
+details = {key: re.compile(value, re.I) for key, value in fields.items()}
+
+
 def counts(lines):
     result = dict.fromkeys(patterns, 0)
+    samples = Counter()
     for line in lines:
+        if b":wgl:" in line:
+            for key, pattern in details.items():
+                for value in pattern.findall(line):
+                    samples[f"{key}[{value.decode('ascii')}]_count"] += 1
         for match in markers.finditer(line):
             result[match.lastgroup] += 1
+    result.update(samples)
     return result
 
 

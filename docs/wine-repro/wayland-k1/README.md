@@ -1,7 +1,7 @@
 # K1 partial overlap measurement
 
 [Experiment and interpretation](../../compatibility/remote-order.md) ·
-[Build 51342503520](https://github.com/Harvi654/winum/actions/runs/51342503520)
+[Build 51343679026](https://github.com/Harvi654/winum/actions/runs/51343679026)
 
 The same executable draws two overlapping GL children, first in a
 single process and then with a helper owning the green/blue child.
@@ -81,6 +81,42 @@ window order. An inaccessible or misleading desktop readback requires
 independent compositor observations. Color reads alone cannot establish
 the number of client surfaces or prove a missing placement.
 
+## Framebuffer failure and controls
+
+[Third build](https://github.com/Harvi654/winum/actions/runs/51342503520)
+on Winum 11.23-2, x86_64 and i686. Both local sequences completed with
+zero reported GL errors. Both helpers selected format 245 and failed
+their first glClear with GL_INVALID_FRAMEBUFFER_OPERATION (0x0506).
+The application reported a 240 × 160 viewport and
+GL_FRAMEBUFFER_INCOMPLETE_ATTACHMENT (0x8cd6). Each trace had two
+240 × 160 color buffer creation lines, one framebuffer error and no
+remote creation attempts. No swap or remote ordering conclusion follows.
+The earlier zero error count used a trace without err+wgl.
+
+[Wine 11.23](https://github.com/wine-mirror/wine/blob/6a4bd25bb98dd0a840bef4a5ee8e8f4e07f3a987/dlls/win32u/opengl.c#L787-L895)
+chooses storage from channel widths and sRGB capability. The trace
+dimensions are requested sizes, not proof of usable storage. Run
+`python3 -B trace.py /path/to/third-trial` to count the logged channel
+widths, slots and internal status codes without exposing raw traces.
+
+Build 3881452 preserves the original request. The Linux launcher also
+runs an independent remote scene requesting eight alpha bits in the
+helper only. Check actual rgba, depth and stencil. The driver may
+select the same format or change several properties. The second run
+skips the local scene, so compare the helper's initialization before
+drawing conclusions about timing. The Windows batch keeps the original
+request. The existing native reference suffices for this Linux diagnostic.
+
+After a failed clear only, the helper tries four new texture-only
+framebuffers in its current context. It checks each after attaching
+one and then two 240 × 160 color textures with level zero as the maximum.
+0x8cd5 means complete. Compare RGB8 with RGBA8 and SRGB8 with
+SRGB8_ALPHA8. These probes exclude depth, stencil and Wine's internal
+context. A difference is a lead, not proof of the failing attachment.
+No failed clear is submitted. The script runs both requests even when
+the first measurement fails. The combined exit remains nonzero if
+either fails. Raw traces live in original/ and alpha8/ respectively.
+
 ## Windows 10 and 11
 
 Extract a fresh copy of the verified measure.zip on each machine and
@@ -99,7 +135,7 @@ bash docs/wine-repro/wayland-k1/run.sh "$CLIP_WORK"
 ```
 
 Append --download-only for just the Windows bundle. The launcher pins
-the artifact from 307a560 and the published runtime by digest. Actions
+the artifact from 3881452 and the published runtime by digest. Actions
 artifacts expire after 30 days. A rebuild requires updating both
 artifact ID and digest. An existing winum-11.23-2-x86_64.tar.xz under
 the work directory is verified before reuse.
