@@ -54,6 +54,12 @@ control. Start at 96 DPI, scale 1, with an unobscured stationary host.
    Wayland observation agreed after repaint. Remote Wayland stopped
    before its first swap. Keep the generic Windows baseline separate
    from accelerated GL and the quiet raise separate from repaint.
+6. With the [RGB10 trial](../wine-repro/wayland-k1/README.md#rgb10-trial)
+   both architectures completed the remote sequence with both requests.
+   Each log recorded one external swapchain creation, three queue calls
+   and three release calls. GetPixel was unavailable. The trial unblocks
+   the order experiment on this hardware. Visible remote order and the
+   lifetime of the host-side surface still need independent checks.
 
 Require **one** foreign host-side client surface and one swapchain
 generation from creation through capture. Correlate create, present,

@@ -141,6 +141,29 @@ requires fixme+wgl, enabled here for new runs. Record visible left, overlap
 and right colors for each phase separately. A completed sequence alone
 does not establish correct stacking or color precision.
 
+### Observed result and request timeline
+
+On the same system with 2f0c58e, original and alpha8 on x86_64 and
+i686 still selected 10/10/10/0 with depth 32 and stencil 0. All four
+helpers reported zero GL errors and exited with ready=3. Each trace
+recorded one external swapchain creation, three queue calls and three
+release calls. Neither local control reported GL errors. No framebuffer
+or protocol errors were counted. Alpha8 did not exercise an alpha channel.
+The desktop reads were unavailable throughout.
+
+Run `python3 -B order.py /path/to/k1.TRIAL` on that existing directory.
+It reads only the two remote-only alpha8 logs. Use viewport destinations
+200 × 160 for red and 240 × 160 for the producer at scale 1. Follow each
+viewport to its surface and subsurface, then check placement requests
+and the following parent commit. Distinguish the quiet raise from the
+later red repaint. Offsets are relative to the first recognized Wayland
+timestamp in each file. A dash means no timestamp was parsed.
+
+These are selected client requests in log order. IDs can repeat after
+destruction or across connections. Interleaving, missing requests or
+ambiguous IDs prevent attribution. Queue and release labels record call
+entry. Neither commits nor calls establish what the compositor displayed.
+
 ## Windows 10 and 11
 
 Extract a fresh copy of the verified measure.zip on each machine and
