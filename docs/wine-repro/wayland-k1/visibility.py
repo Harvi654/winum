@@ -55,8 +55,11 @@ def timeline(lines):
 
 if __name__ == "__main__":
     for number, root in enumerate(sys.argv[1:], 1):
+        folder = Path(root) / "repaint"
+        if not folder.is_dir():
+            folder = Path(root) / "hide"
         for arch in ("x86_64", "i686"):
             print(f"trial={number} arch={arch}")
-            with (Path(root) / "hide" / (arch + ".log")).open(errors="replace") as stream:
+            with (folder / (arch + ".log")).open(errors="replace") as stream:
                 for item in timeline(stream):
                     print(" ", item)

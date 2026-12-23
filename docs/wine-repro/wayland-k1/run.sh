@@ -3,14 +3,14 @@
 set -euo pipefail
 repo=Harvi654/winum
 name=winum-11.23-2-x86_64
-root=$(realpath "${1:?usage: run.sh WORK_DIRECTORY [--download-only|--rgb10|--b01|--a01-b01] [--default-routing|--hide]}")
+root=$(realpath "${1:?usage: run.sh WORK_DIRECTORY [--download-only|--rgb10|--b01|--a01-b01] [--default-routing|--hide|--repaint]}")
 program=k1
 routing=forced
 modes=(original alpha8)
-if [[ $# == 3 && $3 == --hide && ( $2 == --b01 || $2 == --a01-b01 || $2 == --download-only ) ]]; then
-    program=k1-hide
+if [[ $# == 3 && ( $3 == --hide || $3 == --repaint ) && ( $2 == --b01 || $2 == --a01-b01 || $2 == --download-only ) ]]; then
+    program=k1-${3#--}
     routing=default
-    modes=(hide)
+    modes=("${3#--}")
     set -- "$1" "$2"
 elif [[ $# == 3 && $3 == --default-routing && ( $2 == --b01 || $2 == --a01-b01 ) ]]; then
     routing=default
@@ -33,7 +33,10 @@ fetch_zip() {
     fi
     echo "$digest  $file" | sha256sum -c -
 }
-if [[ $program == k1-hide ]]; then
+if [[ $program == k1-repaint ]]; then
+    measure=k1-repaint.zip
+    fetch_zip 17704659062 c84db5b66738e12ebc903bf0560287467be8db71615186936d4bc8c013787a21 "$measure"
+elif [[ $program == k1-hide ]]; then
     fetch_zip 17703931366 87b2f3a29a92dea170a54fea596ae3f25211686d0dd892a8c2c5e446c5ca3889 k1-hide.zip
     measure=k1-hide.zip
 else
@@ -147,7 +150,10 @@ for mode in "${modes[@]}"; do
     echo "trace=$mode" | tee -a "$trial/summary.txt"
     python3 -B "$here/trace.py" "$trial/$mode" | tee -a "$trial/summary.txt"
 done
-if [[ $program == k1-hide ]]; then
+if [[ $program == k1-repaint ]]; then
+    echo 'Record green, hidden, hidden-yellow, shown and blue in each scene.'
+    python3 -B "$here/visibility.py" "$trial" | tee -a "$trial/summary.txt"
+elif [[ $program == k1-hide ]]; then
     echo 'Check all four phases in each scene. Report unchanged phases too.'
 elif [[ $routing == default ]]; then
     python3 -B "$here/restack.py" "$trial" | tee -a "$trial/summary.txt"

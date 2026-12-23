@@ -381,3 +381,44 @@ numbers external chain creation records and pairs frees by the logged
 object and global handle. It includes local subsurface creations for
 context. A missing free can be a trace boundary. Object IDs may repeat
 across connections and file order does not establish compositor timing.
+
+### K1-N2 attachment evidence
+
+Both architectures showed the following in the remote interval between
+the first release and second queue calls. B01 freed the first external
+chain and created another. The summary showed no empty attachment on
+the producer surface and no destruction of its subsurface in that gap.
+Changing the chain did not by itself clear the old Wayland image.
+
+With A01 + B01 the wrapper received an empty attachment and commit,
+then the same wrapper buffer ID and another commit. The nested content
+surface had no recorded intervening attachment. The single chain was
+freed after the second release. The wrapper buffer carries no GL image.
+This fits the observed hide and return of green before blue. All four
+summaries paired every observed creation with a free. This narrow check
+does not establish general resource safety or native pixel parity.
+
+### K1-N2 sibling repaint control
+
+[Build 51433319635](https://github.com/Harvi654/winum/actions/runs/51433319635)
+adds one sample while the producer remains hidden. Run the separate
+k1-repaint.zip batch on Windows 10 and 11. Use the same Wayland runtime
+archives as in the quiet experiment.
+
+```sh
+bash run.sh "$CLIP_WORK" --download-only --repaint
+K1_CACHE="$B01_TRIAL" bash run.sh "$CLIP_WORK" --b01 --repaint
+K1_CACHE="$A01_B01_TRIAL" bash run.sh "$CLIP_WORK" --a01-b01 --repaint
+```
+
+Record five consecutive samples per scene, even if colors repeat.
+The order is green, hidden, hidden-yellow, shown, blue. Use Y for yellow
+(BGR 0000ffff). After the quiet hidden sample, the lower red sibling
+swaps yellow once. Confirm yellow on the exposed right before interpreting
+the overlap. Yellow at the overlap while hidden would show a fresh lower
+frame can replace the old green pixel. Green persisting there despite
+yellow on the right requires checking clipping and surface visibility.
+Check the strip and overlap independently on show before the blue swap.
+In the local scene the sibling context is current during the quiet show.
+The producer context is rebound before blue. In the remote scene the
+helper retains its current context. The producer still swaps only twice.

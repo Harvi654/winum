@@ -18,7 +18,7 @@ with tempfile.TemporaryDirectory() as work:
     root = Path(work)
     cache = root / "cache"
     cache.mkdir()
-    for script in ("trace.py", "restack.py", "order.py"):
+    for script in ("trace.py", "restack.py", "order.py", "visibility.py"):
         shutil.copy(here / script, root)
     launcher = (here / "run.sh").read_text()
     with zipfile.ZipFile(cache / "measure.zip", "w") as archive:
@@ -32,6 +32,11 @@ with tempfile.TemporaryDirectory() as work:
             archive.writestr(f"k1-hide-{arch}.exe", b"")
         archive.writestr("SHA256SUMS", hashlib.sha256(b"").hexdigest() + "  k1-hide-i686.exe\n")
     launcher = launcher.replace("87b2f3a29a92dea170a54fea596ae3f25211686d0dd892a8c2c5e446c5ca3889", digest(cache / "k1-hide.zip"))
+    with zipfile.ZipFile(cache / "k1-repaint.zip", "w") as archive:
+        for arch in ("i686", "x86_64"):
+            archive.writestr(f"k1-repaint-{arch}.exe", b"")
+        archive.writestr("SHA256SUMS", hashlib.sha256(b"").hexdigest() + "  k1-repaint-i686.exe\n")
+    launcher = launcher.replace("c84db5b66738e12ebc903bf0560287467be8db71615186936d4bc8c013787a21", digest(cache / "k1-repaint.zip"))
     package = root / "winum-11.23-2-x86_64"
     binaries = package / "bin"
     binaries.mkdir(parents=True)
@@ -67,11 +72,11 @@ bce5c1d726400bd0  win32u-rgb10-framebuffer.patch
             archive.writestr(tar.name + ".sha256", digest(tar) + "  " + tar.name + "\n")
         script = root / "run.sh"
         script.write_text(launcher.replace(pin, digest(cache / "runtime.zip")))
-        for options in ([], ["--default-routing"], ["--hide"]):
+        for options in ([], ["--default-routing"], ["--hide"], ["--repaint"]):
             record.write_text("")
             subprocess.run(["bash", script, root, variant, *options], env=env,
                            stdout=subprocess.DEVNULL, check=True)
             calls = record.read_text()
             assert calls.count("EmulateModeset") == (0 if options else 1)
-            assert calls.count("--alpha-helper") == (0 if options == ["--hide"] else 2)
+            assert calls.count("--alpha-helper") == (0 if options in (["--hide"], ["--repaint"]) else 2)
             assert calls.count("--separate-helper") == (0 if options == ["--default-routing"] else 2)

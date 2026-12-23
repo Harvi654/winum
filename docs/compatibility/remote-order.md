@@ -104,7 +104,9 @@ show two distinct comparisons. A01 + B01 reproduced local Wayland hide
 and show behavior in the remote scene with one external chain creation.
 Generic Windows retained green in the overlap and black on the strip
 until the next swap. Keep native parity and attachment lifetime open.
-Check the underlying sibling with an explicit repaint while hidden
+The [attachment trace](../wine-repro/wayland-k1/README.md#k1-n2-attachment-evidence)
+shows an empty wrapper commit and remap with A01. Check the underlying
+sibling with an [explicit repaint while hidden](../wine-repro/wayland-k1/README.md#k1-n2-sibling-repaint-control)
 before attributing retained overlap pixels to the producer.
 
 ## Follow-up register
