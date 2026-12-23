@@ -117,6 +117,30 @@ No failed clear is submitted. The script runs both requests even when
 the first measurement fails. The combined exit remains nonzero if
 either fails. Raw traces live in original/ and alpha8/ respectively.
 
+## RGB10 trial
+
+On the tested Wayland system both requests in 3881452 selected format
+245 (10/10/10/0, depth 32, stencil 0) on both architectures. Both failed
+before swap with 0x0506 and 0x8cd6. All four 8-bit texture controls
+completed with one and two attachments. They do not test RGB10.
+
+[Wine 11.23 color selection](https://github.com/wine-mirror/wine/blob/6a4bd25bb98dd0a840bef4a5ee8e8f4e07f3a987/dlls/win32u/opengl.c#L713-L753)
+returns zero for this layout. The [trial](https://github.com/Harvi654/winum/actions/runs/51345097442)
+adds only the [RGB10 mapping](../../../patches/candidates/win32u-rgb10-framebuffer/)
+on top of the release series. Run the same measurement with a fresh prefix.
+
+```sh
+bash docs/wine-repro/wayland-k1/run.sh "$CLIP_WORK" --rgb10
+```
+
+The trial ignores cached release archives and checks the Actions ZIP digest,
+package checksum and embedded build identifiers. Compare actual channel
+widths first. Look for zero framebuffer errors, successful remote creation,
+queued frames and a complete remote sequence. The unsupported_color counter
+requires fixme+wgl, enabled here for new runs. Record visible left, overlap
+and right colors for each phase separately. A completed sequence alone
+does not establish correct stacking or color precision.
+
 ## Windows 10 and 11
 
 Extract a fresh copy of the verified measure.zip on each machine and

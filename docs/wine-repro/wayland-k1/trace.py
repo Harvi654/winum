@@ -7,6 +7,7 @@ from pathlib import Path
 patterns = {
     "helper_load": rb":loaddll:.*loaded.*order-helper\.exe",
     "fb_init": rb"Initialized framebuffer ",
+    "unsupported_color": rb":wgl:color_format_from_pfd\s+Unsupported format type ",
     "fb_error": rb"glCheckFramebufferStatus returned ",
     "fb_empty": rb"created color buffer [^,\n]+, \((?:0,\s*\d+|\d+,\s*0)\)",
     "fb_child": rb"created color buffer [^,\n]+, \(240,\s*160\)",

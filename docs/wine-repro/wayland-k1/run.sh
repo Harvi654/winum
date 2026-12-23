@@ -3,8 +3,8 @@
 set -euo pipefail
 repo=Harvi654/winum
 name=winum-11.23-2-x86_64
-root=$(realpath "${1:?usage: run.sh WORK_DIRECTORY [--download-only]}")
-[[ -d $root && $# -le 2 && ( $# == 1 || $2 == --download-only ) ]] || exit 2
+root=$(realpath "${1:?usage: run.sh WORK_DIRECTORY [--download-only|--rgb10]}")
+[[ -d $root && $# -le 2 && ( $# == 1 || $2 == --download-only || $2 == --rgb10 ) ]] || exit 2
 here=$(dirname "$(realpath "$0")")
 umask 077
 trial=$(mktemp -d "$root/k1.XXXXXX")
@@ -18,13 +18,26 @@ echo "windows=$trial/measure.zip"
 if [[ ${2:-} == --download-only ]]; then exit 0; fi
 : "${WAYLAND_DISPLAY:?Start this test in a Wayland session}"
 archive="$name.tar.xz"
-if [[ -f $root/$archive ]]; then
-    archive="$root/$archive"
+if [[ ${2:-} == --rgb10 ]]; then
+    gh api "repos/$repo/actions/artifacts/17669859079/zip" > runtime.zip
+    echo 'c962fe975249ff0ef26372391fccbbae1d2a139a6d944ab3b5a40c9d2bcb7f5f  runtime.zip' | sha256sum -c -
+    python3 -m zipfile -e runtime.zip .
+    sha256sum -c "$archive.sha256"
+    tar -xf "$archive"
+    grep -Fx 'trial-base:  b70da6799a6f115b0f900c2ad6c8a446880e4e9a' "$name/BUILDINFO"
+    grep -Fx 'bce5c1d726400bd0  win32u-rgb10-framebuffer.patch' "$name/BUILDINFO"
+    grep -Ex 'commit: +2f0c58e[0-9a-f]*' "$name/BUILDINFO"
+    echo 'runtime=rgb10 run=51345097442' | tee "$trial/summary.txt"
 else
-    gh release download winum-11.23-2 -R "$repo" -p "$archive"
+    if [[ -f $root/$archive ]]; then
+        archive="$root/$archive"
+    else
+        gh release download winum-11.23-2 -R "$repo" -p "$archive"
+    fi
+    printf '%s  %s\n' 21a7a57e5cce86ad3bf727d64e23e2be292952c7a39c4bd641eb5eb60d0a6262 "$archive" | sha256sum -c -
+    tar -xf "$archive"
+    echo 'runtime=release version=11.23-2' | tee "$trial/summary.txt"
 fi
-printf '%s  %s\n' 21a7a57e5cce86ad3bf727d64e23e2be292952c7a39c4bd641eb5eb60d0a6262 "$archive" | sha256sum -c -
-tar -xf "$archive"
 unset DISPLAY WINEARCH WINEDLLPATH WINEPATH WAYLAND_DEBUG
 export PATH="$trial/$name/bin:$PATH"
 export WINELOADER="$trial/$name/bin/wine" WINESERVER="$trial/$name/bin/wineserver"
@@ -45,7 +58,7 @@ run_case() {
     cp "$trial/bundle/k1-$arch.exe" k1.exe
     cp k1.exe order-helper.exe
     echo "arch=$arch mode=$mode. Keep the scene unobscured."
-    MESA_DEBUG=1 WAYLAND_DEBUG=client WINEDEBUG='-all,+pid,trace+loaddll,trace+wgl,warn+wgl,err+wgl,err+waylanddrv,trace+d3dkmt,warn+d3dkmt,err+d3dkmt,trace+waylanddrv,trace+win' \
+    MESA_DEBUG=1 WAYLAND_DEBUG=client WINEDEBUG='-all,+pid,trace+loaddll,trace+wgl,fixme+wgl,warn+wgl,err+wgl,err+waylanddrv,trace+d3dkmt,warn+d3dkmt,err+d3dkmt,trace+waylanddrv,trace+win' \
         timeout -k 5 90 "$WINELOADER" 'C:\k1.exe' "$option" > "$trial/$mode/$arch.out" 2>"$log" || rc=$?
     cleanup
     timeout 15 "$WINESERVER" -w
