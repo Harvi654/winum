@@ -1,0 +1,1 @@
+k1 | docs/wine-repro/wayland-k1/k1.c | -lopengl32 -lgdi32 -luser32
