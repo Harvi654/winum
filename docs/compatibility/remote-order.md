@@ -77,6 +77,7 @@ A successful SwapBuffers call alone cannot certify delivery.
 | Green / blue | Observed natively before repaint. Insufficient evidence of mixed generations. |
 | Other | Preserve as unexplained. No pass. |
 
+On systems requiring RGB10, keep that mapping in both [trial variants](../wine-repro/wayland-k1/README.md#paired-order-comparison).
 Repeat with R+B01 and R+A01+B01 using the same routing settings within
 each comparison. Test B01's default routing separately with emulation
 off. Then isolate quiet hide, same-HWND replacement, menu, Vulkan

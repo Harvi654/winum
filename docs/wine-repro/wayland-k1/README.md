@@ -199,3 +199,37 @@ For the original trial run `python3 -B trace.py /path/to/k1.TRIAL`
 from this directory. The script counts fixed markers in both logs.
 Counts apply to the entire run. A call marker records entry only.
 Zero means no matching trace line. Warnings were disabled in v1.
+
+## Paired order comparison
+
+The RGB10 remote-only logs on both architectures showed the 200 × 160
+red child placed directly above the parent after the first release call
+and before the second queue call, followed by a parent commit. There
+was no placement of the 240 × 160 producer in the extracted requests.
+The red buffer was attached again between the second and third producer
+updates. This is consistent with the producer staying on top even after
+red repainted. No usable timestamps or compositor pixels were available.
+Repeated parent IDs in the combined logs prevent unique attribution.
+
+[Run 51386864975](https://github.com/Harvi654/winum/actions/runs/51386864975)
+keeps the release series, RGB10, B01, helper emulation and K1 executable
+constant. A01 is inserted immediately after the released z-order patch
+in the second variant. B01 is the byte-identical copy of the PR 14
+routing patch from the AutoCAD branch. This pair does not test B01's
+default routing with emulation disabled. The launcher checks the pinned
+run and revision, the artifact digest returned by Actions, package
+checksum and embedded patch identifiers.
+
+```sh
+gh run watch 51386864975 -R Harvi654/winum --exit-status
+bash docs/wine-repro/wayland-k1/run.sh "$CLIP_WORK" --b01
+bash docs/wine-repro/wayland-k1/run.sh "$CLIP_WORK" --a01-b01
+```
+
+Record left, overlap and right for each remote scene, especially after
+the second red draw and the final cyan draw. Compare the same mode and
+architecture. The compact trace omits commits. For parent commits use
+order.py on the trial directory. A01 can nest content inside a wrapper,
+so match the placement of the wrapper relative to red, not just the
+buffer-bearing surface. A01 changes lifetime handling too. A visual
+difference alone cannot isolate which part of A01 caused it.

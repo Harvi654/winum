@@ -3,8 +3,8 @@
 set -euo pipefail
 repo=Harvi654/winum
 name=winum-11.23-2-x86_64
-root=$(realpath "${1:?usage: run.sh WORK_DIRECTORY [--download-only|--rgb10]}")
-[[ -d $root && $# -le 2 && ( $# == 1 || $2 == --download-only || $2 == --rgb10 ) ]] || exit 2
+root=$(realpath "${1:?usage: run.sh WORK_DIRECTORY [--download-only|--rgb10|--b01|--a01-b01]}")
+[[ -d $root && $# -le 2 && ( $# == 1 || $2 == --download-only || $2 == --rgb10 || $2 == --b01 || $2 == --a01-b01 ) ]] || exit 2
 here=$(dirname "$(realpath "$0")")
 umask 077
 trial=$(mktemp -d "$root/k1.XXXXXX")
@@ -18,16 +18,45 @@ echo "windows=$trial/measure.zip"
 if [[ ${2:-} == --download-only ]]; then exit 0; fi
 : "${WAYLAND_DISPLAY:?Start this test in a Wayland session}"
 archive="$name.tar.xz"
-if [[ ${2:-} == --rgb10 ]]; then
-    gh api "repos/$repo/actions/artifacts/17669859079/zip" > runtime.zip
-    echo 'c962fe975249ff0ef26372391fccbbae1d2a139a6d944ab3b5a40c9d2bcb7f5f  runtime.zip' | sha256sum -c -
+variant=${2:-}
+variant=${variant#--}
+if [[ -n $variant ]]; then
+    if [[ $variant == rgb10 ]]; then
+        run=51345097442
+        revision=2f0c58ec4bd276d9fb67cdda12c7a3c0d339a74e
+        id=17669859079
+        digest=c962fe975249ff0ef26372391fccbbae1d2a139a6d944ab3b5a40c9d2bcb7f5f
+    else
+        run=51386864975
+        revision=33c2ccafa77213d7e002c6cd0ebc04c49ab505a5
+        api="repos/$repo/actions/runs/$run"
+        [[ $(gh api "$api" --jq '.head_sha + ":" + .conclusion') == "$revision:success" ]] ||
+            { echo "Check K1 comparison run $run before testing." >&2; exit 1; }
+        metadata=$(gh api "$api/artifacts" --jq ".artifacts[] | select(.name == \"k1-$variant\" and .expired == false) | [.id,.digest] | @tsv")
+        [[ $metadata =~ ^([0-9]+)[[:space:]]sha256:([a-f0-9]{64})$ ]] ||
+            { echo "Missing or ambiguous $variant artifact." >&2; exit 1; }
+        id=${BASH_REMATCH[1]}
+        digest=${BASH_REMATCH[2]}
+    fi
+    gh api "repos/$repo/actions/artifacts/$id/zip" > runtime.zip
+    echo "$digest  runtime.zip" | sha256sum -c -
     python3 -m zipfile -e runtime.zip .
     sha256sum -c "$archive.sha256"
     tar -xf "$archive"
     grep -Fx 'trial-base:  b70da6799a6f115b0f900c2ad6c8a446880e4e9a' "$name/BUILDINFO"
     grep -Fx 'bce5c1d726400bd0  win32u-rgb10-framebuffer.patch' "$name/BUILDINFO"
-    grep -Ex 'commit: +2f0c58e[0-9a-f]*' "$name/BUILDINFO"
-    echo 'runtime=rgb10 run=51345097442' | tee "$trial/summary.txt"
+    commit=$(awk '$1 == "commit:" {print $2}' "$name/BUILDINFO")
+    [[ $commit =~ ^[a-f0-9]{7,40}$ && $revision == "$commit"* ]] || exit 1
+    if [[ $variant != rgb10 ]]; then
+        grep -Fx '0b699fc19e911caf  winewayland-gl-other-process.patch' "$name/BUILDINFO"
+        if [[ $variant == a01-b01 ]]; then
+            grep -Fx 'f167465fb7688b04  winewayland-remote-child-zorder.patch' "$name/BUILDINFO"
+        elif grep -Fq 'winewayland-remote-child-zorder.patch' "$name/BUILDINFO"; then
+            echo "Unexpected A01 patch" >&2
+            exit 1
+        fi
+    fi
+    echo "runtime=$variant run=$run commit=$commit" | tee "$trial/summary.txt"
 else
     if [[ -f $root/$archive ]]; then
         archive="$root/$archive"
@@ -85,5 +114,8 @@ for mode in original alpha8; do
     echo "trace=$mode" | tee -a "$trial/summary.txt"
     python3 -B "$here/trace.py" "$trial/$mode" | tee -a "$trial/summary.txt"
 done
+if [[ $variant == b01 || $variant == a01-b01 ]]; then
+    python3 -B "$here/order.py" "$trial" | grep -E '^(mode=|events=)|create sub=| above | below |queue_call|release_call|attach=wl_buffer' | tee -a "$trial/summary.txt"
+fi
 echo "summary=$trial/summary.txt"
 exit "$failed"
