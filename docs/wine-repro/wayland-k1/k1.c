@@ -7,6 +7,7 @@
 #include <string.h>
 #include <wchar.h>
 
+static BOOL alpha_helper;
 static const char *role = "host";
 
 static BOOL failure(const char *step)
@@ -35,6 +36,65 @@ static BOOL check_gl(const char *stage)
     return FALSE;
 }
 
+/* Only after a failed clear, in a helper context about to exit. No further
+ * scene draws or swaps. Compare new FBOs, never mutate Wine's attachments. */
+static void probe_formats(void)
+{
+    typedef void (APIENTRY *objects_fn)(GLsizei, GLuint *);
+    typedef void (APIENTRY *bind_fn)(GLenum, GLuint);
+    typedef void (APIENTRY *attach_fn)(GLenum, GLenum, GLuint, GLint);
+    typedef GLenum (APIENTRY *status_fn)(GLenum);
+    union { PROC proc; objects_fn call; } gen;
+    union { PROC proc; bind_fn call; } bind_fb;
+    union { PROC proc; attach_fn call; } attach;
+    union { PROC proc; status_fn call; } status;
+    static const struct { const char *name; GLint internal; GLenum external; } formats[] =
+    {
+        {"rgb8", GL_RGB8, GL_RGB}, {"srgb8", 0x8c41, GL_RGB},
+        {"rgba8", GL_RGBA8, GL_RGBA}, {"srgb8_alpha8", 0x8c43, GL_RGBA}
+    };
+    const GLenum fb = 0x8d40, color = 0x8ce0;
+    unsigned i, j;
+#define LOAD_GL(fn, name) do { \
+    fn.proc = wglGetProcAddress(name); \
+    if ((uintptr_t)fn.proc <= 3 || (uintptr_t)fn.proc == UINTPTR_MAX) \
+    { printf("diagnostic=helper unavailable=%s\n", name); return; } \
+} while (0)
+    LOAD_GL(gen, "glGenFramebuffers");
+    LOAD_GL(bind_fb, "glBindFramebuffer");
+    LOAD_GL(attach, "glFramebufferTexture");
+    LOAD_GL(status, "glCheckFramebufferStatus");
+#undef LOAD_GL
+    if (!check_gl("probe_start")) return;
+    for (i = 0; i < sizeof(formats) / sizeof(*formats); ++i)
+    {
+        GLuint id = 0, textures[2] = {0};
+        printf("diagnostic=helper probe=%s\n", formats[i].name);
+        gen.call(1, &id);
+        if (!check_gl("probe_gen") || !id) return;
+        bind_fb.call(fb, id);
+        if (!check_gl("probe_bind")) return;
+        glGenTextures(2, textures);
+        if (!check_gl("probe_textures") || !textures[0] || !textures[1]) return;
+        for (j = 0; j < 2; ++j)
+        {
+            GLenum result;
+            glBindTexture(GL_TEXTURE_2D, textures[j]);
+            if (!check_gl("texture_bind")) break;
+            glTexImage2D(GL_TEXTURE_2D, 0, formats[i].internal, 240, 160, 0,
+                         formats[i].external, GL_BYTE, NULL);
+            glTexParameteri(GL_TEXTURE_2D, 0x813d /* GL_TEXTURE_MAX_LEVEL */, 0);
+            if (!check_gl("texture_storage")) break;
+            attach.call(fb, color + j, textures[j], 0);
+            if (!check_gl("texture_attach")) break;
+            result = status.call(fb);
+            if (!check_gl("probe_status")) break;
+            printf("diagnostic=helper probe=%s colors=%u status=0x%04x\n",
+                   formats[i].name, j + 1, (unsigned)result);
+        }
+    }
+}
+
 static void failed_draw_info(void)
 {
     typedef GLenum (APIENTRY *check_status_fn)(GLenum);
@@ -61,6 +121,7 @@ static BOOL setup_gl(HWND hwnd, HDC *dc, HGLRC *rc)
     pfd.dwFlags = PFD_DRAW_TO_WINDOW | PFD_SUPPORT_OPENGL | PFD_DOUBLEBUFFER;
     pfd.iPixelType = PFD_TYPE_RGBA;
     pfd.cColorBits = 24;
+    if (alpha_helper && !strcmp(role, "helper")) pfd.cAlphaBits = 8;
     if (!(*dc = GetDC(hwnd))) return failure("GetDC");
     format = ChoosePixelFormat(*dc, &pfd);
     if (!format) return failure("ChoosePixelFormat");
@@ -68,8 +129,10 @@ static BOOL setup_gl(HWND hwnd, HDC *dc, HGLRC *rc)
     if (!(*rc = wglCreateContext(*dc))) return failure("wglCreateContext");
     if (!wglMakeCurrent(*dc, *rc)) return failure("wglMakeCurrent");
     check_gl("after_make_current");
-    printf("diagnostic=%s format=%d generic=%d\n", role, format,
-           DescribePixelFormat(*dc, format, sizeof(pfd), &pfd) ? !!(pfd.dwFlags & PFD_GENERIC_FORMAT) : -1);
+    if (!DescribePixelFormat(*dc, format, sizeof(pfd), &pfd)) return failure("DescribePixelFormat");
+    printf("diagnostic=%s format=%d generic=%d rgba=%u/%u/%u/%u depth=%u stencil=%u\n",
+           role, format, !!(pfd.dwFlags & PFD_GENERIC_FORMAT), pfd.cRedBits, pfd.cGreenBits,
+           pfd.cBlueBits, pfd.cAlphaBits, pfd.cDepthBits, pfd.cStencilBits);
     return TRUE;
 }
 
@@ -82,6 +145,7 @@ static BOOL draw(HDC dc, BOOL r, BOOL g, BOOL b)
     if (!check_gl("glClear"))
     {
         failed_draw_info();
+        if (!strcmp(role, "helper")) probe_formats();
         return FALSE;
     }
     if (!SwapBuffers(dc)) return failure("SwapBuffers");
@@ -259,7 +323,8 @@ static int scene(BOOL remote, BOOL separate)
             if (!tail || tail - exe + 1 + wcslen(L"order-helper.exe") >= MAX_PATH) goto end;
             wcscpy(tail + 1, L"order-helper.exe");
         }
-        swprintf(cmd, MAX_PATH + 80, L"\"%ls\" child %lx", exe, (unsigned long)(uintptr_t)host);
+        swprintf(cmd, MAX_PATH + 80, L"\"%ls\" %ls %lx", exe,
+                 alpha_helper ? L"child-alpha" : L"child", (unsigned long)(uintptr_t)host);
         si.cb = sizeof(si);
         if (!CreateProcessW(exe, cmd, NULL, NULL, FALSE, 0, NULL, NULL, &si, &pi))
         {
@@ -321,15 +386,18 @@ int main(int argc, char **argv)
     cls.lpszClassName = L"K1GL";
     cls.lpfnWndProc = DefWindowProcW;
     if (!RegisterClassW(&cls)) return 1;
-    if (argc == 3 && !strcmp(argv[1], "child"))
+    alpha_helper = argc == 3 && !strcmp(argv[1], "child-alpha");
+    if (argc == 3 && (alpha_helper || !strcmp(argv[1], "child")))
         return produce((HWND)(uintptr_t)strtoull(argv[2], NULL, 16));
-    if (argc > 2 || (argc == 2 && strcmp(argv[1], "--separate-helper"))) return 1;
+    alpha_helper = argc == 2 && !strcmp(argv[1], "--alpha-helper");
+    if (argc > 2 || (argc == 2 && !alpha_helper && strcmp(argv[1], "--separate-helper"))) return 1;
     cls.style = 0;
     cls.lpszClassName = L"K1Host";
     cls.lpfnWndProc = host_proc;
     cls.hbrBackground = (HBRUSH)GetStockObject(BLACK_BRUSH);
     if (!RegisterClassW(&cls)) return 1;
-    local = scene(FALSE, FALSE);
+    printf("diagnostic=host request_alpha=%d\n", alpha_helper ? 8 : 0);
+    local = alpha_helper ? 0 : scene(FALSE, FALSE);
     remote = scene(TRUE, argc == 2);
     printf("measurement=%s\n", local || remote ? "incomplete" : "complete");
     return local || remote;
