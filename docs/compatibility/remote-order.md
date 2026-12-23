@@ -84,6 +84,17 @@ off. Then isolate quiet hide, same-HWND replacement, menu, Vulkan
 sibling and parent recreation in separate runs. Add B11 only after
 the ordering controls. Compare A19 and B12 in their own dependency sets.
 
+## Paired K1 observation
+
+The [paired results](../wine-repro/wayland-k1/README.md#paired-results-on-the-tested-wayland-system)
+show a repeatable remote overlap difference across both architectures.
+B01 ends with cyan covering the overlap after red repaints. Adding A01
+restores the red overlap while leaving the exposed cyan strip visible.
+Local controls were unchanged. Keep A01 for further integration testing.
+The manual observations support the ordering hypothesis. The early quiet
+raise still differs from generic Windows GL. Verify parent commits, routing
+without helper emulation and independent lifetime controls before promotion.
+
 ## Follow-up register
 
 K1-N numbers refer only to this audit. Each row is a proposed failure

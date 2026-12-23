@@ -233,3 +233,41 @@ order.py on the trial directory. A01 can nest content inside a wrapper,
 so match the placement of the wrapper relative to red, not just the
 buffer-bearing surface. A01 changes lifetime handling too. A visual
 difference alone cannot isolate which part of A01 caused it.
+
+### Paired results on the tested Wayland system
+
+Both variants completed all four invocations. Each had two local and
+four remote scenes. Each remote helper used 10/10/10/0 with depth 32,
+stencil 0 and reported ready=3. Each invocation logged one external
+swapchain creation, three queue and three release calls with no counted
+framebuffer or protocol errors. The two requests selected the same format.
+
+| Variant | Local, both architectures | Remote, both requests and architectures |
+| --- | --- | --- |
+| B01 + RGB10 | GGR → GRR → BRR → CRR | GGR → BBR → CCR |
+| A01 + B01 + RGB10 | GGR → GRR → BRR → CRR | GGR → GRR → BRR → CRR |
+
+These are manual observations of visible changes, left to right. Repeated
+identical phases are omitted. The final cyan update exposes the difference
+after red has redrawn. In B01 the producer covers the overlap. Adding A01
+keeps red visible there while cyan appears on the exposed left. This
+matches the native final state. The earlier GRR transition differs from
+the generic Windows quiet raise, which retained GGR and then showed BGR.
+No accelerated Windows reference or per-phase compositor capture is available.
+
+In both remote-only B01 summaries, after the first release and before the
+second queue call, red was placed above the parent. There was no matching
+foreign placement. With A01 the foreign wrapper was placed above the parent
+and red above the wrapper, twice. The compact summaries omit parent commits.
+To inspect that interval without repeating the experiment, run from here:
+
+```sh
+python3 -B restack.py "$B01_TRIAL" "$A01_B01_TRIAL"
+```
+
+Supply the two trial directories in that order. The script counts the B01
+routing trace across each alpha8 log and lists creations before the first
+release. It prints placements and subsequent matching parent commits up
+to the second queue call. Check for actual placements before interpreting
+pending_parents=0. Numeric IDs can collide across connections. This is a
+log-order check only. Both runs still enabled helper modeset emulation.
