@@ -3,10 +3,16 @@
 set -euo pipefail
 repo=Harvi654/winum
 name=winum-11.23-2-x86_64
-root=$(realpath "${1:?usage: run.sh WORK_DIRECTORY [--download-only|--rgb10|--b01|--a01-b01] [--default-routing]}")
+root=$(realpath "${1:?usage: run.sh WORK_DIRECTORY [--download-only|--rgb10|--b01|--a01-b01] [--default-routing|--hide]}")
+program=k1
 routing=forced
 modes=(original alpha8)
-if [[ $# == 3 && $3 == --default-routing && ( $2 == --b01 || $2 == --a01-b01 ) ]]; then
+if [[ $# == 3 && $3 == --hide && ( $2 == --b01 || $2 == --a01-b01 || $2 == --download-only ) ]]; then
+    program=k1-hide
+    routing=default
+    modes=(hide)
+    set -- "$1" "$2"
+elif [[ $# == 3 && $3 == --default-routing && ( $2 == --b01 || $2 == --a01-b01 ) ]]; then
     routing=default
     modes=(alpha8)
     set -- "$1" "$2"
@@ -27,10 +33,16 @@ fetch_zip() {
     fi
     echo "$digest  $file" | sha256sum -c -
 }
-fetch_zip 17665918978 3165b51740058d1e47531198311086d65c23544c3086441c32222574d8b410b6 measure.zip
-python3 -m zipfile -e measure.zip bundle
+if [[ $program == k1-hide ]]; then
+    fetch_zip 17703931366 87b2f3a29a92dea170a54fea596ae3f25211686d0dd892a8c2c5e446c5ca3889 k1-hide.zip
+    measure=k1-hide.zip
+else
+    measure=measure.zip
+    fetch_zip 17665918978 3165b51740058d1e47531198311086d65c23544c3086441c32222574d8b410b6 measure.zip
+fi
+python3 -m zipfile -e "$measure" bundle
 (cd bundle && sha256sum -c SHA256SUMS)
-echo "windows=$trial/measure.zip"
+echo "windows=$trial/$measure"
 if [[ ${2:-} == --download-only ]]; then exit 0; fi
 : "${WAYLAND_DISPLAY:?Start this test in a Wayland session}"
 archive="$name.tar.xz"
@@ -101,7 +113,7 @@ cd "$WINEPREFIX/drive_c"
 failed=0
 run_case() {
     local arch=$1 mode=$2 option=$3 rc=0 log="$trial/$2/$1.log"
-    cp "$trial/bundle/k1-$arch.exe" k1.exe
+    cp "$trial/bundle/$program-$arch.exe" k1.exe
     cp k1.exe order-helper.exe
     echo "arch=$arch mode=$mode. Keep the scene unobscured."
     MESA_DEBUG=1 WAYLAND_DEBUG=client WINEDEBUG='-all,+pid,trace+loaddll,trace+wgl,fixme+wgl,warn+wgl,err+wgl,err+waylanddrv,trace+d3dkmt,warn+d3dkmt,err+d3dkmt,trace+waylanddrv,trace+win' \
@@ -135,7 +147,9 @@ for mode in "${modes[@]}"; do
     echo "trace=$mode" | tee -a "$trial/summary.txt"
     python3 -B "$here/trace.py" "$trial/$mode" | tee -a "$trial/summary.txt"
 done
-if [[ $routing == default ]]; then
+if [[ $program == k1-hide ]]; then
+    echo 'Check all four phases in each scene. Report unchanged phases too.'
+elif [[ $routing == default ]]; then
     python3 -B "$here/restack.py" "$trial" | tee -a "$trial/summary.txt"
 elif [[ $variant == b01 || $variant == a01-b01 ]]; then
     python3 -B "$here/order.py" "$trial" | grep -E '^(mode=|events=)|create sub=| above | below |queue_call|release_call|attach=wl_buffer' | tee -a "$trial/summary.txt"

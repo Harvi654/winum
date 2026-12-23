@@ -300,3 +300,49 @@ runtime.zip. The launcher verifies both digests before extraction.
 Absent archives are downloaded. A mismatched archive stops the run.
 No prefix or extracted program is reused. Check the B01 trace, actual
 format, transport counters, placements and visible overlap separately.
+
+### Default routing results
+
+The two builds reproduced the earlier remote-only colors on both
+architectures without the helper override. B01 showed GGR → BBR → CCR.
+A01 + B01 showed GGR → GRR → BRR → CRR. Both selected 10/10/10/0.
+All four invocations logged one B01 call, one external swapchain creation,
+three queue and three release calls, no counted framebuffer or protocol
+errors and zero pending parents in the raise interval. B01 had one
+matching parent commit and A01 + B01 had two in each log. This tests
+the default routing of these builds on this system.
+
+## K1-N2 quiet visibility
+
+[Separate bundle at b471555](https://github.com/Harvi654/winum/actions/runs/51428629108).
+Keep the host unobscured at 100% scale. Each architecture runs local
+then remote, about twelve seconds per scene. Record four observations
+per scene, including unchanged frames. Use left, overlap, right order.
+Label black K and report unexpected colors or flashes separately.
+
+| Phase | Child owner action |
+| --- | --- |
+| green | Submit green above the red sibling. |
+| hidden | Hide the producer without moving, reordering or swapping. |
+| shown | Show the same producer without a new GL draw or swap. |
+| blue | Submit blue as a recovery control. |
+
+The producer retains its HWND and context. Normal paint processing is
+allowed. Neither child explicitly redraws during hide or show. The red
+sibling draws only once. The top field records sibling order, even while
+the producer is hidden. Visibility is checked separately. Do not assume
+that the old green image must return on show. Compare with native results.
+The helper acknowledges four steps for two producer swaps. Check actual
+transport and attachment lifetimes separately from the visible colors.
+
+```sh
+bash run.sh "$CLIP_WORK" --download-only --hide
+K1_CACHE="$B01_TRIAL" bash run.sh "$CLIP_WORK" --b01 --hide
+K1_CACHE="$A01_B01_TRIAL" bash run.sh "$CLIP_WORK" --a01-b01 --hide
+```
+
+For Windows 10 and 11 extract k1-hide.zip separately on each system,
+run run-measure.bat and retain result files and exitcodes.txt. Linux
+uses the same programs with a separately named helper and no modeset
+override. Its raw logs are under hide/ in the fresh trial directory.
+The three-swap restack analyzer is for the earlier overlap scene only.

@@ -93,8 +93,9 @@ restores the red overlap while leaving the exposed cyan strip visible.
 Local controls were unchanged. Keep A01 for further integration testing.
 The manual observations support the ordering hypothesis. The early quiet
 raise still differs from generic Windows GL. The [parent commit check](../wine-repro/wayland-k1/README.md#parent-commit-check)
-found matching client requests in both variants. Check routing without
-helper emulation and independent lifetime controls before promotion.
+found matching client requests in both variants. The [default routing control](../wine-repro/wayland-k1/README.md#default-routing-results)
+reproduced the difference without the helper override. Independent
+lifetime controls remain open, beginning with [quiet visibility](../wine-repro/wayland-k1/README.md#k1-n2-quiet-visibility).
 
 ## Follow-up register
 
