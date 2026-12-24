@@ -146,7 +146,14 @@ teardown. This review did not establish the complete lock graph. The
 The [K1-N4 probe](../wine-repro/wayland-k1/n4.md) exercises the following controls.
 The [first paired run](../wine-repro/wayland-k1/n4.md#first-paired-run)
 reached the observation limit for synchronous positioning and root
-destruction without A19. The A19 controls were incomplete. No causal link to AutoCAD
+destruction without A19. The initial A19 controls were incomplete.
+The [paired repeat](../wine-repro/wayland-k1/n4.md#paired-repeat-with-liveness-checks)
+recorded all 24 scenarios. Without A19, synchronous positioning, destruction
+and host loss left draw four active at the four-second check on both
+architectures. With A19 all four draws returned before every action.
+This supports progress during a UI pause. Recovery after host loss with
+a blocked producer still needs a separate presenter pause.
+No causal link to AutoCAD
 or Inventor freezes has been established. The overlap probe does not
 exercise either scenario.
 
