@@ -109,7 +109,7 @@ yellow replaced green at the hidden overlap on generic Windows and
 with A01 + B01 on Wayland. The right edge changed to yellow in the B01
 remote report, but the observer saw no yellow overlap. Keep A01 for
 integration review. Its quiet show restores green like local Wayland,
-whereas the Windows VMs and the [Windows 11 dual-boot run](../wine-repro/wayland-k1/README.md#windows-11-dual-boot-reference)
+whereas the Windows VMs and the [Windows 10 dual-boot run](../wine-repro/wayland-k1/README.md#windows-10-dual-boot-reference)
 retained yellow until blue. All 56 dual-boot samples matched both VMs
 with a non-generic pixel format. Track this shared Wayland difference
 separately from remote ordering. The [automatic observations](../wine-repro/wayland-k1/README.md#automatic-k1-observations)

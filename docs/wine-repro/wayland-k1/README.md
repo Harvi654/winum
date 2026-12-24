@@ -78,7 +78,7 @@ The previous wl_subsurface@ counter missed other protocol ID formats.
 at f7d2009. Windows 10 and 11 agreed across x86_64 and i686, local
 and remote. The first three phases matched the first build. All eight
 scenes reported format 4 with PFD_GENERIC_FORMAT set. See the later
-[Windows 11 dual-boot reference](#windows-11-dual-boot-reference).
+[Windows 10 dual-boot reference](#windows-10-dual-boot-reference).
 
 | Phase | Left strip | Overlap | Right control |
 | --- | --- | --- | --- |
@@ -555,9 +555,9 @@ hide and repaint per architecture. Queue/release counts were balanced
 cannot establish visibility. The comparison supports keeping A01 for
 integration review.
 
-### Windows 11 dual-boot reference
+### Windows 10 dual-boot reference
 
-The combined K1 bundle completed six invocations on Windows 11 in dual
+The combined K1 bundle completed six invocations on Windows 10 in dual
 boot. All 24 pixel format reports across local, remote and helper contexts
 showed format 2, generic=0, RGBA 8/8/8/8, depth 32 and stencil 8. The
 probe records PFD_GENERIC_FORMAT, but does not identify the GPU or renderer.
