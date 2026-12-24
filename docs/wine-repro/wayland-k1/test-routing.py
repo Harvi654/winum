@@ -99,3 +99,55 @@ bce5c1d726400bd0  win32u-rgb10-framebuffer.patch
     assert "run_failed=1" in report.read_text()
     subprocess.run(["bash", script, root, "--download-only", "--auto"], env=env,
                    stdout=subprocess.DEVNULL, check=True)
+
+    # Exercise both pinned N3 variants without network, Wine or desktop access.
+    for name in ("n3.py", "run-n3.sh"):
+        shutil.copy(here / name, root)
+    with zipfile.ZipFile(cache / "k1-n3.zip", "w") as archive:
+        for arch in ("i686", "x86_64"):
+            for name in ("move", "frame"):
+                archive.writestr(f"k1-{name}-{arch}.exe", b"")
+        archive.writestr("SHA256SUMS", hashlib.sha256(b"").hexdigest() + "  k1-move-i686.exe\n")
+    script.write_text(launcher.replace("242e78d2990473d0801f8435b1c4f5048854d9db2c733cb906146aa6d55793a7",
+                                       digest(cache / "k1-n3.zip")))
+    (root / "gh").write_text("""#!/bin/bash
+case "$*" in
+    *artifacts/*/zip*) id=${2%/zip}; cat "$FIX/${id##*/}" ;;
+    *artifacts*) if [[ "$*" == *k1-a09-a19* ]]; then id=2; else id=1; fi
+        printf '%s\\tsha256:%s\\n' "$id" "$(sha256sum "$FIX/$id" | cut -d' ' -f1)" ;;
+    *head_sha*) echo '.github/workflows/test-k1-n3.yml 29240992e1c35cfd2a63b8ba9b23217881761680 success' ;;
+    *) echo success ;;
+esac
+""")
+    (root / "gh").chmod(0o755)
+    env["FIX"] = str(root)
+    (root / "capture.py").write_text("""import sys
+for line in sys.stdin:
+    print(line.strip())
+print('visual_status=sampled')
+""")
+    info.write_text(info.read_text().replace("33c2cca", "2924099") +
+                    "2ed6dc81af7fc053  win32u-remote-frame-handoff.patch\n3a06503a2a896bb9  k1-n3-trace.patch\n")
+    for number in (1, 2):
+        if number == 2:
+            info.write_text(info.read_text() + "3a27777d3a3a4fdf  win32u-presenter.patch\n")
+        with (binaries / "wine").open("a") as out:
+            if number == 2:
+                out.write("echo 'swapchain presenter window 123' >&2\n")
+            else:
+                for event in ("queue", "sample green", "step 2", "sample quiet", "step 3", "sample late",
+                              "step 4", "queue", "sample blue"):
+                    if event == "queue":
+                        out.write("echo ':d3dkmt:d3dkmt_swapchain_queue_present local' >&2\n")
+                        out.write("echo ':d3dkmt:d3dkmt_swapchain_release_image local' >&2\n")
+                    else:
+                        out.write(f"echo 'K1N3 {event}' >&2\n")
+        with tarfile.open(tar, "w:xz") as archive:
+            archive.add(package, arcname=package.name)
+        with zipfile.ZipFile(root / str(number), "w") as archive:
+            archive.write(tar, tar.name)
+            archive.writestr(tar.name + ".sha256", digest(tar) + "  " + tar.name + "\n")
+    result = subprocess.run(["bash", root / "run-n3.sh", root], env=env,
+                            stdout=subprocess.PIPE, text=True, check=True)
+    combined = Path(result.stdout.split("combined_summary=")[1].strip()).read_text()
+    assert combined.count("trace_complete=1") == 8 and combined.count("run_failed=0") == 2

@@ -73,3 +73,19 @@ changed = colors.copy()
 changed[7:9] = ["GGY", "GGY"]
 assert "visual_local_remote_diffs=hidden-yellow:KYY/GGY,shown:KYY/GGY" in check(lines, changed, True)
 assert "visual_local_remote_diffs=" not in check(lines[:-1], colors, False)
+
+assert read_scene(frame, outer, True) == "GGGRR"
+moved = frame.copy()
+moved.paste("black", (44,70,84,230))
+moved.paste("lime", (84,70,324,230))
+assert read_scene(moved, outer, True) == "KGGGR"
+for mode in ("move", "frame"):
+    lines = [f"sample={scene}/{phase} foreground=1 outer=408x274 origin=4,30 colors=???"
+             for scene in ("local","remote") for phase in PHASES[mode].split()]
+    lines.append("measurement=complete")
+    for start, ok in [("GGGRR",True), ("KKRRR",False), ("GGR",False)]:
+        seq = iter([start,"KGGGR","KGGGR","KBBBR","GGGRR","KKRRR","KKRRR","KBBBR"])
+        with redirect_stdout(StringIO()) as out:
+            assert observe(lines, mode, lambda geometry: next(seq)) == ok
+        if ok:
+            assert "visual_local_remote_diffs=quiet:KGGGR/KKRRR,late:KGGGR/KKRRR" in out.getvalue()

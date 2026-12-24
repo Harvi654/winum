@@ -8,7 +8,9 @@ from time import monotonic
 
 from PIL import Image
 
+N3 = ("move", "frame")
 PHASES = {
+    **{mode: "green quiet late blue" for mode in N3},
     "original": "green raised blue repaint cyan",
     "hide": "green hidden shown blue",
     "repaint": "green hidden hidden-yellow shown blue",
@@ -27,7 +29,7 @@ def color(image, box):
     return "?"
 
 
-def read_scene(image, geometry):
+def read_scene(image, geometry, n3=False):
     w, h, x, y = geometry
     if not (0 <= x <= w-400 and 0 <= y <= h-240):
         return "geometry"
@@ -42,12 +44,14 @@ def read_scene(image, geometry):
         if color(client, box) != "K":
             return "margins"
     # Check the interiors, not just the three reference points.
+    regions = ((40,80), (80,160), (160,280), (280,320), (320,360)) if n3 else (
+        (40,160), (160,280), (280,360))
     code = "".join(color(client, (a+3,43,b-3,197))
-                   for a,b in ((40,160), (160,280), (280,360)))
+                   for a,b in regions)
     return code if "?" not in code else "mixed"
 
 
-def capture(geometry):
+def capture(geometry, n3=False):
     # A new private directory for each request prevents reuse after failure.
     try:
         with tempfile.TemporaryDirectory(dir="/dev/shm", prefix="k1-") as tmp:
@@ -58,14 +62,16 @@ def capture(geometry):
             if result.returncode or not output.is_file():
                 return "capture"
             with Image.open(output) as image:
-                return read_scene(image, geometry)
+                return read_scene(image, geometry, n3)
     except subprocess.TimeoutExpired:
         return "timeout"
     except (OSError, ValueError, Image.DecompressionBombError):
         return "image"
 
 
-def observe(lines, mode, grab=capture):
+def observe(lines, mode, grab=None):
+    if grab is None:
+        grab = lambda geometry: capture(geometry, mode in N3)
     expected = [(scene, phase) for scene in ("local","remote") for phase in PHASES[mode].split()]
     seen = []
     samples = {}
@@ -89,11 +95,17 @@ def observe(lines, mode, grab=capture):
         elapsed = round((monotonic()-start)*1000)
         if elapsed >= 1500:
             result = "late"
-        if not re.fullmatch("[KRGBCY]{3}", result):
+        if not re.fullmatch("[KRGBCY]{5}" if mode in N3 else "[KRGBCY]{3}", result):
             complete = False
         elif result[-1] != ("Y" if mode == "repaint" and phase in ("hidden-yellow","shown","blue") else "R"):
             result += "-control"
             complete = False
+        elif mode in N3:
+            # Keep unexpected edge colors visible. Only the producer core
+            # after an explicit swap and the far red control gate sampling.
+            if phase in ("green", "blue") and result[1] != phase[0].upper():
+                result += "-core"
+                complete = False
         elif phase in ("green", "blue", "cyan") and result[0] != phase[0].upper():
             result += "-strip"
             complete = False

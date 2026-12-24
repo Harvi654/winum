@@ -1,5 +1,46 @@
 # K1 partial overlap measurement
 
+## K1-N3 quiet move and frame change
+
+The [N3 bundle](https://github.com/Harvi654/winum/actions/runs/51661428968)
+uses the same desktop precautions as the automatic runs below. Use KDE
+Wayland at 100% scale with Spectacle, Python Pillow and authenticated gh.
+After the [paired Wine build](https://github.com/Harvi654/winum/actions/runs/51661323775)
+succeeds, run from this directory on a clear test desktop.
+
+```sh
+bash run-n3.sh "$CLIP_WORK"
+```
+
+Leave K1 focused and unobscured, with the pointer outside the test area.
+Allow about four minutes plus downloads. The launcher checks the workflow,
+revision and artifact digests, then runs A09 and A09 + A19 in separate
+fresh prefixes. Both use the same release base, A01, B01, RGB10 and a
+diagnostic trace of A09 hold creation and timer detach. Each runs local
+and remote scenes on both architectures. Share the combined summary only.
+For an independent Windows reference use
+`bash run.sh "$CLIP_WORK" --download-only --n3` and extract into a fresh folder.
+
+The child owner moves the green child from x=40 to x=80 at fixed size
+240 by 160, or applies SWP_FRAMECHANGED without moving in a fresh scene.
+The helper pumps messages between steps. Quiet and late samples start
+about 1.2 and 4.2 seconds after the change, with no producer swap until
+the final blue control. The timer interval is 500 ms. Check actual
+timer_detach order in the remote trace before attributing a blank to it.
+Trace markers precede the capture request. A detach during capture
+cannot be ordered against the compositor snapshot from these logs alone.
+
+KDE codes use five horizontal regions with boundaries 40, 80, 160, 280,
+320 and 360. They cover the old edge, producer core, common overlap,
+new edge and red control. A retained frame would give GGGRR initially
+and KGGGR after moving. KKRRR would expose the black background and
+red sibling. Compare local and remote before interpreting any difference.
+Windows still prints three colors (core, overlap, control) plus separate
+old/new edge codes. A complete trace requires the two producer queues,
+balanced releases, ordered markers and the expected presenter startup
+trace. Startup alone cannot prove which thread handled every message.
+No color agreement or trace count alone establishes correctness.
+
 ## Automatic color observations
 
 For new runs use the [combined bundle](https://github.com/Harvi654/winum/actions/runs/51438455001)

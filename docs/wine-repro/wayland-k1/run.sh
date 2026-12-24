@@ -3,12 +3,19 @@
 set -euo pipefail
 repo=Harvi654/winum
 name=winum-11.23-2-x86_64
-root=$(realpath "${1:?usage: run.sh WORK_DIRECTORY [--download-only|--rgb10|--b01|--a01-b01] [--default-routing|--hide|--repaint|--auto]}")
+root=$(realpath "${1:?usage: run.sh WORK_DIRECTORY [--download-only|--rgb10|--b01|--a01-b01|--a09|--a09-a19] [--default-routing|--hide|--repaint|--auto|--n3]}")
 program=k1
 routing=forced
 modes=(original alpha8)
 auto=0
-if [[ $# == 3 && $3 == --auto && ( $2 == --b01 || $2 == --a01-b01 || $2 == --download-only ) ]]; then
+n3=0
+if [[ $# == 3 && $3 == --n3 && ( $2 == --a09 || $2 == --a09-a19 || $2 == --download-only ) ]]; then
+    auto=1
+    n3=1
+    routing=default
+    modes=(move frame)
+    set -- "$1" "$2"
+elif [[ $# == 3 && $3 == --auto && ( $2 == --b01 || $2 == --a01-b01 || $2 == --download-only ) ]]; then
     auto=1
     routing=default
     modes=(original hide repaint)
@@ -23,7 +30,7 @@ elif [[ $# == 3 && $3 == --default-routing && ( $2 == --b01 || $2 == --a01-b01 )
     modes=(alpha8)
     set -- "$1" "$2"
 fi
-[[ -d $root && $# -le 2 && ( $# == 1 || $2 == --download-only || $2 == --rgb10 || $2 == --b01 || $2 == --a01-b01 ) ]] || exit 2
+[[ -d $root && $# -le 2 && ( $# == 1 || $2 == --download-only || $2 == --rgb10 || $2 == --b01 || $2 == --a01-b01 || $n3 == 1 ) ]] || exit 2
 here=$(dirname "$(realpath "$0")")
 umask 077
 trial=$(mktemp -d "$root/k1.XXXXXX")
@@ -39,7 +46,10 @@ fetch_zip() {
     fi
     echo "$digest  $file" | sha256sum -c -
 }
-if ((auto)); then
+if ((n3)); then
+    measure=k1-n3.zip
+    fetch_zip 17798383238 242e78d2990473d0801f8435b1c4f5048854d9db2c733cb906146aa6d55793a7 "$measure"
+elif ((auto)); then
     measure=k1-auto.zip
     fetch_zip 17707407581 3bdfca86939ba7c1fd30fa5b63699a146185f2f9207e202fb1a9e2e25714fa85 "$measure"
 elif [[ $program == k1-repaint ]]; then
@@ -66,7 +76,20 @@ archive="$name.tar.xz"
 variant=${2:-}
 variant=${variant#--}
 if [[ -n $variant ]]; then
-    if [[ $variant == rgb10 ]]; then
+    if ((n3)); then
+        run=51661323775
+        revision=29240992e1c35cfd2a63b8ba9b23217881761680
+        endpoint="repos/$repo/actions/runs/$run"
+        state=$(gh api "$endpoint" --jq '[.path,.head_sha,.conclusion] | join(" ")')
+        if [[ $state != ".github/workflows/test-k1-n3.yml $revision success" ]]; then
+            echo "K1-N3 build $run is not ready or failed verification." >&2
+            exit 1
+        fi
+        artifact=$(gh api "$endpoint/artifacts" --jq ".artifacts[] | select(.name == \"k1-$variant\" and .expired == false) | [.id,.digest] | @tsv")
+        [[ $artifact =~ ^([0-9]+)[[:space:]]sha256:([a-f0-9]{64})$ ]] || exit 1
+        id=${BASH_REMATCH[1]}
+        digest=${BASH_REMATCH[2]}
+    elif [[ $variant == rgb10 ]]; then
         run=51345097442
         revision=2f0c58ec4bd276d9fb67cdda12c7a3c0d339a74e
         id=17669859079
@@ -82,8 +105,10 @@ if [[ -n $variant ]]; then
             digest=6c5e4c5853974783eadcfc873b76b7d59ca7b8e1928218ffcfe281fa9cc03d41
         fi
     fi
-    fetch_zip "$id" "$digest" runtime.zip
-    python3 -m zipfile -e runtime.zip .
+    runtime_zip=runtime.zip
+    if ((n3)); then runtime_zip="k1-$variant.zip"; fi
+    fetch_zip "$id" "$digest" "$runtime_zip"
+    python3 -m zipfile -e "$runtime_zip" .
     sha256sum -c "$archive.sha256"
     tar -xf "$archive"
     grep -Fx 'trial-base:  b70da6799a6f115b0f900c2ad6c8a446880e4e9a' "$name/BUILDINFO"
@@ -92,7 +117,16 @@ if [[ -n $variant ]]; then
     [[ $commit =~ ^[a-f0-9]{7,40}$ && $revision == "$commit"* ]] || exit 1
     if [[ $variant != rgb10 ]]; then
         grep -Fx '0b699fc19e911caf  winewayland-gl-other-process.patch' "$name/BUILDINFO"
-        if [[ $variant == a01-b01 ]]; then
+        if ((n3)); then
+            grep -Fx '2ed6dc81af7fc053  win32u-remote-frame-handoff.patch' "$name/BUILDINFO"
+            grep -Fx '3a06503a2a896bb9  k1-n3-trace.patch' "$name/BUILDINFO"
+            if [[ $variant == a09-a19 ]]; then
+                grep -Fx '3a27777d3a3a4fdf  win32u-presenter.patch' "$name/BUILDINFO"
+            elif grep -Fq 'win32u-presenter.patch' "$name/BUILDINFO"; then
+                exit 1
+            fi
+        fi
+        if [[ $variant == a01-b01 || $n3 == 1 ]]; then
             grep -Fx 'f167465fb7688b04  winewayland-remote-child-zorder.patch' "$name/BUILDINFO"
         elif grep -Fq 'winewayland-remote-child-zorder.patch' "$name/BUILDINFO"; then
             echo "Unexpected A01 patch" >&2
@@ -174,9 +208,12 @@ for mode in "${modes[@]}"; do
     done
     echo "trace=$mode" | tee -a "$trial/summary.txt"
     python3 -B "$here/trace.py" "$trial/$mode" | tee -a "$trial/summary.txt"
+    if ((n3)); then
+        python3 -B "$here/n3.py" "$trial/$mode" "$variant" | tee -a "$trial/summary.txt" || failed=1
+    fi
 done
 if ((auto)); then
-    grep -E '^(runtime=|arch=.*exit=|visual=|visual_status=|visual_local_remote_diffs=)' "$trial/summary.txt" > "$trial/colors.txt"
+    grep -E '^(runtime=|n3=|arch=.*exit=|visual=|visual_status=|visual_local_remote_diffs=)' "$trial/summary.txt" > "$trial/colors.txt"
     echo "run_failed=$failed" | tee -a "$trial/colors.txt" "$trial/summary.txt"
     echo "colors=$trial/colors.txt"
 elif [[ $program == k1-repaint ]]; then
