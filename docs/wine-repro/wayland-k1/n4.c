@@ -125,6 +125,40 @@ static int burst(HWND host, BOOL isolated)
     return 0;
 }
 
+/* A third process retains the exact helper object across intentional host loss. */
+static BOOL start_witness(HANDLE helper)
+{
+    STARTUPINFOW si = {0};
+    PROCESS_INFORMATION pi;
+    WCHAR cmd[128];
+    BOOL ok;
+
+    si.cb = sizeof(si);
+    if (!SetHandleInformation(helper, HANDLE_FLAG_INHERIT, HANDLE_FLAG_INHERIT)) return FALSE;
+    swprintf(cmd, 128, L"k1.exe witness %lx", (unsigned long)(uintptr_t)helper);
+    ok = CreateProcessW(L"C:\\k1.exe", cmd, NULL, NULL, TRUE, 0, NULL, NULL, &si, &pi);
+    SetHandleInformation(helper, HANDLE_FLAG_INHERIT, 0);
+    if (!ok) return FALSE;
+    CloseHandle(pi.hThread);
+    CloseHandle(pi.hProcess);
+    return TRUE;
+}
+
+static int witness(HANDLE helper)
+{
+    char event[48];
+    DWORD code;
+    if (WaitForSingleObject(helper, 35000) != WAIT_OBJECT_0 || !GetExitCodeProcess(helper, &code))
+    {
+        mark("witness_failed");
+        return 32;
+    }
+    CloseHandle(helper);
+    snprintf(event, sizeof(event), "helper_exit_%lu", (unsigned long)code);
+    mark(event);
+    return 0;
+}
+
 static int exercise(const char *mode)
 {
     STARTUPINFOW si = {0};
@@ -142,6 +176,7 @@ static int exercise(const char *mode)
     if (!CreateProcessW(L"C:\\order-helper.exe", cmd, NULL, NULL, TRUE, 0, NULL, NULL, &si, &pi)) return 21;
     CloseHandle(pi.hThread);
     helper_pid = pi.dwProcessId;
+    if (!strcmp(mode, "present-loss") && !start_witness(pi.hProcess)) return 33;
     if (!pump(pi.hProcess, 1, 15000, FALSE) || !pump(pi.hProcess, 0, 400, FALSE)) return 22;
     if (isolated && !park_presenter(host)) { mark("park_failed"); return 28; }
     mark("pause");
@@ -194,6 +229,8 @@ static int exercise(const char *mode)
 int main(int argc, char **argv)
 {
     WNDCLASSW cls = {0};
+    if (argc == 3 && !strcmp(argv[1], "witness"))
+        return witness((HANDLE)(uintptr_t)strtoull(argv[2], NULL, 16));
     SetProcessDPIAware();
     cls.hInstance = GetModuleHandleW(NULL);
     cls.style = CS_OWNDC;
