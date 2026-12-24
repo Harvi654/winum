@@ -7,7 +7,7 @@
 #include <string.h>
 #include <wchar.h>
 
-#ifdef K1_HIDE
+#if defined(K1_HIDE) || defined(K1_N3)
 static const BOOL hide_test = TRUE;
 #else
 static const BOOL hide_test = FALSE;
@@ -206,17 +206,27 @@ static void cleanup(HWND hwnd, HDC dc, HGLRC rc)
     if (hwnd) DestroyWindow(hwnd);
 }
 
-/* Execute on the child owner thread. Preserve geometry and sibling order.
+/* Execute on the child owner thread. Preserve size and sibling order.
  * Only steps 1 and 4 submit GL frames. */
 static BOOL visibility_step(HWND view, HDC dc, unsigned step)
 {
     if (step == 1 || step == 4) return draw(dc, FALSE, step == 1, step == 4);
+#ifdef K1_N3
+    if (step == 3) return TRUE; /* A second observation without another change. */
+    return SetWindowPos(view, NULL, 80, 40, 0, 0,
+                        SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE
+#ifndef K1_MOVE
+                        | SWP_NOMOVE | SWP_FRAMECHANGED
+#endif
+                        ) || failure("quiet_position");
+#else
     if (!SetWindowPos(view, NULL, 0, 0, 0, 0,
                       SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE |
                       (step == 2 ? SWP_HIDEWINDOW : SWP_SHOWWINDOW)))
         return failure("visibility");
     if (!!IsWindowVisible(view) != (step == 3)) return failure("owner_visibility");
     return TRUE;
+#endif
 }
 
 static int produce(HWND host)
@@ -302,7 +312,13 @@ static char color_code(COLORREF color)
 static BOOL sample(HWND host, HWND red, HANDLE process, unsigned phase)
 {
     static const char *names[] = {"green", "raised", "blue", "repaint", "cyan"};
+#ifdef K1_N3
+    static const char *visibility[] = {"green", "quiet", "late", "blue"};
+#else
     static const char *visibility[] = {"green", "hidden", "shown", "blue", "hidden-yellow"};
+#endif
+    int x = 40;
+    BOOL visible = !hide_test || (phase != 1 && phase != 4);
     BOOL red_top = !hide_test && phase;
     POINT pt = {0, 0};
     RECT r;
@@ -312,13 +328,27 @@ static BOOL sample(HWND host, HWND red, HANDLE process, unsigned phase)
     if (!GetClientRect(host, &r) || r.right != 400 || r.bottom != 240 ||
         !ClientToScreen(host, &pt) || IsIconic(host)) return failure("host_geometry");
     if (!geometry(host, red, 160, 200, TRUE)) return failure("red_geometry");
-    if (!geometry(host, child, 40, 240, !hide_test || (phase != 1 && phase != 4))) return failure("child_geometry");
+#ifdef K1_N3
+    visible = TRUE;
+#ifdef K1_MOVE
+    if (phase) x = 80;
+#endif
+    if (process) fprintf(stderr, "K1N3 sample %s\n", visibility[phase]);
+#endif
+    if (!geometry(host, child, x, 240, visible)) return failure("child_geometry");
     if (GetTopWindow(host) != (red_top ? red : child)) return failure("order");
     screen = GetDC(NULL);
     if (!screen) return failure("screen");
     overlap = GetPixel(screen, pt.x + 220, pt.y + 120);
     strip = GetPixel(screen, pt.x + 100, pt.y + 120);
+#ifdef K1_N3
+    control = GetPixel(screen, pt.x + 340, pt.y + 120);
+    printf("edges=%s/%s old/new=%c%c\n", process ? "remote" : "local", visibility[phase],
+           color_code(GetPixel(screen, pt.x + 60, pt.y + 120)),
+           color_code(GetPixel(screen, pt.x + 300, pt.y + 120)));
+#else
     control = GetPixel(screen, pt.x + 320, pt.y + 120);
+#endif
     ReleaseDC(NULL, screen);
     printf("case=%s phase=%s top=%s overlap/strip/control_bgr=%08lx/%08lx/%08lx\n",
            process ? "remote" : "local", hide_test ? visibility[phase] : names[phase], red_top ? "red" : "producer",
@@ -390,6 +420,9 @@ static int scene(BOOL remote, BOOL separate)
             {
                 if (remote)
                 {
+#ifdef K1_N3
+                    fprintf(stderr, "K1N3 step %u\n", step);
+#endif
                     if (!PostMessageW(child, STEP, step - 1, 0) ||
                         !pump(pi.hProcess, step, 15000, FALSE)) goto end;
                 }

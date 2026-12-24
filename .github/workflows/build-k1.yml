@@ -9,6 +9,7 @@ on:
       - 'docs/wine-repro/wayland-k1/hide.list'
       - 'docs/wine-repro/wayland-k1/repaint.list'
       - 'docs/wine-repro/wayland-k1/auto.list'
+      - 'docs/wine-repro/wayland-k1/n3.list'
       - '.github/workflows/build-k1.yml'
   workflow_dispatch:
 
@@ -32,14 +33,15 @@ jobs:
           bash scripts/build-measure-bundle.sh repaint docs/wine-repro/wayland-k1/repaint.list
           (cd repaint && sha256sum -c SHA256SUMS)
           bash scripts/build-measure-bundle.sh auto docs/wine-repro/wayland-k1/auto.list
-          (
-            cd auto
+          bash scripts/build-measure-bundle.sh n3 docs/wine-repro/wayland-k1/n3.list
+          for bundle in auto n3; do (
+            cd "$bundle"
             set -e
             sed -i '/^echo done/,$d' run-measure.bat
             printf '%s\r\n' 'type exitcodes.txt > summary.txt' 'for %%F in (result-*.txt) do (' '  echo ==== %%F ====>>summary.txt' '  type "%%F" >>summary.txt' ')' 'echo Send summary.txt' 'pause' >> run-measure.bat
             sha256sum ./*.exe ./measure.manifest ./README.txt ./run-measure.bat > SHA256SUMS
             sha256sum -c SHA256SUMS
-          )
+          ); done
           cd out
           sha256sum -c SHA256SUMS
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -61,4 +63,9 @@ jobs:
         with:
           name: k1-auto
           path: auto/
+          retention-days: 30
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: k1-n3
+          path: n3/
           retention-days: 30

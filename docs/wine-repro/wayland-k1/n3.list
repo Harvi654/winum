@@ -1,0 +1,2 @@
+k1-move | docs/wine-repro/wayland-k1/k1.c | -DK1_AUTO -DK1_N3 -DK1_MOVE -lopengl32 -lgdi32 -luser32
+k1-frame | docs/wine-repro/wayland-k1/k1.c | -DK1_AUTO -DK1_N3 -lopengl32 -lgdi32 -luser32
