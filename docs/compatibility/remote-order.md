@@ -112,7 +112,10 @@ integration review. Its quiet show restores green like local Wayland,
 whereas the tested Windows VMs retained yellow until blue. Accelerated
 native behavior remains open. The [automatic observations](../wine-repro/wayland-k1/README.md#automatic-k1-observations)
 confirm local and remote agreement in all 28 phase pairs with A01 + B01.
-The B01-only hidden and shown phases still need automatic sampling.
+The [automatic B01 control](../wine-repro/wayland-k1/README.md#automatic-b01-control)
+found 14 differences in 28 phase pairs. The hidden repaint gave GGY
+remotely and KYY locally on both architectures. After show both gave GGY.
+Keep the hidden checkpoint in regression tests.
 
 ## Follow-up register
 

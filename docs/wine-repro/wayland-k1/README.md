@@ -526,5 +526,31 @@ treating generic GL pixel retention as a compatibility target.
 New KDE reports include `visual_local_remote_diffs` for each fully sampled
 pair. Entries give phase and local/remote codes. `none` only compares the
 two scenes within that invocation. Check exit, routing and trace evidence
-separately. Run B01 alone with the same bundle to resolve the earlier
-manual gaps during hide and show.
+separately.
+
+### Automatic B01 control
+
+B01 alone from the same paired build (33c2cca, RGB10, default routing)
+completed all six invocations with 56 KDE samples. Both architectures
+gave these sequences in the phase order above.
+
+| Probe | B01 local | B01 remote | Different phases per architecture |
+| --- | --- | --- | --- |
+| Original | GGR GRR BRR BRR CRR | GGR GGR BBR BBR CCR | 4 |
+| Hide | GGR KRR GGR BBR | GGR GGR GGR BBR | 1 |
+| Repaint | GGR KRR KYY GGY BBY | GGR GGR GGY GGY BBY | 2 |
+
+The local sequences match A01 + B01. Remote B01 differs from local in
+14 of 28 pairs across both architectures. After raising red, the overlap
+follows the producer through blue, the red repaint and cyan even though
+the window order reports red on top. During hide the exposed left strip
+stays green. After the hidden sibling repaint, yellow reaches the right
+control while green remains over the overlap (GGY). Both the Windows VMs
+and A01 + B01 instead show KYY at this point. On show both Wayland
+variants give GGY, so sampling only after show would miss the defect.
+
+B01 recorded one external chain creation for original and two each for
+hide and repaint per architecture. Queue/release counts were balanced
+(3/3, 2/2, 2/2) with no counted protocol errors. These counters alone
+cannot establish visibility. The comparison supports keeping A01 for
+integration review. Accelerated native results remain open.
