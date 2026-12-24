@@ -144,7 +144,9 @@ teardown. This review did not establish the complete lock graph. The
 ## K1-N4 controls for a separate experiment
 
 The [K1-N4 probe](../wine-repro/wayland-k1/n4.md) exercises the following controls.
-Both scenarios are source-based hypotheses. No causal link to AutoCAD
+The [first paired run](../wine-repro/wayland-k1/n4.md#first-paired-run)
+reached the observation limit for synchronous positioning and root
+destruction without A19. The A19 controls were incomplete. No causal link to AutoCAD
 or Inventor freezes has been established. The overlap probe does not
 exercise either scenario.
 

@@ -8,7 +8,7 @@ import time
 
 MODES = ("resume", "async", "ancestor", "sync", "destroy", "loss")
 MARK = re.compile(rb"K1N4 (warm|pause|enter|returned|draw_error|burst_done|helper_done|gate_timeout|"
-                  rb"action|self_exit|destroyed|positioned|position_error|resume|done|helper_failed)\b")
+                  rb"live2|live4|action|self_exit|destroyed|positioned|position_error|resume|done|helper_failed)\b")
 SLOT = re.compile(rb":d3dkmt:d3dkmt_swapchain_(queue_present|release_image) local \S+ index (0x[0-9a-f]+|[0-9]+)", re.I)
 TAGS = {
     b"created external swapchain": "chain",
@@ -82,35 +82,43 @@ def observe(mode, presenter, path):
     waiting = opened = None
     status = "setup"
     partial = b""
-    with path.open("xb") as log, path.open("rb") as reader:
+    with path.open("xb") as log:
         proc = subprocess.Popen([env["WINELOADER"], r"C:\k1.exe", mode], env=env,
-                                stdin=subprocess.DEVNULL, stdout=log, stderr=log)
+                                stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        # One pipe serializes small writes by the helper, host and Wine.
+        # Only the observer writes to the log. Drain through process exit.
+        reader = proc.stdout
+        os.set_blocking(reader.fileno(), False)
         try:
             while True:
-                lines = (partial + reader.read()).split(b"\n")
+                rc = proc.poll()
+                chunk = reader.read(262144) or b""
+                log.write(chunk)
+                lines = (partial + chunk).split(b"\n")
                 partial = lines.pop()
                 for line in lines:
                     event = parse(line)
                     if event and (event not in ("wayland", "x11") or event not in events):
                         events.append(event)
                 now = time.monotonic()
-                rc = proc.poll()
-                if opened is None:
+                if opened is None and rc is None:
                     status = gate(events, presenter)
                     waiting = (waiting or now) if status == "waiting" else None
                     if status == "drained" or (waiting and now - waiting >= .4):
                         opened = now
                         deadline = now + 5
                         control.touch(exist_ok=False)
-                if rc is not None and (mode != "loss" or rc != 71 or "helper_done" in events):
+                if not chunk and rc is not None and (mode != "loss" or rc != 71 or "helper_done" in events):
                     break
                 if now >= deadline:
                     break
-                time.sleep(.025)
+                if not chunk:
+                    time.sleep(.01)
         finally:
             if proc.poll() is None:
                 proc.kill()
                 proc.wait(timeout=3)
+            reader.close()
     if opened is not None:
         control.unlink()
     if "action" in events:
@@ -127,13 +135,15 @@ def observe(mode, presenter, path):
         fourth = "after_action"
     else:
         fourth = "unobserved"
+    # A missing marker on a normally exiting host is a measurement gap.
     complete = status in ("waiting", "drained") and (
+        rc != 0 or ("done" in after and fourth != "unobserved")) and (
         (mode == "loss" and rc == 71 and "self_exit" in after) or
         (mode != "loss" and rc in (0, 27, None) and "position_error" not in after))
     exit_code = "deadline" if rc is None else str(rc)
     print(f"mode={mode} gate={status} host_exit={exit_code} observed_ms={elapsed} "
           f"chains={events.count('chain')} wait_calls={events.count('wait')} "
-          f"fourth_return={fourth} "
+          f"fourth_return={fourth} live_draw_s={4 if 'live4' in after else 2 if 'live2' in after else '-'} "
           f"events={','.join(events[events.index('pause'):] if 'pause' in events else events[-20:])[:500]}",
           flush=True)
     return complete

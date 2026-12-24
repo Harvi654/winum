@@ -162,7 +162,7 @@ print("fixture=" + sys.argv[1] + "/" + sys.argv[2])
         for arch in ("i686", "x86_64"):
             archive.writestr(f"k1-n4-{arch}.exe", b"")
         archive.writestr("SHA256SUMS", hashlib.sha256(b"").hexdigest() + "  k1-n4-i686.exe\n")
-    script.write_text(launcher.replace("b52899a2fe455d79e480f4f0783632bb50de975a3fe57a22c7f241349f2c1d0b",
+    script.write_text(launcher.replace("c0506302df72b4914c21e503a277a71708873a558ff9030fb8739d043a1526c7",
                                        digest(cache / "k1-n4.zip")))
     result = subprocess.run(["bash", root / "run-n4.sh", root], env=env,
                             stdout=subprocess.PIPE, text=True, check=True)

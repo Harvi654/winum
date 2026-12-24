@@ -36,6 +36,11 @@ assert check(blocked + [warm[2]]) == "route"
 assert check(blocked[:4]+blocked[5:]) == "warmup"
 assert check(drained) == "route" and check(drained, True) == "drained"
 assert check(drained[:-1], True) != "drained"
+assert parse(b"K1N4 live2") == "live2"
+assert parse(b"K1N4 live4") == "live4"
+# The first A19 run had all four release calls but lost producer markers.
+assert check([line for line in drained if line != "K1N4 burst_done"], True) != "drained"
+assert check([line for line in drained if line != "K1N4 enter"], True) == "burst"
 
 with tempfile.TemporaryDirectory() as tmp:
     root = Path(tmp)
@@ -50,6 +55,8 @@ TRACE
 while [ ! -e n4-go ]; do sleep 0.02; done
 echo 'K1N4 action' >&2
 echo 'K1N4 resume' >&2
+echo 'K1N4 live2' >&2
+echo 'K1N4 returned' >&2
 echo 'K1N4 done' >&2
 """)
         writer.chmod(0o700)
@@ -58,3 +65,5 @@ echo 'K1N4 done' >&2
             assert not Path("n4-go").exists()
         assert ("gate=drained" if idx else "gate=waiting") in out.getvalue()
         assert "ABC" not in out.getvalue()
+        assert "live_draw_s=2" in out.getvalue()
+        assert (root / str(idx)).read_bytes().endswith(b"K1N4 done\n")
