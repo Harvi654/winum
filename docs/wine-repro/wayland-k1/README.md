@@ -41,6 +41,36 @@ balanced releases, ordered markers and the expected presenter startup
 trace. Startup alone cannot prove which thread handled every message.
 No color agreement or trace count alone establishes correctness.
 
+### K1-N3 results
+
+The paired KDE run (Wine trial 2924099, probe c01fc58) completed all
+eight invocations and 64 samples. Both x86_64 and i686 gave the same
+codes. Both variants include A01, B01 and RGB10. Each row gives the
+first and second quiet samples together because they were identical.
+
+| Change | Local on both builds | Remote A09 | Remote A09 + A19 | After blue, all paths |
+| --- | --- | --- | --- | --- |
+| Move 40 px right | KGGGR | KKRRR | KGGGR | KBBBR |
+| Frame change in place | GGGRR | KKRRR | GGGRR | BBBRR |
+
+All scenes began with GGGRR. Without A19 all four remote traces show
+change, hold, timer detach, then the first quiet marker. The missing
+green area exposed the black background and red sibling until the next
+swap. With A19 all four traces show presenter startup and no hold or
+timer detach during the quiet interval. The old edge cleared on move
+and the new edge filled. Every remote trace had two queues, two releases,
+no intervening queue and no counted protocol or GL errors.
+
+Without A19 the trace counted two external chain creations per invocation.
+With A19 it counted one despite two host create entries. The entry trace
+precedes forwarding to the presenter, which enters the same function.
+Use external creation counts for this comparison.
+
+Keep A19 for integration review. The evidence supports preservation at
+constant size with a responsive host. It cannot isolate the size check
+from the threading change or establish whether A09 is needed during a
+real resize. No native Windows N3 measurement is included here.
+
 ## Automatic color observations
 
 For new runs use the [combined bundle](https://github.com/Harvi654/winum/actions/runs/51438455001)
