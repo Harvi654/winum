@@ -141,7 +141,7 @@ Trace lock acquisition across surface, driver and display locks, including
 teardown. This review did not establish the complete lock graph. The
 [IME inversion](integration-risks.md) remains independent.
 
-## K1-N4 controls for a separate experiment
+## K1-N4 progress and host loss
 
 The [K1-N4 probe](../wine-repro/wayland-k1/n4.md) exercises the following controls.
 The [first paired run](../wine-repro/wayland-k1/n4.md#first-paired-run)
@@ -151,11 +151,24 @@ The [paired repeat](../wine-repro/wayland-k1/n4.md#paired-repeat-with-liveness-c
 recorded all 24 scenarios. Without A19, synchronous positioning, destruction
 and host loss left draw four active at the four-second check on both
 architectures. With A19 all four draws returned before every action.
-This supports progress during a UI pause. Recovery after host loss with
-a blocked producer still needs a separate presenter pause.
-No causal link to AutoCAD
-or Inventor freezes has been established. The overlap probe does not
-exercise either scenario.
+This supports progress during a UI pause.
+
+The [N4a presenter pause](../wine-repro/wayland-k1/n4.md#a19-host-loss-results)
+kept the UI pumping. A19 resumed on both architectures when the presenter
+was released. With the same full queue and an abrupt host exit, the helper
+confirmed host loss and a live fourth draw at both checks. No return was
+observed within the five-second observation window. Keep host-loss recovery
+open for integration. This does not establish a permanent wait, a B12
+result or a cause of AutoCAD or Inventor freezes.
+
+The [CPU wait](https://github.com/wine-mirror/wine/blob/6a4bd25bb98dd0a840bef4a5ee8e8f4e07f3a987/dlls/win32u/d3dkmt.c#L1964-L1995)
+waits on one handle without a timeout. The [server](https://github.com/wine-mirror/wine/blob/6a4bd25bb98dd0a840bef4a5ee8e8f4e07f3a987/server/d3dkmt.c#L798-L831)
+tracks the requested fence value. Image release and explicit swapchain
+destruction advance that fence. The wait does not directly observe host
+process exit. Checking a failed PRESENT post alone cannot wake a producer
+already waiting after three earlier posts. Evaluate cancellation for this
+remote swapchain generation, preserving server wait cleanup and normal
+backpressure while the host lives. Avoid a timeout on unrelated GPU waits.
 
 Use a disposable host, a producer that owns its child and calls
 SwapBuffers on that same thread, and an external watchdog. Warm up
