@@ -1,0 +1,146 @@
+"""K1-N4 external observer. Keep the trace local and report fixed tokens only."""
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import time
+
+MODES = ("resume", "async", "ancestor", "sync", "destroy", "loss")
+MARK = re.compile(rb"K1N4 (warm|pause|enter|returned|draw_error|burst_done|helper_done|gate_timeout|"
+                  rb"action|self_exit|destroyed|positioned|position_error|resume|done|helper_failed)\b")
+SLOT = re.compile(rb":d3dkmt:d3dkmt_swapchain_(queue_present|release_image) local \S+ index (0x[0-9a-f]+|[0-9]+)", re.I)
+TAGS = {
+    b"created external swapchain": "chain",
+    b"swapchain presenter window ": "presenter",
+    b":d3dkmt:d3dkmt_swapchain_acquire_image local ": "acquire",
+    b":d3dkmt:d3dkmt_swapchain_acquire_image returning ": "acquired",
+    b":d3dkmt:NtGdiDdDDIWaitForSynchronizationObjectFromCpu ".lower(): "wait",
+    b":d3dkmt:d3dkmt_swapchain_destroy ": "destroy_chain",
+    b":d3dkmt:NtGdiDdDDISignalSynchronizationObjectFromCpu ".lower(): "signal",
+    b":msg:send_inter_thread_message ": "send_pos",
+    b"winewayland.drv": "wayland",
+    b"winex11.drv": "x11",
+}
+
+
+def parse(line):
+    if match := MARK.match(line):
+        return match[1].decode()
+    if match := SLOT.search(line):
+        return ("q" if match[1].lower() == b"queue_present" else "r") + str(int(match[2], 0))
+    line = line.lower()
+    for tag, name in TAGS.items():
+        if tag in line and (name != "send_pos" or b"msg 80000001 " in line):
+            return name
+    return None
+
+
+def slots(events):
+    busy = set()
+    for event in events:
+        if not re.fullmatch("[qr][0-9]+", event):
+            continue
+        slot = int(event[1:])
+        if slot > 2 or (slot in busy) == (event[0] == "q"):
+            return None
+        busy.symmetric_difference_update({slot})
+    return busy
+
+
+def gate(events, presenter):
+    if events.count("pause") != 1 or events.count("warm") != 1:
+        return "setup"
+    split = events.index("pause")
+    warm, burst = events[:split], events[split+1:]
+    if ("wayland" not in warm or "x11" in events or events.count("chain") != 1
+            or events.count("presenter") != int(presenter) or "destroy_chain" in events):
+        return "route"
+    if slots(warm) != set() or sum(e.startswith("q") for e in warm) != 8:
+        return "warmup"
+    if burst.count("enter") != 4 or "draw_error" in burst:
+        return "burst"
+    busy = slots(burst)
+    if (busy == set() and burst.count("returned") == 4 and "burst_done" in burst
+            and sum(e.startswith("q") for e in burst) == 4):
+        return "drained"
+    last = burst[len(burst)-burst[::-1].index("enter"):]
+    if (busy == {0, 1, 2} and burst.count("returned") == 3 and
+            sum(e.startswith("q") for e in burst) == 3 and
+            last[:2] == ["acquire", "wait"] and "acquired" not in last):
+        return "waiting"
+    return "unconfirmed"
+
+
+def observe(mode, presenter, path):
+    control = Path("n4-go")
+    if control.exists() or Path.cwd() != Path(os.environ["WINEPREFIX"]) / "drive_c":
+        raise RuntimeError("Expected a fresh trial drive")
+    env = dict(os.environ, WINEDEBUG="-all,+pid,trace+loaddll,trace+wgl,trace+d3dkmt,trace+msg")
+    events = []
+    deadline = time.monotonic() + 30
+    waiting = opened = None
+    status = "setup"
+    partial = b""
+    with path.open("xb") as log, path.open("rb") as reader:
+        proc = subprocess.Popen([env["WINELOADER"], r"C:\k1.exe", mode], env=env,
+                                stdin=subprocess.DEVNULL, stdout=log, stderr=log)
+        try:
+            while True:
+                lines = (partial + reader.read()).split(b"\n")
+                partial = lines.pop()
+                for line in lines:
+                    event = parse(line)
+                    if event and (event not in ("wayland", "x11") or event not in events):
+                        events.append(event)
+                now = time.monotonic()
+                rc = proc.poll()
+                if opened is None:
+                    status = gate(events, presenter)
+                    waiting = (waiting or now) if status == "waiting" else None
+                    if status == "drained" or (waiting and now - waiting >= .4):
+                        opened = now
+                        deadline = now + 5
+                        control.touch(exist_ok=False)
+                if rc is not None and (mode != "loss" or rc != 71 or "helper_done" in events):
+                    break
+                if now >= deadline:
+                    break
+                time.sleep(.025)
+        finally:
+            if proc.poll() is None:
+                proc.kill()
+                proc.wait(timeout=3)
+    if opened is not None:
+        control.unlink()
+    if "action" in events:
+        idx = events.index("action")
+        status = gate(events[:idx], presenter)
+        after = events[idx+1:]
+    else:
+        status = "missing_action_" + status
+        after = []
+    elapsed = round((now-opened)*1000) if opened else 0
+    if status == "drained":
+        fourth = "before_action"
+    elif "returned" in after or "draw_error" in after:
+        fourth = "after_action"
+    else:
+        fourth = "unobserved"
+    complete = status in ("waiting", "drained") and (
+        (mode == "loss" and rc == 71 and "self_exit" in after) or
+        (mode != "loss" and rc in (0, 27, None) and "position_error" not in after))
+    exit_code = "deadline" if rc is None else str(rc)
+    print(f"mode={mode} gate={status} host_exit={exit_code} observed_ms={elapsed} "
+          f"chains={events.count('chain')} wait_calls={events.count('wait')} "
+          f"fourth_return={fourth} "
+          f"events={','.join(events[events.index('pause'):] if 'pause' in events else events[-20:])[:500]}",
+          flush=True)
+    return complete
+
+
+if __name__ == "__main__":
+    mode, variant, path = sys.argv[1:]
+    if mode not in MODES or variant not in ("a09", "a09-a19"):
+        sys.exit(2)
+    sys.exit(0 if observe(mode, variant == "a09-a19", Path(path)) else 2)

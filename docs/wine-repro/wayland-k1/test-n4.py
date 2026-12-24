@@ -1,0 +1,60 @@
+"""K1-N4 fixtures: real observer with a disposable trace writer, no Wine."""
+from contextlib import redirect_stdout, chdir
+from io import StringIO
+from pathlib import Path
+import tempfile
+from unittest.mock import patch
+from n4 import parse, gate, observe
+
+q = "0001:0002:trace:d3dkmt:d3dkmt_swapchain_queue_present local 0x7 index "
+r = "0008:0009:trace:d3dkmt:d3dkmt_swapchain_release_image local 0x4 index "
+acq = "0001:0002:trace:d3dkmt:d3dkmt_swapchain_acquire_image local 0x7 index ABC"
+wait = "0001:0002:trace:d3dkmt:NtGdiDdDDIWaitForSynchronizationObjectFromCpu params ABC"
+presenter = "trace:wgl:run_swapchain_presenter swapchain presenter window ABC"
+signal = "trace:d3dkmt:NtGdiDdDDISignalSynchronizationObjectFromCpu params ABC"
+assert parse(signal.encode()) == "signal"
+assert parse(b"trace:msg:send_inter_thread_message hwnd 123 msg 80000001 (foo)") == "send_pos"
+warm = ["trace:loaddll: Loaded winewayland.drv", "K1N4 warm",
+        "trace:wgl:create_opengl_swapchain Created external swapchain ABC/0x23"] + [q+"0", r+"0"]*8
+paused = warm + ["K1N4 pause"]
+for i in ("0", "0x1", "0x2"):
+    paused.extend(["K1N4 enter", acq, q+i, "K1N4 returned"])
+blocked = paused + ["K1N4 enter", acq, wait]
+drained = [presenter] + paused + [r+"0",r+"1",r+"2","K1N4 enter",acq,q+"0",
+                                   "K1N4 returned","K1N4 burst_done",r+"0"]
+
+
+def check(lines, a19=False):
+    return gate([parse(line.encode()) for line in lines], a19)
+
+
+assert check(blocked) == "waiting"
+assert check(blocked[:-1]) == "unconfirmed"
+assert check(blocked + [r+"1"]) != "waiting"
+assert check(blocked + ["trace:d3dkmt:d3dkmt_swapchain_acquire_image returning 0 index 1"]) != "waiting"
+assert check(blocked + [warm[2]]) == "route"
+assert check(blocked[:4]+blocked[5:]) == "warmup"
+assert check(drained) == "route" and check(drained, True) == "drained"
+assert check(drained[:-1], True) != "drained"
+
+with tempfile.TemporaryDirectory() as tmp:
+    root = Path(tmp)
+    drive = root / "drive_c"
+    drive.mkdir()
+    writer = root / "wine"
+    for idx, lines in enumerate((blocked, drained)):
+        writer.write_text("""#!/bin/sh
+cat >&2 <<'TRACE'
+""" + "\n".join(lines) + """
+TRACE
+while [ ! -e n4-go ]; do sleep 0.02; done
+echo 'K1N4 action' >&2
+echo 'K1N4 resume' >&2
+echo 'K1N4 done' >&2
+""")
+        writer.chmod(0o700)
+        with patch.dict("os.environ", WINEPREFIX=tmp, WINELOADER=str(writer)), chdir(drive), redirect_stdout(StringIO()) as out:
+            assert observe("resume", bool(idx), root / str(idx))
+            assert not Path("n4-go").exists()
+        assert ("gate=drained" if idx else "gate=waiting") in out.getvalue()
+        assert "ABC" not in out.getvalue()

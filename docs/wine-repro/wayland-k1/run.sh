@@ -3,13 +3,19 @@
 set -euo pipefail
 repo=Harvi654/winum
 name=winum-11.23-2-x86_64
-root=$(realpath "${1:?usage: run.sh WORK_DIRECTORY [--download-only|--rgb10|--b01|--a01-b01|--a09|--a09-a19] [--default-routing|--hide|--repaint|--auto|--n3]}")
+root=$(realpath "${1:?usage: run.sh WORK_DIRECTORY [--download-only|--rgb10|--b01|--a01-b01|--a09|--a09-a19] [--default-routing|--hide|--repaint|--auto|--n3|--n4]}")
 program=k1
 routing=forced
 modes=(original alpha8)
 auto=0
 n3=0
-if [[ $# == 3 && $3 == --n3 && ( $2 == --a09 || $2 == --a09-a19 || $2 == --download-only ) ]]; then
+n4=0
+if [[ $# == 3 && $3 == --n4 && ( $2 == --a09 || $2 == --a09-a19 ) ]]; then
+    n4=1
+    n3=1  # Same two Wine runtimes as N3.
+    routing=default
+    set -- "$1" "$2"
+elif [[ $# == 3 && $3 == --n3 && ( $2 == --a09 || $2 == --a09-a19 || $2 == --download-only ) ]]; then
     auto=1
     n3=1
     routing=default
@@ -46,7 +52,10 @@ fetch_zip() {
     fi
     echo "$digest  $file" | sha256sum -c -
 }
-if ((n3)); then
+if ((n4)); then
+    measure=k1-n4.zip
+    fetch_zip 17802590689 b52899a2fe455d79e480f4f0783632bb50de975a3fe57a22c7f241349f2c1d0b "$measure"
+elif ((n3)); then
     measure=k1-n3.zip
     fetch_zip 17798383238 242e78d2990473d0801f8435b1c4f5048854d9db2c733cb906146aa6d55793a7 "$measure"
 elif ((auto)); then
@@ -64,7 +73,7 @@ else
 fi
 python3 -m zipfile -e "$measure" bundle
 (cd bundle && sha256sum -c SHA256SUMS)
-echo "windows=$trial/$measure"
+if ((!n4)); then echo "windows=$trial/$measure"; fi
 if [[ ${2:-} == --download-only ]]; then exit 0; fi
 : "${WAYLAND_DISPLAY:?Start this test in a Wayland session}"
 if ((auto)); then
@@ -162,6 +171,28 @@ echo "helper_routing=$routing" | tee -a "$trial/summary.txt"
 timeout 30 "$WINESERVER" -w
 cd "$WINEPREFIX/drive_c"
 failed=0
+if ((n4)); then
+    for arch in x86_64 i686; do
+        cp "$trial/bundle/k1-n4-$arch.exe" k1.exe
+        cp k1.exe order-helper.exe
+        for mode in resume async ancestor sync destroy loss; do
+            echo "arch=$arch scenario=$mode" | tee -a "$trial/summary.txt"
+            rc=0
+            timeout -k 3 40 python3 -B "$here/n4.py" "$mode" "$variant" "$trial/$arch-$mode.log" |
+                tee -a "$trial/summary.txt" || rc=$?
+            cleanup
+            timeout 15 "$WINESERVER" -w
+            if ((rc)); then
+                echo "incomplete=$arch/$mode observer_exit=$rc" | tee -a "$trial/summary.txt"
+                failed=1
+                break
+            fi
+        done
+    done
+    echo "observer_failed=$failed" | tee -a "$trial/summary.txt"
+    echo "summary=$trial/summary.txt"
+    exit "$failed"
+fi
 run_case() {
     local arch=$1 mode=$2 option=$3 rc=0 log="$trial/$2/$1.log"
     cp "$trial/bundle/$program-$arch.exe" k1.exe

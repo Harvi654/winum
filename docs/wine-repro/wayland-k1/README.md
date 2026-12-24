@@ -1,5 +1,8 @@
 # K1 partial overlap measurement
 
+See [K1-N4 remote GL progress](n4.md) for the automated host pause,
+positioning and termination probes.
+
 ## K1-N3 quiet move and frame change
 
 The [N3 bundle](https://github.com/Harvi654/winum/actions/runs/51661428968)

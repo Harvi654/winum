@@ -151,3 +151,23 @@ print('visual_status=sampled')
                             stdout=subprocess.PIPE, text=True, check=True)
     combined = Path(result.stdout.split("combined_summary=")[1].strip()).read_text()
     assert combined.count("trace_complete=1") == 8 and combined.count("run_failed=0") == 2
+
+    # The N4 wrapper must launch every case in each fresh runtime prefix
+    # without invoking the capture path. The observer has its own live fixture.
+    shutil.copy(here / "run-n4.sh", root)
+    (root / "n4.py").write_text("""import sys
+print("fixture=" + sys.argv[1] + "/" + sys.argv[2])
+""")
+    with zipfile.ZipFile(cache / "k1-n4.zip", "w") as archive:
+        for arch in ("i686", "x86_64"):
+            archive.writestr(f"k1-n4-{arch}.exe", b"")
+        archive.writestr("SHA256SUMS", hashlib.sha256(b"").hexdigest() + "  k1-n4-i686.exe\n")
+    script.write_text(launcher.replace("b52899a2fe455d79e480f4f0783632bb50de975a3fe57a22c7f241349f2c1d0b",
+                                       digest(cache / "k1-n4.zip")))
+    result = subprocess.run(["bash", root / "run-n4.sh", root], env=env,
+                            stdout=subprocess.PIPE, text=True, check=True)
+    combined = Path(result.stdout.split("combined_summary=")[1].strip()).read_text()
+    assert combined.count("observer_failed=0") == 2 and "visual_status" not in combined
+    for variant in ("a09", "a09-a19"):
+        for mode in ("resume", "async", "ancestor", "sync", "destroy", "loss"):
+            assert combined.splitlines().count(f"fixture={mode}/{variant}") == 2
