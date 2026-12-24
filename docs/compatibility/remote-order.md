@@ -92,7 +92,7 @@ B01 ends with cyan covering the overlap after red repaints. Adding A01
 restores the red overlap while leaving the exposed cyan strip visible.
 Local controls were unchanged. Keep A01 for further integration testing.
 The manual observations support the ordering hypothesis. The early quiet
-raise still differs from generic Windows GL. The [parent commit check](../wine-repro/wayland-k1/README.md#parent-commit-check)
+raise still differs from both tested Windows GL paths. The [parent commit check](../wine-repro/wayland-k1/README.md#parent-commit-check)
 found matching client requests in both variants. The [default routing control](../wine-repro/wayland-k1/README.md#default-routing-results)
 reproduced the difference without the helper override. The [quiet visibility experiment](../wine-repro/wayland-k1/README.md#k1-n2-quiet-visibility)
 tests a separate transition.
@@ -109,8 +109,10 @@ yellow replaced green at the hidden overlap on generic Windows and
 with A01 + B01 on Wayland. The right edge changed to yellow in the B01
 remote report, but the observer saw no yellow overlap. Keep A01 for
 integration review. Its quiet show restores green like local Wayland,
-whereas the tested Windows VMs retained yellow until blue. Accelerated
-native behavior remains open. The [automatic observations](../wine-repro/wayland-k1/README.md#automatic-k1-observations)
+whereas the Windows VMs and the [Windows 11 dual-boot run](../wine-repro/wayland-k1/README.md#windows-11-dual-boot-reference)
+retained yellow until blue. All 56 dual-boot samples matched both VMs
+with a non-generic pixel format. Track this shared Wayland difference
+separately from remote ordering. The [automatic observations](../wine-repro/wayland-k1/README.md#automatic-k1-observations)
 confirm local and remote agreement in all 28 phase pairs with A01 + B01.
 The [automatic B01 control](../wine-repro/wayland-k1/README.md#automatic-b01-control)
 found 14 differences in 28 phase pairs. The hidden repaint gave GGY

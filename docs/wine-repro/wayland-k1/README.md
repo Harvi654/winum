@@ -77,8 +77,8 @@ The previous wl_subsurface@ counter missed other protocol ID formats.
 [Second build](https://github.com/Harvi654/winum/actions/runs/51334294385)
 at f7d2009. Windows 10 and 11 agreed across x86_64 and i686, local
 and remote. The first three phases matched the first build. All eight
-scenes reported format 4 with PFD_GENERIC_FORMAT set. No accelerated
-Windows reference has been established.
+scenes reported format 4 with PFD_GENERIC_FORMAT set. See the later
+[Windows 11 dual-boot reference](#windows-11-dual-boot-reference).
 
 | Phase | Left strip | Overlap | Right control |
 | --- | --- | --- | --- |
@@ -293,7 +293,7 @@ after red has redrawn. In B01 the producer covers the overlap. Adding A01
 keeps red visible there while cyan appears on the exposed left. This
 matches the native final state. The earlier GRR transition differs from
 the generic Windows quiet raise, which retained GGR and then showed BGR.
-No accelerated Windows reference or per-phase compositor capture is available.
+The [automatic observations](#automatic-k1-observations) below include repeated phases.
 
 In both remote-only B01 summaries, after the first release and before the
 second queue call, red was placed above the parent. There was no matching
@@ -401,7 +401,7 @@ desktop readback (generic format 4, RGB8, depth 16, stencil 8). The
 black strip and retained green overlap persisted across both middle
 samples. A green overlap alone does not establish that the hidden
 producer remained mapped. The underlying red child never redrew.
-No accelerated Windows reference was available.
+This measurement used VMs. The dual-boot repeat below agrees.
 
 Wayland colors are manual observations grouped by launch order on both
 architectures. The B01 remote report contained only GGR and BBR, so
@@ -497,8 +497,8 @@ counted framebuffer or protocol errors.
 A01 + B01 matches the local Wayland control and the native hidden repaint
 and final blue samples. Quiet hide and show still differ from the generic
 Windows reference. Do not require dropping the retained GL content on
-show based on this evidence alone. An accelerated native reference and
-phase-aligned Wayland capture would resolve different remaining questions.
+show based on this evidence alone. The following automatic runs cover both the
+hidden interval on Wayland and a non-generic Windows pixel format.
 
 ### Automatic K1 observations
 
@@ -520,8 +520,8 @@ matching queue/release counts (3/3, 2/2, 2/2 per architecture) and no
 counted protocol errors. The two platforms agree after sibling repaint
 and on every final sample. Six of fourteen phase codes differ per path.
 The same differences occur locally, so this comparison alone does not
-attribute them to remote routing. Repeat on accelerated Windows before
-treating generic GL pixel retention as a compatibility target.
+attribute them to remote routing. The dual-boot repeat below reproduces
+the same six differences.
 
 New KDE reports include `visual_local_remote_diffs` for each fully sampled
 pair. Entries give phase and local/remote codes. `none` only compares the
@@ -553,4 +553,28 @@ B01 recorded one external chain creation for original and two each for
 hide and repaint per architecture. Queue/release counts were balanced
 (3/3, 2/2, 2/2) with no counted protocol errors. These counters alone
 cannot establish visibility. The comparison supports keeping A01 for
-integration review. Accelerated native results remain open.
+integration review.
+
+### Windows 11 dual-boot reference
+
+The combined K1 bundle completed six invocations on Windows 11 in dual
+boot. All 24 pixel format reports across local, remote and helper contexts
+showed format 2, generic=0, RGBA 8/8/8/8, depth 32 and stencil 8. The
+probe records PFD_GENERIC_FORMAT, but does not identify the GPU or renderer.
+All exits and reported GL error counts were zero.
+
+All 56 foreground samples matched both VM reports, including repeated
+phases. The result headings, case lines (including raw desktop colors),
+sample lines and completion markers matched exactly. The Windows column
+in [automatic observations](#automatic-k1-observations) therefore also
+applies to this non-generic run.
+
+The remaining Wayland differences occur in original raised and blue,
+hide hidden and shown, and repaint hidden and shown. In particular,
+Windows retained KYY on show until the next producer swap. Both local
+Wayland and A01 + B01 remote restored GGY. This rules out a VM-only
+explanation for these observations. It does not establish a general
+requirement to retain stale pixels. Keep A01's ordering and hide fixes
+separate from any change to how the last frame is restored. A follow-up
+should correlate invalidation and paint delivery with the next swap
+before changing shared presentation behavior.
