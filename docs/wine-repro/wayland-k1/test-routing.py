@@ -171,3 +171,12 @@ print("fixture=" + sys.argv[1] + "/" + sys.argv[2])
     for variant in ("a09", "a09-a19"):
         for mode in ("resume", "async", "ancestor", "sync", "destroy", "loss"):
             assert combined.splitlines().count(f"fixture={mode}/{variant}") == 2
+
+    shutil.copy(cache / "k1-n4.zip", cache / "k1-n4a.zip")
+    script.write_text(launcher.replace("e3d646defb4739d22482fa39c7758c99892ea03f2d6f9a5e25ae5dbc42615132",
+                                       digest(cache / "k1-n4a.zip")))
+    result = subprocess.run(["bash", script, root, "--a09-a19", "--n4a"], env=env,
+                            stdout=subprocess.PIPE, text=True, check=True)
+    assert [s for s in result.stdout.splitlines() if s.startswith("fixture=")] == [
+        "fixture=present-resume/a09-a19", "fixture=present-loss/a09-a19"] * 2
+    assert subprocess.run(["bash", script, root, "--a09", "--n4a"], env=env).returncode == 2

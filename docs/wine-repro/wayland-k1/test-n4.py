@@ -4,7 +4,7 @@ from io import StringIO
 from pathlib import Path
 import tempfile
 from unittest.mock import patch
-from n4 import parse, gate, observe
+from n4 import parse, gate, observe, isolated_result
 
 q = "0001:0002:trace:d3dkmt:d3dkmt_swapchain_queue_present local 0x7 index "
 r = "0008:0009:trace:d3dkmt:d3dkmt_swapchain_release_image local 0x4 index "
@@ -67,3 +67,22 @@ echo 'K1N4 done' >&2
         assert "ABC" not in out.getvalue()
         assert "live_draw_s=2" in out.getvalue()
         assert (root / str(idx)).read_bytes().endswith(b"K1N4 done\n")
+
+held = [parse(line.encode()) for line in [presenter]+blocked]
+held.insert(held.index("pause"), parse(b"K1N4 parked"))
+assert gate(held, True, True) == "park"
+held.append(parse(b"K1N4 ui_pumped"))
+assert gate(held, True, True) == "waiting"
+assert gate(held, False, True) != "waiting"
+assert gate(held + ["unparked"], True, True) == "park"
+assert gate(held + ["r1", "q1", "returned", "burst_done", "r0", "r1", "r2"], True, True) == "unexpected_drain"
+resumed = ["resume", "unparked", "r1", "q1", "returned", "burst_done", "r0", "r1", "r2", "helper_done", "done"]
+assert isolated_result("present-resume", 0, resumed) == "resumed"
+for tag in ("r2", "unparked", "returned", "done"):
+    assert isolated_result("present-resume", 0, [e for e in resumed if e != tag]) == "incomplete"
+gone = ["self_exit", "host_gone2", "live2", "host_gone4", "live4"]
+assert isolated_result("present-loss", 71, gone) == "still_in_draw"
+assert isolated_result("present-loss", 71, gone[:-2]+["live4"]) == "incomplete"
+assert isolated_result("present-loss", 71, gone+["returned"]) == "returned_after_action"
+assert isolated_result("present-loss", 71, ["self_exit", "draw_error"]) == "draw_error"
+assert isolated_result("present-loss", 0, gone) == "incomplete"

@@ -3,14 +3,21 @@
 set -euo pipefail
 repo=Harvi654/winum
 name=winum-11.23-2-x86_64
-root=$(realpath "${1:?usage: run.sh WORK_DIRECTORY [--download-only|--rgb10|--b01|--a01-b01|--a09|--a09-a19] [--default-routing|--hide|--repaint|--auto|--n3|--n4]}")
+root=$(realpath "${1:?usage: run.sh WORK_DIRECTORY [--download-only|--rgb10|--b01|--a01-b01|--a09|--a09-a19] [--default-routing|--hide|--repaint|--auto|--n3|--n4|--n4a]}")
 program=k1
 routing=forced
 modes=(original alpha8)
 auto=0
 n3=0
 n4=0
-if [[ $# == 3 && $3 == --n4 && ( $2 == --a09 || $2 == --a09-a19 ) ]]; then
+scenarios=(resume async ancestor sync destroy loss)
+if [[ $# == 3 && $3 == --n4a && $2 == --a09-a19 ]]; then
+    n4=2
+    n3=1
+    routing=default
+    scenarios=(present-resume present-loss)
+    set -- "$1" "$2"
+elif [[ $# == 3 && $3 == --n4 && ( $2 == --a09 || $2 == --a09-a19 ) ]]; then
     n4=1
     n3=1  # Same two Wine runtimes as N3.
     routing=default
@@ -52,7 +59,10 @@ fetch_zip() {
     fi
     echo "$digest  $file" | sha256sum -c -
 }
-if ((n4)); then
+if ((n4 == 2)); then
+    measure=k1-n4a.zip
+    fetch_zip 17803856293 e3d646defb4739d22482fa39c7758c99892ea03f2d6f9a5e25ae5dbc42615132 "$measure"
+elif ((n4)); then
     measure=k1-n4.zip
     fetch_zip 17803625099 c0506302df72b4914c21e503a277a71708873a558ff9030fb8739d043a1526c7 "$measure"
 elif ((n3)); then
@@ -175,7 +185,7 @@ if ((n4)); then
     for arch in x86_64 i686; do
         cp "$trial/bundle/k1-n4-$arch.exe" k1.exe
         cp k1.exe order-helper.exe
-        for mode in resume async ancestor sync destroy loss; do
+        for mode in "${scenarios[@]}"; do
             echo "arch=$arch scenario=$mode" | tee -a "$trial/summary.txt"
             rc=0
             timeout -k 3 40 python3 -B "$here/n4.py" "$mode" "$variant" "$trial/$arch-$mode.log" |

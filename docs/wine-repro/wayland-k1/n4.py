@@ -6,8 +6,10 @@ import subprocess
 import sys
 import time
 
-MODES = ("resume", "async", "ancestor", "sync", "destroy", "loss")
+ISOLATED = ("present-resume", "present-loss")
+MODES = ISOLATED + ("resume", "async", "ancestor", "sync", "destroy", "loss")
 MARK = re.compile(rb"K1N4 (warm|pause|enter|returned|draw_error|burst_done|helper_done|gate_timeout|"
+                  rb"parked|unparked|no_presenter|park_failed|park_timeout|ui_pumped|host_gone2|host_gone4|"
                   rb"live2|live4|action|self_exit|destroyed|positioned|position_error|resume|done|helper_failed)\b")
 SLOT = re.compile(rb":d3dkmt:d3dkmt_swapchain_(queue_present|release_image) local \S+ index (0x[0-9a-f]+|[0-9]+)", re.I)
 TAGS = {
@@ -48,11 +50,16 @@ def slots(events):
     return busy
 
 
-def gate(events, presenter):
+def gate(events, presenter, isolated=False):
     if events.count("pause") != 1 or events.count("warm") != 1:
         return "setup"
     split = events.index("pause")
     warm, burst = events[:split], events[split+1:]
+    if isolated:
+        if (not presenter or warm.count("parked") != 1 or events.count("parked") != 1
+                or "unparked" in events or "park_timeout" in events or burst.count("ui_pumped") != 1):
+            return "park"
+        burst = [e for e in burst if e != "ui_pumped"]
     if ("wayland" not in warm or "x11" in events or events.count("chain") != 1
             or events.count("presenter") != int(presenter) or "destroy_chain" in events):
         return "route"
@@ -63,7 +70,7 @@ def gate(events, presenter):
     busy = slots(burst)
     if (busy == set() and burst.count("returned") == 4 and "burst_done" in burst
             and sum(e.startswith("q") for e in burst) == 4):
-        return "drained"
+        return "unexpected_drain" if isolated else "drained"
     last = burst[len(burst)-burst[::-1].index("enter"):]
     if (busy == {0, 1, 2} and burst.count("returned") == 3 and
             sum(e.startswith("q") for e in burst) == 3 and
@@ -72,7 +79,28 @@ def gate(events, presenter):
     return "unconfirmed"
 
 
+def isolated_result(mode, rc, after):
+    if "park_timeout" in after:
+        return "timeout"
+    if mode == "present-resume":
+        if (rc == 0 and after[:2] == ["resume", "unparked"] and after.count("returned") == 1
+                and "burst_done" in after and "helper_done" in after and "done" in after
+                and slots(["q0", "q1", "q2"] + after) == set()
+                and sum(e.startswith("q") for e in after) == 1 and "draw_error" not in after):
+            return "resumed"
+    elif rc == 71 and after[:1] == ["self_exit"] and "unparked" not in after:
+        if "draw_error" in after:
+            return "draw_error"
+        if "returned" in after:
+            return "returned_after_action"
+        if all(e in after for e in ("host_gone2", "live2", "host_gone4", "live4")):
+            return "still_in_draw"
+    return "incomplete"
+
+
 def observe(mode, presenter, path):
+    isolated = mode in ISOLATED
+    loss = mode.endswith("loss")
     control = Path("n4-go")
     if control.exists() or Path.cwd() != Path(os.environ["WINEPREFIX"]) / "drive_c":
         raise RuntimeError("Expected a fresh trial drive")
@@ -102,13 +130,13 @@ def observe(mode, presenter, path):
                         events.append(event)
                 now = time.monotonic()
                 if opened is None and rc is None:
-                    status = gate(events, presenter)
+                    status = gate(events, presenter, isolated)
                     waiting = (waiting or now) if status == "waiting" else None
                     if status == "drained" or (waiting and now - waiting >= .4):
                         opened = now
                         deadline = now + 5
                         control.touch(exist_ok=False)
-                if not chunk and rc is not None and (mode != "loss" or rc != 71 or "helper_done" in events):
+                if not chunk and rc is not None and (not loss or rc != 71 or "helper_done" in events):
                     break
                 if now >= deadline:
                     break
@@ -123,7 +151,7 @@ def observe(mode, presenter, path):
         control.unlink()
     if "action" in events:
         idx = events.index("action")
-        status = gate(events[:idx], presenter)
+        status = gate(events[:idx], presenter, isolated)
         after = events[idx+1:]
     else:
         status = "missing_action_" + status
@@ -138,11 +166,16 @@ def observe(mode, presenter, path):
     # A missing marker on a normally exiting host is a measurement gap.
     complete = status in ("waiting", "drained") and (
         rc != 0 or ("done" in after and fourth != "unobserved")) and (
-        (mode == "loss" and rc == 71 and "self_exit" in after) or
-        (mode != "loss" and rc in (0, 27, None) and "position_error" not in after))
+        (loss and rc == 71 and "self_exit" in after) or
+        (not loss and rc in (0, 27, None) and "position_error" not in after))
+    result = ""
+    if isolated:
+        outcome = isolated_result(mode, rc, after) if status == "waiting" else "incomplete"
+        complete = complete and outcome not in ("incomplete", "timeout")
+        result = f"result={outcome} "
     exit_code = "deadline" if rc is None else str(rc)
     print(f"mode={mode} gate={status} host_exit={exit_code} observed_ms={elapsed} "
-          f"chains={events.count('chain')} wait_calls={events.count('wait')} "
+          f"{result}chains={events.count('chain')} wait_calls={events.count('wait')} "
           f"fourth_return={fourth} live_draw_s={4 if 'live4' in after else 2 if 'live2' in after else '-'} "
           f"events={','.join(events[events.index('pause'):] if 'pause' in events else events[-20:])[:500]}",
           flush=True)
@@ -151,6 +184,6 @@ def observe(mode, presenter, path):
 
 if __name__ == "__main__":
     mode, variant, path = sys.argv[1:]
-    if mode not in MODES or variant not in ("a09", "a09-a19"):
+    if mode not in MODES or (mode in ISOLATED and variant != "a09-a19") or variant not in ("a09", "a09-a19"):
         sys.exit(2)
     sys.exit(0 if observe(mode, variant == "a09-a19", Path(path)) else 2)
