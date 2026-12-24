@@ -10,6 +10,8 @@ on:
       - 'docs/wine-repro/wayland-k1/repaint.list'
       - 'docs/wine-repro/wayland-k1/auto.list'
       - 'docs/wine-repro/wayland-k1/n3.list'
+      - 'docs/wine-repro/wayland-k1/n4.list'
+      - 'docs/wine-repro/wayland-k1/n4.c'
       - '.github/workflows/build-k1.yml'
   workflow_dispatch:
 
@@ -34,6 +36,15 @@ jobs:
           (cd repaint && sha256sum -c SHA256SUMS)
           bash scripts/build-measure-bundle.sh auto docs/wine-repro/wayland-k1/auto.list
           bash scripts/build-measure-bundle.sh n3 docs/wine-repro/wayland-k1/n3.list
+          bash scripts/build-measure-bundle.sh n4 docs/wine-repro/wayland-k1/n4.list
+          (
+            cd n4
+            echo 'Wayland probe only. Use run-n4.sh with the pinned trial runtime.' > README.txt
+            sha256sum ./*.exe ./measure.manifest ./README.txt > SHA256SUMS
+            sha256sum -c SHA256SUMS
+            mkdir ../n4-package
+            cp ./*.exe ./measure.manifest ./README.txt SHA256SUMS ../n4-package/
+          )
           for bundle in auto n3; do (
             cd "$bundle"
             set -e
@@ -68,4 +79,9 @@ jobs:
         with:
           name: k1-n3
           path: n3/
+          retention-days: 30
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: k1-n4
+          path: n4-package/
           retention-days: 30
