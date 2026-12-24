@@ -1,0 +1,17 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] win32u: Trace remote frame hold and timer detach for K1-N3.
+
+AI-assisted (Codex), LGPL-2.1-or-later. Diagnostic only.
+--- a/dlls/win32u/window.c
++++ b/dlls/win32u/window.c
+@@ -363,2 +363,3 @@
+     list_add_tail( &remote_handoffs, &hold->entry );
++    TRACE( "K1N3 hold\n" );
+     return TRUE;
+@@ -373,3 +374,6 @@
+         if (hold->root == root && (expire || !can_hold_frame( hold->surface )))
++        {
++            if (expire) TRACE( "K1N3 timer detach\n" );
+             end_handoff( hold, TRUE );
++        }
+     pthread_mutex_unlock( &surfaces_lock );
