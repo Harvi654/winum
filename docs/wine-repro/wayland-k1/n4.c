@@ -5,8 +5,27 @@
 
 static void mark(const char *event)
 {
-    fprintf(stderr, "K1N4 %s\n", event);
-    fflush(stderr);
+    char line[64];
+    DWORD size, written;
+    /* A CRT fprintf may split a marker across concurrent Wine trace lines. */
+    size = snprintf(line, sizeof(line), "K1N4 %s\n", event);
+    if (size >= sizeof(line) || !WriteFile(GetStdHandle(STD_ERROR_HANDLE), line, size, &written, NULL)
+        || written != size) ExitProcess(30);
+}
+
+static HANDLE fourth_start, owner;
+static LONG in_fourth;
+
+static DWORD WINAPI check_owner(void *unused)
+{
+    if (WaitForSingleObject(fourth_start, 20000) != WAIT_OBJECT_0) return 0;
+    for (int i = 0; i < 2; ++i)
+    {
+        if (WaitForSingleObject(owner, 2000) != WAIT_TIMEOUT) break;
+        if (!InterlockedCompareExchange(&in_fourth, 0, 0)) break;
+        mark(i ? "live4" : "live2");
+    }
+    return 0;
 }
 
 static int burst(HWND host)
@@ -19,6 +38,12 @@ static int burst(HWND host)
     role = "helper";
     view = gl_child(host, 40, 240);
     if (!view || !setup_gl(view, &dc, &rc)) return 10;
+    fourth_start = CreateEventW(NULL, TRUE, FALSE, NULL);
+    owner = OpenThread(SYNCHRONIZE, FALSE, GetCurrentThreadId());
+    if (!fourth_start || !owner) return 15;
+    HANDLE monitor = CreateThread(NULL, 0, check_owner, NULL, 0, NULL);
+    if (!monitor) return 16;
+    CloseHandle(monitor);
     mark("warm");
     for (i = 0; i < 8; ++i)
     {
@@ -36,8 +61,14 @@ static int burst(HWND host)
     for (i = 0; i < 4; ++i)
     {
         BOOL ok;
+        if (i == 3)
+        {
+            InterlockedExchange(&in_fourth, 1);
+            if (!SetEvent(fourth_start)) return 17;
+        }
         mark("enter");
         ok = draw(dc, TRUE, i % 2, FALSE);
+        if (i == 3) InterlockedExchange(&in_fourth, 0);
         mark(ok && !gl_errors ? "returned" : "draw_error");
         if (!ok || gl_errors) return 14;
     }
