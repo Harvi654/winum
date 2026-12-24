@@ -13,6 +13,42 @@ static void mark(const char *event)
         || written != size) ExitProcess(30);
 }
 
+/* N4a only. Park our own A19 presenter between messages, outside GL. */
+static HWND presenter;
+static HANDLE parked, release_presenter, host_process;
+static HHOOK hook;
+#define PARK_MESSAGE (WM_APP + 90)
+
+static LRESULT CALLBACK park_message(int code, WPARAM remove, LPARAM data)
+{
+    const MSG *msg = (const MSG *)data;
+    if (code == HC_ACTION && remove == PM_REMOVE && msg->hwnd == presenter && msg->message == PARK_MESSAGE)
+    {
+        mark("parked");
+        SetEvent(parked);
+        mark(WaitForSingleObject(release_presenter, 15000) == WAIT_OBJECT_0 ? "unparked" : "park_timeout");
+    }
+    return CallNextHookEx(NULL, code, remove, data);
+}
+
+static BOOL park_presenter(HWND host)
+{
+    DWORD pid, tid, start;
+    presenter = (HWND)GetPropW(host, L"__wine_swapchain_presenter");
+    if (!presenter) { mark("no_presenter"); return FALSE; }
+    tid = GetWindowThreadProcessId(presenter, &pid);
+    if (!tid || pid != GetCurrentProcessId() || tid == GetCurrentThreadId()) return FALSE;
+    parked = CreateEventW(NULL, TRUE, FALSE, NULL);
+    release_presenter = CreateEventW(NULL, TRUE, FALSE, NULL);
+    if (!parked || !release_presenter) return FALSE;
+    hook = SetWindowsHookExW(WH_GETMESSAGE, park_message, NULL, tid);
+    if (!hook || !PostMessageW(presenter, PARK_MESSAGE, 0, 0)) return FALSE;
+    start = GetTickCount();
+    while (WaitForSingleObject(parked, 0) != WAIT_OBJECT_0)
+        if (GetTickCount() - start > 2000 || !pump(NULL, 0, 20, FALSE)) return FALSE;
+    return TRUE;
+}
+
 static HANDLE fourth_start, owner;
 static LONG in_fourth;
 
@@ -23,12 +59,14 @@ static DWORD WINAPI check_owner(void *unused)
     {
         if (WaitForSingleObject(owner, 2000) != WAIT_TIMEOUT) break;
         if (!InterlockedCompareExchange(&in_fourth, 0, 0)) break;
+        if (host_process && WaitForSingleObject(host_process, 0) == WAIT_OBJECT_0)
+            mark(i ? "host_gone4" : "host_gone2");
         mark(i ? "live4" : "live2");
     }
     return 0;
 }
 
-static int burst(HWND host)
+static int burst(HWND host, BOOL isolated)
 {
     HWND view;
     HDC dc;
@@ -36,6 +74,12 @@ static int burst(HWND host)
     MSG msg;
     unsigned i;
     role = "helper";
+    if (isolated)
+    {
+        DWORD pid;
+        if (!GetWindowThreadProcessId(host, &pid) ||
+            !(host_process = OpenProcess(SYNCHRONIZE, FALSE, pid))) return 18;
+    }
     view = gl_child(host, 40, 240);
     if (!view || !setup_gl(view, &dc, &rc)) return 10;
     fourth_start = CreateEventW(NULL, TRUE, FALSE, NULL);
@@ -88,27 +132,31 @@ static int exercise(const char *mode)
     WCHAR cmd[128];
     HWND host;
     DWORD start;
-    BOOL ok;
+    BOOL isolated = !strcmp(mode, "present-loss") || !strcmp(mode, "present-resume");
+    BOOL ok, pumped = FALSE;
     host = CreateWindowW(L"K1Host", L"K1-N4", WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN | WS_VISIBLE,
                          80, 80, 500, 360, NULL, NULL, GetModuleHandleW(NULL), NULL);
     if (!host) return 20;
     si.cb = sizeof(si);
-    swprintf(cmd, 128, L"order-helper.exe child %lx", (unsigned long)(uintptr_t)host);
+    swprintf(cmd, 128, L"order-helper.exe %ls %lx", isolated ? L"monitor" : L"child", (unsigned long)(uintptr_t)host);
     if (!CreateProcessW(L"C:\\order-helper.exe", cmd, NULL, NULL, TRUE, 0, NULL, NULL, &si, &pi)) return 21;
     CloseHandle(pi.hThread);
     helper_pid = pi.dwProcessId;
     if (!pump(pi.hProcess, 1, 15000, FALSE) || !pump(pi.hProcess, 0, 400, FALSE)) return 22;
+    if (isolated && !park_presenter(host)) { mark("park_failed"); return 28; }
     mark("pause");
     if (!PostMessageW(child, STEP, 1, 0)) return 23;
     start = GetTickCount();
-    /* No dispatch here. The external observer checks the trace before acting. */
+    /* Only N4a dispatches here. The external observer checks the trace before acting. */
     while (GetFileAttributesW(L"C:\\n4-go") == INVALID_FILE_ATTRIBUTES)
     {
         if (GetTickCount() - start > 10000) { mark("gate_timeout"); return 24; }
-        Sleep(20);
+        if (!isolated) Sleep(20);
+        else if (!pump(NULL, 0, 20, FALSE)) return 29;
+        else if (!pumped && GetTickCount() - start >= 100) { mark("ui_pumped"); pumped = TRUE; }
     }
     mark("action");
-    if (!strcmp(mode, "loss"))
+    if (!strcmp(mode, "loss") || !strcmp(mode, "present-loss"))
     {
         mark("self_exit");
         TerminateProcess(GetCurrentProcess(), 71);
@@ -134,7 +182,9 @@ static int exercise(const char *mode)
         mark(ok ? "positioned" : "position_error");
     }
     mark("resume");
+    if (isolated && !SetEvent(release_presenter)) return 31;
     ok = pump(pi.hProcess, 0, 6500, TRUE);
+    if (hook) UnhookWindowsHookEx(hook);
     CloseHandle(pi.hProcess);
     if (host) DestroyWindow(host);
     mark(ok ? "done" : "helper_failed");
@@ -150,8 +200,8 @@ int main(int argc, char **argv)
     cls.lpszClassName = L"K1GL";
     cls.lpfnWndProc = DefWindowProcW;
     if (!RegisterClassW(&cls)) return 1;
-    if (argc == 3 && !strcmp(argv[1], "child"))
-        return burst((HWND)(uintptr_t)strtoull(argv[2], NULL, 16));
+    if (argc == 3 && (!strcmp(argv[1], "child") || !strcmp(argv[1], "monitor")))
+        return burst((HWND)(uintptr_t)strtoull(argv[2], NULL, 16), !strcmp(argv[1], "monitor"));
     if (argc != 2) { puts("Run this probe with run-n4.sh on Wayland."); return 2; }
     cls.style = 0;
     cls.lpszClassName = L"K1Host";
