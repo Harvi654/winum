@@ -4,7 +4,7 @@ from io import StringIO
 from pathlib import Path
 import tempfile
 from unittest.mock import patch
-from n4 import parse, gate, observe, isolated_result
+from n4 import parse, gate, observe, isolated_result, candidate_check
 
 q = "0001:0002:trace:d3dkmt:d3dkmt_swapchain_queue_present local 0x7 index "
 r = "0008:0009:trace:d3dkmt:d3dkmt_swapchain_release_image local 0x4 index "
@@ -86,3 +86,14 @@ assert isolated_result("present-loss", 71, gone[:-2]+["live4"]) == "incomplete"
 assert isolated_result("present-loss", 71, gone+["returned"]) == "returned_after_action"
 assert isolated_result("present-loss", 71, ["self_exit", "draw_error"]) == "draw_error"
 assert isolated_result("present-loss", 0, gone) == "incomplete"
+
+assert parse(b"trace:d3dkmt:wait_for_sync_cpu params 123") == "wait"
+assert parse(b"trace:d3dkmt:d3dkmt_swapchain_acquire_image Remote swapchain host exited") == "cancel"
+assert candidate_check("present-resume", "resumed", resumed)
+assert not candidate_check("present-resume", "resumed", resumed + ["cancel"])
+assert not candidate_check("present-loss", "still_in_draw", gone)
+for result, tag in (("draw_error", "draw_error"), ("returned_after_action", "returned")):
+    proof = ["self_exit", "cancel", tag]
+    assert candidate_check("present-loss", result, proof)
+    for bad in (["self_exit", tag], ["self_exit", tag, "cancel"], proof + ["q0"], proof + ["chain"]):
+        assert not candidate_check("present-loss", result, bad)

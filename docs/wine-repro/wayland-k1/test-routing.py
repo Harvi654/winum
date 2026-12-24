@@ -180,3 +180,19 @@ print("fixture=" + sys.argv[1] + "/" + sys.argv[2])
     assert [s for s in result.stdout.splitlines() if s.startswith("fixture=")] == [
         "fixture=present-resume/a09-a19", "fixture=present-loss/a09-a19"] * 2
     assert subprocess.run(["bash", script, root, "--a09", "--n4a"], env=env).returncode == 2
+
+    info.write_text(info.read_text().replace("2924099", "0fd88eb") +
+                    "382f17094b7b22fa  win32u-swapchain-host-exit.patch\n")
+    with tarfile.open(tar, "w:xz") as archive:
+        archive.add(package, arcname=package.name)
+    with zipfile.ZipFile(root / "3", "w") as archive:
+        archive.write(tar, tar.name)
+        archive.writestr(tar.name + ".sha256", digest(tar) + "  " + tar.name + "\n")
+    gh = root / "gh"
+    gh.write_text(gh.read_text().replace("id=2", "id=3").replace("k1-a09-a19", "k1-host-exit")
+                  .replace("test-k1-n3.yml 29240992e1c35cfd2a63b8ba9b23217881761680",
+                           "test-k1-host-exit.yml 0fd88eb5a22044c3ca2911eb6f48f6c1dbc9cfb5"))
+    result = subprocess.run(["bash", script, root, "--host-exit", "--n4a"], env=env,
+                            stdout=subprocess.PIPE, text=True, check=True)
+    assert result.stdout.count("fixture=present-resume/host-exit") == 2
+    assert result.stdout.count("fixture=present-loss/host-exit") == 2

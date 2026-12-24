@@ -13,6 +13,8 @@ MARK = re.compile(rb"K1N4 (warm|pause|enter|returned|draw_error|burst_done|helpe
                   rb"live2|live4|action|self_exit|destroyed|positioned|position_error|resume|done|helper_failed)\b")
 SLOT = re.compile(rb":d3dkmt:d3dkmt_swapchain_(queue_present|release_image) local \S+ index (0x[0-9a-f]+|[0-9]+)", re.I)
 TAGS = {
+    b":d3dkmt:wait_for_sync_cpu params ": "wait",
+    b":d3dkmt:d3dkmt_swapchain_acquire_image remote swapchain host exited": "cancel",
     b"created external swapchain": "chain",
     b"swapchain presenter window ": "presenter",
     b":d3dkmt:d3dkmt_swapchain_acquire_image local ": "acquire",
@@ -98,7 +100,18 @@ def isolated_result(mode, rc, after):
     return "incomplete"
 
 
-def observe(mode, presenter, path):
+def candidate_check(mode, outcome, after):
+    if mode == "present-resume":
+        return outcome == "resumed" and "cancel" not in after
+    if mode != "present-loss" or outcome not in ("draw_error", "returned_after_action"):
+        return False
+    if after.count("cancel") != 1 or any(e.startswith("q") or e == "chain" for e in after):
+        return False
+    end = "draw_error" if outcome == "draw_error" else "returned"
+    return after.index("self_exit") < after.index("cancel") < after.index(end)
+
+
+def observe(mode, presenter, path, candidate=False):
     isolated = mode in ISOLATED
     loss = mode.endswith("loss")
     control = Path("n4-go")
@@ -173,6 +186,10 @@ def observe(mode, presenter, path):
         outcome = isolated_result(mode, rc, after) if status == "waiting" else "incomplete"
         complete = complete and outcome not in ("incomplete", "timeout")
         result = f"result={outcome} "
+        if candidate:
+            passed = complete and candidate_check(mode, outcome, after)
+            result += f"progress_check={int(passed)} "
+            complete = passed
     exit_code = "deadline" if rc is None else str(rc)
     print(f"mode={mode} gate={status} host_exit={exit_code} observed_ms={elapsed} "
           f"{result}chains={events.count('chain')} wait_calls={events.count('wait')} "
@@ -184,6 +201,8 @@ def observe(mode, presenter, path):
 
 if __name__ == "__main__":
     mode, variant, path = sys.argv[1:]
-    if mode not in MODES or (mode in ISOLATED and variant != "a09-a19") or variant not in ("a09", "a09-a19"):
+    if mode not in MODES or variant not in ("a09", "a09-a19", "host-exit"):
         sys.exit(2)
-    sys.exit(0 if observe(mode, variant == "a09-a19", Path(path)) else 2)
+    if (mode in ISOLATED and variant == "a09") or (variant == "host-exit" and mode not in ISOLATED):
+        sys.exit(2)
+    sys.exit(0 if observe(mode, variant != "a09", Path(path), variant == "host-exit") else 2)

@@ -3,7 +3,7 @@
 set -euo pipefail
 repo=Harvi654/winum
 name=winum-11.23-2-x86_64
-root=$(realpath "${1:?usage: run.sh WORK_DIRECTORY [--download-only|--rgb10|--b01|--a01-b01|--a09|--a09-a19] [--default-routing|--hide|--repaint|--auto|--n3|--n4|--n4a]}")
+root=$(realpath "${1:?usage: run.sh WORK_DIRECTORY [--download-only|--rgb10|--b01|--a01-b01|--a09|--a09-a19|--host-exit] [--default-routing|--hide|--repaint|--auto|--n3|--n4|--n4a]}")
 program=k1
 routing=forced
 modes=(original alpha8)
@@ -11,7 +11,7 @@ auto=0
 n3=0
 n4=0
 scenarios=(resume async ancestor sync destroy loss)
-if [[ $# == 3 && $3 == --n4a && $2 == --a09-a19 ]]; then
+if [[ $# == 3 && $3 == --n4a && ( $2 == --a09-a19 || $2 == --host-exit ) ]]; then
     n4=2
     n3=1
     routing=default
@@ -98,10 +98,16 @@ if [[ -n $variant ]]; then
     if ((n3)); then
         run=51661323775
         revision=29240992e1c35cfd2a63b8ba9b23217881761680
+        workflow=test-k1-n3.yml
+        if [[ $variant == host-exit ]]; then
+            run=51675898810
+            revision=0fd88eb5a22044c3ca2911eb6f48f6c1dbc9cfb5
+            workflow=test-k1-host-exit.yml
+        fi
         endpoint="repos/$repo/actions/runs/$run"
         state=$(gh api "$endpoint" --jq '[.path,.head_sha,.conclusion] | join(" ")')
-        if [[ $state != ".github/workflows/test-k1-n3.yml $revision success" ]]; then
-            echo "K1-N3 build $run is not ready or failed verification." >&2
+        if [[ $state != ".github/workflows/$workflow $revision success" ]]; then
+            echo "K1 build $run is not ready or failed verification." >&2
             exit 1
         fi
         artifact=$(gh api "$endpoint/artifacts" --jq ".artifacts[] | select(.name == \"k1-$variant\" and .expired == false) | [.id,.digest] | @tsv")
@@ -139,7 +145,10 @@ if [[ -n $variant ]]; then
         if ((n3)); then
             grep -Fx '2ed6dc81af7fc053  win32u-remote-frame-handoff.patch' "$name/BUILDINFO"
             grep -Fx '3a06503a2a896bb9  k1-n3-trace.patch' "$name/BUILDINFO"
-            if [[ $variant == a09-a19 ]]; then
+            if [[ $variant == host-exit ]]; then
+                grep -Fx '382f17094b7b22fa  win32u-swapchain-host-exit.patch' "$name/BUILDINFO"
+            fi
+            if [[ $variant == a09-a19 || $variant == host-exit ]]; then
                 grep -Fx '3a27777d3a3a4fdf  win32u-presenter.patch' "$name/BUILDINFO"
             elif grep -Fq 'win32u-presenter.patch' "$name/BUILDINFO"; then
                 exit 1
