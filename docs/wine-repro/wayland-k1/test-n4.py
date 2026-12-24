@@ -92,8 +92,49 @@ assert parse(b"trace:d3dkmt:d3dkmt_swapchain_acquire_image Remote swapchain host
 assert candidate_check("present-resume", "resumed", resumed)
 assert not candidate_check("present-resume", "resumed", resumed + ["cancel"])
 assert not candidate_check("present-loss", "still_in_draw", gone)
-for result, tag in (("draw_error", "draw_error"), ("returned_after_action", "returned")):
-    proof = ["self_exit", "cancel", tag]
-    assert candidate_check("present-loss", result, proof)
-    for bad in (["self_exit", tag], ["self_exit", tag, "cancel"], proof + ["q0"], proof + ["chain"]):
-        assert not candidate_check("present-loss", result, bad)
+assert parse(b"K1N4 helper_exit_3221225477") == "helper_exit_3221225477"
+proof = ["self_exit", "cancel", "returned", "burst_done", "helper_done", "helper_exit_0"]
+def check_loss(events, ms=10):
+    return candidate_check("present-loss", isolated_result("present-loss", 71, events), events, ms)
+
+
+assert check_loss(proof) and check_loss(proof, 1000)
+assert not check_loss(proof, 4000)
+for tag in proof:
+    assert not check_loss([e for e in proof if e != tag])
+for bad in (proof[:3], proof[:-1]+["helper_exit_3221225477"], proof + ["chain"],
+            proof + ["q0"], proof + ["cancel"], ["self_exit", "cancel", "draw_error", "helper_exit_14"]):
+    assert not check_loss(bad)
+
+
+# Exercise the pipe reader with the host exiting before the independent witness.
+with tempfile.TemporaryDirectory() as tmp:
+    root = Path(tmp)
+    drive = root / "drive_c"
+    drive.mkdir()
+    writer = root / "wine"
+    cancel = "trace:d3dkmt:d3dkmt_swapchain_acquire_image Remote swapchain host exited"
+    for idx, (delay, code) in enumerate(((0, 0), (0, 55), (1.1, 0))):
+        writer.write_text("""#!/bin/sh
+cat >&2 <<'TRACE'
+""" + "\n".join([presenter]+warm+["K1N4 parked"]+blocked[len(warm):]+["K1N4 ui_pumped"]) + """
+TRACE
+while [ ! -e n4-go ]; do sleep 0.02; done
+echo 'K1N4 action' >&2
+echo 'K1N4 self_exit' >&2
+(
+sleep """ + str(delay) + """
+echo '""" + cancel + """' >&2
+echo 'K1N4 returned' >&2
+echo 'K1N4 burst_done' >&2
+echo 'K1N4 helper_done' >&2
+sleep 0.1
+echo 'K1N4 helper_exit_""" + str(code) + """' >&2
+) &
+exit 71
+""")
+        writer.chmod(0o700)
+        with patch.dict("os.environ", WINEPREFIX=tmp, WINELOADER=str(writer)), chdir(drive), redirect_stdout(StringIO()) as out:
+            assert observe("present-loss", True, root / str(idx), True) == (idx == 0)
+        assert f"progress_check={int(idx == 0)}" in out.getvalue()
+        assert f"helper_exit={code} " in out.getvalue()

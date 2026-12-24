@@ -10,7 +10,7 @@ ISOLATED = ("present-resume", "present-loss")
 MODES = ISOLATED + ("resume", "async", "ancestor", "sync", "destroy", "loss")
 MARK = re.compile(rb"K1N4 (warm|pause|enter|returned|draw_error|burst_done|helper_done|gate_timeout|"
                   rb"parked|unparked|no_presenter|park_failed|park_timeout|ui_pumped|host_gone2|host_gone4|"
-                  rb"live2|live4|action|self_exit|destroyed|positioned|position_error|resume|done|helper_failed)\b")
+                  rb"helper_exit_[0-9]{1,10}|witness_failed|live2|live4|action|self_exit|destroyed|positioned|position_error|resume|done|helper_failed)\b")
 SLOT = re.compile(rb":d3dkmt:d3dkmt_swapchain_(queue_present|release_image) local \S+ index (0x[0-9a-f]+|[0-9]+)", re.I)
 TAGS = {
     b":d3dkmt:wait_for_sync_cpu params ": "wait",
@@ -100,15 +100,17 @@ def isolated_result(mode, rc, after):
     return "incomplete"
 
 
-def candidate_check(mode, outcome, after):
+def candidate_check(mode, outcome, after, cancel_ms=None):
     if mode == "present-resume":
         return outcome == "resumed" and "cancel" not in after
-    if mode != "present-loss" or outcome not in ("draw_error", "returned_after_action"):
+    if mode != "present-loss" or outcome != "returned_after_action":
         return False
-    if after.count("cancel") != 1 or any(e.startswith("q") or e == "chain" for e in after):
+    if cancel_ms is None or not 0 <= cancel_ms <= 1000:
         return False
-    end = "draw_error" if outcome == "draw_error" else "returned"
-    return after.index("self_exit") < after.index("cancel") < after.index(end)
+    if any(e.startswith("q") or e in ("chain", "draw_error", "witness_failed") for e in after):
+        return False
+    order = ["self_exit", "cancel", "returned", "burst_done", "helper_done", "helper_exit_0"]
+    return [e for e in after if e in order or e.startswith("helper_exit_")] == order
 
 
 def observe(mode, presenter, path, candidate=False):
@@ -120,7 +122,8 @@ def observe(mode, presenter, path, candidate=False):
     env = dict(os.environ, WINEDEBUG="-all,+pid,trace+loaddll,trace+wgl,trace+d3dkmt,trace+msg")
     events = []
     deadline = time.monotonic() + 30
-    waiting = opened = None
+    waiting = opened = exit_seen = cancel_ms = None
+    helper_exit = None
     status = "setup"
     partial = b""
     with path.open("xb") as log:
@@ -141,6 +144,12 @@ def observe(mode, presenter, path, candidate=False):
                     event = parse(line)
                     if event and (event not in ("wayland", "x11") or event not in events):
                         events.append(event)
+                        if event == "self_exit":
+                            exit_seen = time.monotonic()
+                        elif event == "cancel" and exit_seen is not None:
+                            cancel_ms = (time.monotonic() - exit_seen) * 1000
+                        elif event.startswith("helper_exit_"):
+                            helper_exit = int(event.split("_")[-1])
                 now = time.monotonic()
                 if opened is None and rc is None:
                     status = gate(events, presenter, isolated)
@@ -149,7 +158,8 @@ def observe(mode, presenter, path, candidate=False):
                         opened = now
                         deadline = now + 5
                         control.touch(exist_ok=False)
-                if not chunk and rc is not None and (not loss or rc != 71 or "helper_done" in events):
+                finished = helper_exit is not None if isolated else "helper_done" in events
+                if not chunk and rc is not None and (not loss or rc != 71 or finished):
                     break
                 if now >= deadline:
                     break
@@ -186,8 +196,11 @@ def observe(mode, presenter, path, candidate=False):
         outcome = isolated_result(mode, rc, after) if status == "waiting" else "incomplete"
         complete = complete and outcome not in ("incomplete", "timeout")
         result = f"result={outcome} "
+        if loss:
+            result += f"helper_exit={helper_exit if helper_exit is not None else '-'} "
+            result += f"cancel_ms={round(cancel_ms, 2) if cancel_ms is not None else '-'} "
         if candidate:
-            passed = complete and candidate_check(mode, outcome, after)
+            passed = complete and candidate_check(mode, outcome, after, cancel_ms)
             result += f"progress_check={int(passed)} "
             complete = passed
     exit_code = "deadline" if rc is None else str(rc)

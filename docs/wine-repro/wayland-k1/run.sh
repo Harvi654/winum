@@ -60,8 +60,8 @@ fetch_zip() {
     echo "$digest  $file" | sha256sum -c -
 }
 if ((n4 == 2)); then
-    measure=k1-n4a.zip
-    fetch_zip 17803856293 e3d646defb4739d22482fa39c7758c99892ea03f2d6f9a5e25ae5dbc42615132 "$measure"
+    measure=k1-n4a-witness.zip
+    fetch_zip 17805521232 25b4d151b30f3d27772b861972513f0419b4f9ee183e2fe76a642fa13c3521ad "$measure"
 elif ((n4)); then
     measure=k1-n4.zip
     fetch_zip 17803625099 c0506302df72b4914c21e503a277a71708873a558ff9030fb8739d043a1526c7 "$measure"
