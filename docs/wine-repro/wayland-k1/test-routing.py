@@ -226,30 +226,32 @@ print("fixture=" + sys.argv[1] + "/" + sys.argv[2])
     for mode in ("present-resume", "present-loss", "lock-resume", "lock-before", "lock-after"):
         assert combined.splitlines().count(f"fixture={mode}/host-exit-v2") == 2
 
-    # v3 has its own runtime, probe and two more scenarios.
+    # v3 and v4 have their own runtime, another probe and two more scenarios.
     v2_gh, v2_script, v2_info, v2_zip = gh.read_text(), script.read_text(), info.read_text(), (root / "3").read_bytes()
-    info.write_text(v2_info.replace("88fab6e", "a2d91a2").replace(
-        "070cfb93511b4e90  server-keyed-mutex-handle-owner.patch",
-        "2d035f92b32cf930  server-keyed-mutex-handle-owner.patch\n208ef9b7688b3b37  server-keyed-mutex-64bit-key.patch")
-        .replace("bb2031efdb98608c", "81110ee84a91ff1a"))
-    with tarfile.open(tar, "w:xz") as archive:
-        archive.add(package, arcname=package.name)
-    with zipfile.ZipFile(root / "3", "w") as archive:
-        archive.write(tar, tar.name)
-        archive.writestr(tar.name + ".sha256", digest(tar) + "  " + tar.name + "\n")
-    gh.write_text(v2_gh.replace("k1-host-exit-v2", "k1-host-exit-v3").replace(
-        "test-k1-host-exit-v3.yml 88fab6e0fefa48eca96301148d085c6b838d48b0",
-        "test-k1-host-exit-v3.yml a2d91a26df001e74f3b2f44cf1097ef99d0f7461"))
-    shutil.copy(cache / "k1-n4.zip", cache / "k1-n4a-reparent.zip")
-    script.write_text(v2_script.replace("15affc65953375454c5d768554b48976100c19a90fc3ac2ebc4863c006337176",
-                                        digest(cache / "k1-n4a-reparent.zip")))
-    shutil.copy(here / "run-host-exit-v3.sh", root)
-    result = subprocess.run(["bash", root / "run-host-exit-v3.sh", root], env=env,
-                            stdout=subprocess.PIPE, text=True, check=True)
-    combined = Path(result.stdout.split("combined_summary=")[1].strip()).read_text()
-    for mode in ("present-resume", "present-loss", "present-reparent",
-                 "lock-resume", "lock-before", "lock-after", "lock-owned"):
-        assert combined.splitlines().count(f"fixture={mode}/host-exit-v3") == 2
+    for version, commit, server in (("v3", "a2d91a26df001e74f3b2f44cf1097ef99d0f7461", "2d035f92b32cf930"),
+                                    ("v4", "8c32d62982eeab4aeaeb39e17da6b81ff7acf2d2", "f19e335b3e838da3")):
+        info.write_text(v2_info.replace("88fab6e", commit[:7]).replace(
+            "070cfb93511b4e90  server-keyed-mutex-handle-owner.patch",
+            server + "  server-keyed-mutex-handle-owner.patch\n208ef9b7688b3b37  server-keyed-mutex-64bit-key.patch")
+            .replace("bb2031efdb98608c", "81110ee84a91ff1a"))
+        with tarfile.open(tar, "w:xz") as archive:
+            archive.add(package, arcname=package.name)
+        with zipfile.ZipFile(root / "3", "w") as archive:
+            archive.write(tar, tar.name)
+            archive.writestr(tar.name + ".sha256", digest(tar) + "  " + tar.name + "\n")
+        gh.write_text(v2_gh.replace("k1-host-exit-v2", "k1-host-exit-" + version).replace(
+            f"test-k1-host-exit-{version}.yml 88fab6e0fefa48eca96301148d085c6b838d48b0",
+            f"test-k1-host-exit-{version}.yml {commit}"))
+        shutil.copy(cache / "k1-n4.zip", cache / "k1-n4a-reparent.zip")
+        script.write_text(v2_script.replace("15affc65953375454c5d768554b48976100c19a90fc3ac2ebc4863c006337176",
+                                            digest(cache / "k1-n4a-reparent.zip")))
+        shutil.copy(here / f"run-host-exit-{version}.sh", root)
+        result = subprocess.run(["bash", root / f"run-host-exit-{version}.sh", root], env=env,
+                                stdout=subprocess.PIPE, text=True, check=True)
+        combined = Path(result.stdout.split("combined_summary=")[1].strip()).read_text()
+        for mode in ("present-resume", "present-loss", "present-reparent",
+                     "lock-resume", "lock-before", "lock-after", "lock-owned"):
+            assert combined.splitlines().count(f"fixture={mode}/host-exit-{version}") == 2
     gh.write_text(v2_gh)
     script.write_text(v2_script)
     info.write_text(v2_info)
