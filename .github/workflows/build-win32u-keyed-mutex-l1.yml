@@ -4,7 +4,7 @@ on:
   push:
     branches: ['topic/compatibility-guide']
     paths:
-      - 'patches/candidates/server-keyed-mutex-handle-owner-v2/*.patch'
+      - 'patches/candidates/server-keyed-mutex-handle-owner-v3/*.patch'
       - 'patches/candidates/server-keyed-mutex-64bit-key/*.patch'
       - 'docs/wine-repro/win32u-keyed-mutex-owner-exit/handoff.*'
       - '.github/workflows/build-win32u-keyed-mutex-l1.yml'
@@ -36,7 +36,7 @@ jobs:
           tar -xJf "$work/wine.tar.xz" -C "$work"
           src="$work/wine-11.23"
           # Only the test itself. The rest needs the trial stack.
-          for name in server-keyed-mutex-handle-owner-v2/server-keyed-mutex-handle-owner server-keyed-mutex-64bit-key/server-keyed-mutex-64bit-key; do
+          for name in server-keyed-mutex-handle-owner-v3/server-keyed-mutex-handle-owner server-keyed-mutex-64bit-key/server-keyed-mutex-64bit-key; do
             awk '/^diff --git /{on = ($3 == "a/dlls/win32u/tests/d3dkmt.c")} on' "patches/candidates/$name.patch" > "$work/test.patch"
             test -s "$work/test.patch"
             patch -d "$src" -p1 --fuzz=0 < "$work/test.patch"

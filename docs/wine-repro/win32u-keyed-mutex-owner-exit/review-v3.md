@@ -9,15 +9,16 @@ findings are in [review-v2.md](review-v2.md).
 | server-keyed-mutex-64bit-key | approved as a candidate |
 | win32u-swapchain-host-exit-v3 | conditional approval, for further validation |
 
-All three stay frozen for comparison. Fixes go into a later version.
+All three stay frozen for comparison. The fixes are in
+[server-keyed-mutex-handle-owner-v3](../../../patches/candidates/server-keyed-mutex-handle-owner-v3/README.md).
 
 | Finding | State |
 | --- | --- |
-| R08 killed waiters leave objects behind | reproduced in Wine. Windows run open. Not fixed |
-| R09 observer accepts a chain without proof | reproduced and fixed. KDE logs to be judged again |
-| R10 allocation failure after the mutex changed hands | read, agreed. Not reproduced, not fixed |
-| R11 Wine test lifetime and pending evidence | read, agreed. Not fixed |
-| R12 timeout before the release | Wine behaviour observed. Windows run open |
+| R08 killed waiters leave objects behind | reproduced, measured on Windows, fixed in v3 |
+| R09 observer accepts a chain without proof | reproduced and fixed. The KDE logs passed again |
+| R10 allocation failure after the mutex changed hands | first path reproduced, both fixed in v3 |
+| R11 Wine test lifetime and pending evidence | rewritten in v3. Windows run open |
+| R12 timeout before the release | measured. Windows and Wine are the same, no change |
 
 ## R08: what a killed waiter leaves behind
 
@@ -58,14 +59,19 @@ GetProcessHandleCount() did not change in Wine even in the control, so
 leak.c tries the handle values instead. On Windows it also prints the pool
 quota (lines info=). Those lines vary and are not compared.
 
-**Open question for Windows:** do handles or threads stay behind there? The
-number of handles in the control may differ, because D3DKMT handles are not
-process handles on Windows.
+**Windows 10 and 11, 2026-12-25:** nothing stays behind. All killed cases are
+0 / 0 on both architectures, and the control is 40 / 40, so the count works.
+A control reads -1 and -2 in Wine after the mutex handles are closed, because
+D3DKMT handles are process handles there. On Windows they are not.
 
-Design for the fix, not started: the end of a thread must end its waits. The
-server would unlink the wait, close its handle in the process and drop the
-thread reference. A mutex that was already given to the thread stays locked
-by its handle, as measured in handoff.c. It must not be abandoned.
+Fixed in v3: the end of a thread ends its waits. The server unlinks them and
+closes their handles. A mutex that was already given to the thread stays
+locked by its handle, as measured in handoff.c, and is not abandoned.
+leak.c now gives 0 / 0 in Wine too.
+
+From the source, not measured: d3dkmt_sync_wait leaves the wait handle to the
+client in the same way, so a thread killed there probably loses it too. That
+is existing Wine code and not changed here.
 
 ## R09: the observer did not know the chains
 
@@ -88,17 +94,23 @@ python3 -B "$K1_DIR/n4.py" --replay TRIAL_DIRECTORY
 ```
 
 In the container the new observer accepted 12 of 12 live runs of the two
-scenarios with v3, and still judges a stored v2 log as stranded. The KDE logs of
-2026-12-25 are not judged again yet.
+scenarios with v3, and still judges a stored v2 log as stranded. The
+maintainer judged the KDE logs of 2026-12-25 again with c8ada27: four of four
+recovered. In both lock-owned runs the producer drew on the second chain and
+the host showed it.
 
 ## R10: failure after the mutex changed hands
 
 From the source. In d3dkmt_mutex_acquire the server makes the caller the
 owner and then calls set_reply_data(), which can fail with no memory. The
 client sees an error, but its handle owns the mutex. The collected grant has
-the same order. The next version must prepare the reply first, and can hand
-over the buffer that the wait already allocated. It needs a test with a
-forced allocation failure.
+the same order.
+
+Reproduced with [alloc.sh](alloc.sh), which makes one allocation size fail in
+wineserver. With v2 the failed acquire of a free mutex left it locked, and
+everything after that failed. That hides the second path, so for a collected
+grant v2 is only read, not shown. With v3 the mutex stays free, and a waiter
+gets its data although allocation fails at that moment.
 
 ## R11: the Wine test
 
@@ -107,6 +119,13 @@ could use parameters that are gone. The event "started" comes before the
 acquire, so it does not prove a registered wait. Suspending a thread may also
 catch it before the wait, or with a client lock held. The next version must
 change this, and be repeated under CPU load.
+
+Done in v3. No public call shows that a thread waits, so the handover test
+looks at the result: if a newcomer gets the released mutex, the waiter was
+not waiting yet, and the test starts again with a longer delay. leak.c with a
+debugger is the stronger evidence. Six runs with eight busy processes on four
+cores had no failure and needed no second attempt. test_keyed_mutex_close
+still relies on a delay of 200 ms.
 
 ## R12: a timeout that passed before the release
 
@@ -125,15 +144,16 @@ Observed with the candidates, both architectures:
 | 200 releases at about the end of the timeout | 0 lost, 0 owned twice |
 
 The server does not know the timeout, so it cannot skip such a waiter.
-**Hypothesis:** Windows ends the wait at its deadline even if the thread does
-not run, so the waiter times out and the next one gets the mutex. Nothing is
-changed before Windows has answered.
+The hypothesis was that Windows ends the wait at its deadline even if the
+thread does not run. **It was wrong.** Windows 10 and 11 print the same text
+as Wine in every case, on both architectures, with 0 lost and 0 owned twice
+in 800 rounds. Nothing changes.
 
 ## Windows run
 
-The workflow build-win32u-keyed-mutex-measure builds the artifact
-win32u-keyed-mutex-waits from [waits.list](waits.list). It takes about two
-minutes.
+Done on 2026-12-25 with the artifact win32u-keyed-mutex-waits from
+[waits.list](waits.list). The changed Wine test is in the artifact
+win32u-keyed-mutex-l1 and has not run yet.
 
 ## Still open
 

@@ -2,7 +2,8 @@
 
 Status: reviewed, **changes requested**
 ([R08, R10 to R12](../../../docs/wine-repro/win32u-keyed-mutex-owner-exit/review-v3.md)).
-Frozen for comparison. Not in patches/series. It replaces the frozen
+Frozen for comparison and replaced by
+[v3](../server-keyed-mutex-handle-owner-v3/README.md). Not in patches/series. It replaces the frozen
 [v1](../server-keyed-mutex-handle-owner/README.md).
 
 In plain words: programs queue for a shared lock. Before, Wine rang one bell

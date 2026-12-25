@@ -1,0 +1,13 @@
+case=control_expired_and_resumed a=0x102/fence=0/data=55/size=4 release=0x0 fresh=0x0
+case=expired_then_released release=0x0 newcomer=0x102 a=0x0/fence=7/data=a1/size=4 release_h2=0x0
+case=expired_then_second_waiter release=0x0 b_waits=1 a=0x0/fence=7/data=a1/size=4 release_h2=0x0 b=0x0/fence=8/data=a2/size=4
+case=expired_then_closed close=0x0 a=0x80/fence=0/data=55/size=4
+case=expired_then_abandoned close_owner=0x0 a=0x80/fence=0/data=55/size=4 fresh=0x80
+case=expired_then_thread_killed ended=1 release=0x0 fresh=0x0
+case=zero_held zero=0x102 release=0x0 fresh=0x0
+case=zero_wrong_key release=0x0 zero=0x102 zero_5=0x0
+case=zero_free release=0x0 zero=0x0 fresh=0x102
+case=zero_behind_waiter zero=0x102 release=0x0 a=0x0/fence=7/data=a1/size=4
+case=race lost=0 both=0 other=0
+info=race got=42 late=158
+measurement=COMPLETE

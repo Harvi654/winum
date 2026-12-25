@@ -1,0 +1,4 @@
+case=free failed=0xc0000017 fresh=0x102
+case=held failed=0xc000000d release=0xc000000d fresh=0x102
+case=collected pending=0 release=0xc000000d waiter=0xc000000d data=0/0 fresh=0x102
+measurement=COMPLETE

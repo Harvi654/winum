@@ -1,0 +1,1119 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] server: Let a D3DKMT keyed mutex belong to a handle.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted upstream.
+
+Measured on Windows 10 and 11, x86_64 and i686, with identical results:
+- A mutex belongs to the local handle that acquired it, not to a thread. It
+  stays locked when the thread ends. Any thread can release it through that
+  handle, and an acquire through it returns STATUS_INVALID_PARAMETER.
+- When that handle is closed or its process exits, the mutex is abandoned
+  for good. Every waiter gets STATUS_ABANDONED with fence 0, for any key.
+- Closing another handle ends the waits through it with STATUS_ABANDONED,
+  at once, and leaves the mutex alone.
+- A waiter always gets its result, whatever happens to the other waiters.
+- A released mutex goes to the first waiter for its key, even if its thread
+  does not run yet. Until it does, nobody can release it through that
+  handle, and closing the handle abandons it.
+- A killed waiter leaves no handle or thread behind. A mutex that it was
+  given stays locked by the handle.
+- A waiter whose timeout has passed still gets a mutex released before its
+  thread runs again.
+- A failed request leaves the runtime data buffer alone.
+
+Wine recorded the acquiring thread, and nothing called
+abandon_d3dkmt_mutexes(). After the owner's exit the mutex stayed locked,
+waiters without a timeout never returned, and the mutex leaked. Waiters for
+one key shared an auto-reset event and depended on each other's next
+request. The client read its local object again after the wait, when another
+thread could have freed it.
+
+Record the process and the handle instead. The close_handle callback also
+runs for every handle of an exiting process, before the process is signaled.
+Each pending acquire is now a server object with its own event. The server
+decides its result when the mutex is released, abandoned or closed, and the
+client only collects it. The client passes its process handle and holds
+d3dkmt_lock for the first request only, so the handle cannot be closed or
+reused in between.
+
+A thread that ends cannot collect its waits or close their handles, so the
+server does it. Its waits end and leave nothing in the process, as on
+Windows. A mutex it was given already stays locked by its handle.
+
+v1 2026-12-25: first version.
+v2 2026-12-25: after review by Codex. One server object per waiter instead of
+a shared event (R01, R02), no runtime data on failure, stronger test (R06).
+v3 2026-12-25: after the second review by Codex. End the waits of a
+terminated thread (R08), prepare the reply before the mutex changes hands
+(R10), safer test with its own process for suspended threads (R11).
+
+diff --git a/server/thread.h b/server/thread.h
+--- a/server/thread.h
++++ b/server/thread.h
+@@ -58,7 +58,7 @@
+     struct process        *process;
+     thread_id_t            id;            /* thread id */
+     struct list            mutex_list;    /* list of currently owned mutexes */
+-    struct list            d3dkmt_mutexes;/* list of currently owned d3dkmt mutexes */
++    struct list            d3dkmt_waits;  /* list of d3dkmt mutex waits */
+     unsigned int           system_regs;   /* which system regs have been set */
+     struct msg_queue      *queue;         /* message queue */
+     struct thread_wait    *wait;          /* current wait condition if sleeping */
+diff --git a/server/thread.c b/server/thread.c
+--- a/server/thread.c
++++ b/server/thread.c
+@@ -383,7 +383,7 @@
+     thread->completion_wait = NULL;
+ 
+     list_init( &thread->mutex_list );
+-    list_init( &thread->d3dkmt_mutexes );
++    list_init( &thread->d3dkmt_waits );
+     list_init( &thread->system_apc );
+     list_init( &thread->user_apc );
+     list_init( &thread->kernel_object );
+@@ -1599,6 +1599,7 @@
+     }
+     kill_console_processes( thread, 0 );
+     abandon_mutexes( thread );
++    end_d3dkmt_mutex_waits( thread );
+     signal_sync( thread->sync );
+     if (violent_death) send_thread_signal( thread, SIGQUIT );
+     cleanup_thread( thread );
+diff --git a/server/protocol.def b/server/protocol.def
+--- a/server/protocol.def
++++ b/server/protocol.def
+@@ -4351,7 +4351,7 @@
+ 
+ /* Acquire a global d3dkmt keyed mutex */
+ @REQ(d3dkmt_mutex_acquire)
+-    d3dkmt_handle_t     mutex;          /* mutex global handle */
++    obj_handle_t        mutex;          /* internal handle of the mutex */
+     unsigned int        key_value;      /* the key to acquire/wait for */
+     obj_handle_t        wait_handle;    /* previously returned wait handle */
+     unsigned int        wait_status;    /* status returned from previous wait */
+@@ -4365,8 +4365,7 @@
+ 
+ /* Release a global d3dkmt keyed mutex */
+ @REQ(d3dkmt_mutex_release)
+-    d3dkmt_handle_t     mutex;          /* mutex global handle */
+-    int                 abandon;        /* mutex is being abandonned */
++    obj_handle_t        mutex;          /* internal handle of the mutex */
+     unsigned int        key_value;      /* the key to release */
+     unsigned __int64    fence_value;    /* semaphore fence value */
+     data_size_t         runtime_size;   /* size of client runtime data */
+diff --git a/server/d3dkmt.c b/server/d3dkmt.c
+--- a/server/d3dkmt.c
++++ b/server/d3dkmt.c
+@@ -82,20 +82,56 @@
+     unsigned __int64     key_value;      /* last released key value */
+     unsigned __int64     fence_value;    /* last released fence value */
+     bool                 abandoned;      /* mutex has been abandonned */
+-    struct thread       *owner;          /* current owner thread */
+-    struct list          waits;          /* list of pending keyed_waits */
+-    struct list          entry;          /* entry in owner d3dkmt_mutexes */
++    struct process      *owner;          /* process of the owning handle */
++    obj_handle_t         owner_handle;   /* handle the mutex was acquired with */
++    struct d3dkmt_mutex_wait *granted;   /* wait the mutex was given to, until its thread collects it */
++    struct list          waits;          /* list of pending d3dkmt_mutex_waits */
+ };
+ 
+ static void d3dkmt_mutex_dump( struct object *obj, int verbose );
++static int d3dkmt_mutex_close_handle( struct object *obj, struct process *process, obj_handle_t handle );
+ static void d3dkmt_mutex_destroy( struct object *obj );
+ 
+ static const struct object_ops d3dkmt_mutex_ops =
+ {
+-    .size    = sizeof(struct d3dkmt_mutex),
+-    .type    = &no_type,
+-    .dump    = d3dkmt_mutex_dump,
+-    .destroy = d3dkmt_mutex_destroy,
++    .size         = sizeof(struct d3dkmt_mutex),
++    .type         = &no_type,
++    .dump         = d3dkmt_mutex_dump,
++    .close_handle = d3dkmt_mutex_close_handle,
++    .destroy      = d3dkmt_mutex_destroy,
++};
++
++/* a single pending acquire, the server decides its result */
++struct d3dkmt_mutex_wait
++{
++    struct object        obj;            /* object header */
++    struct list          entry;          /* entry in mutex waits, while pending */
++    struct object       *sync;           /* sync object for wait/signal */
++    struct d3dkmt_mutex *mutex;          /* mutex given to this wait, until collected */
++    struct list          thread_entry;   /* entry in thread waits, until the thread ends */
++    obj_handle_t         wait_handle;    /* handle of this wait in the process, until closed */
++    struct process      *process;        /* process of the handle, only for comparison */
++    obj_handle_t         handle;         /* handle the mutex is acquired with */
++    unsigned __int64     key_value;      /* key value to wait for */
++    unsigned int         status;         /* result, STATUS_PENDING while in the list */
++    unsigned __int64     fence_value;    /* fence value the mutex was acquired with */
++    data_size_t          runtime_size;   /* size of client runtime data */
++    void                *runtime;        /* runtime data the mutex was acquired with */
++};
++
++static void d3dkmt_mutex_wait_dump( struct object *obj, int verbose );
++static struct object *d3dkmt_mutex_wait_get_sync( struct object *obj );
++static int d3dkmt_mutex_wait_close_handle( struct object *obj, struct process *process, obj_handle_t handle );
++static void d3dkmt_mutex_wait_destroy( struct object *obj );
++
++static const struct object_ops d3dkmt_mutex_wait_ops =
++{
++    .size         = sizeof(struct d3dkmt_mutex_wait),
++    .type         = &no_type,
++    .dump         = d3dkmt_mutex_wait_dump,
++    .get_sync     = d3dkmt_mutex_wait_get_sync,
++    .close_handle = d3dkmt_mutex_wait_close_handle,
++    .destroy      = d3dkmt_mutex_wait_destroy,
+ };
+ 
+ struct d3dkmt_sync
+@@ -368,16 +404,11 @@
+ static void d3dkmt_mutex_destroy( struct object *obj )
+ {
+     struct d3dkmt_mutex *mutex = (struct d3dkmt_mutex *)obj;
+-    struct keyed_wait *wait, *next;
+ 
+     assert( obj->ops == &d3dkmt_mutex_ops );
+-
+-    LIST_FOR_EACH_ENTRY_SAFE( wait, next, &mutex->waits, struct keyed_wait, entry )
+-    {
+-        release_object( wait->sync );
+-        list_remove( &wait->entry );
+-        free( wait );
+-    }
++    /* each wait ends with the handle it uses */
++    assert( list_empty( &mutex->waits ) );
++    assert( !mutex->granted );
+ 
+     if (mutex->base.global) free_object_handle( mutex->base.global );
+     free( mutex->base.runtime );
+@@ -396,6 +427,8 @@
+     object->fence_value          = 0;
+     object->abandoned            = false;
+     object->owner                = NULL;
++    object->owner_handle         = 0;
++    object->granted              = NULL;
+     list_init( &object->waits );
+ 
+     if (!(object->base.runtime = memdup( runtime, runtime_size )) ||
+@@ -448,38 +481,153 @@
+     }
+ }
+ 
+-static void mutex_grab( struct d3dkmt_mutex *mutex )
++static bool mutex_is_owner( struct d3dkmt_mutex *mutex, struct process *process, obj_handle_t handle )
++{
++    return mutex->owner == process && mutex->owner_handle == handle;
++}
++
++static void d3dkmt_mutex_wait_dump( struct object *obj, int verbose )
++{
++    struct d3dkmt_mutex_wait *wait = (struct d3dkmt_mutex_wait *)obj;
++    assert( obj->ops == &d3dkmt_mutex_wait_ops );
++
++    fprintf( stderr, "d3dkmt mutex wait handle=%04x status=%#x\n", wait->handle, wait->status );
++}
++
++static struct object *d3dkmt_mutex_wait_get_sync( struct object *obj )
++{
++    struct d3dkmt_mutex_wait *wait = (struct d3dkmt_mutex_wait *)obj;
++    assert( obj->ops == &d3dkmt_mutex_wait_ops );
++    return grab_object( wait->sync );
++}
++
++static int d3dkmt_mutex_wait_close_handle( struct object *obj, struct process *process, obj_handle_t handle )
+ {
+-    grab_object( mutex );
+-    list_add_tail( &current->d3dkmt_mutexes, &mutex->entry );
+-    mutex->owner = current;
++    struct d3dkmt_mutex_wait *wait = (struct d3dkmt_mutex_wait *)obj;
++    assert( obj->ops == &d3dkmt_mutex_wait_ops );
++
++    if (process == wait->process && handle == wait->wait_handle) wait->wait_handle = 0;
++    return 1;
++}
++
++static void d3dkmt_mutex_wait_destroy( struct object *obj )
++{
++    struct d3dkmt_mutex_wait *wait = (struct d3dkmt_mutex_wait *)obj;
++    assert( obj->ops == &d3dkmt_mutex_wait_ops );
++
++    if (wait->status == STATUS_PENDING) list_remove( &wait->entry );
++    if (wait->mutex) wait->mutex->granted = NULL;
++    if (wait->sync) release_object( wait->sync );
++    list_remove( &wait->thread_entry );
++    free( wait->runtime );
++}
++
++static struct d3dkmt_mutex_wait *mutex_wait_create( struct d3dkmt_mutex *mutex, obj_handle_t handle,
++                                                    unsigned __int64 key_value )
++{
++    struct d3dkmt_mutex_wait *wait;
++
++    if (!(wait = alloc_object( &d3dkmt_mutex_wait_ops ))) return NULL;
++    wait->mutex        = NULL;
++    wait->wait_handle  = 0;
++    wait->process      = current->process;
++    wait->handle       = handle;
++    wait->key_value    = key_value;
++    wait->status       = STATUS_PENDING;
++    wait->fence_value  = 0;
++    wait->runtime_size = mutex->base.runtime_size;
++    wait->runtime      = NULL;
++    wait->sync         = NULL;
++    list_add_tail( &mutex->waits, &wait->entry );
++    list_add_tail( &current->d3dkmt_waits, &wait->thread_entry );
++
++    /* allocate everything now, so that ending the wait cannot fail */
++    if ((wait->runtime_size && !(wait->runtime = mem_alloc( wait->runtime_size ))) ||
++        !(wait->sync = create_internal_sync( 1, 0 )))
++    {
++        release_object( wait );
++        return NULL;
++    }
++    return wait;
++}
++
++static void mutex_wait_end( struct d3dkmt_mutex_wait *wait, unsigned int status )
++{
++    list_remove( &wait->entry );
++    wait->status = status;
++    signal_sync( wait->sync );
+ }
+ 
+ static void mutex_release( struct d3dkmt_mutex *mutex, bool abandon )
+ {
+-    struct keyed_wait *wait;
++    struct d3dkmt_mutex_wait *wait, *next;
+ 
+-    LIST_FOR_EACH_ENTRY( wait, &mutex->waits, struct keyed_wait, entry )
++    mutex->abandoned = abandon;
++    mutex->owner = NULL;
++    mutex->owner_handle = 0;
++
++    LIST_FOR_EACH_ENTRY_SAFE( wait, next, &mutex->waits, struct d3dkmt_mutex_wait, entry )
+     {
+-        if (abandon || wait->key == mutex->key_value)
++        if (abandon) mutex_wait_end( wait, STATUS_ABANDONED );
++        else if (wait->key_value == mutex->key_value)
+         {
+-            signal_sync( wait->sync );
+-            if (!abandon) break;
++            /* nobody else can get the mutex from now on, even if the waiter doesn't run yet */
++            mutex->granted = wait;
++            wait->mutex = mutex;
++            mutex->owner = wait->process;
++            mutex->owner_handle = wait->handle;
++            wait->fence_value = mutex->fence_value;
++            memcpy( wait->runtime, mutex->base.runtime, wait->runtime_size );
++            mutex_wait_end( wait, STATUS_SUCCESS );
++            break;
+         }
+     }
+-    if (abandon) mutex->abandoned = true;
++}
+ 
+-    mutex->owner = NULL;
+-    list_remove( &mutex->entry );
+-    release_object( mutex );
++/* end the waits of a terminated thread, its client cannot collect them or close their handles */
++void end_d3dkmt_mutex_waits( struct thread *thread )
++{
++    struct d3dkmt_mutex_wait *wait;
++    struct list *ptr;
++
++    while ((ptr = list_head( &thread->d3dkmt_waits )))
++    {
++        wait = LIST_ENTRY( ptr, struct d3dkmt_mutex_wait, thread_entry );
++        grab_object( wait );
++        list_remove( &wait->thread_entry );
++        list_init( &wait->thread_entry );
++
++        if (wait->mutex)
++        {
++            /* the mutex stays locked by the handle it was acquired with */
++            wait->mutex->granted = NULL;
++            wait->mutex = NULL;
++        }
++        if (wait->status == STATUS_PENDING) mutex_wait_end( wait, STATUS_ABANDONED );
++        if (wait->wait_handle) close_handle( wait->process, wait->wait_handle );
++        release_object( wait );
++    }
+ }
+ 
+-void abandon_d3dkmt_mutexes( struct thread *thread )
++static int d3dkmt_mutex_close_handle( struct object *obj, struct process *process, obj_handle_t handle )
+ {
+-    struct d3dkmt_mutex *mutex, *next;
++    struct d3dkmt_mutex *mutex = (struct d3dkmt_mutex *)obj;
++    struct d3dkmt_mutex_wait *wait, *next;
++
++    assert( obj->ops == &d3dkmt_mutex_ops );
+ 
+-    LIST_FOR_EACH_ENTRY_SAFE( mutex, next, &thread->d3dkmt_mutexes, struct d3dkmt_mutex, entry )
+-        mutex_release( mutex, true );
++    if (mutex_is_owner( mutex, process, handle ) && (wait = mutex->granted))
++    {
++        /* closed before the waiter could collect it */
++        wait->status = STATUS_ABANDONED;
++        wait->fence_value = 0;
++        wait->mutex = NULL;
++        mutex->granted = NULL;
++    }
++    LIST_FOR_EACH_ENTRY_SAFE( wait, next, &mutex->waits, struct d3dkmt_mutex_wait, entry )
++        if (wait->process == process && wait->handle == handle) mutex_wait_end( wait, STATUS_ABANDONED );
++    if (mutex_is_owner( mutex, process, handle )) mutex_release( mutex, true );
++    return 1;
+ }
+ 
+ static void d3dkmt_sync_dump( struct object *obj, int verbose )
+@@ -745,31 +893,61 @@
+ DECL_HANDLER(d3dkmt_mutex_acquire)
+ {
+     data_size_t runtime_size = get_reply_max_size();
++    struct d3dkmt_mutex_wait *wait;
+     struct d3dkmt_mutex *mutex;
+-    struct object *wait;
+ 
+-    if (!(mutex = d3dkmt_object_open( req->mutex, D3DKMT_MUTEX ))) return;
++    if (req->wait_handle)
++    {
++        /* the handle of the mutex may be closed or reused by now, only look at the wait */
++        if (!(wait = (struct d3dkmt_mutex_wait *)get_handle_obj( current->process, req->wait_handle, 0,
++                                                                 &d3dkmt_mutex_wait_ops ))) return;
++
++        if (wait->status == STATUS_PENDING && req->wait_status && req->wait_status != STATUS_PENDING)
++            mutex_wait_end( wait, req->wait_status );
++        if (wait->mutex)
++        {
++            wait->mutex->granted = NULL;
++            wait->mutex = NULL;
++        }
++        if (wait->status) set_error( wait->status );
++        else if (wait->runtime && runtime_size >= wait->runtime_size)
++        {
++            /* cannot fail, the mutex is acquired already */
++            set_reply_data_ptr( wait->runtime, wait->runtime_size );
++            wait->runtime = NULL;
++        }
++        if (wait->status == STATUS_PENDING) reply->wait_handle = req->wait_handle;
++        reply->fence_value = wait->fence_value;
++        reply->runtime_size = wait->runtime_size;
++
++        release_object( wait );
++        return;
++    }
+ 
+-    if (req->wait_status) set_error( req->wait_status );
+-    else if (mutex->abandoned) set_error( STATUS_ABANDONED );
++    if (!(mutex = (struct d3dkmt_mutex *)get_handle_obj( current->process, req->mutex, 0, &d3dkmt_mutex_ops ))) return;
++
++    if (mutex->abandoned) set_error( STATUS_ABANDONED );
++    else if (mutex_is_owner( mutex, current->process, req->mutex )) set_error( STATUS_INVALID_PARAMETER );
+     else if (mutex->key_value == req->key_value && !mutex->owner)
+     {
+-        reply->fence_value = mutex->fence_value;
+-        mutex_grab( mutex );
++        /* prepare the reply first, a failed request must not acquire the mutex */
++        if (!mutex->base.runtime_size || runtime_size < mutex->base.runtime_size ||
++            set_reply_data( mutex->base.runtime, mutex->base.runtime_size ))
++        {
++            reply->fence_value = mutex->fence_value;
++            mutex->owner = current->process;
++            mutex->owner_handle = req->mutex;
++        }
+     }
+-    else if ((reply->wait_handle = req->wait_handle)) set_error( STATUS_PENDING );
+-    else if ((wait = keyed_wait_grab( &mutex->waits, req->key_value )))
++    else if ((wait = mutex_wait_create( mutex, req->mutex, req->key_value )))
+     {
+         if ((reply->wait_handle = alloc_handle( current->process, wait, SYNCHRONIZE, 0 ))) set_error( STATUS_PENDING );
++        wait->wait_handle = reply->wait_handle;
+         release_object( wait );
+     }
+ 
+-    if (runtime_size >= mutex->base.runtime_size) set_reply_data( mutex->base.runtime, mutex->base.runtime_size );
+     reply->runtime_size = mutex->base.runtime_size;
+-
+     release_object( mutex );
+-
+-    if (get_error() != STATUS_PENDING && req->wait_handle) keyed_wait_release( &mutex->waits, req->key_value );
+ }
+ 
+ /* Release a global d3dkmt keyed mutex */
+@@ -778,17 +956,17 @@
+     const void *runtime = get_req_data();
+     struct d3dkmt_mutex *mutex;
+ 
+-    if (!(mutex = d3dkmt_object_open( req->mutex, D3DKMT_MUTEX ))) return;
++    if (!(mutex = (struct d3dkmt_mutex *)get_handle_obj( current->process, req->mutex, 0, &d3dkmt_mutex_ops ))) return;
+ 
+     if (mutex->abandoned) set_error( STATUS_ABANDONED );
+-    else if (mutex->owner != current) set_error( STATUS_INVALID_PARAMETER );
++    else if (!mutex_is_owner( mutex, current->process, req->mutex ) || mutex->granted) set_error( STATUS_INVALID_PARAMETER );
+     else if (runtime && get_req_data_size() != mutex->base.runtime_size) set_error( STATUS_INVALID_PARAMETER );
+     else
+     {
+         mutex->key_value = req->key_value;
+         mutex->fence_value = req->fence_value;
+         if (runtime) memcpy( mutex->base.runtime, runtime, mutex->base.runtime_size );
+-        mutex_release( mutex, req->abandon );
++        mutex_release( mutex, false );
+     }
+ 
+     release_object( mutex );
+diff --git a/server/request_handlers.h b/server/request_handlers.h
+--- a/server/request_handlers.h
++++ b/server/request_handlers.h
+@@ -2389,8 +2389,7 @@
+ C_ASSERT( offsetof(struct d3dkmt_mutex_acquire_reply, wait_handle) == 20 );
+ C_ASSERT( sizeof(struct d3dkmt_mutex_acquire_reply) == 24 );
+ C_ASSERT( offsetof(struct d3dkmt_mutex_release_request, mutex) == 12 );
+-C_ASSERT( offsetof(struct d3dkmt_mutex_release_request, abandon) == 16 );
+-C_ASSERT( offsetof(struct d3dkmt_mutex_release_request, key_value) == 20 );
++C_ASSERT( offsetof(struct d3dkmt_mutex_release_request, key_value) == 16 );
+ C_ASSERT( offsetof(struct d3dkmt_mutex_release_request, fence_value) == 24 );
+ C_ASSERT( offsetof(struct d3dkmt_mutex_release_request, runtime_size) == 32 );
+ C_ASSERT( sizeof(struct d3dkmt_mutex_release_request) == 40 );
+diff --git a/server/object.h b/server/object.h
+--- a/server/object.h
++++ b/server/object.h
+@@ -256,7 +256,7 @@
+ /* mutex functions */
+ 
+ extern void abandon_mutexes( struct thread *thread );
+-extern void abandon_d3dkmt_mutexes( struct thread *thread );
++extern void end_d3dkmt_mutex_waits( struct thread *thread );
+ 
+ /* in-process synchronization functions */
+ 
+diff --git a/server/request_trace.h b/server/request_trace.h
+--- a/server/request_trace.h
++++ b/server/request_trace.h
+@@ -3511,7 +3511,7 @@
+ 
+ static void dump_d3dkmt_mutex_acquire_request( const struct d3dkmt_mutex_acquire_request *req )
+ {
+-    fprintf( stderr, " mutex=%08x", req->mutex );
++    fprintf( stderr, " mutex=%04x", req->mutex );
+     fprintf( stderr, ", key_value=%08x", req->key_value );
+     fprintf( stderr, ", wait_handle=%04x", req->wait_handle );
+     fprintf( stderr, ", wait_status=%08x", req->wait_status );
+@@ -3527,8 +3527,7 @@
+ 
+ static void dump_d3dkmt_mutex_release_request( const struct d3dkmt_mutex_release_request *req )
+ {
+-    fprintf( stderr, " mutex=%08x", req->mutex );
+-    fprintf( stderr, ", abandon=%d", req->abandon );
++    fprintf( stderr, " mutex=%04x", req->mutex );
+     fprintf( stderr, ", key_value=%08x", req->key_value );
+     dump_uint64( ", fence_value=", &req->fence_value );
+     fprintf( stderr, ", runtime_size=%u", req->runtime_size );
+diff --git a/dlls/win32u/d3dkmt.c b/dlls/win32u/d3dkmt.c
+--- a/dlls/win32u/d3dkmt.c
++++ b/dlls/win32u/d3dkmt.c
+@@ -154,7 +154,6 @@
+ struct d3dkmt_mutex
+ {
+     struct d3dkmt_object obj;
+-    BOOL owned;
+ };
+ 
+ struct d3dkmt_sync
+@@ -1573,28 +1572,12 @@
+ NTSTATUS d3dkmt_destroy_mutex( D3DKMT_HANDLE local )
+ {
+     struct d3dkmt_mutex *mutex;
+-    BOOL owned;
+ 
+     TRACE( "local %#x\n", local );
+ 
+     if (!(mutex = get_d3dkmt_mutex( local ))) return STATUS_INVALID_PARAMETER;
+ 
+-    pthread_mutex_lock( &d3dkmt_lock );
+-    owned = mutex->owned;
+-    pthread_mutex_unlock( &d3dkmt_lock );
+-
+-    if (owned)
+-    {
+-        SERVER_START_REQ( d3dkmt_mutex_release )
+-        {
+-            req->mutex = mutex->obj.global;
+-            req->abandon = 1;
+-            wine_server_call( req );
+-        }
+-        SERVER_END_REQ;
+-    }
+-
+-    d3dkmt_mutex_free( mutex );
++    d3dkmt_mutex_free( mutex );  /* closing the handle abandons the mutex if it holds it */
+     return STATUS_SUCCESS;
+ }
+ 
+@@ -1663,6 +1646,20 @@
+     return STATUS_SUCCESS;
+ }
+ 
++/* return the server handle of a mutex with d3dkmt_lock held, so that no other thread closes it before
++ * the next server request, or 0 without the lock */
++static HANDLE lock_d3dkmt_mutex_handle( D3DKMT_HANDLE local )
++{
++    unsigned int index = handle_to_index( local );
++    struct d3dkmt_object *object;
++
++    pthread_mutex_lock( &d3dkmt_lock );
++    if (objects + index < objects_end && (object = objects[index]) &&
++        object->local == local && object->type == D3DKMT_MUTEX) return object->handle;
++    pthread_mutex_unlock( &d3dkmt_lock );
++    return 0;
++}
++
+ /******************************************************************************
+  *           NtGdiDdDDIAcquireKeyedMutex2    (win32u.@)
+  */
+@@ -1672,8 +1669,7 @@
+     void *runtime = params->pPrivateRuntimeData;
+     NTSTATUS status = STATUS_SUCCESS;
+     LARGE_INTEGER now, *timeout;
+-    struct d3dkmt_mutex *mutex;
+-    HANDLE wait_handle = NULL;
++    HANDLE mutex, wait_handle = NULL;
+ 
+     TRACE( "params %p\n", params );
+ 
+@@ -1684,21 +1680,23 @@
+         timeout = &now;
+     }
+ 
+-    if (!(mutex = get_d3dkmt_mutex( params->hKeyedMutex ))) return STATUS_INVALID_PARAMETER;
++    if (!(mutex = lock_d3dkmt_mutex_handle( params->hKeyedMutex ))) return STATUS_INVALID_PARAMETER;
+ 
+     do
+     {
+         if (wait_handle) status = NtWaitForSingleObject( wait_handle, FALSE, timeout );
+         SERVER_START_REQ( d3dkmt_mutex_acquire )
+         {
+-            req->mutex = mutex->obj.global;
++            /* only used without a wait handle, another thread may close it during the wait */
++            req->mutex = wine_server_obj_handle( mutex );
+             req->key_value = params->Key;
+             req->wait_handle = wine_server_obj_handle( wait_handle );
+             req->wait_status = status;
+             if (runtime) wine_server_set_reply( req, runtime, runtime_size );
+ 
+             status = wine_server_call( req );
+-            params->FenceValue = reply->fence_value;
++            if (!wait_handle) pthread_mutex_unlock( &d3dkmt_lock );
++            if (status != STATUS_INVALID_PARAMETER) params->FenceValue = reply->fence_value;
+             /* server never creates a new handle if one is provided, and always returns a handle if pending */
+             if (reply->wait_handle) wait_handle = wine_server_ptr_handle( reply->wait_handle );
+             else if (wait_handle) NtClose( wait_handle );
+@@ -1707,12 +1705,6 @@
+         SERVER_END_REQ;
+     } while (status == STATUS_PENDING);
+ 
+-    if (!status)
+-    {
+-        pthread_mutex_lock( &d3dkmt_lock );
+-        mutex->owned = TRUE;
+-        pthread_mutex_unlock( &d3dkmt_lock );
+-    }
+     return status;
+ }
+ 
+@@ -1743,29 +1735,23 @@
+ NTSTATUS WINAPI NtGdiDdDDIReleaseKeyedMutex2( D3DKMT_RELEASEKEYEDMUTEX2 *params )
+ {
+     void *runtime = params->pPrivateRuntimeData;
+-    struct d3dkmt_mutex *mutex;
+     NTSTATUS status;
++    HANDLE mutex;
+ 
+     TRACE( "params %p\n", params );
+ 
+-    if (!(mutex = get_d3dkmt_mutex( params->hKeyedMutex ))) return STATUS_INVALID_PARAMETER;
++    if (!(mutex = lock_d3dkmt_mutex_handle( params->hKeyedMutex ))) return STATUS_INVALID_PARAMETER;
+ 
+     SERVER_START_REQ( d3dkmt_mutex_release )
+     {
+-        req->mutex = mutex->obj.global;
++        req->mutex = wine_server_obj_handle( mutex );
+         req->key_value = params->Key;
+         req->fence_value = params->FenceValue;
+         if (runtime) wine_server_add_data( req, runtime, params->PrivateRuntimeDataSize );
+         status = wine_server_call( req );
+     }
+     SERVER_END_REQ;
+-
+-    if (!status)
+-    {
+-        pthread_mutex_lock( &d3dkmt_lock );
+-        mutex->owned = FALSE;
+-        pthread_mutex_unlock( &d3dkmt_lock );
+-    }
++    pthread_mutex_unlock( &d3dkmt_lock );
+ 
+     return status;
+ }
+diff --git a/dlls/win32u/tests/d3dkmt.c b/dlls/win32u/tests/d3dkmt.c
+--- a/dlls/win32u/tests/d3dkmt.c
++++ b/dlls/win32u/tests/d3dkmt.c
+@@ -2366,6 +2366,404 @@
+     ok_nt( STATUS_SUCCESS, status );
+ }
+ 
++/* owned by the thread until that ends */
++struct keyed_mutex_params
++{
++    D3DKMT_ACQUIREKEYEDMUTEX acquire;
++    LARGE_INTEGER timeout;
++    HANDLE started;
++    HANDLE thread;
++    NTSTATUS status;
++};
++
++static DWORD WINAPI acquire_keyed_mutex_thread( void *arg )
++{
++    struct keyed_mutex_params *params = arg;
++    SetEvent( params->started );
++    params->status = D3DKMTAcquireKeyedMutex( &params->acquire );
++    return 0;
++}
++
++static struct keyed_mutex_params *start_keyed_mutex_acquire( D3DKMT_HANDLE mutex, UINT64 key )
++{
++    struct keyed_mutex_params *params = calloc( 1, sizeof(*params) );
++    DWORD ret;
++
++    params->timeout.QuadPart = 5000 * -10000;
++    params->acquire.hKeyedMutex = mutex;
++    params->acquire.Key = key;
++    params->acquire.pTimeout = &params->timeout;
++    params->acquire.FenceValue = 0xdeadbeef;
++    params->status = 0xdeadbeef;
++    params->started = CreateEventW( NULL, TRUE, FALSE, NULL );
++    params->thread = CreateThread( NULL, 0, acquire_keyed_mutex_thread, params, 0, NULL );
++    ok_ptr( params->thread, !=, NULL );
++    ret = WaitForSingleObject( params->started, 5000 );
++    ok_u4( ret, ==, WAIT_OBJECT_0 );
++    return params;
++}
++
++/* the thread is about to call acquire, or has called it, and doesn't return from it */
++#define check_keyed_mutex_pending( a ) check_keyed_mutex_pending_( __LINE__, a )
++static void check_keyed_mutex_pending_( int line, struct keyed_mutex_params *params )
++{
++    DWORD ret = WaitForSingleObject( params->thread, 200 );
++    ok_(__FILE__, line)( ret == WAIT_TIMEOUT, "got %#lx\n", ret );
++}
++
++static BOOL finish_keyed_mutex_acquire( int line, struct keyed_mutex_params *params, DWORD timeout )
++{
++    DWORD ret = WaitForSingleObject( params->thread, timeout );
++    ok_(__FILE__, line)( ret == WAIT_OBJECT_0, "got %#lx\n", ret );
++    if (ret) ret = WaitForSingleObject( params->thread, 10000 ); /* its own timeout ends it */
++    ok_(__FILE__, line)( ret == WAIT_OBJECT_0, "acquire is stuck, got %#lx\n", ret );
++    return !ret;
++}
++
++static void free_keyed_mutex_params( struct keyed_mutex_params *params )
++{
++    CloseHandle( params->thread );
++    CloseHandle( params->started );
++    free( params );
++}
++
++#define check_keyed_mutex_acquire( a, b, c ) check_keyed_mutex_acquire_( __LINE__, a, b, c )
++static void check_keyed_mutex_acquire_( int line, struct keyed_mutex_params *params, NTSTATUS status, UINT64 fence )
++{
++    if (!finish_keyed_mutex_acquire( line, params, 2000 )) return; /* the thread still uses the params */
++    ok_(__FILE__, line)( params->status == status, "got status %#lx\n", params->status );
++    ok_(__FILE__, line)( params->acquire.FenceValue == fence, "got fence %s\n",
++                         wine_dbgstr_longlong( params->acquire.FenceValue ) );
++    free_keyed_mutex_params( params );
++}
++
++static D3DKMT_HANDLE open_keyed_mutex( D3DKMT_HANDLE shared )
++{
++    D3DKMT_OPENKEYEDMUTEX open = {.hSharedHandle = shared};
++    NTSTATUS status = D3DKMTOpenKeyedMutex( &open );
++    ok_nt( STATUS_SUCCESS, status );
++    return open.hKeyedMutex;
++}
++
++static NTSTATUS destroy_keyed_mutex( D3DKMT_HANDLE mutex )
++{
++    D3DKMT_DESTROYKEYEDMUTEX destroy = {.hKeyedMutex = mutex};
++    return D3DKMTDestroyKeyedMutex( &destroy );
++}
++
++static NTSTATUS release_keyed_mutex( D3DKMT_HANDLE mutex, UINT64 key, UINT64 fence )
++{
++    D3DKMT_RELEASEKEYEDMUTEX release = {.hKeyedMutex = mutex, .Key = key, .FenceValue = fence};
++    return D3DKMTReleaseKeyedMutex( &release );
++}
++
++static NTSTATUS acquire_keyed_mutex( D3DKMT_HANDLE mutex, UINT64 key, UINT64 *fence )
++{
++    LARGE_INTEGER timeout = {.QuadPart = 100 * -10000};
++    D3DKMT_ACQUIREKEYEDMUTEX acquire = {.hKeyedMutex = mutex, .Key = key, .pTimeout = &timeout, .FenceValue = 0xdeadbeef};
++    NTSTATUS status = D3DKMTAcquireKeyedMutex( &acquire );
++    *fence = acquire.FenceValue;
++    return status;
++}
++
++static void test_keyed_mutex_owner_process( const char *handle, const char *parent )
++{
++    HANDLE held, exit;
++    D3DKMT_HANDLE mutex;
++    NTSTATUS status;
++    char name[64];
++    UINT64 fence;
++    DWORD ret;
++
++    sprintf( name, "winetest_keyed_mutex_held_%s", parent );
++    held = OpenEventA( EVENT_MODIFY_STATE, FALSE, name );
++    ok_ptr( held, !=, NULL );
++    sprintf( name, "winetest_keyed_mutex_exit_%s", parent );
++    exit = OpenEventA( SYNCHRONIZE, FALSE, name );
++    ok_ptr( exit, !=, NULL );
++
++    mutex = open_keyed_mutex( strtoul( handle, NULL, 16 ) );
++    status = acquire_keyed_mutex( mutex, 0, &fence );
++    ok_nt( STATUS_SUCCESS, status );
++    if (!status) SetEvent( held );
++    ret = WaitForSingleObject( exit, 10000 );
++    ok_u4( ret, ==, WAIT_OBJECT_0 );
++    /* exit while holding the mutex */
++}
++
++static void test_keyed_mutex_owner_exit(void)
++{
++    STARTUPINFOA startup = {.cb = sizeof(startup)};
++    struct keyed_mutex_params *params[2];
++    D3DKMT_CREATEKEYEDMUTEX create = {0};
++    char path[MAX_PATH + 128], name[64], **argv;
++    PROCESS_INFORMATION info;
++    D3DKMT_HANDLE mutex, other;
++    HANDLE held, exit;
++    NTSTATUS status;
++    UINT64 fence;
++    DWORD ret;
++
++    /* the mutex stays locked when the thread which acquired it exits */
++
++    status = D3DKMTCreateKeyedMutex( &create );
++    ok_nt( STATUS_SUCCESS, status );
++    mutex = create.hKeyedMutex;
++    other = open_keyed_mutex( create.hSharedHandle );
++
++    params[0] = start_keyed_mutex_acquire( mutex, 0 );
++    check_keyed_mutex_acquire( params[0], STATUS_SUCCESS, 0 );
++
++    status = acquire_keyed_mutex( other, 0, &fence );
++    ok_nt( STATUS_TIMEOUT, status );
++    ok_x8( fence, ==, 0 );
++    status = release_keyed_mutex( other, 0, 1 );
++    ok_nt( STATUS_INVALID_PARAMETER, status );
++
++    /* the handle which holds it cannot acquire it again, but any thread can release it */
++    status = acquire_keyed_mutex( mutex, 0, &fence );
++    ok_nt( STATUS_INVALID_PARAMETER, status );
++    ok_x8( fence, ==, 0xdeadbeef );
++    status = release_keyed_mutex( mutex, 0, 2 );
++    ok_nt( STATUS_SUCCESS, status );
++    status = acquire_keyed_mutex( other, 0, &fence );
++    ok_nt( STATUS_SUCCESS, status );
++    ok_x8( fence, ==, 2 );
++
++    status = destroy_keyed_mutex( mutex );
++    ok_nt( STATUS_SUCCESS, status );
++    status = destroy_keyed_mutex( other );
++    ok_nt( STATUS_SUCCESS, status );
++
++    /* it is abandoned when the process which acquired it exits, for every key */
++
++    memset( &create, 0, sizeof(create) );
++    status = D3DKMTCreateKeyedMutex( &create );
++    ok_nt( STATUS_SUCCESS, status );
++    mutex = create.hKeyedMutex;
++    other = open_keyed_mutex( create.hSharedHandle );
++
++    sprintf( name, "winetest_keyed_mutex_held_%lx", GetCurrentProcessId() );
++    held = CreateEventA( NULL, TRUE, FALSE, name );
++    ok_ptr( held, !=, NULL );
++    sprintf( name, "winetest_keyed_mutex_exit_%lx", GetCurrentProcessId() );
++    exit = CreateEventA( NULL, TRUE, FALSE, name );
++    ok_ptr( exit, !=, NULL );
++    winetest_get_mainargs( &argv );
++    sprintf( path, "\"%s\" d3dkmt test_keyed_mutex_owner %x %lx", argv[0], create.hSharedHandle, GetCurrentProcessId() );
++    ret = CreateProcessA( NULL, path, NULL, NULL, FALSE, 0, NULL, NULL, &startup, &info );
++    ok( ret, "CreateProcessA failed, error %lu\n", GetLastError() );
++    if (ret)
++    {
++        HANDLE handles[2] = {held, info.hProcess};
++
++        ret = WaitForMultipleObjects( 2, handles, FALSE, 10000 );
++        ok_u4( ret, ==, WAIT_OBJECT_0 );
++        if (!ret)
++        {
++            params[0] = start_keyed_mutex_acquire( mutex, 0 );
++            params[1] = start_keyed_mutex_acquire( other, 1 );
++            check_keyed_mutex_pending( params[0] );
++            check_keyed_mutex_pending( params[1] );
++            SetEvent( exit );
++            check_keyed_mutex_acquire( params[0], STATUS_ABANDONED, 0 );
++            check_keyed_mutex_acquire( params[1], STATUS_ABANDONED, 0 );
++
++            status = acquire_keyed_mutex( mutex, 0, &fence );
++            ok_nt( STATUS_ABANDONED, status );
++            ok_x8( fence, ==, 0 );
++            status = release_keyed_mutex( mutex, 0, 1 );
++            ok_nt( STATUS_ABANDONED, status );
++        }
++        SetEvent( exit );
++        wait_child_process( &info );
++        CloseHandle( info.hThread );
++        CloseHandle( info.hProcess );
++    }
++    CloseHandle( held );
++    CloseHandle( exit );
++
++    status = destroy_keyed_mutex( mutex );
++    ok_nt( STATUS_SUCCESS, status );
++    status = destroy_keyed_mutex( other );
++    ok_nt( STATUS_SUCCESS, status );
++}
++
++static void test_keyed_mutex_close(void)
++{
++    struct keyed_mutex_params *params[3];
++    D3DKMT_CREATEKEYEDMUTEX create = {0};
++    D3DKMT_HANDLE mutex, waiter, other, third;
++    NTSTATUS status;
++    UINT64 fence;
++
++    status = D3DKMTCreateKeyedMutex( &create );
++    ok_nt( STATUS_SUCCESS, status );
++    mutex = create.hKeyedMutex;
++    waiter = open_keyed_mutex( create.hSharedHandle );
++    other = open_keyed_mutex( create.hSharedHandle );
++    third = open_keyed_mutex( create.hSharedHandle );
++    status = acquire_keyed_mutex( mutex, 0, &fence );
++    ok_nt( STATUS_SUCCESS, status );
++
++    /* closing the handle ends a wait through it, and nothing else */
++
++    params[0] = start_keyed_mutex_acquire( waiter, 0 );
++    check_keyed_mutex_pending( params[0] );
++    params[1] = start_keyed_mutex_acquire( other, 0 );
++    check_keyed_mutex_pending( params[1] );
++    params[2] = start_keyed_mutex_acquire( third, 0 );
++    check_keyed_mutex_pending( params[2] );
++
++    status = destroy_keyed_mutex( waiter );
++    ok_nt( STATUS_SUCCESS, status );
++    check_keyed_mutex_acquire( params[0], STATUS_ABANDONED, 0 );
++    check_keyed_mutex_pending( params[1] );
++    check_keyed_mutex_pending( params[2] );
++
++    /* the first one of the remaining waiters gets the mutex */
++
++    status = release_keyed_mutex( mutex, 0, 3 );
++    ok_nt( STATUS_SUCCESS, status );
++    check_keyed_mutex_acquire( params[1], STATUS_SUCCESS, 3 );
++    check_keyed_mutex_pending( params[2] );
++
++    /* closing the handle which holds it abandons the mutex */
++
++    status = destroy_keyed_mutex( other );
++    ok_nt( STATUS_SUCCESS, status );
++    check_keyed_mutex_acquire( params[2], STATUS_ABANDONED, 0 );
++    status = acquire_keyed_mutex( mutex, 0, &fence );
++    ok_nt( STATUS_ABANDONED, status );
++
++    status = destroy_keyed_mutex( mutex );
++    ok_nt( STATUS_SUCCESS, status );
++    status = destroy_keyed_mutex( third );
++    ok_nt( STATUS_SUCCESS, status );
++}
++
++/* Suspend a waiter and release the mutex to it. Nothing tells whether the thread has got as far as
++ * waiting, so start again if the mutex is still free. */
++static struct keyed_mutex_params *release_to_suspended( D3DKMT_HANDLE mutex, D3DKMT_HANDLE waiter,
++                                                        D3DKMT_HANDLE other, UINT64 fence )
++{
++    struct keyed_mutex_params *params;
++    NTSTATUS status;
++    UINT64 value;
++    DWORD i, ret;
++
++    for (i = 0;; i++)
++    {
++        params = start_keyed_mutex_acquire( waiter, 0 );
++        ret = WaitForSingleObject( params->thread, 200 << i );
++        ok_u4( ret, ==, WAIT_TIMEOUT );
++        ret = SuspendThread( params->thread );
++        ok_u4( ret, ==, 0 );
++        status = release_keyed_mutex( mutex, 0, fence );
++        ok_nt( STATUS_SUCCESS, status );
++        status = acquire_keyed_mutex( other, 0, &value );
++        if (status || i == 3) break;
++
++        trace( "the waiter was not waiting, trying again\n" );
++        status = release_keyed_mutex( other, 0, fence );
++        ok_nt( STATUS_SUCCESS, status );
++        ResumeThread( params->thread );
++        if (!finish_keyed_mutex_acquire( __LINE__, params, 10000 )) return NULL;
++        ok_nt( STATUS_SUCCESS, params->status );
++        free_keyed_mutex_params( params );
++        status = release_keyed_mutex( waiter, 0, fence );
++        ok_nt( STATUS_SUCCESS, status );
++        status = acquire_keyed_mutex( mutex, 0, &value );
++        ok_nt( STATUS_SUCCESS, status );
++    }
++
++    ok_nt( STATUS_TIMEOUT, status );
++    return params;
++}
++
++static void test_keyed_mutex_handover(void)
++{
++    STARTUPINFOA startup = {.cb = sizeof(startup)};
++    PROCESS_INFORMATION info;
++    char path[MAX_PATH + 64], **argv;
++    BOOL ret;
++
++    /* a suspended thread may hold a lock of the process, use another one */
++    winetest_get_mainargs( &argv );
++    sprintf( path, "\"%s\" d3dkmt test_keyed_mutex_handover", argv[0] );
++    ret = CreateProcessA( NULL, path, NULL, NULL, FALSE, 0, NULL, NULL, &startup, &info );
++    ok( ret, "CreateProcessA failed, error %lu\n", GetLastError() );
++    if (!ret) return;
++    wait_child_process( &info );
++    CloseHandle( info.hThread );
++    CloseHandle( info.hProcess );
++}
++
++static void test_keyed_mutex_handover_process(void)
++{
++    struct keyed_mutex_params *params;
++    D3DKMT_CREATEKEYEDMUTEX create = {0};
++    D3DKMT_HANDLE mutex, waiter, other;
++    NTSTATUS status;
++    UINT64 fence;
++    DWORD ret;
++
++    status = D3DKMTCreateKeyedMutex( &create );
++    ok_nt( STATUS_SUCCESS, status );
++    mutex = create.hKeyedMutex;
++    waiter = open_keyed_mutex( create.hSharedHandle );
++    other = open_keyed_mutex( create.hSharedHandle );
++    status = acquire_keyed_mutex( mutex, 0, &fence );
++    ok_nt( STATUS_SUCCESS, status );
++
++    /* a released mutex is given to the waiter, even if that cannot run yet */
++
++    if (!(params = release_to_suspended( mutex, waiter, other, 4 ))) return;
++    status = release_keyed_mutex( waiter, 0, 5 );
++    ok_nt( STATUS_INVALID_PARAMETER, status );
++    ret = ResumeThread( params->thread );
++    ok_u4( ret, ==, 1 );
++    check_keyed_mutex_acquire( params, STATUS_SUCCESS, 4 );
++    status = release_keyed_mutex( waiter, 0, 5 );
++    ok_nt( STATUS_SUCCESS, status );
++
++    /* the mutex stays locked by the handle if the thread never runs again */
++
++    status = acquire_keyed_mutex( mutex, 0, &fence );
++    ok_nt( STATUS_SUCCESS, status );
++    ok_x8( fence, ==, 5 );
++    if (!(params = release_to_suspended( mutex, waiter, other, 6 ))) return;
++    ret = TerminateThread( params->thread, 0 );
++    ok_u4( ret, !=, 0 );
++    ret = WaitForSingleObject( params->thread, 5000 );
++    ok_u4( ret, ==, WAIT_OBJECT_0 );
++    if (ret) return;
++    free_keyed_mutex_params( params );
++    status = acquire_keyed_mutex( other, 0, &fence );
++    ok_nt( STATUS_TIMEOUT, status );
++    status = release_keyed_mutex( waiter, 0, 7 );
++    ok_nt( STATUS_SUCCESS, status );
++
++    /* closing the handle before the waiter runs takes the mutex away and abandons it */
++
++    status = acquire_keyed_mutex( mutex, 0, &fence );
++    ok_nt( STATUS_SUCCESS, status );
++    ok_x8( fence, ==, 7 );
++    if (!(params = release_to_suspended( mutex, waiter, other, 8 ))) return;
++    status = destroy_keyed_mutex( waiter );
++    ok_nt( STATUS_SUCCESS, status );
++    ret = ResumeThread( params->thread );
++    ok_u4( ret, ==, 1 );
++    check_keyed_mutex_acquire( params, STATUS_ABANDONED, 0 );
++    status = acquire_keyed_mutex( other, 0, &fence );
++    ok_nt( STATUS_ABANDONED, status );
++
++    status = destroy_keyed_mutex( mutex );
++    ok_nt( STATUS_SUCCESS, status );
++    status = destroy_keyed_mutex( other );
++    ok_nt( STATUS_SUCCESS, status );
++}
++
+ static void test_D3DKMTCreateAllocation( void )
+ {
+     OBJECT_ATTRIBUTES attr = {.Length = sizeof(attr)};
+@@ -6764,6 +7162,10 @@
+     argc = winetest_get_mainargs( &argv );
+     if (argc > 3 && !strcmp( argv[2], "test_D3DKMTCreateSynchronizationObject" ))
+         return test_D3DKMTCreateSynchronizationObject_process( argv[3] );
++    if (argc > 4 && !strcmp( argv[2], "test_keyed_mutex_owner" ))
++        return test_keyed_mutex_owner_process( argv[3], argv[4] );
++    if (argc > 2 && !strcmp( argv[2], "test_keyed_mutex_handover" ))
++        return test_keyed_mutex_handover_process();
+ 
+     test_D3DKMTOpenAdapterFromGdiDisplayName();
+     test_D3DKMTOpenAdapterFromHdc();
+@@ -6782,6 +7184,9 @@
+     test_D3DKMTSignalSynchronizationObject();
+     test_D3DKMTCreateKeyedMutex();
+     test_D3DKMTAcquireKeyedMutex();
++    test_keyed_mutex_owner_exit();
++    test_keyed_mutex_close();
++    test_keyed_mutex_handover();
+     test_D3DKMTCreateAllocation();
+     test_D3DKMTShareObjects();
+     test_shared_resources();
+diff --git a/include/wine/server_protocol.h b/include/wine/server_protocol.h
+--- a/include/wine/server_protocol.h
++++ b/include/wine/server_protocol.h
+@@ -6232,7 +6232,7 @@
+ struct d3dkmt_mutex_acquire_request
+ {
+     struct request_header __header;
+-    d3dkmt_handle_t     mutex;
++    obj_handle_t        mutex;
+     unsigned int        key_value;
+     obj_handle_t        wait_handle;
+     unsigned int        wait_status;
+@@ -6252,9 +6252,9 @@
+ struct d3dkmt_mutex_release_request
+ {
+     struct request_header __header;
+-    d3dkmt_handle_t     mutex;
+-    int                 abandon;
++    obj_handle_t        mutex;
+     unsigned int        key_value;
++    char __pad_20[4];
+     unsigned __int64    fence_value;
+     data_size_t         runtime_size;
+     /* VARARG(runtime,bytes); */
+@@ -7259,6 +7259,6 @@
+     struct alpc_create_port_reply alpc_create_port_reply;
+ };
+ 
+-#define SERVER_PROTOCOL_VERSION 990
++#define SERVER_PROTOCOL_VERSION 991
+ 
+ #endif /* __WINE_WINE_SERVER_PROTOCOL_H */
