@@ -31,6 +31,12 @@ The base is the stack of
 | R04, R23 and the three Vulkan defects | separate work, does not touch the GL path | [page](../win32u-vk-keyed-mutex-submit/README.md) |
 | CAD programs (L4) | **not done** | |
 
+## Evidence, KDE with AMD RADV, 2026-12-25
+
+Build 51856057158, both architectures, one run without repeats: K1-N4 18 of 18,
+producer cycles 8 of 8 ([details](../wayland-k1/n4.md#thread-watch-and-orphans)).
+Two hosts at the same time were run in the container only.
+
 ## Evidence, container, 2026-12-25
 
 K1-N4 with both new patches: 18 of 18 (nine scenarios, both architectures),

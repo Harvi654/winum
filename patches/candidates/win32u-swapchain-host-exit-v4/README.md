@@ -35,5 +35,6 @@ The end of the process still counts, because it ends the thread too.
 
 Container, software renderer, 2026-12-25: all nine isolated K1-N4 scenarios on
 x86_64 and i686 passed, 18 of 18, some after repeated starts because of the
-known two-chain setup problem. The numbers above are from these runs. KDE and
-the review are still to do.
+known two-chain setup problem. The numbers above are from these runs. On KDE
+with AMD RADV all 18 passed in a single run (2026-12-25, build 51856057158).
+The review is still to do.

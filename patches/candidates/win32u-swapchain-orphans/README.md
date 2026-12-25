@@ -24,6 +24,10 @@ the 1st, 2nd and 16th producer, and after its window was closed:
 swapchains are in the list of its hidden window, which is not destroyed with
 the visible one.
 
+On KDE with AMD RADV (2026-12-25, build 51856057158) all eight sets of cycles
+passed. Killed producers left nothing: 40 handles after each of the 16, 34
+after the window was closed (x86_64; i686 42 and 36).
+
 ## The change
 
 The presenter frees swapchains whose window no longer exists, whenever one is
