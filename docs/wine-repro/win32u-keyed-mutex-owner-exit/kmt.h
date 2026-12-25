@@ -20,7 +20,7 @@ static LONG (WINAPI *p_destroy)(const struct destroy *);
 static LONG (WINAPI *p_acquire)(struct acquire2 *);
 static LONG (WINAPI *p_release)(struct release2 *);
 
-static BOOL load(void)
+static inline BOOL load(void)
 {
     HMODULE gdi = LoadLibraryW(L"gdi32.dll");
     union { FARPROC proc; void *ptr; } u;
@@ -35,7 +35,7 @@ static BOOL load(void)
     return TRUE;
 }
 
-static LONG kmt_acquire(kmt_handle local, UINT64 key, DWORD timeout_ms)
+static inline LONG kmt_acquire(kmt_handle local, UINT64 key, DWORD timeout_ms)
 {
     LARGE_INTEGER timeout;
     UINT data = 0;
@@ -49,7 +49,7 @@ static LONG kmt_acquire(kmt_handle local, UINT64 key, DWORD timeout_ms)
     return p_acquire(&args);
 }
 
-static LONG kmt_release(kmt_handle local, UINT64 key)
+static inline LONG kmt_release(kmt_handle local, UINT64 key)
 {
     struct release2 args = {0};
     UINT data = 1;
@@ -61,7 +61,7 @@ static LONG kmt_release(kmt_handle local, UINT64 key)
     return p_release(&args);
 }
 
-static kmt_handle kmt_open(kmt_handle global)
+static inline kmt_handle kmt_open(kmt_handle global)
 {
     struct open2 args = {0};
     UINT data = 0;
@@ -71,7 +71,7 @@ static kmt_handle kmt_open(kmt_handle global)
     return p_open(&args) ? 0 : args.local;
 }
 
-static kmt_handle kmt_create(kmt_handle *global)
+static inline kmt_handle kmt_create(kmt_handle *global)
 {
     struct create2 args = {0};
     UINT data = 0;
@@ -82,7 +82,7 @@ static kmt_handle kmt_create(kmt_handle *global)
     return args.local;
 }
 
-static LONG kmt_destroy(kmt_handle local)
+static inline LONG kmt_destroy(kmt_handle local)
 {
     struct destroy args = {local};
     return p_destroy(&args);
@@ -100,7 +100,7 @@ static DWORD WINAPI wait_thread(void *arg)
     return 0;
 }
 
-static void wait_start(struct waiter *w, kmt_handle local, UINT64 key, DWORD timeout)
+static inline void wait_start(struct waiter *w, kmt_handle local, UINT64 key, DWORD timeout)
 {
     w->local = local;
     w->key = key;
@@ -110,7 +110,7 @@ static void wait_start(struct waiter *w, kmt_handle local, UINT64 key, DWORD tim
     w->thread = CreateThread(NULL, 0, wait_thread, w, 0, NULL);
 }
 
-static BOOL wait_pending(struct waiter *w, DWORD ms)
+static inline BOOL wait_pending(struct waiter *w, DWORD ms)
 {
     return WaitForSingleObject(w->thread, ms) == WAIT_TIMEOUT;
 }

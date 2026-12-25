@@ -1,0 +1,5 @@
+case=released_high release=0x00000000 acquire_low=0x00000102 acquire_high=0x00000000
+case=released_low release=0x00000000 acquire_high=0x00000102 acquire_low=0x00000000
+case=created_high create=0x00000000 acquire_low=0x00000102 acquire_high=0x00000000
+case=pending_low release_high=0x00000000 waiter=0x00000102
+measurement=COMPLETE

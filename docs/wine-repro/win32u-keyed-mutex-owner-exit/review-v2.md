@@ -7,19 +7,57 @@ frozen for comparison, so every fix below belongs to a later version.
 
 | Finding | State |
 | --- | --- |
-| R01 handle closed during a wait | **reproduced**, worse with the candidate. Windows not measured |
-| R02 relay between abandoned waiters | **reproduced** as a missed wake. Windows and ntsync not measured |
-| R03 observer accepts a wrong order | reproduced and fixed. KDE run to repeat |
+| R01 handle closed during a wait | reproduced, measured on Windows, fixed in the next version |
+| R02 relay between abandoned waiters | reproduced, measured on Windows, fixed in the next version. ntsync open |
+| R03 observer accepts a wrong order | reproduced and fixed. KDE run repeated |
 | R04 Vulkan partial submission | confirmed by reading only. No reproducer |
 | R05 swapchain teardown | confirmed by reading only. No reproducer |
-| R06 Wine test | open, for the next patch version |
-| R07 64-bit key | **reproduced** in Wine, with and without the candidate. Windows not measured |
+| R06 Wine test | rewritten in the next version. Windows run open |
+| R07 64-bit key | reproduced, measured on Windows, separate patch |
 
 The programs [close.c](close.c), [relay.c](relay.c) and [key.c](key.c) use
 public gdi32 calls only. Wine ran them on 2026-12-25 in a container without
 /dev/ntsync, x86_64 and i686, as winum-11.23-2 and with the frozen candidate
-(files named candidate-v1 in [results](results)). No fix is chosen before
-Windows has answered.
+(files named candidate-v1 in [results](results)).
+
+## Windows answer and the next version
+
+The maintainer ran the three programs in the Windows 10 and 11 VMs on
+2026-12-25. All runs are complete. close and key are identical in all four.
+
+| | Windows 10 and 11 |
+| --- | --- |
+| R01: close the handle a thread waits through | the wait ends **at once** with STATUS_ABANDONED. The mutex and other waiters are not affected |
+| R02: relay.c, all rounds up to the last case | **no waiter timed out** |
+| R02: first waiter killed right after a release | abandoned in all 160 rounds, so it already owned the mutex |
+| R07 | all 64 bits are compared, also for the key given at creation |
+
+relay.c on Windows also had rounds counted as "other" in the last case, where
+the first waiter's thread is killed. The program does not print that status,
+so nothing is concluded from it.
+
+Two new candidates follow. The frozen ones stay unchanged.
+
+- [server-keyed-mutex-handle-owner-v2](../../../patches/candidates/server-keyed-mutex-handle-owner-v2/README.md)
+- [server-keyed-mutex-64bit-key](../../../patches/candidates/server-keyed-mutex-64bit-key/README.md)
+
+With both, close.c, key.c, handle.c and measure.c print exactly the Windows
+output on both architectures (files named candidate-v2). relay.c missed no
+wake, and its last case still hangs, see below.
+
+The swapchain patch is still the frozen v2. With the new server patches all
+five isolated scenarios passed in the container on both architectures. Many
+starts there create two swapchains and never reach the action. That is not
+new: in twelve alternating runs it hit the old server patch seven times and
+the new one five times.
+
+[handoff.c](handoff.c) asks what is left: who owns the mutex between a
+release and the moment the waiter runs. Three of its ten cases tell a direct
+handover from a race: release_to_suspended, result_after_second_release and
+granted_then_closed. **Windows has not run it yet.** If it disagrees, the
+patch is wrong there, not the measurement.
+
+The sections below describe the state before this.
 
 ## R01: a handle closed while a thread waits through it
 
@@ -112,7 +150,9 @@ With the new observer, v2 passed all five scenarios on both architectures in
 the container, and v1 still stalled in lock-after. The
 [KDE run of v2](../wayland-k1/n4.md#v2-result-on-kde) was judged by the old
 observer. Its printed order was right, but it has no record of the pending
-wait. Repeat it.
+wait. The maintainer repeated it on 2026-12-25 with the new observer: ten of
+ten cases passed, exit 0, and both lock-after cases show mutex_wait before
+the host exits.
 
 ## R04: a Vulkan submit can publish a fence that nobody signals
 
@@ -167,9 +207,15 @@ d3dkmt_sync_wait is too, although the other fence values have 64 bits. That
 one was only read, not measured. Windows not measured. A fix would be a
 separate patch.
 
+The Windows run then showed that the key given at creation is cut too, in
+the client helpers.
+
 ## Windows run
 
-The workflow builds the artifact win32u-keyed-mutex-followup. Copy it into
+Done for followup.list. The next one is the artifact win32u-keyed-mutex-l1
+of build-win32u-keyed-mutex-l1, with handoff.c and the Wine test.
+
+The first workflow builds the artifact win32u-keyed-mutex-followup. Copy it into
 the offline VM and start run-measure.bat. It takes about three minutes. The
 relay counts vary, so compare which columns are zero, not the numbers.
 

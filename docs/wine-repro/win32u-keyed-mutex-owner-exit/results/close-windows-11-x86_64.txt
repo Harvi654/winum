@@ -1,0 +1,8 @@
+case=close_then_release close=0x00000000/prompt waiter=returned release_owner=0x00000000 b=0x00000080/prompt fresh=0x00000000
+case=close_then_abandon close=0x00000000/prompt waiter=returned destroy_owner=0x00000000 b=0x00000080/prompt fresh=0xc000000d
+case=close_then_timeout close=0x00000000/prompt waiter=returned b=0x00000080/prompt fresh=0x00000102
+case=close_reuse_same_mutex close=0x00000000/prompt waiter=returned reused=0 release_owner=0x00000000 b=0x00000080/prompt other=0x00000000 stray_owner=0 fresh=0x00000000
+case=close_reuse_other_mutex close=0x00000000/prompt waiter=returned reused=0 release_owner=0x00000000 b=0x00000080/prompt other=0x00000000 stray_owner=0 fresh=0x00000000
+case=close_two_waiters_abandon close=0x00000000/prompt waiter=returned destroy_owner=0x00000000 b=0x00000080/prompt c=0x00000080/prompt fresh=0x00000080
+case=close_two_waiters_release close=0x00000000/prompt waiter=returned release_owner=0x00000000 b=0x00000080/prompt c=0x00000000/prompt fresh=0x00000102
+measurement=COMPLETE

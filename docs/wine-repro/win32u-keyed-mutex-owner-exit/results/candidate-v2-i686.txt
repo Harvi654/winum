@@ -1,0 +1,21 @@
+case=release creator=survivor wait=before status=0x00000000 fence=8 data=11223346 prompt again=0xc000000d fence=3735928559 data=cccccccc
+case=release creator=survivor wait=after status=0x00000000 fence=8 data=11223346 prompt release=0x00000000 again=0x00000000 fence=9 data=11223347
+case=release creator=owner wait=before status=0x00000000 fence=8 data=11223346 prompt again=0xc000000d fence=3735928559 data=cccccccc
+case=release creator=owner wait=after status=0x00000000 fence=8 data=11223346 prompt release=0x00000000 again=0x00000000 fence=9 data=11223347
+case=thread_return creator=survivor wait=before status=0x00000102 fence=0 data=cccccccc timed_out again=0x00000102 fence=0 data=cccccccc
+case=thread_return creator=survivor wait=after status=0x00000102 fence=0 data=cccccccc timed_out release=0xc000000d again=0x00000102 fence=0 data=cccccccc
+case=thread_return creator=owner wait=before status=0x00000102 fence=0 data=cccccccc timed_out again=0x00000102 fence=0 data=cccccccc
+case=thread_return creator=owner wait=after status=0x00000102 fence=0 data=cccccccc timed_out release=0xc000000d again=0x00000102 fence=0 data=cccccccc
+case=thread_kill creator=survivor wait=before status=0x00000102 fence=0 data=cccccccc timed_out again=0x00000102 fence=0 data=cccccccc
+case=thread_kill creator=survivor wait=after status=0x00000102 fence=0 data=cccccccc timed_out release=0xc000000d again=0x00000102 fence=0 data=cccccccc
+case=thread_kill creator=owner wait=before status=0x00000102 fence=0 data=cccccccc timed_out again=0x00000102 fence=0 data=cccccccc
+case=thread_kill creator=owner wait=after status=0x00000102 fence=0 data=cccccccc timed_out release=0xc000000d again=0x00000102 fence=0 data=cccccccc
+case=process_exit creator=survivor wait=before status=0x00000080 fence=0 data=cccccccc prompt again=0x00000080 fence=0 data=cccccccc
+case=process_exit creator=survivor wait=after status=0x00000080 fence=0 data=cccccccc prompt release=0x00000080 again=0x00000080 fence=0 data=cccccccc
+case=process_exit creator=owner wait=before status=0x00000080 fence=0 data=cccccccc prompt again=0x00000080 fence=0 data=cccccccc
+case=process_exit creator=owner wait=after status=0x00000080 fence=0 data=cccccccc prompt release=0x00000080 again=0x00000080 fence=0 data=cccccccc
+case=process_kill creator=survivor wait=before status=0x00000080 fence=0 data=cccccccc prompt again=0x00000080 fence=0 data=cccccccc
+case=process_kill creator=survivor wait=after status=0x00000080 fence=0 data=cccccccc prompt release=0x00000080 again=0x00000080 fence=0 data=cccccccc
+case=process_kill creator=owner wait=before status=0x00000080 fence=0 data=cccccccc prompt again=0x00000080 fence=0 data=cccccccc
+case=process_kill creator=owner wait=after status=0x00000080 fence=0 data=cccccccc prompt release=0x00000080 again=0x00000080 fence=0 data=cccccccc
+measurement=COMPLETE

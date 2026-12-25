@@ -1,0 +1,2 @@
+# Direct handover between keyed mutex waiters, for the v2 server patch.
+keyed-mutex-handoff | docs/wine-repro/win32u-keyed-mutex-owner-exit/handoff.c | -Wextra -static
