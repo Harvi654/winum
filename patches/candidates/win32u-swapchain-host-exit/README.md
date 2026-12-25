@@ -1,6 +1,7 @@
 # win32u remote swapchain host exit (trial v1)
 
-Status: unreviewed, outside the release series. Test only after the clean
+Status: superseded by [v2](../win32u-swapchain-host-exit-v2/README.md), outside
+the release series. Test only after the clean
 A19 presenter. The [K1-N4a controls](../../../docs/wine-repro/wayland-k1/n4.md#a19-host-loss-results)
 show the fourth draw waiting after abrupt host loss on both architectures.
 

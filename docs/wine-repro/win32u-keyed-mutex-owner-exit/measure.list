@@ -1,2 +1,4 @@
 # D3DKMT keyed mutex after its owner exits (K1 review finding H1).
 keyed-mutex-owner-exit | docs/wine-repro/win32u-keyed-mutex-owner-exit/measure.c | -Wextra -lshell32 -static
+# Which handle or thread may release, re-acquire or abandon it.
+keyed-mutex-handle | docs/wine-repro/win32u-keyed-mutex-owner-exit/handle.c | -Wextra -static

@@ -6,6 +6,7 @@ on:
     paths:
       - 'docs/wine-repro/win32u-keyed-mutex-owner-exit/measure.c'
       - 'docs/wine-repro/win32u-keyed-mutex-owner-exit/measure.list'
+      - 'docs/wine-repro/win32u-keyed-mutex-owner-exit/handle.c'
       - '.github/workflows/build-win32u-keyed-mutex-measure.yml'
   workflow_dispatch:
 

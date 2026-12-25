@@ -156,9 +156,12 @@ for tag in after_lock:
 before_lock = [e for e in after_lock if e not in ("signal", "mutex_enter")]
 assert lock_result("lock-before", 71, before_lock) == "blocked_on_fence"
 assert lock_result("lock-before", 71, after_lock) == "incomplete"
-done = ["cancel", "returned", "burst_done", "helper_done", "helper_exit_0"]
-for mode, start in (("lock-before", ["locked"]), ("lock-after", ["locked", "signal", "mutex_enter"])):
-    events = start + ["self_exit"] + done
+done = ["returned", "burst_done", "helper_done", "helper_exit_0"]
+for mode, start, end, wrong in (("lock-before", ["locked"], "cancel", "lock_lost"),
+                                ("lock-after", ["locked", "signal", "mutex_enter"], "lock_lost", "cancel")):
+    events = start + ["self_exit", end] + done
+    assert not candidate_check(mode, "returned_after_action", [wrong if e == end else e for e in events], 10)
+    assert not candidate_check(mode, "returned_after_action", [e for e in events if e != end], 10)
     assert lock_result(mode, 71, events) == "returned_after_action"
     assert candidate_check(mode, "returned_after_action", events, 10)
     assert not candidate_check(mode, "returned_after_action", events[:-1] + ["helper_exit_5"], 10)

@@ -19,6 +19,7 @@ THREAD = re.compile(rb"([0-9a-f]+:[0-9a-f]+):trace:d3dkmt:"
 TAGS = {
     b":d3dkmt:wait_for_sync_cpu params ": "wait",
     b":d3dkmt:d3dkmt_swapchain_acquire_image remote swapchain host exited": "cancel",
+    b":d3dkmt:d3dkmt_swapchain_acquire_image remote swapchain lock abandoned": "lock_lost",
     b"created external swapchain": "chain",
     b"swapchain presenter window ": "presenter",
     b":d3dkmt:d3dkmt_swapchain_acquire_image local ": "acquire",
@@ -154,15 +155,16 @@ def lock_result(mode, rc, after):
 
 def candidate_check(mode, outcome, after, cancel_ms=None):
     if mode in ("present-resume", "lock-resume"):
-        return outcome == "resumed" and "cancel" not in after
+        return outcome == "resumed" and not {"cancel", "lock_lost"} & set(after)
     if mode not in ("present-loss", "lock-before", "lock-after") or outcome != "returned_after_action":
         return False
     if cancel_ms is None or not 0 <= cancel_ms <= 1000:
         return False
     if any(e.startswith("q") or e in ("chain", "draw_error", "witness_failed") for e in after):
         return False
-    order = ["self_exit", "cancel", "returned", "burst_done", "helper_done", "helper_exit_0"]
-    return [e for e in after if e in order or e.startswith("helper_exit_")] == order
+    end = "lock_lost" if mode == "lock-after" else "cancel"
+    order = ["self_exit", end, "returned", "burst_done", "helper_done", "helper_exit_0"]
+    return [e for e in after if e in order + ["cancel", "lock_lost"] or e.startswith("helper_exit_")] == order
 
 
 def observe(mode, presenter, path, candidate=False):
@@ -204,7 +206,7 @@ def observe(mode, presenter, path, candidate=False):
                         events.append(event)
                         if event == "self_exit":
                             exit_seen = time.monotonic()
-                        elif event == "cancel" and exit_seen is not None:
+                        elif event in ("cancel", "lock_lost") and exit_seen is not None:
                             cancel_ms = (time.monotonic() - exit_seen) * 1000
                         elif event.startswith("helper_exit_"):
                             helper_exit = int(event.split("_")[-1])
