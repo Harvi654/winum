@@ -1,7 +1,7 @@
 # D3DKMT keyed mutex after its owner exits
 
-Status: owner exit measured on Windows 10 and 11 on 2026-12-25. The follow-up
-about handles ([handle.c](handle.c)) has run on Wine only.
+Status: owner exit and handle ownership measured on Windows 10 and 11 on
+2026-12-25. Both runs are complete.
 
 [measure.c](measure.c) uses public gdi32 exports (D3DKMTCreateKeyedMutex2,
 Open, Acquire, Release, Destroy). It needs no adapter, device or window.
@@ -44,8 +44,26 @@ four result files are identical and complete.
   current data there. That is a separate difference.
 
 [handle.c](handle.c) tests that model: which thread and handle may release or
-acquire again, and what destroying the owning handle does. Its Wine 11.23-2
-results are recorded. The Windows run is open.
+acquire again, and what destroying the owning handle does.
+
+### The owner is the handle
+
+Windows 10 and 11, both architectures, printed the same 14 cases. The
+repeated owner exit run also equals the first one.
+
+| While handle H1 holds the mutex | Windows | Wine 11.23-2 |
+| --- | --- | --- |
+| Acquire through H1, same or other thread, any key | invalid parameter at once, fence not written | timeout |
+| Acquire through H2, even by the acquiring thread | timeout | timeout |
+| Release through H1 by another thread, even after the first one ended | success | invalid parameter |
+| Release through H2 by the acquiring thread | invalid parameter | success |
+| Destroy H1 from any thread | abandoned, every waiter wakes, for any key | only when the acquiring thread destroys it |
+| Destroy H2 | nothing changes | nothing changes |
+| Destroy H1 after a release | not abandoned | not abandoned |
+
+The candidate below was written before this run. It equals Windows in the
+status, fence, size and promptness of all 14 cases. Only the runtime data
+after a failed acquire differs: Windows leaves the buffer alone.
 
 ## Wine result
 

@@ -1,7 +1,8 @@
 # server keyed mutex owned by a handle (v1)
 
-Status: unreviewed, outside the release series. Needs an independent review
-and the Windows run of handle.c.
+Status: ready for independent review, outside the release series. The patch
+file is frozen for the review. Its text still calls handle.c unmeasured. The
+Windows run has since confirmed the model.
 
 In plain words: two programs share a lock. When the program that holds it
 dies, Windows tells the other one that the lock is lost. Wine told it
@@ -15,9 +16,9 @@ public D3DKMT calls only. The patch text describes the change.
 | Level | State |
 | --- | --- |
 | L0 | applies without fuzz after the K1 trial stack. Local build of wineserver, ntdll.so and win32u. Full package build in CI |
-| L1 | owner exit values measured on Windows 10 and 11 with measure.c. The Wine test itself has not run on Windows |
+| L1 | owner exit and handle values measured on Windows 10 and 11 with measure.c and handle.c. The Wine test itself has not run on Windows |
 | L2 | win32u d3dkmt test, container, both architectures: 5 failures without the patch, all in the new test. 0 with it. No other line changed. Neighbouring suites open |
-| L3 | measure.c: status, fence and promptness equal Windows in all 20 cases. The runtime data still differs |
+| L3 | measure.c: status, fence and promptness equal Windows in all 20 cases. handle.c: the same in all 14 cases. The runtime data still differs |
 | L4, L5 | open |
 
 The container has no GPU and no /dev/ntsync. Repeat L2 where ntsync is
@@ -37,7 +38,7 @@ and dlls/win32u/d3dkmt.c. Please check:
 5. The global handle in both requests became a process handle. That needs
    the regenerated protocol files and a version change.
 6. Vulkan (VK_KHR_win32_keyed_mutex) uses the same calls. An acquire and a
-   release on different threads now succeed. Handle.c must confirm that.
+   release on different threads now succeed, as on Windows (handle.c).
 
 Not covered: runtime data written on failure, NT-shared mutexes in a test,
 DuplicateHandle of the internal handle.

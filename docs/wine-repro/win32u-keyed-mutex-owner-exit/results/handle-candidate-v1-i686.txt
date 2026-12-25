@@ -1,0 +1,15 @@
+case=again_same_thread acquire=0xc000000d/deadbeef/11223344/4/prompt then=0x00000102/0/11223344/4/waited fresh=0x00000102/0/11223344/4/waited owner_release=0x00000000
+case=again_other_thread acquire=0xc000000d/deadbeef/11223344/4/prompt then=0x00000102/0/11223344/4/waited fresh=0x00000102/0/11223344/4/waited owner_release=0x00000000
+case=other_handle_same_thread acquire=0x00000102/0/11223344/4/waited then=0x00000102/0/11223344/4/waited fresh=0x00000102/0/11223344/4/waited owner_release=0x00000000
+case=again_other_key acquire=0xc000000d/deadbeef/11223344/4/prompt then=0x00000102/0/11223344/4/waited fresh=0x00000102/0/11223344/4/waited owner_release=0x00000000
+case=release_other_handle release=0xc000000d then=0x00000102/0/11223344/4/waited fresh=0x00000102/0/11223344/4/waited owner_release=0x00000000
+case=release_other_thread release=0x00000000 then=0x00000000/7/11223345/4/prompt fresh=0x00000102/0/11223345/4/waited owner_release=0xc000000d
+case=release_after_owner_thread release=0x00000000 then=0x00000000/7/11223345/4/prompt fresh=0x00000102/0/11223345/4/waited owner_release=0xc000000d
+case=destroy_from_main destroy=0x00000000 pending=0x00000080/0/11223344/4/prompt then=0x00000080/0/11223344/4/prompt fresh=0x00000080/0/11223344/4/prompt
+case=destroy_after_owner_thread destroy=0x00000000 pending=0x00000080/0/11223344/4/prompt then=0x00000080/0/11223344/4/prompt fresh=0x00000080/0/11223344/4/prompt
+case=destroy_from_owner destroy=0x00000000 pending=0x00000080/0/11223344/4/prompt then=0x00000080/0/11223344/4/prompt fresh=0x00000080/0/11223344/4/prompt
+case=destroy_wait_other_key destroy=0x00000000 pending=0x00000080/0/11223344/4/prompt then=0x00000080/0/11223344/4/prompt fresh=0x00000080/0/11223344/4/prompt
+case=destroy_non_owner destroy=0x00000000 then=0x00000102/0/11223344/4/waited fresh=0x00000102/0/11223344/4/waited owner_release=0x00000000
+case=destroy_after_release release=0x00000000 destroy=0x00000000 then=0x00000000/7/11223345/4/prompt fresh=0x00000102/0/11223345/4/waited
+case=destroy_two_waiters destroy=0x00000000 pending=0x00000080/0/11223344/4/prompt pending=0x00000080/0/11223344/4/prompt then=0x00000080/0/11223344/4/prompt fresh=0x00000080/0/11223344/4/prompt
+measurement=COMPLETE

@@ -1,6 +1,6 @@
 # win32u remote swapchain host exit (trial v2)
 
-Status: unreviewed, outside the release series. Replaces
+Status: ready for independent review, outside the release series. Replaces
 [v1](../win32u-swapchain-host-exit/README.md), which stays as the record of
 its run. Needs server-keyed-mutex-handle-owner before it.
 
@@ -21,7 +21,8 @@ through one handle, which would now fail instead of wait.
 
 ## Open
 
-- KDE run of the five isolated scenarios and an independent review.
+- Independent review. The [KDE run](../../../docs/wine-repro/wayland-k1/n4.md#v2-result-on-kde)
+  passed all five isolated scenarios on both architectures.
 - M2: a host in ExitProcess whose presenter is already gone, but whose
   process still runs its DLL detach code. The mutex stays held until the
   process ends, as on Windows.
