@@ -1,0 +1,88 @@
+wine=released arch=x86_64 exit=1
+vendor=0x1002 driver=0x6803002
+setup_failed line=168 ret=-1 step=p_vkAllocateMemory(device, &alloc, NULL, &shared
+ case=control_one_batch path=1 exit=0x3
+vendor=0x1002 driver=0x6803002
+setup_failed line=168 ret=-1 step=p_vkAllocateMemory(device, &alloc, NULL, &shared
+ case=control_two_batches path=1 exit=0x3
+vendor=0x1002 driver=0x6803002
+setup_failed line=168 ret=-1 step=p_vkAllocateMemory(device, &alloc, NULL, &shared
+ case=control_timeout_first_batch path=1 exit=0x3
+vendor=0x1002 driver=0x6803002
+setup_failed line=168 ret=-1 step=p_vkAllocateMemory(device, &alloc, NULL, &shared
+ case=timeout_second_batch path=1 exit=0x3
+vendor=0x1002 driver=0x6803002
+setup_failed line=168 ret=-1 step=p_vkAllocateMemory(device, &alloc, NULL, &shared
+ case=release_not_owned path=1 exit=0x3
+setup_failed line=168 ret=-1 step=p_vkAllocateMemory(device, &alloc, NULL, &shared
+ case=control_one_batch path=2 exit=0x3
+setup_failed line=168 ret=-1 step=p_vkAllocateMemory(device, &alloc, NULL, &shared
+ case=control_two_batches path=2 exit=0x3
+setup_failed line=168 ret=-1 step=p_vkAllocateMemory(device, &alloc, NULL, &shared
+ case=control_timeout_first_batch path=2 exit=0x3
+setup_failed line=168 ret=-1 step=p_vkAllocateMemory(device, &alloc, NULL, &shared
+ case=timeout_second_batch path=2 exit=0x3
+setup_failed line=168 ret=-1 step=p_vkAllocateMemory(device, &alloc, NULL, &shared
+ case=release_not_owned path=2 exit=0x3
+finished
+wine=released arch=i686 exit=1
+vendor=0x1002 driver=0x6803002
+setup_failed line=168 ret=-1 step=p_vkAllocateMemory(device, &alloc, NULL, &shared
+ case=control_one_batch path=1 exit=0x3
+vendor=0x1002 driver=0x6803002
+setup_failed line=168 ret=-1 step=p_vkAllocateMemory(device, &alloc, NULL, &shared
+ case=control_two_batches path=1 exit=0x3
+vendor=0x1002 driver=0x6803002
+setup_failed line=168 ret=-1 step=p_vkAllocateMemory(device, &alloc, NULL, &shared
+ case=control_timeout_first_batch path=1 exit=0x3
+vendor=0x1002 driver=0x6803002
+setup_failed line=168 ret=-1 step=p_vkAllocateMemory(device, &alloc, NULL, &shared
+ case=timeout_second_batch path=1 exit=0x3
+vendor=0x1002 driver=0x6803002
+setup_failed line=168 ret=-1 step=p_vkAllocateMemory(device, &alloc, NULL, &shared
+ case=release_not_owned path=1 exit=0x3
+setup_failed line=168 ret=-1 step=p_vkAllocateMemory(device, &alloc, NULL, &shared
+ case=control_one_batch path=2 exit=0x3
+setup_failed line=168 ret=-1 step=p_vkAllocateMemory(device, &alloc, NULL, &shared
+ case=control_two_batches path=2 exit=0x3
+setup_failed line=168 ret=-1 step=p_vkAllocateMemory(device, &alloc, NULL, &shared
+ case=control_timeout_first_batch path=2 exit=0x3
+setup_failed line=168 ret=-1 step=p_vkAllocateMemory(device, &alloc, NULL, &shared
+ case=timeout_second_batch path=2 exit=0x3
+setup_failed line=168 ret=-1 step=p_vkAllocateMemory(device, &alloc, NULL, &shared
+ case=release_not_owned path=2 exit=0x3
+finished
+wine=measure arch=x86_64 exit=0
+vendor=0x1002 driver=0x6803002
+case=control_one_batch usage=valid path=vkQueueSubmit submit=0 gpu=done a=key1,fence1,counter1,signaled b=key1,fence1,counter1,signaled next_submit=0 next_user=done
+vendor=0x1002 driver=0x6803002
+case=control_two_batches usage=valid path=vkQueueSubmit submit=0 gpu=done a=key1,fence1,counter1,signaled b=key1,fence1,counter1,signaled next_submit=0 next_user=done
+vendor=0x1002 driver=0x6803002
+case=control_timeout_first_batch usage=valid path=vkQueueSubmit submit=2 a=key0,fence0,counter0,signaled b=key0,fence0,counter0,signaled next_submit=0 next_user=done
+vendor=0x1002 driver=0x6803002
+case=timeout_second_batch usage=valid path=vkQueueSubmit submit=2 a=key1,fence1,counter0,NEVER_SIGNALED b=key0,fence0,counter0,signaled next_submit=0 next_user=STUCK rescue=0 after_rescue=done
+vendor=0x1002 driver=0x6803002
+case=release_not_owned usage=invalid path=vkQueueSubmit submit=0 gpu=done b_holder_release=0xc000000d a=key1,fence1,counter1,signaled b=key1,fence1,counter1,signaled next_submit=0 next_user=done
+case=control_one_batch usage=valid path=vkQueueSubmit2 submit=0 gpu=done a=key1,fence1,counter1,signaled b=key1,fence1,counter1,signaled next_submit=0 next_user=done
+case=control_two_batches usage=valid path=vkQueueSubmit2 submit=0 gpu=done a=key1,fence1,counter1,signaled b=key1,fence1,counter1,signaled next_submit=0 next_user=done
+case=control_timeout_first_batch usage=valid path=vkQueueSubmit2 submit=2 a=key0,fence0,counter0,signaled b=key0,fence0,counter0,signaled next_submit=0 next_user=done
+case=timeout_second_batch usage=valid path=vkQueueSubmit2 submit=2 a=key1,fence1,counter0,NEVER_SIGNALED b=key0,fence0,counter0,signaled next_submit=0 next_user=STUCK rescue=0 after_rescue=done
+case=release_not_owned usage=invalid path=vkQueueSubmit2 submit=0 gpu=done b_holder_release=0xc000000d a=key1,fence1,counter1,signaled b=key1,fence1,counter1,signaled next_submit=0 next_user=done
+finished
+wine=measure arch=i686 exit=0
+vendor=0x1002 driver=0x6803002
+case=control_one_batch usage=valid path=vkQueueSubmit submit=0 gpu=done a=key1,fence1,counter1,signaled b=key1,fence1,counter1,signaled next_submit=0 next_user=done
+vendor=0x1002 driver=0x6803002
+case=control_two_batches usage=valid path=vkQueueSubmit submit=0 gpu=done a=key1,fence1,counter1,signaled b=key1,fence1,counter1,signaled next_submit=0 next_user=done
+vendor=0x1002 driver=0x6803002
+case=control_timeout_first_batch usage=valid path=vkQueueSubmit submit=2 a=key0,fence0,counter0,signaled b=key0,fence0,counter0,signaled next_submit=0 next_user=done
+vendor=0x1002 driver=0x6803002
+case=timeout_second_batch usage=valid path=vkQueueSubmit submit=2 a=key1,fence1,counter0,NEVER_SIGNALED b=key0,fence0,counter0,signaled next_submit=0 next_user=STUCK rescue=0 after_rescue=done
+vendor=0x1002 driver=0x6803002
+case=release_not_owned usage=invalid path=vkQueueSubmit submit=0 gpu=done b_holder_release=0xc000000d a=key1,fence1,counter1,signaled b=key1,fence1,counter1,signaled next_submit=0 next_user=done
+case=control_one_batch usage=valid path=vkQueueSubmit2 submit=0 gpu=done a=key1,fence1,counter1,signaled b=key1,fence1,counter1,signaled next_submit=0 next_user=done
+case=control_two_batches usage=valid path=vkQueueSubmit2 submit=0 gpu=done a=key1,fence1,counter1,signaled b=key1,fence1,counter1,signaled next_submit=0 next_user=done
+case=control_timeout_first_batch usage=valid path=vkQueueSubmit2 submit=2 a=key0,fence0,counter0,signaled b=key0,fence0,counter0,signaled next_submit=0 next_user=done
+case=timeout_second_batch usage=valid path=vkQueueSubmit2 submit=2 a=key1,fence1,counter0,NEVER_SIGNALED b=key0,fence0,counter0,signaled next_submit=0 next_user=STUCK rescue=0 after_rescue=done
+case=release_not_owned usage=invalid path=vkQueueSubmit2 submit=0 gpu=done b_holder_release=0xc000000d a=key1,fence1,counter1,signaled b=key1,fence1,counter1,signaled next_submit=0 next_user=done
+finished

@@ -1,8 +1,8 @@
 # R04: a failed queue submission and the keyed mutex
 
-Status: measured in a container with a software driver and a stand-in for one
-extension. The run on a real GPU is open. This is a measurement only. No
-production patch was changed.
+Status: confirmed on a real GPU (AMD, RADV) on 2026-12-25, x86_64 and i686, and
+before that in a container with a software driver. This is a measurement only.
+No production patch was changed.
 
 ## The suspicion
 
@@ -50,13 +50,19 @@ both paths reach R04 and give the same result:
   invalid case succeeds and takes B from its owner. The owner patch follows
   Windows here.
 
-The result is the same with winum 11.23-2 and with all three candidates.
+In the container the result is the same with and without the three candidates.
+
+On the AMD card the build without candidates printed the same case lines as in
+the container, for both architectures ([results](results/amd-radv.txt)). The
+published winum 11.23-2 stopped at defect 1 in all 20 runs. Defects 2 and 3
+were seen separately in the container only.
 
 ## What this does not show
 
-- No real driver was used yet.
-- i686 was not measured. Wine offers no exported memory to a 32-bit program
-  on this software driver. The program reports setup_failed.
+- Only one real driver was used, Mesa's RADV.
+- The injected failure was tried in the container only.
+- i686 cannot be measured in the container. Wine offers no exported memory to
+  a 32-bit program on the software driver, and submit.c reports setup_failed.
 - Windows was not measured. The VM has no Vulkan driver with this extension.
   What Windows does with A in timeout_second_batch is unknown, so a fix must
   not claim to match it.
@@ -78,5 +84,5 @@ in the container only.
 On a machine with a GPU, [run.sh](run.sh) runs the program with the published
 winum 11.23-2 and with the build of
 [build-vulkan-keyed-mutex.yml](../../../.github/workflows/build-vulkan-keyed-mutex.yml).
-Expected: setup_failed in vkAllocateMemory with the published one, and the
-table above with the other one.
+The published one is expected to report setup_failed in vkAllocateMemory, and
+the other one to give the table above.
