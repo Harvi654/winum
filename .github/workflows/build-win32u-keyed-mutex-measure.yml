@@ -4,9 +4,9 @@ on:
   push:
     branches: ['topic/compatibility-guide']
     paths:
-      - 'docs/wine-repro/win32u-keyed-mutex-owner-exit/measure.c'
-      - 'docs/wine-repro/win32u-keyed-mutex-owner-exit/measure.list'
-      - 'docs/wine-repro/win32u-keyed-mutex-owner-exit/handle.c'
+      - 'docs/wine-repro/win32u-keyed-mutex-owner-exit/*.c'
+      - 'docs/wine-repro/win32u-keyed-mutex-owner-exit/kmt.h'
+      - 'docs/wine-repro/win32u-keyed-mutex-owner-exit/*.list'
       - '.github/workflows/build-win32u-keyed-mutex-measure.yml'
   workflow_dispatch:
 
@@ -25,11 +25,18 @@ jobs:
       - name: Build the Windows bundle
         run: |
           bash scripts/build-measure-bundle.sh out docs/wine-repro/win32u-keyed-mutex-owner-exit/measure.list
-          cd out
-          sha256sum -c SHA256SUMS
+          bash scripts/build-measure-bundle.sh followup docs/wine-repro/win32u-keyed-mutex-owner-exit/followup.list
+          (cd out && sha256sum -c SHA256SUMS)
+          (cd followup && sha256sum -c SHA256SUMS)
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: win32u-keyed-mutex-measure
           path: out/
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: win32u-keyed-mutex-followup
+          path: followup/
           if-no-files-found: error
           retention-days: 30

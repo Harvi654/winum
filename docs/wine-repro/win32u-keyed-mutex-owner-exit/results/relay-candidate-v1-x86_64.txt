@@ -1,0 +1,9 @@
+case=abandon_control rounds=40 success=0 abandoned=40 timed_out=0 other=0 setup=0
+case=abandon_kill_process rounds=27 success=0 abandoned=19 timed_out=8 other=0 setup=0
+case=abandon_kill_process_other_key rounds=40 success=0 abandoned=40 timed_out=0 other=0 setup=0
+case=abandon_suspend_after rounds=40 success=0 abandoned=37 timed_out=3 other=0 setup=0
+case=abandon_suspend_before rounds=40 success=0 abandoned=40 timed_out=0 other=0 setup=0
+case=abandon_timeout_race rounds=40 success=0 abandoned=40 timed_out=0 other=0 setup=0
+case=release_kill_process rounds=21 success=0 abandoned=12 timed_out=9 other=0 setup=0
+case=abandon_kill_thread hung=1
+measurement=COMPLETE

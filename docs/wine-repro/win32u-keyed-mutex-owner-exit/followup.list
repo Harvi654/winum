@@ -1,0 +1,4 @@
+# Findings R01, R02 and R07 of the v2 review.
+keyed-mutex-close | docs/wine-repro/win32u-keyed-mutex-owner-exit/close.c | -Wextra -static
+keyed-mutex-relay | docs/wine-repro/win32u-keyed-mutex-owner-exit/relay.c | -Wextra -static
+keyed-mutex-key | docs/wine-repro/win32u-keyed-mutex-owner-exit/key.c | -Wextra -static

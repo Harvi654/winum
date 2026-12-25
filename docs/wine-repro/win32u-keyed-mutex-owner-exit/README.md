@@ -65,6 +65,9 @@ The candidate below was written before this run. It equals Windows in the
 status, fence, size and promptness of all 14 cases. Only the runtime data
 after a failed acquire differs: Windows leaves the buffer alone.
 
+The review of the candidate found cases it does not cover. See
+[findings R01 to R07](review-v2.md).
+
 ## Wine result
 
 winum-11.23-2 (sha256 21a7a57e...), 2026-12-25, in a container without
