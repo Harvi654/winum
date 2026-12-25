@@ -1,6 +1,6 @@
 # Remote swapchain when its host ends, v3
 
-Status: candidate, waits for review and the KDE run. Not in patches/series.
+Status: candidate, waits for review. Not in patches/series.
 It replaces the frozen [v2](../win32u-swapchain-host-exit-v2/README.md) and
 applies after
 [server-keyed-mutex-handle-owner-v2](../server-keyed-mutex-handle-owner-v2/README.md).
@@ -39,5 +39,9 @@ lock-owned takes the mutex through the swapchain's own local handle. That
 stands for a host thread that ended between acquire and release. No program
 is known to have hit it.
 
-Open: KDE run, M2, M3, the producer exiting while it holds the mutex, a slow
+The maintainer ran all seven scenarios on KDE Wayland with an AMD GPU on
+2026-12-25, both architectures: fourteen of fourteen passed, exit 0
+([build 51805720889](https://github.com/Harvi654/winum/actions/runs/51805720889)).
+
+Open: M2, M3, the producer exiting while it holds the mutex, a slow
 live presenter, repeated cycles with handle counts, two hosts, ntsync.

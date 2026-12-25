@@ -1,6 +1,7 @@
 # Keyed mutex that belongs to a handle, v2
 
-Status: candidate, waits for a second review and a last Windows run. Not in patches/series. It replaces the frozen
+Status: candidate, waits for a second review. Not in patches/series. It
+replaces the frozen
 [v1](../server-keyed-mutex-handle-owner/README.md).
 
 In plain words: programs queue for a shared lock. Before, Wine rang one bell
@@ -23,16 +24,18 @@ Until the waiter runs, the mutex is only reserved: nobody can release it
 through that handle, and closing the handle abandons it. All of this is
 measured
 ([handoff.c](../../../docs/wine-repro/win32u-keyed-mutex-owner-exit/handoff.c)).
-Its last three cases, a second request and a killed thread, are not yet.
+The patch header still calls the case of a killed thread assumed. It was
+measured afterwards and confirmed. The header stays as it is, so that the
+file is the one the KDE run tested. Correct it with the next change.
 
 ## Validation, 2026-12-25
 
 | Level | State |
 | --- | --- |
 | L0 | applies without fuzz after the K1 trial stack. Local build of wineserver, ntdll.so and win32u without warnings. Package build in CI |
-| L1 | [measurements](../../../docs/wine-repro/win32u-keyed-mutex-owner-exit/review-v2.md) done on Windows 10 and 11, except the last three cases of handoff.c. The Wine test passed there with 0 failures. test_keyed_mutex_handover was added later and has not run |
+| L1 | [measurements](../../../docs/wine-repro/win32u-keyed-mutex-owner-exit/review-v2.md) done on Windows 10 and 11. The Wine test passed there, both architectures: 1239 tests, 0 failures, 2 skipped |
 | L2 | win32u d3dkmt test, container, both architectures: 0 failures with the patch. Without it 25 and 24, all in the new functions (before the handover test was added). Neighbouring suites open |
-| L3 | measure.c, handle.c, close.c and the measured cases of handoff.c print exactly the Windows output, data included. relay.c: no missed wake in 280 rounds per architecture |
+| L3 | measure.c, handle.c, close.c and handoff.c print exactly the Windows output, data included. relay.c: no missed wake in 280 rounds per architecture |
 | L4, L5 | open |
 
 The container has no GPU and no /dev/ntsync.
@@ -43,7 +46,7 @@ The container has no GPU and no /dev/ntsync.
    wait be in the list twice, or be destroyed while linked?
 2. mutex->granted and wait->mutex point at each other until the waiter
    collects. Is there a path that clears only one? A thread that is killed
-   before that leaves the mutex locked by its handle (assumed).
+   before that leaves the mutex locked by its handle (measured).
 3. The client holds d3dkmt_lock during a server request that never blocks.
    Is there a lock order problem?
 4. The wait object keeps its thread, not its process. The process pointer is

@@ -8,4 +8,7 @@ case=closed_waiter_output a=0x80/fence=0/data=55/size=4
 case=result_after_second_release release=0x0 release_h2=0xc000000d newcomer=0x102 a=0x0/fence=7/data=a1/size=4
 case=granted_then_closed release=0x0 close=0x0 a=0x80/fence=0/data=55/size=4 fresh=0x80
 case=granted_then_timeout release=0x0 a=0x0/fence=7/data=a1/size=4 fresh=0x102
+case=granted_then_acquire release=0x0 acquire_h2=0xc000000d a=0x0/fence=7/data=a1/size=4
+case=granted_then_thread_killed release=0x0 ended=1 newcomer=0x102 release_h2=0x0 fresh=0x0
+case=granted_then_thread_killed_close release=0x0 ended=1 newcomer=0x102 close_h2=0x0 fresh=0x80
 measurement=COMPLETE

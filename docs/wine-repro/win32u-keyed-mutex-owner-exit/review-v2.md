@@ -12,7 +12,7 @@ frozen for comparison, so every fix below belongs to a later version.
 | R03 observer accepts a wrong order | reproduced and fixed. KDE run repeated |
 | R04 Vulkan partial submission | confirmed by reading only. No reproducer |
 | R05 swapchain teardown | reproduced, fixed in the next version |
-| R06 Wine test | rewritten, passed on Windows 10 and 11. Extended since, that part is open |
+| R06 Wine test | rewritten and extended, passed on Windows 10 and 11 |
 | R07 64-bit key | reproduced, measured on Windows, separate patch |
 
 The programs [close.c](close.c), [relay.c](relay.c) and [key.c](key.c) use
@@ -67,11 +67,15 @@ draft of the patch was wrong in two details, now corrected:
 
 All ten cases now print the Windows output. Three cases were added for a
 second request through the handle and for a chosen thread that is killed.
-For these the patch follows an **assumption** until Windows has run them.
+The patch followed an assumption there. A second Windows run on 2026-12-25
+confirmed it: all thirteen cases are identical on both systems and
+architectures, and Wine prints the same text.
 
-The Wine test ran in the same bundle: 1208 tests, 0 failures, 2 skipped, on
-both systems and architectures. It has since gained
-test_keyed_mutex_handover(), whose values handoff.c measured.
+The Wine test ran in both bundles. The final version, with
+test_keyed_mutex_handover(), has 1239 tests, 0 failures and 2 skipped on
+Windows 10 and 11, x86_64 and i686.
+
+The second review starts at [review-request-v3.md](review-request-v3.md).
 
 The sections below describe the state before this.
 
@@ -232,8 +236,8 @@ the client helpers.
 
 ## Windows run
 
-Done for followup.list. The next one is the artifact win32u-keyed-mutex-l1
-of build-win32u-keyed-mutex-l1, with handoff.c and the Wine test.
+Done for followup.list and for the artifact win32u-keyed-mutex-l1 of
+build-win32u-keyed-mutex-l1, with handoff.c and the Wine test.
 
 The first workflow builds the artifact win32u-keyed-mutex-followup. Copy it into
 the offline VM and start run-measure.bat. It takes about three minutes. The
