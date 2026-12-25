@@ -1,6 +1,6 @@
 # Remote swapchain when its host ends, v3
 
-Status: candidate, waits for review. Not in patches/series.
+Status: candidate, conditionally approved for further validation. Not in patches/series.
 It replaces the frozen [v2](../win32u-swapchain-host-exit-v2/README.md) and
 applies after
 [server-keyed-mutex-handle-owner-v2](../server-keyed-mutex-handle-owner-v2/README.md).

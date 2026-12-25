@@ -1,6 +1,6 @@
 # All 64 bits of a keyed mutex key
 
-Status: candidate, waits for review. Not in patches/series. Applies after
+Status: approved as a candidate by the second review. Not in patches/series. Applies after
 [server-keyed-mutex-handle-owner-v2](../server-keyed-mutex-handle-owner-v2/README.md).
 
 In plain words: the lock has a number as its key. Wine compared only the
