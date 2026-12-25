@@ -4,6 +4,8 @@ For an independent, read-only review. Base: the K1 trial stack of
 [test-k1-host-exit-v3.yml](../../../.github/workflows/test-k1-host-exit-v3.yml).
 Nothing here is in patches/series.
 
+Answered on 2026-12-25, see [review-v3.md](review-v3.md).
+
 | Patch, in this order | SHA-256, first 16 digits |
 | --- | --- |
 | [server-keyed-mutex-handle-owner-v2](../../../patches/candidates/server-keyed-mutex-handle-owner-v2/README.md) | 2d035f92b32cf930 |

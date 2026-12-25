@@ -1,0 +1,3 @@
+# Findings R08 and R12 of the review of v3.
+keyed-mutex-leak | docs/wine-repro/win32u-keyed-mutex-owner-exit/leak.c | -Wextra -static
+keyed-mutex-timeout | docs/wine-repro/win32u-keyed-mutex-owner-exit/timeout.c | -Wextra -static

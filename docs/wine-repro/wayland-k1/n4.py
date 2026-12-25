@@ -18,6 +18,16 @@ SLOT = re.compile(rb":d3dkmt:d3dkmt_swapchain_(queue_present|release_image) loca
 THREAD = re.compile(rb"([0-9a-f]+:[0-9a-f]+):trace:", re.I)
 MUTEX = re.compile(rb":trace:d3dkmt:NtGdiDdDDI(Acquire|Release)KeyedMutex2 params ", re.I)
 NT_WAIT = re.compile(rb":trace:sync:NtWaitForSingleObject (handle|->) ", re.I)
+HEX = rb"(0x[0-9a-f]+|[0-9]+)"
+CHAIN = [(name, re.compile(rb"trace:d3dkmt:" + text, re.I)) for name, text in (
+    ("create", rb"d3dkmt_swapchain_create Created swapchain \S+/" + HEX + rb" global " + HEX),
+    ("open", rb"d3dkmt_swapchain_open Opened global " + HEX + rb" swapchain \S+/" + HEX),
+    ("destroy", rb"d3dkmt_swapchain_destroy local " + HEX),
+    ("release", rb"d3dkmt_swapchain_release_image local " + HEX),
+    ("acquire", rb"d3dkmt_swapchain_acquire_image local " + HEX),
+    ("result", rb"d3dkmt_swapchain_acquire_image returning " + HEX + rb" index"),
+    ("queue", rb"d3dkmt_swapchain_queue_present local " + HEX))]
+LOST = 0xc01e0116  # STATUS_GRAPHICS_ALLOCATION_CONTENT_LOST, the host invalidated the chain
 # Only the thread that acquires images may report these.
 PRODUCER = ("acquire", "acquired", "wait", "cancel", "lock_lost")
 TAGS = {
@@ -75,6 +85,57 @@ class Producer:
         if event in PRODUCER:
             self.in_mutex = False
         return [event] if event else []
+
+
+class Chains:
+    """Follow each swapchain by its handles. Report cN_what for the Nth chain, c0_what if unknown.
+
+    Handles are only valid in their process, and a value can come back for a later chain."""
+
+    def __init__(self):
+        self.count = 0
+        self.host = {}      # (process, local) -> chain
+        self.shared = {}    # global -> chain
+        self.client = {}    # (process, local) -> chain
+        self.current = {}   # thread -> chain of its acquire
+        self.thread = None  # the one that acquired the first image
+
+    def event(self, line):
+        for name, pattern in CHAIN:
+            if match := pattern.search(line):
+                break
+        else:
+            return []
+        thread = THREAD.match(line)
+        if not thread:
+            return ["c0_" + name]
+        thread = thread[1]
+        process = thread.split(b":")[0]
+        value = [int(v, 0) for v in match.groups()]
+        if name == "create":
+            self.count += 1
+            self.host[process, value[0]] = self.shared[value[1]] = chain = self.count
+        elif name == "open":
+            chain = self.client[process, value[1]] = self.shared.get(value[0], 0)
+        elif name == "destroy":
+            chain = self.host.pop((process, value[0]), 0)
+        elif name == "release":
+            chain = self.host.get((process, value[0]), 0)
+        elif name == "acquire":
+            self.current[thread] = chain = self.client.get((process, value[0]), 0)
+            # Every chain must be used by the thread that used the first one.
+            self.thread = self.thread or thread
+            if self.thread != thread:
+                return ["c0_acquire"]
+            return []
+        elif name == "result":
+            chain = self.current.pop(thread, 0)
+            name = "acquired" if value[0] == 0 else "lost" if value[0] == LOST else "failed"
+        else:
+            chain = self.client.get((process, value[0]), 0)
+            if self.thread != thread:
+                chain = 0
+        return [f"c{chain}_{name}"]
 
 
 def slots(events):
@@ -189,15 +250,30 @@ def reparent_result(mode, rc, after):
     if (foreign(after) or {"park_timeout", "draw_error", "position_error", "cancel", "lock_lost"} & set(after)
             or [e for e in after if e in order + ["locked"]] != order):
         return "incomplete"
+    if any(e.startswith("c0_") for e in after):
+        return "incomplete"
+    if "c1_destroy" in after and "c1_release" in after[after.index("c1_destroy"):]:
+        return "incomplete"
+    chain = [e for e in after if re.fullmatch("c[0-9]+_[a-z]+", e) and not e.endswith("_release")]
     later = after[after.index("reparent")+1:]
     done = ["returned", "burst_done", "helper_done", "done"]
     # Without the lock the producer returns first. It must live on through the teardown.
     end = done if mode == "lock-owned" else done[2:]
-    if (rc == 0 and [e for e in after if e in done] == done and [e for e in later if e in done] == end
-            and "destroy_chain" in later[:later.index(end[0])]):
-        return "recovered"
-    if (rc in (27, None) and not {"returned", "acquired"} & set(after) and "live4" in later and "destroy_chain" in later
-            and "cpu_idle" in later):
+    if rc == 0 and [e for e in after if e in done] == done and [e for e in later if e in done] == end:
+        if mode == "lock-owned":
+            # The teardown ends the wait on the old chain, then the draw gets an image of a new one.
+            first = ["c1_destroy", "c1_lost", "c2_create", "c2_open", "c2_acquired", "c2_queue"]
+            proof = [e for e in later if e in first + ["returned"]] == first + ["returned"]
+            proof = proof and "c2_release" in later
+            expected = first + ["c2_destroy"]
+        else:
+            # Control. The image is free before the teardown, which then has nobody to wake.
+            expected = ["c1_acquired", "c1_queue", "c1_destroy"]
+            proof = "c1_destroy" in later and "c1_queue" in after[:after.index("returned")]
+        if proof and chain == expected:
+            return "recovered"
+    if (rc in (27, None) and not {"returned", "acquired"} & set(after) and "live4" in later
+            and chain == ["c1_destroy"] and "c1_destroy" in later and "cpu_idle" in later):
         return "stranded"
     return "incomplete"
 
@@ -224,10 +300,36 @@ def candidate_check(mode, outcome, after, cancel_ms=None):
     return [e for e in after if e in watched or e.startswith("helper_exit_")] == order
 
 
+def tokens(line, mode, producer, chains, events):
+    """The events of one trace line that this mode records."""
+    named = chains.event(line)
+    if mode not in REPARENT or "action" not in events:
+        named = []
+    # The warmup and burst take the mutex briefly every time.
+    return [e for e in producer.event(line, parse(line)) + named
+            if not (e in MUTEX_CALLS and "locked" not in events)
+            and not (e in ("wayland", "x11") and e in events)]
+
+
+def replay(mode, rc, path):
+    """Judge the log of an earlier reparent run again. Return (outcome, events after the action)."""
+    producer, chains, events = Producer(), Chains(), []
+    for line in path.read_bytes().split(b"\n"):
+        events += tokens(line, mode, producer, chains, events)
+    if events.count("action") != 1:
+        return "incomplete", []
+    split = events.index("action")
+    after = events[split+1:]
+    if gate(events[:split], True, True) != "waiting":
+        return "incomplete", after
+    return reparent_result(mode, rc, after), after
+
+
 def observe(mode, presenter, path, candidate=None):
     isolated = mode in ISOLATED
     loss = mode.endswith("loss") or mode in ("lock-before", "lock-after")
     producer = Producer()
+    chains = Chains()
     control = Path("n4-go")
     if control.exists() or Path.cwd() != Path(os.environ["WINEPREFIX"]) / "drive_c":
         raise RuntimeError("Expected a fresh trial drive")
@@ -253,12 +355,7 @@ def observe(mode, presenter, path, candidate=None):
                 lines = (partial + chunk).split(b"\n")
                 partial = lines.pop()
                 for line in lines:
-                    for event in producer.event(line, parse(line)):
-                        # The warmup and burst take the mutex briefly every time.
-                        if event in MUTEX_CALLS and "locked" not in events:
-                            continue
-                        if event in ("wayland", "x11") and event in events:
-                            continue
+                    for event in tokens(line, mode, producer, chains, events):
                         events.append(event)
                         if event == "self_exit":
                             exit_seen = time.monotonic()
@@ -330,12 +427,23 @@ def observe(mode, presenter, path, candidate=None):
     print(f"mode={mode} gate={status} host_exit={exit_code} observed_ms={elapsed} "
           f"{result}chains={events.count('chain')} wait_calls={events.count('wait')} "
           f"fourth_return={fourth} live_draw_s={4 if 'live4' in after else 2 if 'live2' in after else '-'} "
-          f"events={','.join(events[events.index('pause'):] if 'pause' in events else events[-20:])[:500]}",
+          f"events={','.join(events[events.index('pause'):] if 'pause' in events else events[-20:])[:900]}",
           flush=True)
     return complete
 
 
 if __name__ == "__main__":
+    if sys.argv[1:2] == ["--replay"]:
+        # Logs of run.sh: DIRECTORY/ARCH-MODE.log, with the exit codes in summary.txt.
+        root, failed = Path(sys.argv[2]), 0
+        found = re.findall(r"^arch=(\S+) scenario=(\S+)\nmode=\S+ gate=\S+ host_exit=(\S+)",
+                           (root / "summary.txt").read_text(), re.M)
+        found = [f for f in found if f[1] in REPARENT]
+        for arch, mode, code in found:
+            outcome, after = replay(mode, None if code == "deadline" else int(code), root / f"{arch}-{mode}.log")
+            failed |= not candidate_check(mode, outcome, after)
+            print(f"replay={arch}/{mode} result={outcome} events={','.join(after)}")
+        sys.exit(1 if failed or not found else 0)
     mode, variant, path = sys.argv[1:]
     if mode not in MODES or variant not in ("a09", "a09-a19", "host-exit", "host-exit-v2", "host-exit-v3"):
         sys.exit(2)

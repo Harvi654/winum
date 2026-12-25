@@ -4,7 +4,7 @@ from io import StringIO
 from pathlib import Path
 import tempfile
 from unittest.mock import patch
-from n4 import parse, gate, observe, isolated_result, candidate_check, lock_result, reparent_result, Producer
+from n4 import parse, gate, observe, isolated_result, candidate_check, lock_result, reparent_result, replay, Chains, Producer
 
 q = "0001:0002:trace:d3dkmt:d3dkmt_swapchain_queue_present local 0x7 index "
 r = "0008:0009:trace:d3dkmt:d3dkmt_swapchain_release_image local 0x4 index "
@@ -221,26 +221,80 @@ for extra in ("cancel", "lock_lost", "foreign_lock_lost"):
     assert not candidate_check("lock-resume", "resumed", freed + [extra])
 
 
-# R05. A live host whose own handle keeps the mutex.
-owned = ["locked", "resume", "unparked", "reparent", "destroy_chain", "returned", "burst_done", "helper_done", "done"]
+# R05. A live host whose own handle keeps the mutex. R09: the producer needs an image of a new chain.
+for events in ("locked resume unparked acquired q0 reparent destroy_chain returned burst_done helper_done done",
+               "locked resume unparked reparent destroy_chain returned burst_done helper_done done",
+               "locked resume unparked reparent destroy_chain destroy_chain returned burst_done helper_done done"):
+    assert reparent_result("lock-owned", 0, events.split()) == "incomplete"
+owned = ["locked", "resume", "unparked", "c1_release", "reparent", "c1_destroy", "c1_lost", "c2_create", "c2_open",
+         "c2_acquired", "c2_queue", "returned", "burst_done", "c2_release", "c2_destroy", "helper_done", "done"]
 assert reparent_result("lock-owned", 0, owned) == "recovered" and candidate_check("lock-owned", "recovered", owned)
-for n, tag in enumerate(owned):
-    assert reparent_result("lock-owned", 0, owned[:n] + owned[n+1:]) == "incomplete", tag
-    if tag != "destroy_chain":  # The new chain ends too.
-        assert reparent_result("lock-owned", 0, owned[:n] + [tag] + owned[n:]) == "incomplete", tag
-    if n:
-        assert reparent_result("lock-owned", 0, owned[:n-1] + [tag, owned[n-1]] + owned[n+1:]) == "incomplete", tag
-stuck = owned[:5] + ["live2", "live4", "cpu_idle"]
+free = ["resume", "unparked", "c1_release", "c1_acquired", "c1_queue", "returned", "burst_done", "c1_release",
+        "reparent", "c1_destroy", "helper_done", "done"]
+assert reparent_result("present-reparent", 0, free) == "recovered"
+for mode, good_run in (("lock-owned", owned), ("present-reparent", free)):
+    for n, tag in enumerate(good_run):
+        if not tag.endswith("_release"):
+            assert reparent_result(mode, 0, good_run[:n] + good_run[n+1:]) == "incomplete", tag
+            assert reparent_result(mode, 0, good_run[:n] + [tag] + good_run[n:]) == "incomplete", tag
+        # Events of host and producer after the draw returned are not ordered against each other.
+        if n and n <= good_run.index("returned"):
+            swapped = good_run[:n-1] + [tag, good_run[n-1]] + good_run[n+1:]
+            if not {tag, good_run[n-1]} & {"c1_release"}:
+                assert reparent_result(mode, 0, swapped) == "incomplete", (tag, good_run[n-1])
+    for extra in ("cancel", "lock_lost", "draw_error", "foreign_acquire", "park_timeout", "locked", "c0_acquired",
+                  "c0_queue", "c1_acquired", "c1_queue", "c1_failed", "c2_failed", "c3_create", "c3_acquired"):
+        assert reparent_result(mode, 0, good_run + [extra]) == "incomplete", extra
+assert reparent_result("lock-owned", 0, [e for e in owned if e != "c2_release"]) == "incomplete"
+assert reparent_result("lock-owned", 0, free) == reparent_result("present-reparent", 0, owned) == "incomplete"
+stuck = owned[:6] + ["live2", "live4", "cpu_idle"]
 assert reparent_result("lock-owned", None, stuck) == reparent_result("lock-owned", 27, stuck) == "stranded"
 assert not candidate_check("lock-owned", "stranded", stuck)
-assert reparent_result("lock-owned", 0, stuck) == reparent_result("lock-owned", None, stuck + ["returned"]) == "incomplete"
-free = ["resume", "unparked", "returned", "burst_done", "reparent", "destroy_chain", "helper_done", "done"]
-assert reparent_result("present-reparent", 0, free) == "recovered"
-for tag in free:
-    assert reparent_result("present-reparent", 0, [e for e in free if e != tag]) == "incomplete", tag
-assert reparent_result("present-reparent", 0, owned) == "incomplete"
-for extra in ("cancel", "lock_lost", "draw_error", "foreign_acquire", "park_timeout"):
-    assert reparent_result("lock-owned", 0, owned + [extra]) == "incomplete"
+for extra in ("returned", "c1_lost", "c2_create", "c2_acquired", "c1_release"):
+    assert reparent_result("lock-owned", None, stuck + [extra]) == "incomplete"
+assert reparent_result("lock-owned", 0, stuck) == "incomplete"
+
+# The same run as a trace. Handles name the chain, and only in their own process.
+host, child = "0020:0154:trace:d3dkmt:", "0138:013c:trace:d3dkmt:"
+
+
+def created(local, name):
+    return host + f"d3dkmt_swapchain_create Created swapchain 0x7f00/{local} global {name}"
+
+
+def opened(name, local, by=child):
+    return by + f"d3dkmt_swapchain_open Opened global {name} swapchain 0x5500/{local} size (240,160)"
+
+
+def draws(local, status="0", index="0", by=child):
+    lines = [by + f"d3dkmt_swapchain_acquire_image local {local} index 0x7f40",
+             by + f"d3dkmt_swapchain_acquire_image returning {status} index {index}"]
+    return lines + ([by + f"d3dkmt_swapchain_queue_present local {local} index {index}"] if status == "0" else [])
+
+
+def names(lines):
+    chains = Chains()
+    return [e for line in lines for e in chains.event(line.encode())]
+
+
+destroy, shown = host + "d3dkmt_swapchain_destroy local ", host + "d3dkmt_swapchain_release_image local {} index 0"
+start = [created("0x40000200", "0x40000142"), opened("0x40000142", "0x40000000")] + draws("0x40000000")
+assert names(start) == ["c1_create", "c1_open", "c1_acquired", "c1_queue"]
+gone = draws("0x40000000", "0xc01e0116", "32")
+again = [created("0x40000200", "0x400002c2"), opened("0x400002c2", "0x40000000")]
+moved = ["c1_destroy", "c1_lost", "c2_create", "c2_open"]
+# The handle values of the old chain may come back.
+tail = [destroy + "0x40000200"] + gone + again
+assert names(start + tail + draws("0x40000000") + [shown.format("0x40000200")])[4:] == moved + [
+    "c2_acquired", "c2_queue", "c2_release"]
+# An image of a chain nobody opened, of another process or by another thread proves nothing.
+other = "0138:0999:trace:d3dkmt:"
+assert names(start + tail + draws("0x40000040"))[8:] == ["c0_acquired", "c0_queue"]
+assert names(start + tail + draws("0x40000000", by=other))[8:] == ["c0_acquire", "c2_acquired", "c0_queue"]
+assert names(start + [child + "d3dkmt_swapchain_destroy local 0x40000200"])[4:] == ["c0_destroy"]
+assert names(start + [opened("0x40000999", "0x40000040")])[4:] == ["c0_open"]
+assert names(start + draws("0x40000000", "0xc0000001"))[4:] == ["c1_failed"]
+assert names(["trace:d3dkmt:d3dkmt_swapchain_queue_present local 0x7 index 0"]) == ["c0_queue"]
 
 
 def trial(variant, mode, before, later, code=71):

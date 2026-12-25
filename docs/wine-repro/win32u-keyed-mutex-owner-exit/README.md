@@ -66,7 +66,7 @@ status, fence, size and promptness of all 14 cases. Only the runtime data
 after a failed acquire differs: Windows leaves the buffer alone.
 
 The review of the candidate found cases it does not cover. See
-[findings R01 to R07](review-v2.md).
+[findings R01 to R07](review-v2.md) and [R08 to R12](review-v3.md).
 
 ## Wine result
 
