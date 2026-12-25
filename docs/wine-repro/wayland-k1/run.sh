@@ -3,7 +3,7 @@
 set -euo pipefail
 repo=Harvi654/winum
 name=winum-11.23-2-x86_64
-root=$(realpath "${1:?usage: run.sh WORK_DIRECTORY [--download-only|--rgb10|--b01|--a01-b01|--a09|--a09-a19|--host-exit|--host-exit-v2|--host-exit-v3|--host-exit-v4] [--default-routing|--hide|--repaint|--auto|--n3|--n4|--n4a|--n4a-lock]}")
+root=$(realpath "${1:?usage: run.sh WORK_DIRECTORY [--download-only|--rgb10|--b01|--a01-b01|--a09|--a09-a19|--host-exit|--host-exit-v2|--host-exit-v3|--host-exit-v4|--host-exit-v5] [--default-routing|--hide|--repaint|--auto|--n3|--n4|--n4a|--n4a-lock]}")
 program=k1
 routing=forced
 modes=(original alpha8)
@@ -11,19 +11,19 @@ auto=0
 n3=0
 n4=0
 scenarios=(resume async ancestor sync destroy loss)
-if [[ $# == 3 && $3 == --n4a && ( $2 == --a09-a19 || $2 == --host-exit || $2 == --host-exit-v2 || $2 == --host-exit-v3 || $2 == --host-exit-v4 ) ]]; then
+if [[ $# == 3 && $3 == --n4a && ( $2 == --a09-a19 || $2 == --host-exit || $2 == --host-exit-v2 || $2 == --host-exit-v3 || $2 == --host-exit-v4 || $2 == --host-exit-v5 ) ]]; then
     n4=2
     n3=1
     routing=default
     scenarios=(present-resume present-loss)
-    if [[ $2 == --host-exit-v[34] ]]; then scenarios+=(present-reparent); fi
+    if [[ $2 == --host-exit-v[345] ]]; then scenarios+=(present-reparent); fi
     set -- "$1" "$2"
-elif [[ $# == 3 && $3 == --n4a-lock && ( $2 == --a09-a19 || $2 == --host-exit || $2 == --host-exit-v2 || $2 == --host-exit-v3 || $2 == --host-exit-v4 ) ]]; then
+elif [[ $# == 3 && $3 == --n4a-lock && ( $2 == --a09-a19 || $2 == --host-exit || $2 == --host-exit-v2 || $2 == --host-exit-v3 || $2 == --host-exit-v4 || $2 == --host-exit-v5 ) ]]; then
     n4=3
     n3=1
     routing=default
     scenarios=(lock-resume lock-before lock-after)
-    if [[ $2 == --host-exit-v[34] ]]; then scenarios+=(lock-owned); fi
+    if [[ $2 == --host-exit-v[345] ]]; then scenarios+=(lock-owned); fi
     set -- "$1" "$2"
 elif [[ $# == 3 && $3 == --n4 && ( $2 == --a09 || $2 == --a09-a19 ) ]]; then
     n4=1
@@ -67,7 +67,7 @@ fetch_zip() {
     fi
     echo "$digest  $file" | sha256sum -c -
 }
-if [[ $n4 -ge 2 && ${2:-} == --host-exit-v[34] ]]; then
+if [[ $n4 -ge 2 && ${2:-} == --host-exit-v[345] ]]; then
     measure=k1-n4a-reparent.zip
     fetch_zip 17855503752 15affc65953375454c5d768554b48976100c19a90fc3ac2ebc4863c006337176 "$measure"
 elif ((n4 == 3)); then
@@ -129,6 +129,10 @@ if [[ -n $variant ]]; then
             run=51820788787
             revision=8c32d62982eeab4aeaeb39e17da6b81ff7acf2d2
             workflow=test-k1-host-exit-v4.yml
+        elif [[ $variant == host-exit-v5 ]]; then
+            run=51835333128
+            revision=5292e27bc3896b7108e919a1abb78ad6d6948f1b
+            workflow=test-k1-host-exit-v5.yml
         fi
         endpoint="repos/$repo/actions/runs/$run"
         state=$(gh api "$endpoint" --jq '[.path,.head_sha,.conclusion] | join(" ")')
@@ -176,9 +180,10 @@ if [[ -n $variant ]]; then
             elif [[ $variant == host-exit-v2 ]]; then
                 grep -Fx '070cfb93511b4e90  server-keyed-mutex-handle-owner.patch' "$name/BUILDINFO"
                 grep -Fx 'bb2031efdb98608c  win32u-swapchain-host-exit.patch' "$name/BUILDINFO"
-            elif [[ $variant == host-exit-v[34] ]]; then
+            elif [[ $variant == host-exit-v[345] ]]; then
                 server=2d035f92b32cf930
                 if [[ $variant == host-exit-v4 ]]; then server=f19e335b3e838da3; fi
+                if [[ $variant == host-exit-v5 ]]; then server=c453de070d9b5b04; fi
                 grep -Fx "$server  server-keyed-mutex-handle-owner.patch" "$name/BUILDINFO"
                 grep -Fx '208ef9b7688b3b37  server-keyed-mutex-64bit-key.patch' "$name/BUILDINFO"
                 grep -Fx '81110ee84a91ff1a  win32u-swapchain-host-exit.patch' "$name/BUILDINFO"

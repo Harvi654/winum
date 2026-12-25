@@ -226,10 +226,11 @@ print("fixture=" + sys.argv[1] + "/" + sys.argv[2])
     for mode in ("present-resume", "present-loss", "lock-resume", "lock-before", "lock-after"):
         assert combined.splitlines().count(f"fixture={mode}/host-exit-v2") == 2
 
-    # v3 and v4 have their own runtime, another probe and two more scenarios.
+    # v3 and later have their own runtime, another probe and two more scenarios.
     v2_gh, v2_script, v2_info, v2_zip = gh.read_text(), script.read_text(), info.read_text(), (root / "3").read_bytes()
     for version, commit, server in (("v3", "a2d91a26df001e74f3b2f44cf1097ef99d0f7461", "2d035f92b32cf930"),
-                                    ("v4", "8c32d62982eeab4aeaeb39e17da6b81ff7acf2d2", "f19e335b3e838da3")):
+                                    ("v4", "8c32d62982eeab4aeaeb39e17da6b81ff7acf2d2", "f19e335b3e838da3"),
+                                    ("v5", "5292e27bc3896b7108e919a1abb78ad6d6948f1b", "c453de070d9b5b04")):
         info.write_text(v2_info.replace("88fab6e", commit[:7]).replace(
             "070cfb93511b4e90  server-keyed-mutex-handle-owner.patch",
             server + "  server-keyed-mutex-handle-owner.patch\n208ef9b7688b3b37  server-keyed-mutex-64bit-key.patch")
