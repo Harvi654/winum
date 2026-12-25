@@ -67,6 +67,7 @@ static const char *const names[] =
     "release_to_suspended", "release_after_dead_waiter", "order_of_three", "order_mixed_keys",
     "two_threads_one_handle", "two_threads_one_handle_close", "closed_waiter_output",
     "result_after_second_release", "granted_then_closed", "granted_then_timeout",
+    "granted_then_acquire", "granted_then_thread_killed", "granted_then_thread_killed_close",
 };
 
 static int run(int number)
@@ -163,6 +164,26 @@ static int run(int number)
         Sleep(700);
         ResumeThread(a.thread);
         show("a", &a);
+        printf(" fresh=0x%lx", now(h4, 0, 300));
+        break;
+    case 10: /* a second request through the handle, before the waiter runs */
+        if (!start(&a, h2, 0, 1500)) return 4;
+        SuspendThread(a.thread);
+        printf(" release=0x%lx", release_full(h1, 0, 7, 0xa1));
+        printf(" acquire_h2=0x%lx", now(h2, 0, 300));
+        ResumeThread(a.thread);
+        show("a", &a);
+        break;
+    case 11: /* the waiter's thread never runs again */
+    case 12:
+        if (!start(&a, h2, 0, 1500)) return 4;
+        SuspendThread(a.thread);
+        printf(" release=0x%lx", release_full(h1, 0, 7, 0xa1));
+        TerminateThread(a.thread, 0);
+        printf(" ended=%d", WaitForSingleObject(a.thread, 2000) == WAIT_OBJECT_0);
+        printf(" newcomer=0x%lx", now(h4, 0, 300));
+        if (number == 11) printf(" release_h2=0x%lx", release_full(h2, 0, 8, 0xa2));
+        else printf(" close_h2=0x%lx", kmt_destroy(h2));
         printf(" fresh=0x%lx", now(h4, 0, 300));
         break;
     }

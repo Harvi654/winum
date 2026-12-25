@@ -101,6 +101,21 @@ static BOOL lock_chain(void)
     return TRUE;
 }
 
+/* Hold it through the swapchain's own local handle, as if a thread of this
+ * process had ended between acquire and release. Local handles are numbered. */
+static BOOL lock_chain_owned(void)
+{
+    unsigned i;
+    for (i = 0; i < 256; ++i)
+    {
+        UINT state = ~0u, local = 0x40000000 | (i << 6);
+        LARGE_INTEGER timeout = {0};
+        struct acquire_mutex args = {local, 0, &timeout, 0, &state, sizeof(state)};
+        if (local != chain_mutex && !p_acquire_mutex(&args) && args.size == sizeof(state) && !state) return TRUE;
+    }
+    return FALSE;
+}
+
 static BOOL signal_chain(void)
 {
     struct signal_sync args = {0, 1, &chain_sync, &chain_fence, 0};
@@ -240,17 +255,27 @@ static int exercise(const char *mode)
     STARTUPINFOW si = {0};
     PROCESS_INFORMATION pi = {0};
     WCHAR cmd[128];
-    HWND host;
+    HWND host, pane = NULL, second = NULL;
     DWORD start;
     BOOL lock = !strncmp(mode, "lock-", 5);
-    BOOL isolated = lock || !strcmp(mode, "present-loss") || !strcmp(mode, "present-resume");
-    BOOL loss = !strcmp(mode, "present-loss") || (lock && strcmp(mode, "lock-resume"));
+    BOOL owned = !strcmp(mode, "lock-owned"), reparent = owned || !strcmp(mode, "present-reparent");
+    BOOL isolated = lock || reparent || !strcmp(mode, "present-loss") || !strcmp(mode, "present-resume");
+    BOOL loss = !strcmp(mode, "present-loss") || (lock && !owned && strcmp(mode, "lock-resume"));
     BOOL ok, pumped = FALSE;
     host = CreateWindowW(L"K1Host", L"K1-N4", WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN | WS_VISIBLE,
                          80, 80, 500, 360, NULL, NULL, GetModuleHandleW(NULL), NULL);
     if (!host) return 20;
+    if (reparent)
+    {
+        /* A pane of the host between both windows, so that the host alone can move it. */
+        second = CreateWindowW(L"K1Host", L"K1-N4 second", WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN | WS_VISIBLE,
+                               620, 80, 500, 360, NULL, NULL, GetModuleHandleW(NULL), NULL);
+        pane = CreateWindowW(L"K1Host", L"", WS_CHILD | WS_CLIPCHILDREN | WS_VISIBLE,
+                             0, 0, 480, 320, host, NULL, GetModuleHandleW(NULL), NULL);
+        if (!second || !pane) return 20;
+    }
     si.cb = sizeof(si);
-    swprintf(cmd, 128, L"order-helper.exe %ls %lx", isolated ? L"monitor" : L"child", (unsigned long)(uintptr_t)host);
+    swprintf(cmd, 128, L"order-helper.exe %ls %lx", isolated ? L"monitor" : L"child", (unsigned long)(uintptr_t)(pane ? pane : host));
     if (!CreateProcessW(L"C:\\order-helper.exe", cmd, NULL, NULL, TRUE, 0, NULL, NULL, &si, &pi)) return 21;
     CloseHandle(pi.hThread);
     helper_pid = pi.dwProcessId;
@@ -272,9 +297,9 @@ static int exercise(const char *mode)
     mark("action");
     if (lock)
     {
-        if (!lock_chain()) { mark("lock_failed"); return 35; }
+        if (owned ? !lock_chain_owned() : !lock_chain()) { mark("lock_failed"); return 35; }
         mark("locked");
-        if (strcmp(mode, "lock-before"))
+        if (strcmp(mode, "lock-before") && !owned)
         {
             mark("signal"); /* First, the producer may run before the call returns. */
             if (!signal_chain()) { mark("lock_failed"); return 35; }
@@ -314,10 +339,18 @@ static int exercise(const char *mode)
     }
     mark("resume");
     if (isolated && !SetEvent(release_presenter)) return 31;
+    if (reparent)
+    {
+        /* The presenter works through its messages, then the new parent drops the chain. */
+        if (!pump(NULL, 0, 300, FALSE)) return 36;
+        mark("reparent"); /* First, the call may wait for the producer. */
+        if (!SetParent(pane, second)) mark("position_error");
+    }
     ok = pump(pi.hProcess, 0, 6500, TRUE);
     if (hook) UnhookWindowsHookEx(hook);
     CloseHandle(pi.hProcess);
     if (host) DestroyWindow(host);
+    if (second) DestroyWindow(second);
     mark(ok ? "done" : "helper_failed");
     return ok ? 0 : 27;
 }

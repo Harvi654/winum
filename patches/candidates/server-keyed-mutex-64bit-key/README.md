@@ -1,7 +1,6 @@
 # All 64 bits of a keyed mutex key
 
-Status: candidate, waits for review and the Windows run of its Wine test.
-Not in patches/series. Applies after
+Status: candidate, waits for review. Not in patches/series. Applies after
 [server-keyed-mutex-handle-owner-v2](../server-keyed-mutex-handle-owner-v2/README.md).
 
 In plain words: the lock has a number as its key. Wine compared only the
@@ -16,7 +15,7 @@ program is known to have failed because of it.
 | Level | State, 2026-12-25 |
 | --- | --- |
 | L0 | applies without fuzz, local build |
-| L1 | values measured. The Wine test (test_keyed_mutex_key) has not run on Windows |
+| L1 | values measured. The Wine test (test_keyed_mutex_key) passed on Windows 10 and 11, both architectures |
 | L2 | win32u d3dkmt test: 0 failures, both architectures, container |
 | L3 | key.c prints exactly the Windows output |
 | L4, L5 | open |

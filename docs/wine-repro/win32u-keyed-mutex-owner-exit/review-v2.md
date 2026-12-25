@@ -11,8 +11,8 @@ frozen for comparison, so every fix below belongs to a later version.
 | R02 relay between abandoned waiters | reproduced, measured on Windows, fixed in the next version. ntsync open |
 | R03 observer accepts a wrong order | reproduced and fixed. KDE run repeated |
 | R04 Vulkan partial submission | confirmed by reading only. No reproducer |
-| R05 swapchain teardown | confirmed by reading only. No reproducer |
-| R06 Wine test | rewritten in the next version. Windows run open |
+| R05 swapchain teardown | reproduced, fixed in the next version |
+| R06 Wine test | rewritten, passed on Windows 10 and 11. Extended since, that part is open |
 | R07 64-bit key | reproduced, measured on Windows, separate patch |
 
 The programs [close.c](close.c), [relay.c](relay.c) and [key.c](key.c) use
@@ -45,7 +45,7 @@ With both, close.c, key.c, handle.c and measure.c print exactly the Windows
 output on both architectures (files named candidate-v2). relay.c missed no
 wake, and its last case still hangs, see below.
 
-The swapchain patch is still the frozen v2. With the new server patches all
+With the new server patches and the frozen swapchain patch v2, all
 five isolated scenarios passed in the container on both architectures. Many
 starts there create two swapchains and never reach the action. That is not
 new: in twelve alternating runs it hit the old server patch seven times and
@@ -54,8 +54,24 @@ the new one five times.
 [handoff.c](handoff.c) asks what is left: who owns the mutex between a
 release and the moment the waiter runs. Three of its ten cases tell a direct
 handover from a race: release_to_suspended, result_after_second_release and
-granted_then_closed. **Windows has not run it yet.** If it disagrees, the
-patch is wrong there, not the measurement.
+granted_then_closed.
+
+Windows 10 and 11 ran it on 2026-12-25, both architectures, with identical
+output. A released mutex does go straight to the first waiter. The first
+draft of the patch was wrong in two details, now corrected:
+
+| Before the chosen waiter has run | Windows | First draft |
+| --- | --- | --- |
+| Release through its handle by another thread | invalid parameter, the mutex stays with the waiter | success |
+| Close its handle | the waiter gets STATUS_ABANDONED, the mutex is abandoned | the waiter got success |
+
+All ten cases now print the Windows output. Three cases were added for a
+second request through the handle and for a chosen thread that is killed.
+For these the patch follows an **assumption** until Windows has run them.
+
+The Wine test ran in the same bundle: 1208 tests, 0 failures, 2 skipped, on
+both systems and architectures. It has since gained
+test_keyed_mutex_handover(), whose values handoff.c measured.
 
 The sections below describe the state before this.
 
@@ -173,7 +189,11 @@ device: two keyed mutexes, the second one not releasable.
 
 ## R05: teardown treats every lock failure alike
 
-From the source, dlls/win32u/d3dkmt.c. Not observed.
+Reproduced with the scenario lock-owned of
+[n4.c](../wayland-k1/n4.c): the producer stayed blocked while its host lived,
+and the host hung in SetParent, which waits for the producer. Fixed in
+[win32u-swapchain-host-exit-v3](../../../patches/candidates/win32u-swapchain-host-exit-v3/README.md).
+The text below describes v2.
 
 d3dkmt_swapchain_destroy() in v2 frees the chain without invalidating it when
 it cannot lock the mutex, whatever the reason.

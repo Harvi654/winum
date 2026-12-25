@@ -1,6 +1,7 @@
 # win32u remote swapchain host exit (trial v2)
 
-**Reviewed 2026-12-25, not approved.** The patch is frozen for comparison.
+**Reviewed 2026-12-25, not approved.** The patch is frozen for comparison
+and replaced by [v3](../win32u-swapchain-host-exit-v3/README.md).
 Teardown must tell an abandoned lock from other failures (R05). See the
 [findings](../../../docs/wine-repro/win32u-keyed-mutex-owner-exit/review-v2.md).
 

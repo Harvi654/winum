@@ -6,12 +6,13 @@ import subprocess
 import sys
 import time
 
-LOCK = ("lock-resume", "lock-before", "lock-after")
-ISOLATED = ("present-resume", "present-loss") + LOCK
+LOCK = ("lock-resume", "lock-before", "lock-after", "lock-owned")
+ISOLATED = ("present-resume", "present-loss", "present-reparent") + LOCK
+REPARENT = ("present-reparent", "lock-owned")
 MODES = ISOLATED + ("resume", "async", "ancestor", "sync", "destroy", "loss")
 MARK = re.compile(rb"K1N4 (warm|pause|enter|returned|draw_error|burst_done|helper_done|gate_timeout|"
                   rb"parked|unparked|no_presenter|park_failed|park_timeout|ui_pumped|host_gone2|host_gone4|"
-                  rb"no_chain_lock|lock_failed|locked|signal|unlock|cpu_idle|cpu_busy|"
+                  rb"no_chain_lock|lock_failed|locked|reparent|signal|unlock|cpu_idle|cpu_busy|"
                   rb"helper_exit_[0-9]{1,10}|witness_failed|live2|live4|action|self_exit|destroyed|positioned|position_error|resume|done|helper_failed)\b")
 SLOT = re.compile(rb":d3dkmt:d3dkmt_swapchain_(queue_present|release_image) local \S+ index (0x[0-9a-f]+|[0-9]+)", re.I)
 THREAD = re.compile(rb"([0-9a-f]+:[0-9a-f]+):trace:", re.I)
@@ -182,9 +183,30 @@ def lock_result(mode, rc, after):
     return "blocked_on_fence" if mode == "lock-before" else "blocked_on_mutex"
 
 
+def reparent_result(mode, rc, after):
+    """R05. The live host drops the chain. With lock-owned its own handle keeps the mutex."""
+    order = ["locked"] * (mode == "lock-owned") + ["resume", "unparked", "reparent"]
+    if (foreign(after) or {"park_timeout", "draw_error", "position_error", "cancel", "lock_lost"} & set(after)
+            or [e for e in after if e in order + ["locked"]] != order):
+        return "incomplete"
+    later = after[after.index("reparent")+1:]
+    done = ["returned", "burst_done", "helper_done", "done"]
+    # Without the lock the producer returns first. It must live on through the teardown.
+    end = done if mode == "lock-owned" else done[2:]
+    if (rc == 0 and [e for e in after if e in done] == done and [e for e in later if e in done] == end
+            and "destroy_chain" in later[:later.index(end[0])]):
+        return "recovered"
+    if (rc in (27, None) and not {"returned", "acquired"} & set(after) and "live4" in later and "destroy_chain" in later
+            and "cpu_idle" in later):
+        return "stranded"
+    return "incomplete"
+
+
 def candidate_check(mode, outcome, after, cancel_ms=None):
     if foreign(after):
         return False
+    if mode in REPARENT:
+        return outcome == "recovered"
     if mode in ("present-resume", "lock-resume"):
         return outcome == "resumed" and not {"cancel", "lock_lost"} & set(after)
     if mode not in ("present-loss", "lock-before", "lock-after") or outcome != "returned_after_action":
@@ -288,7 +310,9 @@ def observe(mode, presenter, path, candidate=None):
     result = ""
     if isolated:
         judge = lock_result if mode in LOCK else isolated_result
-        outcome = judge(mode, rc, after) if status == "waiting" else "incomplete"
+        outcome = judge(mode, rc, after) if status == "waiting" and mode not in REPARENT else "incomplete"
+        if status == "waiting" and mode in REPARENT:
+            outcome = reparent_result(mode, rc, after)
         complete = complete and outcome not in ("incomplete", "timeout")
         result = f"result={outcome} "
         if loss:

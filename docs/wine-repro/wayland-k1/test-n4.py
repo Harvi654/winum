@@ -4,7 +4,7 @@ from io import StringIO
 from pathlib import Path
 import tempfile
 from unittest.mock import patch
-from n4 import parse, gate, observe, isolated_result, candidate_check, lock_result, Producer
+from n4 import parse, gate, observe, isolated_result, candidate_check, lock_result, reparent_result, Producer
 
 q = "0001:0002:trace:d3dkmt:d3dkmt_swapchain_queue_present local 0x7 index "
 r = "0008:0009:trace:d3dkmt:d3dkmt_swapchain_release_image local 0x4 index "
@@ -219,6 +219,28 @@ early = freed[:4] + ["mutex_wake", "mutex_leave", "unlock"] + freed[7:]
 assert lock_result("lock-resume", 0, early) == "incomplete"
 for extra in ("cancel", "lock_lost", "foreign_lock_lost"):
     assert not candidate_check("lock-resume", "resumed", freed + [extra])
+
+
+# R05. A live host whose own handle keeps the mutex.
+owned = ["locked", "resume", "unparked", "reparent", "destroy_chain", "returned", "burst_done", "helper_done", "done"]
+assert reparent_result("lock-owned", 0, owned) == "recovered" and candidate_check("lock-owned", "recovered", owned)
+for n, tag in enumerate(owned):
+    assert reparent_result("lock-owned", 0, owned[:n] + owned[n+1:]) == "incomplete", tag
+    if tag != "destroy_chain":  # The new chain ends too.
+        assert reparent_result("lock-owned", 0, owned[:n] + [tag] + owned[n:]) == "incomplete", tag
+    if n:
+        assert reparent_result("lock-owned", 0, owned[:n-1] + [tag, owned[n-1]] + owned[n+1:]) == "incomplete", tag
+stuck = owned[:5] + ["live2", "live4", "cpu_idle"]
+assert reparent_result("lock-owned", None, stuck) == reparent_result("lock-owned", 27, stuck) == "stranded"
+assert not candidate_check("lock-owned", "stranded", stuck)
+assert reparent_result("lock-owned", 0, stuck) == reparent_result("lock-owned", None, stuck + ["returned"]) == "incomplete"
+free = ["resume", "unparked", "returned", "burst_done", "reparent", "destroy_chain", "helper_done", "done"]
+assert reparent_result("present-reparent", 0, free) == "recovered"
+for tag in free:
+    assert reparent_result("present-reparent", 0, [e for e in free if e != tag]) == "incomplete", tag
+assert reparent_result("present-reparent", 0, owned) == "incomplete"
+for extra in ("cancel", "lock_lost", "draw_error", "foreign_acquire", "park_timeout"):
+    assert reparent_result("lock-owned", 0, owned + [extra]) == "incomplete"
 
 
 def trial(variant, mode, before, later, code=71):

@@ -12,6 +12,9 @@ Measured on Windows 10 and 11, x86_64 and i686, with identical results:
 - Closing another handle ends the waits through it with STATUS_ABANDONED,
   at once, and leaves the mutex alone.
 - A waiter always gets its result, whatever happens to the other waiters.
+- A released mutex goes to the first waiter for its key, even if its thread
+  does not run yet. Until it does, nobody can release it through that
+  handle, and closing the handle abandons it.
 - A failed request leaves the runtime data buffer alone.
 
 Wine recorded the acquiring thread, and nothing called
@@ -25,12 +28,12 @@ Record the process and the handle instead. The close_handle callback also
 runs for every handle of an exiting process, before the process is signaled.
 Each pending acquire is now a server object with its own event. The server
 decides its result when the mutex is released, abandoned or closed, and the
-client only collects it. A released mutex goes straight to the first waiter
-for its key. The client passes its process handle and holds d3dkmt_lock for
-the first request only, so the handle cannot be closed or reused in between.
+client only collects it. The client passes its process handle and holds
+d3dkmt_lock for the first request only, so the handle cannot be closed or
+reused in between.
 
-The direct handover fits the Windows results but is not proven by them. See
-handoff.c in docs/wine-repro/win32u-keyed-mutex-owner-exit.
+Assumed until measured (last three cases of handoff.c): what happens when
+the thread that was given the mutex is killed before it runs.
 
 v1 2026-12-25: first version.
 v2 2026-12-25: after review by Codex. One server object per waiter instead of
@@ -83,7 +86,7 @@ diff --git a/server/protocol.def b/server/protocol.def
 diff --git a/server/d3dkmt.c b/server/d3dkmt.c
 --- a/server/d3dkmt.c
 +++ b/server/d3dkmt.c
-@@ -82,20 +82,51 @@
+@@ -82,20 +82,53 @@
      unsigned __int64     key_value;      /* last released key value */
      unsigned __int64     fence_value;    /* last released fence value */
      bool                 abandoned;      /* mutex has been abandonned */
@@ -92,6 +95,7 @@ diff --git a/server/d3dkmt.c b/server/d3dkmt.c
 -    struct list          entry;          /* entry in owner d3dkmt_mutexes */
 +    struct process      *owner;          /* process of the owning handle */
 +    obj_handle_t         owner_handle;   /* handle the mutex was acquired with */
++    struct d3dkmt_mutex_wait *granted;   /* wait the mutex was given to, until its thread collects it */
 +    struct list          waits;          /* list of pending d3dkmt_mutex_waits */
  };
  
@@ -118,6 +122,7 @@ diff --git a/server/d3dkmt.c b/server/d3dkmt.c
 +    struct object        obj;            /* object header */
 +    struct list          entry;          /* entry in mutex waits, while pending */
 +    struct object       *sync;           /* sync object for wait/signal */
++    struct d3dkmt_mutex *mutex;          /* mutex given to this wait, until collected */
 +    struct thread       *thread;         /* waiting thread */
 +    struct process      *process;        /* process of the handle, only for comparison */
 +    obj_handle_t         handle;         /* handle the mutex is acquired with */
@@ -142,7 +147,7 @@ diff --git a/server/d3dkmt.c b/server/d3dkmt.c
  };
  
  struct d3dkmt_sync
-@@ -368,16 +399,9 @@
+@@ -368,16 +401,11 @@
  static void d3dkmt_mutex_destroy( struct object *obj )
  {
      struct d3dkmt_mutex *mutex = (struct d3dkmt_mutex *)obj;
@@ -156,19 +161,22 @@ diff --git a/server/d3dkmt.c b/server/d3dkmt.c
 -        list_remove( &wait->entry );
 -        free( wait );
 -    }
-+    assert( list_empty( &mutex->waits ) );  /* each wait ends with the handle it uses */
++    /* each wait ends with the handle it uses */
++    assert( list_empty( &mutex->waits ) );
++    assert( !mutex->granted );
  
      if (mutex->base.global) free_object_handle( mutex->base.global );
      free( mutex->base.runtime );
-@@ -396,6 +420,7 @@
+@@ -396,6 +424,8 @@
      object->fence_value          = 0;
      object->abandoned            = false;
      object->owner                = NULL;
 +    object->owner_handle         = 0;
++    object->granted              = NULL;
      list_init( &object->waits );
  
      if (!(object->base.runtime = memdup( runtime, runtime_size )) ||
-@@ -448,38 +473,106 @@
+@@ -448,38 +478,118 @@
      }
  }
  
@@ -202,6 +210,7 @@ diff --git a/server/d3dkmt.c b/server/d3dkmt.c
 +    assert( obj->ops == &d3dkmt_mutex_wait_ops );
 +
 +    if (wait->status == STATUS_PENDING) list_remove( &wait->entry );
++    if (wait->mutex) wait->mutex->granted = NULL;
 +    if (wait->sync) release_object( wait->sync );
 +    release_object( wait->thread );
 +    free( wait->runtime );
@@ -213,6 +222,7 @@ diff --git a/server/d3dkmt.c b/server/d3dkmt.c
 +    struct d3dkmt_mutex_wait *wait;
 +
 +    if (!(wait = alloc_object( &d3dkmt_mutex_wait_ops ))) return NULL;
++    wait->mutex        = NULL;
 +    wait->thread       = (struct thread *)grab_object( current );
 +    wait->process      = current->process;
 +    wait->handle       = handle;
@@ -259,7 +269,9 @@ diff --git a/server/d3dkmt.c b/server/d3dkmt.c
          {
 -            signal_sync( wait->sync );
 -            if (!abandon) break;
-+            /* the waiter owns the mutex from now on, even if it doesn't run yet */
++            /* nobody else can get the mutex from now on, even if the waiter doesn't run yet */
++            mutex->granted = wait;
++            wait->mutex = mutex;
 +            mutex->owner = wait->process;
 +            mutex->owner_handle = wait->handle;
 +            wait->fence_value = mutex->fence_value;
@@ -286,6 +298,14 @@ diff --git a/server/d3dkmt.c b/server/d3dkmt.c
  
 -    LIST_FOR_EACH_ENTRY_SAFE( mutex, next, &thread->d3dkmt_mutexes, struct d3dkmt_mutex, entry )
 -        mutex_release( mutex, true );
++    if (mutex_is_owner( mutex, process, handle ) && (wait = mutex->granted))
++    {
++        /* closed before the waiter could collect it */
++        wait->status = STATUS_ABANDONED;
++        wait->fence_value = 0;
++        wait->mutex = NULL;
++        mutex->granted = NULL;
++    }
 +    LIST_FOR_EACH_ENTRY_SAFE( wait, next, &mutex->waits, struct d3dkmt_mutex_wait, entry )
 +        if (wait->process == process && wait->handle == handle) mutex_wait_end( wait, STATUS_ABANDONED );
 +    if (mutex_is_owner( mutex, process, handle )) mutex_release( mutex, true );
@@ -293,7 +313,7 @@ diff --git a/server/d3dkmt.c b/server/d3dkmt.c
  }
  
  static void d3dkmt_sync_dump( struct object *obj, int verbose )
-@@ -745,31 +838,46 @@
+@@ -745,31 +855,51 @@
  DECL_HANDLER(d3dkmt_mutex_acquire)
  {
      data_size_t runtime_size = get_reply_max_size();
@@ -310,6 +330,11 @@ diff --git a/server/d3dkmt.c b/server/d3dkmt.c
 +
 +        if (wait->status == STATUS_PENDING && req->wait_status && req->wait_status != STATUS_PENDING)
 +            mutex_wait_end( wait, req->wait_status );
++        if (wait->mutex)
++        {
++            wait->mutex->granted = NULL;
++            wait->mutex = NULL;
++        }
 +        if (wait->status) set_error( wait->status );
 +        else if (runtime_size >= wait->runtime_size) set_reply_data( wait->runtime, wait->runtime_size );
 +        if (wait->status == STATUS_PENDING) reply->wait_handle = req->wait_handle;
@@ -351,16 +376,23 @@ diff --git a/server/d3dkmt.c b/server/d3dkmt.c
  }
  
  /* Release a global d3dkmt keyed mutex */
-@@ -778,17 +886,17 @@
+@@ -778,17 +908,24 @@
      const void *runtime = get_req_data();
      struct d3dkmt_mutex *mutex;
  
 -    if (!(mutex = d3dkmt_object_open( req->mutex, D3DKMT_MUTEX ))) return;
 +    if (!(mutex = (struct d3dkmt_mutex *)get_handle_obj( current->process, req->mutex, 0, &d3dkmt_mutex_ops ))) return;
++
++    if (mutex->granted && mutex->granted->thread->state == TERMINATED)
++    {
++        /* its thread will not collect it anymore */
++        mutex->granted->mutex = NULL;
++        mutex->granted = NULL;
++    }
  
      if (mutex->abandoned) set_error( STATUS_ABANDONED );
 -    else if (mutex->owner != current) set_error( STATUS_INVALID_PARAMETER );
-+    else if (!mutex_is_owner( mutex, current->process, req->mutex )) set_error( STATUS_INVALID_PARAMETER );
++    else if (!mutex_is_owner( mutex, current->process, req->mutex ) || mutex->granted) set_error( STATUS_INVALID_PARAMETER );
      else if (runtime && get_req_data_size() != mutex->base.runtime_size) set_error( STATUS_INVALID_PARAMETER );
      else
      {
@@ -567,7 +599,7 @@ diff --git a/dlls/win32u/d3dkmt.c b/dlls/win32u/d3dkmt.c
 diff --git a/dlls/win32u/tests/d3dkmt.c b/dlls/win32u/tests/d3dkmt.c
 --- a/dlls/win32u/tests/d3dkmt.c
 +++ b/dlls/win32u/tests/d3dkmt.c
-@@ -2366,6 +2366,266 @@
+@@ -2366,6 +2366,327 @@
      ok_nt( STATUS_SUCCESS, status );
  }
  
@@ -831,10 +863,71 @@ diff --git a/dlls/win32u/tests/d3dkmt.c b/dlls/win32u/tests/d3dkmt.c
 +    ok_nt( STATUS_SUCCESS, status );
 +}
 +
++static void test_keyed_mutex_handover(void)
++{
++    LARGE_INTEGER timeout = {.QuadPart = 5000 * -10000};
++    struct keyed_mutex_params params = {0};
++    D3DKMT_CREATEKEYEDMUTEX create = {0};
++    D3DKMT_HANDLE mutex, waiter, other;
++    NTSTATUS status;
++    UINT64 fence;
++    DWORD ret;
++
++    status = D3DKMTCreateKeyedMutex( &create );
++    ok_nt( STATUS_SUCCESS, status );
++    mutex = create.hKeyedMutex;
++    waiter = open_keyed_mutex( create.hSharedHandle );
++    other = open_keyed_mutex( create.hSharedHandle );
++    status = acquire_keyed_mutex( mutex, 0, &fence );
++    ok_nt( STATUS_SUCCESS, status );
++
++    /* a released mutex is given to the waiter, even if that cannot run yet */
++
++    start_keyed_mutex_acquire( &params, waiter, 0, &timeout );
++    check_keyed_mutex_pending( &params );
++    ret = SuspendThread( params.thread );
++    ok_u4( ret, ==, 0 );
++    status = release_keyed_mutex( mutex, 0, 4 );
++    ok_nt( STATUS_SUCCESS, status );
++    status = acquire_keyed_mutex( other, 0, &fence );
++    ok_nt( STATUS_TIMEOUT, status );
++    status = release_keyed_mutex( waiter, 0, 5 );
++    ok_nt( STATUS_INVALID_PARAMETER, status );
++    ret = ResumeThread( params.thread );
++    ok_u4( ret, ==, 1 );
++    check_keyed_mutex_acquire( &params, STATUS_SUCCESS, 4 );
++    status = release_keyed_mutex( waiter, 0, 5 );
++    ok_nt( STATUS_SUCCESS, status );
++
++    /* closing the handle before it runs takes the mutex away and abandons it */
++
++    status = acquire_keyed_mutex( mutex, 0, &fence );
++    ok_nt( STATUS_SUCCESS, status );
++    ok_x8( fence, ==, 5 );
++    start_keyed_mutex_acquire( &params, waiter, 0, &timeout );
++    check_keyed_mutex_pending( &params );
++    ret = SuspendThread( params.thread );
++    ok_u4( ret, ==, 0 );
++    status = release_keyed_mutex( mutex, 0, 6 );
++    ok_nt( STATUS_SUCCESS, status );
++    status = destroy_keyed_mutex( waiter );
++    ok_nt( STATUS_SUCCESS, status );
++    ret = ResumeThread( params.thread );
++    ok_u4( ret, ==, 1 );
++    check_keyed_mutex_acquire( &params, STATUS_ABANDONED, 0 );
++    status = acquire_keyed_mutex( other, 0, &fence );
++    ok_nt( STATUS_ABANDONED, status );
++
++    status = destroy_keyed_mutex( mutex );
++    ok_nt( STATUS_SUCCESS, status );
++    status = destroy_keyed_mutex( other );
++    ok_nt( STATUS_SUCCESS, status );
++}
++
  static void test_D3DKMTCreateAllocation( void )
  {
      OBJECT_ATTRIBUTES attr = {.Length = sizeof(attr)};
-@@ -6764,6 +7024,8 @@
+@@ -6764,6 +7085,8 @@
      argc = winetest_get_mainargs( &argv );
      if (argc > 3 && !strcmp( argv[2], "test_D3DKMTCreateSynchronizationObject" ))
          return test_D3DKMTCreateSynchronizationObject_process( argv[3] );
@@ -843,12 +936,13 @@ diff --git a/dlls/win32u/tests/d3dkmt.c b/dlls/win32u/tests/d3dkmt.c
  
      test_D3DKMTOpenAdapterFromGdiDisplayName();
      test_D3DKMTOpenAdapterFromHdc();
-@@ -6782,6 +7044,8 @@
+@@ -6782,6 +7105,9 @@
      test_D3DKMTSignalSynchronizationObject();
      test_D3DKMTCreateKeyedMutex();
      test_D3DKMTAcquireKeyedMutex();
 +    test_keyed_mutex_owner_exit();
 +    test_keyed_mutex_close();
++    test_keyed_mutex_handover();
      test_D3DKMTCreateAllocation();
      test_D3DKMTShareObjects();
      test_shared_resources();

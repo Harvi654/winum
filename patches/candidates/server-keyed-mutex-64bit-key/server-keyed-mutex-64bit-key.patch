@@ -93,7 +93,7 @@ diff --git a/dlls/win32u/d3dkmt.c b/dlls/win32u/d3dkmt.c
 diff --git a/dlls/win32u/tests/d3dkmt.c b/dlls/win32u/tests/d3dkmt.c
 --- a/dlls/win32u/tests/d3dkmt.c
 +++ b/dlls/win32u/tests/d3dkmt.c
-@@ -2626,6 +2626,43 @@
+@@ -2687,6 +2687,43 @@
      ok_nt( STATUS_SUCCESS, status );
  }
  
@@ -137,10 +137,10 @@ diff --git a/dlls/win32u/tests/d3dkmt.c b/dlls/win32u/tests/d3dkmt.c
  static void test_D3DKMTCreateAllocation( void )
  {
      OBJECT_ATTRIBUTES attr = {.Length = sizeof(attr)};
-@@ -7046,6 +7083,7 @@
-     test_D3DKMTAcquireKeyedMutex();
+@@ -7108,6 +7145,7 @@
      test_keyed_mutex_owner_exit();
      test_keyed_mutex_close();
+     test_keyed_mutex_handover();
 +    test_keyed_mutex_key();
      test_D3DKMTCreateAllocation();
      test_D3DKMTShareObjects();

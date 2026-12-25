@@ -6,6 +6,7 @@ on:
       - '.github/workflows/test-k1-host-exit-v3.yml'
       - 'patches/candidates/server-keyed-mutex-handle-owner-v2/*.patch'
       - 'patches/candidates/server-keyed-mutex-64bit-key/*.patch'
+      - 'patches/candidates/win32u-swapchain-host-exit-v3/*.patch'
 permissions:
   contents: read
   actions: read
@@ -67,7 +68,7 @@ jobs:
             add_patch 9b6b87c29c1a283162895fe6fc2f6cd854b1b633 win32u-presenter 3a27777d3a3a4fdf142b3fdcba8419980345d35fe1db6d3167ddf1c7ad703b80 wayland-presenter-clean
             echo win32u-presenter.patch >> trial/series
           fi
-          for candidate in server-keyed-mutex-handle-owner-v2 server-keyed-mutex-64bit-key win32u-swapchain-host-exit-v2; do
+          for candidate in server-keyed-mutex-handle-owner-v2 server-keyed-mutex-64bit-key win32u-swapchain-host-exit-v3; do
             cp patches/candidates/"$candidate"/*.patch trial/
             cat "patches/candidates/$candidate/series" >> trial/series
           done
