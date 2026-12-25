@@ -1,5 +1,10 @@
 # server keyed mutex owned by a handle (v1)
 
+**Reviewed 2026-12-25, not approved.** The patch is frozen for comparison.
+A handle closed during a wait can lock another mutex (R01), and a wake can
+be missed (R02). See the
+[findings](../../../docs/wine-repro/win32u-keyed-mutex-owner-exit/review-v2.md).
+
 Status: ready for independent review, outside the release series. The patch
 file is frozen for the review. Its text still calls handle.c unmeasured. The
 Windows run has since confirmed the model.
