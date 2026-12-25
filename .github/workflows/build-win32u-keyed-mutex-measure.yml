@@ -28,10 +28,12 @@ jobs:
           bash scripts/build-measure-bundle.sh followup docs/wine-repro/win32u-keyed-mutex-owner-exit/followup.list
           bash scripts/build-measure-bundle.sh waits docs/wine-repro/win32u-keyed-mutex-owner-exit/waits.list
           bash scripts/build-measure-bundle.sh reuse docs/wine-repro/win32u-keyed-mutex-owner-exit/reuse.list
+          bash scripts/build-measure-bundle.sh fence docs/wine-repro/win32u-keyed-mutex-owner-exit/fence.list
           (cd out && sha256sum -c SHA256SUMS)
           (cd followup && sha256sum -c SHA256SUMS)
           (cd waits && sha256sum -c SHA256SUMS)
           (cd reuse && sha256sum -c SHA256SUMS)
+          (cd fence && sha256sum -c SHA256SUMS)
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: win32u-keyed-mutex-measure
@@ -54,5 +56,11 @@ jobs:
         with:
           name: win32u-keyed-mutex-reuse
           path: reuse/
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: win32u-fence-waiters
+          path: fence/
           if-no-files-found: error
           retention-days: 30

@@ -1,6 +1,13 @@
 /* What stays behind in the host when its producers come and go? Each cycle starts a new producer in a
  * window of the host. It draws, then it ends in the usual way, is killed, or is killed while it holds the
  * mutex of the swapchain. cycles.py runs this and judges the trace.
+ * More cases from the fifth review:
+ *   foreign  the window belongs to the host and outlives all producers, which are killed (R27)
+ *   vanish   the host destroys that window while a live producer draws into it (R27)
+ *   late     the presenter answers a creation after the producer gave up (R27)
+ *   busy     the presenter stands still for 800 ms, then goes on, and so must the producer
+ *   reuse    old messages of a finished swapchain meet a new one with the same global handle (R26)
+ *   allowed, denied  the presenter ends alone, the producer may or may not open its thread (R25)
  * AI-assisted (Claude), original code; LGPL-2.1-or-later. */
 #define N4_NO_MAIN
 #pragma GCC diagnostic ignored "-Wunused-function" /* n4.c has more than we use */
@@ -43,76 +50,259 @@ static BOOL lock_own_chain(void)
     return FALSE;
 }
 
+static HANDLE ready_event, go_event, new_event; /* named, the same in all processes of a run */
+
+/* Wait for an event or the end of a process, and keep our windows alive. */
+static BOOL wait_pumping(HANDLE object, DWORD ms)
+{
+    DWORD start = GetTickCount();
+    DWORD ret;
+    while ((ret = WaitForSingleObject(object, 0)) == WAIT_TIMEOUT && GetTickCount() - start < ms) pump(NULL, 0, 20, FALSE);
+    return ret == WAIT_OBJECT_0;
+}
+
 static int producer(HWND host, const char *end, unsigned frames)
 {
+    BOOL foreign = !strcmp(end, "foreign") || !strcmp(end, "vanish") || !strcmp(end, "late");
     HWND view;
     HDC dc;
     HGLRC rc;
     unsigned i;
     role = "helper";
-    if (!(view = gl_child(host, 40, 240)) || !setup_gl(view, &dc, &rc)) return 10;
+    view = foreign ? host : gl_child(host, 40, 240);
+    if (!view || !setup_gl(view, &dc, &rc)) return 10;
+    if (!strcmp(end, "late") || !strcmp(end, "busy") || !strcmp(end, "new"))
+    {
+        SetEvent(ready_event);
+        if (!wait_pumping(strcmp(end, "new") ? go_event : new_event, 20000)) return 13;
+    }
+    if (!strcmp(end, "vanish"))
+    {
+        /* Its window goes away at some point, then the draws may fail, but they must return. */
+        SetEvent(ready_event);
+        for (i = 0; WaitForSingleObject(go_event, 0) && i < 20000; ++i) SwapBuffers(dc);
+        say("drew %lu", i, 0);
+        wglMakeCurrent(NULL, NULL);
+        wglDeleteContext(rc);
+        return 0;
+    }
     for (i = 0; i < frames; ++i)
     {
         if (!draw(dc, i % 2, TRUE, FALSE) || gl_errors) return 11;
         if (frames <= 20) Sleep(10);
         pump(NULL, 0, 0, FALSE);
     }
+    if (!strcmp(end, "old") || !strcmp(end, "allowed") || !strcmp(end, "denied"))
+    {
+        /* The host now stops or ends the presenter. */
+        unsigned more = !strcmp(end, "old") ? 2 : 6;
+        DWORD start;
+        SetEvent(ready_event);
+        if (WaitForSingleObject(go_event, 10000)) return 13;
+        start = GetTickCount();
+        for (i = 0; i < more; ++i) SwapBuffers(dc);
+        say("more %lu ms", GetTickCount() - start, 0);
+    }
     say("drew %lu", frames, 0);
     if (!strcmp(end, "locked") && !lock_own_chain()) return 12;
-    if (strcmp(end, "quit") && strcmp(end, "slow")) TerminateProcess(GetCurrentProcess(), 71);
+    if (!strcmp(end, "kill") || !strcmp(end, "locked") || !strcmp(end, "foreign"))
+        TerminateProcess(GetCurrentProcess(), 71);
     wglMakeCurrent(NULL, NULL);
-    cleanup(view, dc, rc);
+    cleanup(foreign ? NULL : view, foreign ? NULL : dc, rc);
     return 0;
 }
 
 /* Runs one window procedure thread that often stops the presenter for a while, also inside its work. */
-static volatile LONG stop_slow;
+static volatile LONG stop_slow, stopped, stop_failed;
 static DWORD WINAPI slow_presenter(void *thread)
 {
     while (!stop_slow)
     {
-        SuspendThread(thread);
+        if (SuspendThread(thread) == ~0u) InterlockedIncrement(&stop_failed);
         Sleep(40);
-        ResumeThread(thread);
+        if (ResumeThread(thread) != 1) InterlockedIncrement(&stop_failed);
+        else InterlockedIncrement(&stopped);
         Sleep(3);
     }
     return 0;
 }
 
+static HANDLE open_presenter(HWND host)
+{
+    DWORD pid = 0, tid = GetWindowThreadProcessId((HWND)GetPropW(host, L"__wine_swapchain_presenter"), &pid);
+    if (!tid || pid != GetCurrentProcessId()) return NULL;
+    return OpenThread(THREAD_SUSPEND_RESUME | THREAD_TERMINATE | SYNCHRONIZE | WRITE_DAC, FALSE, tid);
+}
+
+static BOOL start_producer(HWND window, const char *end, unsigned frames, PROCESS_INFORMATION *pi)
+{
+    STARTUPINFOW si = {.cb = sizeof(si)};
+    WCHAR cmd[128];
+    ResetEvent(ready_event);
+    ResetEvent(go_event);
+    swprintf(cmd, 128, L"order-helper.exe produce %lx %hs %u", (unsigned long)(uintptr_t)window, end, frames);
+    return CreateProcessW(L"C:\\order-helper.exe", cmd, NULL, NULL, TRUE, 0, NULL, NULL, &si, pi);
+}
+
+static BOOL finish_producer(PROCESS_INFORMATION *pi, DWORD ms)
+{
+    DWORD code = 0;
+    if (!wait_pumping(pi->hProcess, ms)) { mark("producer_stuck"); return FALSE; }
+    GetExitCodeProcess(pi->hProcess, &code);
+    CloseHandle(pi->hThread);
+    CloseHandle(pi->hProcess);
+    pump(NULL, 0, 150, FALSE);
+    say("cycle code=%lu handles=%lu", code, count_handles());
+    return TRUE;
+}
+
+/* Nobody may open the object any more. */
+static BOOL deny_all(HANDLE object)
+{
+    SECURITY_DESCRIPTOR sd;
+    ACL acl;
+    return InitializeSecurityDescriptor(&sd, SECURITY_DESCRIPTOR_REVISION) && InitializeAcl(&acl, sizeof(acl), ACL_REVISION)
+           && SetSecurityDescriptorDacl(&sd, TRUE, &acl, FALSE)
+           && SetKernelObjectSecurity(object, DACL_SECURITY_INFORMATION, &sd);
+}
+
+/* The server hands out global handles in turn. Go round until the next one is the first of the only swapchain. */
+static BOOL aim_at_chain(void)
+{
+    struct { UINT64 value; UINT global, local; } create = {0};
+    LONG (WINAPI *p_create)(void *), (WINAPI *p_destroy)(const UINT *), (WINAPI *p_close)(const UINT *);
+    HMODULE gdi = GetModuleHandleW(L"gdi32.dll");
+    union { FARPROC proc; void *ptr; } u;
+    UINT first = 0;
+    unsigned i, found = 0;
+
+    u.proc = GetProcAddress(gdi, "D3DKMTCreateKeyedMutex"); memcpy(&p_create, &u.ptr, sizeof(p_create));
+    u.proc = GetProcAddress(gdi, "D3DKMTDestroyKeyedMutex"); memcpy(&p_destroy, &u.ptr, sizeof(p_destroy));
+    u.proc = GetProcAddress(gdi, "D3DKMTDestroySynchronizationObject"); memcpy(&p_close, &u.ptr, sizeof(p_close));
+    find_chain_lock(); /* only for the functions */
+    if (!p_create || !p_close || !p_destroy || !p_open_mutex) return FALSE;
+    if (chain_mutex) p_destroy(&chain_mutex);
+    if (chain_sync) p_close(&chain_sync);
+    for (i = 0; i < 1024; ++i)
+    {
+        UINT state = ~0u, global = 0x40000002 | (i << 6);
+        struct open_mutex mutex = {global, 0, &state, sizeof(state)};
+        if (p_open_mutex(&mutex)) continue;
+        p_destroy(&mutex.local);
+        if (state > 7) continue;
+        first = global - 3 * 0x40; /* three images are created before it */
+        found++;
+    }
+    if (found != 1) return FALSE;
+    for (i = 0; i < 5000; ++i)
+    {
+        create.value = 0;
+        if (p_create(&create) || p_destroy(&create.local)) return FALSE;
+        if (create.global == first - 0x40) return TRUE;
+    }
+    return FALSE;
+}
+
+/* reuse: the first producer ends while the presenter stands still, so its last messages stay in the queue.
+ * The creation for the second one is a sent message and overtakes them. */
+static int reuse(HWND host)
+{
+    PROCESS_INFORMATION pi, second;
+    struct { UINT64 value; UINT global, local; } first = {0};
+    LONG (WINAPI *p_create)(void *);
+    union { FARPROC proc; void *ptr; } u;
+    HANDLE thread;
+    LONG (WINAPI *p_destroy)(const UINT *);
+    /* a free handle has to come before those of the swapchain */
+    u.proc = GetProcAddress(GetModuleHandleW(L"gdi32.dll"), "D3DKMTCreateKeyedMutex");
+    memcpy(&p_create, &u.ptr, sizeof(p_create));
+    u.proc = GetProcAddress(GetModuleHandleW(L"gdi32.dll"), "D3DKMTDestroyKeyedMutex");
+    memcpy(&p_destroy, &u.ptr, sizeof(p_destroy));
+    if (!p_create || !p_destroy || p_create(&first) || p_destroy(&first.local)) return 24;
+    /* The second one starts first. It would inherit the handles of the swapchain, and keep its global ones in use. */
+    if (!start_producer(host, "new", 12, &second) || !wait_pumping(ready_event, 15000)) return 21;
+    if (!start_producer(host, "old", 12, &pi) || !wait_pumping(ready_event, 15000)) return 21;
+    if (!(thread = open_presenter(host)) || SuspendThread(thread)) return 23;
+    SetEvent(go_event);
+    if (!finish_producer(&pi, 15000)) return 22;
+    if (!aim_at_chain()) { mark("aim_failed"); return 24; }
+    if (!SetEvent(new_event)) return 21;
+    Sleep(30);
+    if (ResumeThread(thread) != 1) return 23;
+    CloseHandle(thread);
+    return finish_producer(&second, 15000) ? 0 : 22;
+}
+
 static int cycles(const char *end)
 {
-    BOOL slow = !strcmp(end, "slow");
-    unsigned i, count = slow ? 1 : WARM + CYCLES;
-    HANDLE delay = NULL;
+    BOOL slow = !strcmp(end, "slow"), foreign = !strcmp(end, "foreign"), vanish = !strcmp(end, "vanish");
+    BOOL busy = !strcmp(end, "busy"), late = busy || !strcmp(end, "late"), denied = !strcmp(end, "denied"), loss = denied || !strcmp(end, "allowed");
+    unsigned i, count = slow || loss ? 2 : busy ? 4 : WARM + CYCLES; /* the first one of two starts the presenter */
+    HANDLE delay = NULL, thread = NULL;
+    HWND view = NULL;
     HWND host = CreateWindowW(L"K1Host", L"K1 cycles", WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN | WS_VISIBLE,
                               80, 80, 500, 360, NULL, NULL, GetModuleHandleW(NULL), NULL);
     if (!host) return 20;
     pump(NULL, 0, 500, FALSE);
-    if (slow) count = 2; /* the first one starts the presenter */
+    if (!strcmp(end, "reuse"))
+    {
+        int ret = reuse(host);
+        if (ret) return ret;
+        count = 0;
+    }
     for (i = 0; i < count; ++i)
     {
-        STARTUPINFOW si = {.cb = sizeof(si)};
         PROCESS_INFORMATION pi;
-        DWORD code = 0, start = GetTickCount();
-        WCHAR cmd[128];
-        swprintf(cmd, 128, L"order-helper.exe produce %lx %hs %u", (unsigned long)(uintptr_t)host, end, slow && i ? 100 : 12);
-        if (slow && i)
+        if ((foreign || vanish || (late && !busy)) && !view && !(view = gl_child(host, 40, 240))) return 20;
+        if (i && (slow || late || loss) && !thread && !(thread = open_presenter(host))) return 23;
+        if (i && slow && !(delay = CreateThread(NULL, 0, slow_presenter, thread, 0, NULL))) return 23;
+        if (i && denied && (!deny_all(thread) || !deny_all(GetCurrentProcess()))) return 25;
+        if (!start_producer(view ? view : host, i || !loss ? end : "quit", slow && i ? 100 : busy && i ? 20 : 12, &pi)) return 21;
+        if (vanish)
         {
-            DWORD tid = GetWindowThreadProcessId((HWND)GetPropW(host, L"__wine_swapchain_presenter"), NULL);
-            HANDLE thread = tid ? OpenThread(THREAD_SUSPEND_RESUME, FALSE, tid) : NULL;
-            if (!thread || !(delay = CreateThread(NULL, 0, slow_presenter, thread, 0, NULL))) return 23;
+            if (!wait_pumping(ready_event, 15000)) return 21;
+            pump(NULL, 0, 200 + 7 * i, FALSE);
+            DestroyWindow(view);
+            view = NULL;
+            pump(NULL, 0, 200, FALSE);
+            SetEvent(go_event);
         }
-        if (!CreateProcessW(L"C:\\order-helper.exe", cmd, NULL, NULL, TRUE, 0, NULL, NULL, &si, &pi)) return 21;
-        while (WaitForSingleObject(pi.hProcess, 0) == WAIT_TIMEOUT && GetTickCount() - start < 25000)
-            pump(NULL, 0, 20, FALSE);
-        if (WaitForSingleObject(pi.hProcess, 0) != WAIT_OBJECT_0) { mark("producer_stuck"); return 22; }
-        GetExitCodeProcess(pi.hProcess, &code);
-        CloseHandle(pi.hThread);
-        CloseHandle(pi.hProcess);
-        pump(NULL, 0, 150, FALSE);
-        say("cycle code=%lu handles=%lu", code, count_handles());
+        if (late)
+        {
+            if (!wait_pumping(ready_event, 15000)) return 21;
+            if (i && busy && SuspendThread(thread)) return 23;
+            SetEvent(go_event);
+            if (i && !busy)
+            {
+                /* A creation that did not begin is dropped with its sender, so stop the presenter at
+                 * different places inside of it. */
+                LARGE_INTEGER freq, from, now;
+                QueryPerformanceFrequency(&freq);
+                QueryPerformanceCounter(&from);
+                do QueryPerformanceCounter(&now);
+                while (now.QuadPart - from.QuadPart < freq.QuadPart * i / 2500);
+                if (SuspendThread(thread)) return 23;
+            }
+            if (i) pump(NULL, 0, busy ? 800 : 250, FALSE);
+            if (i && ResumeThread(thread) != 1) return 23;
+        }
+        if (i && loss)
+        {
+            if (!wait_pumping(ready_event, 15000)) return 21;
+            if (!TerminateThread(thread, 0) || WaitForSingleObject(thread, 2000)) return 23;
+            mark("presenter_lost");
+            SetEvent(go_event);
+        }
+        if (!finish_producer(&pi, loss || busy ? 8000 : 25000)) return 22;
     }
-    if (delay) { stop_slow = 1; WaitForSingleObject(delay, 5000); }
+    if (delay)
+    {
+        stop_slow = 1;
+        if (WaitForSingleObject(delay, 5000)) return 23;
+        CloseHandle(delay);
+        say("stopped %lu failed %lu", stopped, stop_failed);
+    }
+    if (thread) CloseHandle(thread);
     DestroyWindow(host);
     pump(NULL, 0, 300, FALSE);
     say("closed handles=%lu", count_handles(), 0);
@@ -122,6 +312,10 @@ static int cycles(const char *end)
 int main(int argc, char **argv)
 {
     WNDCLASSW cls = {0};
+    ready_event = CreateEventW(NULL, FALSE, FALSE, L"k1-cycles-ready");
+    go_event = CreateEventW(NULL, TRUE, FALSE, L"k1-cycles-go");
+    new_event = CreateEventW(NULL, TRUE, FALSE, L"k1-cycles-new");
+    if (!ready_event || !go_event || !new_event) return 1;
     SetProcessDPIAware();
     cls.hInstance = GetModuleHandleW(NULL);
     cls.style = CS_OWNDC;

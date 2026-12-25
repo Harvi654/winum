@@ -4,7 +4,7 @@ from io import StringIO
 from pathlib import Path
 import tempfile
 from unittest.mock import patch
-from n4 import ending_result, parse, gate, observe, isolated_result, candidate_check, lock_result, reparent_result, replay, Chains, Producer
+from n4 import ending_result, parse, gate, observe, isolated_result, candidate_check, lock_result, reparent_result, replay, Chains, Producer, without_retries
 
 q = "0001:0002:trace:d3dkmt:d3dkmt_swapchain_queue_present local 0x7 index "
 r = "0008:0009:trace:d3dkmt:d3dkmt_swapchain_release_image local 0x4 index "
@@ -452,3 +452,35 @@ assert not ok and "progress_check=0" in report
 # No server wait was seen.
 ok, report = trial("host-exit-v2", "lock-after", hold[:3] + hold[4:], [lost] + finish)
 assert not ok and "result=incomplete" in report
+
+
+# R24. Only the presenter ends, while another handle of its process holds the mutex.
+held = ["locked", "signal", "mutex_enter", "mutex_wait", "presenter_lost"]
+good_run = held + ["mutex_wake", "cancel", "returned", "burst_done", "helper_done", "done"]
+def passes(run, code=0, ms=100):
+    return candidate_check("lock-presenter", lock_result("lock-presenter", code, run), run, ms)
+assert passes(good_run)
+assert not passes(good_run, 71) and not passes(good_run, 27) and not passes(good_run, ms=None) and not passes(good_run, ms=1001)
+for n, tag in enumerate(good_run):
+    assert not passes(good_run[:n] + good_run[n+1:]), tag
+for extra in ("q0", "chain", "lock_lost", "acquired", "draw_error", "foreign_acquire", "unparked", "mutex_leave"):
+    assert not passes(good_run[:6] + [extra] + good_run[6:]), extra
+stuck = held + ["live2", "live4", "cpu_idle"]
+assert lock_result("lock-presenter", 27, stuck + ["helper_failed"]) == "blocked_on_mutex"
+assert lock_result("lock-presenter", 27, stuck + ["host_gone4"]) == "incomplete"
+assert lock_result("lock-presenter", 27, held + ["live2"]) == "incomplete"
+# A wait that ends by itself and begins again is one wait. Nothing else may disappear.
+again = ["mutex_wake", "mutex_enter", "mutex_wait"]
+for place in (4, 5):
+    assert without_retries(good_run[:place] + again * 3 + good_run[place:]) == good_run
+assert without_retries(held + ["mutex_wake", "mutex_enter", "lock_lost"]) == held + ["mutex_wake", "lock_lost"]
+assert without_retries(held + ["mutex_wake", "live2", "mutex_enter", "mutex_leave"]) == held + ["mutex_wake", "live2", "mutex_leave"]
+twice = ["mutex_enter", "mutex_wait", "mutex_wake", "mutex_leave"] * 2 + ["mutex_enter", "mutex_leave"]
+assert without_retries(twice) == twice
+
+# In lock-after either end is right, but only one of them.
+def after_exit(*end):
+    run = held[:4] + ["self_exit", "mutex_wake", *end, "returned", "burst_done", "helper_done", "helper_exit_0"]
+    return candidate_check("lock-after", lock_result("lock-after", 71, run), run, 100)
+assert after_exit("lock_lost") and after_exit("cancel")
+assert not after_exit() and not after_exit("lock_lost", "cancel") and not after_exit("cancel", "lock_lost") and not after_exit("cancel", "cancel")

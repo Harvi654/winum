@@ -270,9 +270,10 @@ static int exercise(const char *mode)
     DWORD start;
     BOOL lock = !strncmp(mode, "lock-", 5);
     BOOL owned = !strcmp(mode, "lock-owned"), reparent = owned || !strcmp(mode, "present-reparent");
+    BOOL presenter_loss = !strcmp(mode, "presenter-loss") || !strcmp(mode, "lock-presenter");
     BOOL isolated = lock || reparent || !strcmp(mode, "present-loss") || !strcmp(mode, "present-resume") ||
                     !strcmp(mode, "exit-slow") || !strcmp(mode, "presenter-loss");
-    BOOL loss = !strcmp(mode, "present-loss") || !strcmp(mode, "exit-slow") || (lock && !owned && strcmp(mode, "lock-resume"));
+    BOOL loss = !strcmp(mode, "present-loss") || !strcmp(mode, "exit-slow") || (lock && !owned && !presenter_loss && strcmp(mode, "lock-resume"));
     BOOL ok, pumped = FALSE;
     host = CreateWindowW(L"K1Host", L"K1-N4", WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN | WS_VISIBLE,
                          80, 80, 500, 360, NULL, NULL, GetModuleHandleW(NULL), NULL);
@@ -355,9 +356,10 @@ static int exercise(const char *mode)
                           SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
         mark(ok ? "positioned" : "position_error");
     }
-    if (!strcmp(mode, "presenter-loss"))
+    if (presenter_loss)
     {
-        /* It waits in our hook and holds no lock. The rest of the host lives on. */
+        /* It waits in our hook. In lock-presenter this process also holds the mutex, as if the presenter had
+         * ended inside of it. The rest of the host lives on, so nobody abandons the mutex. */
         mark("presenter_lost");
         if (!TerminateThread(presenter_thread, 0) || WaitForSingleObject(presenter_thread, 2000)) return 37;
         presenter = NULL;

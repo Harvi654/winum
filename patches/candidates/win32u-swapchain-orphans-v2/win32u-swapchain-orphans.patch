@@ -1,0 +1,358 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] win32u: Free remote swapchains nobody uses, and ignore messages for earlier ones.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted upstream.
+
+A swapchain for a window of another process lives in the list of the presenter
+until the producer posts its destruction. Measured in the host with
+docs/wine-repro/wayland-k1/cycles.c: a producer that is killed, or that gave up
+waiting for a slow creation, left its swapchain behind, with 6 handles and three
+images each. That comes with the presenter thread (A19).
+Free swapchains whose window is gone when another one is created or
+invalidated, and look again after a toplevel window was destroyed.
+
+v2 2026-12-25: after the fifth review by Codex (R26, R27).
+- The window may belong to the host and outlive its producers. The creation now
+  brings the process id of the producer, and a swapchain is also freed when that
+  process has ended. If it can't be opened, only the window counts, as in v1.
+- After a timeout the producer posts a destruction without a global handle. It
+  frees what that process never presented to. If another thread of it just got
+  such a swapchain, it finds it invalidated and asks for a new one.
+- Global handles come back after some time, but messages for the earlier owner
+  may still be posted, and a creation overtakes them because it is sent. In the
+  measurement they gave back an image the new producer was drawing to, and then
+  destroyed its swapchain. Each swapchain now has a serial number in its
+  description, and the messages carry it.
+Apply after win32u-presenter and win32u-swapchain-host-exit v5. Test only.
+---
+diff --git a/dlls/win32u/d3dkmt.c b/dlls/win32u/d3dkmt.c
+--- a/dlls/win32u/d3dkmt.c
++++ b/dlls/win32u/d3dkmt.c
+@@ -196,6 +196,7 @@
+     HWND hwnd;
+     HWND target;   /* window handling the swapchain messages, and its thread */
+     DWORD tid;
++    UINT serial;   /* a global handle may come back while messages for its previous owner are still posted, up to 30 bits */
+     SIZE size;
+ };
+ 
+@@ -2232,7 +2233,7 @@
+ NTSTATUS d3dkmt_swapchain_create_remote( HWND hwnd, SIZE *size, D3DKMT_HANDLE *local )
+ {
+     D3DKMT_HANDLE global;
+-    HWND toplevel;
++    HWND toplevel, target;
+     RECT rect;
+ 
+     TRACE( "hwnd %p size %p local %p\n", hwnd, size, local );
+@@ -2245,9 +2246,14 @@
+      * this issue and retry creating the swapchain next time, if it fails. This will require another kind of IPC to create the
+      * swapchain in the remote process which we currently don't have.
+      */
+-    if (!(global = send_message_timeout( get_swapchain_target( toplevel ), WM_WINE_SWAPCHAIN_CREATE, (WPARAM)hwnd, 0,
++    target = get_swapchain_target( toplevel );
++    if (!(global = send_message_timeout( target, WM_WINE_SWAPCHAIN_CREATE, (WPARAM)hwnd, GetCurrentProcessId(),
+                                          SMTO_ABORTIFHUNG, 100, FALSE )))
++    {
++        /* it may still be created after the timeout, nobody would use it */
++        NtUserPostMessage( target, WM_WINE_SWAPCHAIN_DESTROY, 0, GetCurrentProcessId() );
+         return STATUS_GRAPHICS_PRESENT_INVALID_WINDOW;
++    }
+ 
+     return d3dkmt_swapchain_open( global, hwnd, size, local );
+ }
+@@ -2259,7 +2265,7 @@
+     TRACE( "local %#x\n", local );
+ 
+     if (!(swapchain = get_d3dkmt_swapchain( local ))) return STATUS_INVALID_PARAMETER;
+-    NtUserPostMessage( swapchain->desc.target, WM_WINE_SWAPCHAIN_DESTROY, swapchain->obj.global, 0 );
++    NtUserPostMessage( swapchain->desc.target, WM_WINE_SWAPCHAIN_DESTROY, swapchain->obj.global, swapchain->desc.serial );
+     d3dkmt_swapchain_free( swapchain );
+ 
+     return STATUS_SUCCESS;
+@@ -2327,7 +2333,7 @@
+     TRACE( "local %#x index %#x\n", local, index );
+ 
+     if (!(swapchain = get_d3dkmt_swapchain( local ))) return STATUS_INVALID_PARAMETER;
+-    NtUserPostMessage( swapchain->desc.target, WM_WINE_SWAPCHAIN_PRESENT, swapchain->obj.global, index );
++    NtUserPostMessage( swapchain->desc.target, WM_WINE_SWAPCHAIN_PRESENT, swapchain->obj.global, index | (swapchain->desc.serial << 2) );
+     return STATUS_SUCCESS;
+ }
+ 
+@@ -2361,7 +2367,7 @@
+     return STATUS_SUCCESS;
+ }
+ 
+-NTSTATUS d3dkmt_swapchain_create( HWND target, HWND toplevel, HWND hwnd, SIZE size, D3DKMT_HANDLE resources[3],
++NTSTATUS d3dkmt_swapchain_create( HWND target, HWND toplevel, HWND hwnd, UINT serial, SIZE size, D3DKMT_HANDLE resources[3],
+                                   D3DKMT_HANDLE *local, D3DKMT_HANDLE *global )
+ {
+     struct d3dkmt_swapchain *swapchain = NULL;
+@@ -2387,6 +2393,7 @@
+     swapchain->desc.hwnd = hwnd;
+     swapchain->desc.target = target;
+     swapchain->desc.tid = GetCurrentThreadId();
++    swapchain->desc.serial = serial;
+     swapchain->desc.size = size;
+ 
+     if ((status = d3dkmt_object_create( &swapchain->obj, -1, no_fd, 0, FALSE, &swapchain->desc, sizeof(swapchain->desc) ))) goto failed;
+diff --git a/dlls/win32u/message.c b/dlls/win32u/message.c
+--- a/dlls/win32u/message.c
++++ b/dlls/win32u/message.c
+@@ -2264,11 +2264,11 @@
+         update_window_state( hwnd );
+         return 0;
+     case WM_WINE_SWAPCHAIN_CREATE:
+-        return create_opengl_swapchain( hwnd, (HWND)wparam );
++        return create_opengl_swapchain( hwnd, (HWND)wparam, lparam );
+     case WM_WINE_SWAPCHAIN_PRESENT:
+-        return present_opengl_swapchain( hwnd, wparam, lparam );
++        return present_opengl_swapchain( hwnd, wparam, (UINT)lparam >> 2, lparam & 3 );
+     case WM_WINE_SWAPCHAIN_DESTROY:
+-        return destroy_opengl_swapchain( hwnd, wparam );
++        return destroy_opengl_swapchain( hwnd, wparam, lparam );
+     case WM_WINE_SWAPCHAIN_INVALIDATE:
+         return invalidate_opengl_swapchains_time( hwnd, (HWND)wparam, (DWORD)lparam );
+     case WM_WINE_SETPIXELFORMAT:
+diff --git a/dlls/win32u/opengl.c b/dlls/win32u/opengl.c
+--- a/dlls/win32u/opengl.c
++++ b/dlls/win32u/opengl.c
+@@ -3978,17 +3978,21 @@
+     D3DKMT_HANDLE local;
+     HWND toplevel;  /* toplevel window of the window when created */
+     DWORD created; /* swapchain_time() when its creation started */
++    UINT serial;    /* tells it from others that had or get the same global handle */
++    DWORD pid;      /* process that asked for it */
++    HANDLE process; /* that process, NULL if it can't be opened */
++    BOOL presented; /* that process has it */
+     SIZE size;
+ };
+ 
+-static struct opengl_swapchain *get_opengl_swapchain( HWND toplevel, D3DKMT_HANDLE global, BOOL remove )
++static struct opengl_swapchain *get_opengl_swapchain( HWND toplevel, D3DKMT_HANDLE global, UINT serial, BOOL remove )
+ {
+     struct opengl_swapchain *swapchain;
+     WND *win;
+ 
+     if (!(win = get_win_ptr( toplevel )) || win == WND_DESKTOP || win == WND_OTHER_PROCESS) return NULL;
+     LIST_FOR_EACH_ENTRY( swapchain, &win->opengl_swapchains, struct opengl_swapchain, entry )
+-        if (swapchain->global == global) break;
++        if (swapchain->global == global && swapchain->serial == serial) break;
+     if (&swapchain->entry == &win->opengl_swapchains) swapchain = NULL;
+     else if (remove) list_remove( &swapchain->entry );
+     release_win_ptr( win );
+@@ -4002,11 +4006,73 @@
+ 
+     if (swapchain->local) d3dkmt_swapchain_destroy( swapchain->local );
+     if (swapchain->drawable) opengl_drawable_release( swapchain->drawable );
++    if (swapchain->process) NtClose( swapchain->process );
+     free( swapchain );
+ }
+ 
+-D3DKMT_HANDLE create_opengl_swapchain( HWND toplevel, HWND hwnd )
++/* A producer that was killed didn't destroy its swapchains. Its windows are gone, but it may have drawn to one of ours. */
++static BOOL is_opengl_swapchain_orphaned( const struct opengl_swapchain *swapchain )
+ {
++    LARGE_INTEGER timeout = {0};
++
++    if (!is_window( swapchain->drawable->hwnd )) return TRUE;
++    return swapchain->process && !NtWaitForSingleObject( swapchain->process, FALSE, &timeout );
++}
++
++static void free_orphaned_opengl_swapchains( HWND toplevel )
++{
++    struct list swapchains = LIST_INIT(swapchains);
++    struct opengl_swapchain *swapchain, *next;
++    WND *win;
++
++    if (!(win = get_win_ptr( toplevel )) || win == WND_DESKTOP || win == WND_OTHER_PROCESS) return;
++    LIST_FOR_EACH_ENTRY_SAFE( swapchain, next, &win->opengl_swapchains, struct opengl_swapchain, entry )
++    {
++        if (!is_opengl_swapchain_orphaned( swapchain )) continue;
++        list_remove( &swapchain->entry );
++        list_add_tail( &swapchains, &swapchain->entry );
++    }
++    release_win_ptr( win );
++
++    free_opengl_swapchains( &swapchains );
++}
++
++/* a toplevel window was destroyed, its swapchains may be in the list of the presenter window */
++void update_opengl_swapchain_presenter(void)
++{
++    HWND presenter = get_current_swapchain_presenter();
++    if (presenter) NtUserPostMessage( presenter, WM_WINE_SWAPCHAIN_INVALIDATE, 0, swapchain_time() | 1 );
++}
++
++/* a producer gave up waiting for a creation, free what it didn't get */
++static void cancel_opengl_swapchains( HWND toplevel, DWORD pid )
++{
++    struct list swapchains = LIST_INIT(swapchains);
++    struct opengl_swapchain *swapchain, *next;
++    HWND presenter = get_current_swapchain_presenter();
++    WND *win;
++
++    /* the creation was handed over in the same way */
++    if (presenter && presenter != toplevel) NtUserPostMessage( presenter, WM_WINE_SWAPCHAIN_DESTROY, 0, pid );
++
++    if (!(win = get_win_ptr( toplevel )) || win == WND_DESKTOP || win == WND_OTHER_PROCESS) return;
++    LIST_FOR_EACH_ENTRY_SAFE( swapchain, next, &win->opengl_swapchains, struct opengl_swapchain, entry )
++    {
++        /* If another thread just got this one, it finds it invalidated and asks again. */
++        if (swapchain->pid != pid || swapchain->presented) continue;
++        list_remove( &swapchain->entry );
++        list_add_tail( &swapchains, &swapchain->entry );
++    }
++    release_win_ptr( win );
++
++    free_opengl_swapchains( &swapchains );
++}
++
++D3DKMT_HANDLE create_opengl_swapchain( HWND toplevel, HWND hwnd, DWORD pid )
++{
++    static LONG last_serial;
++    OBJECT_ATTRIBUTES attr = {.Length = sizeof(attr)};
++    CLIENT_ID cid = {.UniqueProcess = ULongToHandle( pid )};
+     struct opengl_swapchain *swapchain;
+     D3DKMT_HANDLE resources[3], global;
+     const struct opengl_funcs *funcs;
+@@ -4016,18 +4082,19 @@
+     SIZE size;
+     WND *win;
+ 
+-    TRACE( "toplevel %p hwnd %p\n", toplevel, hwnd );
++    TRACE( "toplevel %p hwnd %p pid %04x\n", toplevel, hwnd, pid );
+ 
+     if (toplevel != get_current_swapchain_presenter() && (presenter = start_swapchain_presenter()))
+     {
+         if (!NtUserSetProp( toplevel, swapchain_presenter_propW, presenter )) return 0;
+-        return send_message( presenter, WM_WINE_SWAPCHAIN_CREATE, (WPARAM)hwnd, 0 );
++        return send_message( presenter, WM_WINE_SWAPCHAIN_CREATE, (WPARAM)hwnd, pid );
+     }
+     /* in the presenter thread, the swapchain is kept in the presenter window's list */
+     if (toplevel == get_current_swapchain_presenter())
+     {
+         if (!(root = NtUserGetAncestor( hwnd, GA_ROOT ))) return 0;
+     }
++    free_orphaned_opengl_swapchains( toplevel );
+ 
+     if (!(funcs = __wine_get_opengl_driver( WINE_OPENGL_DRIVER_VERSION ))) return 0;
+ 
+@@ -4041,6 +4108,9 @@
+ 
+     if (!(swapchain = calloc( 1, sizeof(*swapchain) ))) return 0;
+     swapchain->created = swapchain_time();
++    swapchain->serial = InterlockedIncrement( &last_serial ) & 0x3fffffff;
++    swapchain->pid = pid;
++    if (NtOpenProcess( &swapchain->process, SYNCHRONIZE, &attr, &cid )) swapchain->process = NULL;
+     if (!(swapchain->drawable = get_window_unused_drawable( hwnd, format, TRUE ))) goto failed;
+     size = swapchain->drawable->virtual_size;
+     swapchain->size = size;
+@@ -4062,7 +4132,7 @@
+ 
+     make_client_context_current();
+ 
+-    if (d3dkmt_swapchain_create( toplevel, root, hwnd, size, resources, &swapchain->local, &swapchain->global )) goto failed;
++    if (d3dkmt_swapchain_create( toplevel, root, hwnd, swapchain->serial, size, resources, &swapchain->local, &swapchain->global )) goto failed;
+ 
+     if (!(win = get_win_ptr( toplevel )) || win == WND_DESKTOP || win == WND_OTHER_PROCESS) goto failed;
+     list_add_tail( &win->opengl_swapchains, &swapchain->entry );
+@@ -4077,18 +4147,23 @@
+     return 0;
+ }
+ 
+-BOOL destroy_opengl_swapchain( HWND toplevel, D3DKMT_HANDLE global )
++BOOL destroy_opengl_swapchain( HWND toplevel, D3DKMT_HANDLE global, UINT serial )
+ {
+     struct opengl_swapchain *swapchain;
+ 
+-    TRACE( "toplevel %p global %#x\n", toplevel, global );
++    TRACE( "toplevel %p global %#x serial %#x\n", toplevel, global, serial );
+ 
+-    if (!(swapchain = get_opengl_swapchain( toplevel, global, TRUE ))) return FALSE;
++    if (!global)
++    {
++        cancel_opengl_swapchains( toplevel, serial );
++        return TRUE;
++    }
++    if (!(swapchain = get_opengl_swapchain( toplevel, global, serial, TRUE ))) return FALSE;
+     free_opengl_swapchain( swapchain );
+     return TRUE;
+ }
+ 
+-BOOL present_opengl_swapchain( HWND toplevel, D3DKMT_HANDLE global, UINT index )
++BOOL present_opengl_swapchain( HWND toplevel, D3DKMT_HANDLE global, UINT serial, UINT index )
+ {
+     const struct opengl_funcs *funcs = &display_funcs;
+     struct opengl_swapchain *swapchain;
+@@ -4096,9 +4171,10 @@
+     GLuint fbo, tex;
+     SIZE src, dst;
+ 
+-    TRACE( "toplevel %p global %#x index %#x\n", toplevel, global, index );
++    TRACE( "toplevel %p global %#x serial %#x index %#x\n", toplevel, global, serial, index );
+ 
+-    if (!(swapchain = get_opengl_swapchain( toplevel, global, FALSE ))) return FALSE;
++    if (!(swapchain = get_opengl_swapchain( toplevel, global, serial, FALSE ))) return FALSE;
++    swapchain->presented = TRUE;
+ 
+     if (swapchain->drawable->client && swapchain->drawable->client->refresh_remote_order &&
+         !NtUserIsWindowVisible( swapchain->drawable->hwnd ))
+@@ -4161,6 +4237,7 @@
+     WND *win;
+ 
+     if (presenter == toplevel) root = NtUserGetAncestor( hwnd, GA_ROOT );
++    free_orphaned_opengl_swapchains( toplevel );
+ 
+     if (!(win = get_win_ptr( toplevel )) || win == WND_DESKTOP || win == WND_OTHER_PROCESS)
+     {
+diff --git a/dlls/win32u/win32u_private.h b/dlls/win32u/win32u_private.h
+--- a/dlls/win32u/win32u_private.h
++++ b/dlls/win32u/win32u_private.h
+@@ -241,7 +241,7 @@
+ extern D3DKMT_HANDLE d3dkmt_open_sync( D3DKMT_HANDLE global, HANDLE shared, struct fd_desc *fd_desc );
+ extern NTSTATUS d3dkmt_destroy_sync( D3DKMT_HANDLE local );
+ 
+-extern NTSTATUS d3dkmt_swapchain_create( HWND target, HWND toplevel, HWND hwnd, SIZE size, D3DKMT_HANDLE resources[3],
++extern NTSTATUS d3dkmt_swapchain_create( HWND target, HWND toplevel, HWND hwnd, UINT serial, SIZE size, D3DKMT_HANDLE resources[3],
+                                          D3DKMT_HANDLE *local, D3DKMT_HANDLE *global );
+ extern NTSTATUS d3dkmt_swapchain_destroy( D3DKMT_HANDLE local );
+ extern D3DKMT_HANDLE d3dkmt_swapchain_get_image( D3DKMT_HANDLE local, UINT index, SIZE *size );
+@@ -258,14 +258,15 @@
+ extern BOOL get_opengl_gpus( struct list *gpus );
+ extern void cleanup_opengl_thread(void);
+ 
+-extern D3DKMT_HANDLE create_opengl_swapchain( HWND toplevel, HWND hwnd );
+-extern BOOL present_opengl_swapchain( HWND toplevel, D3DKMT_HANDLE global, UINT index );
+-extern BOOL destroy_opengl_swapchain( HWND toplevel, D3DKMT_HANDLE global );
++extern D3DKMT_HANDLE create_opengl_swapchain( HWND toplevel, HWND hwnd, DWORD pid );
++extern BOOL present_opengl_swapchain( HWND toplevel, D3DKMT_HANDLE global, UINT serial, UINT index );
++extern BOOL destroy_opengl_swapchain( HWND toplevel, D3DKMT_HANDLE global, UINT serial );
+ extern BOOL invalidate_opengl_swapchains( HWND toplevel, HWND hwnd, BOOL order_only );
+ extern BOOL invalidate_opengl_swapchains_time( HWND toplevel, HWND hwnd, DWORD stamp );
+ extern HWND get_swapchain_target( HWND toplevel );
+ extern ULONG_PTR run_swapchain_presenter(void);
+ extern void free_opengl_swapchains( struct list *swapchains );
++extern void update_opengl_swapchain_presenter(void);
+ 
+ /* winstation.c */
+ 
+diff --git a/dlls/win32u/window.c b/dlls/win32u/window.c
+--- a/dlls/win32u/window.c
++++ b/dlls/win32u/window.c
+@@ -5673,6 +5673,7 @@
+     user_driver->pDestroyWindow( hwnd );
+ 
+     free_window_handle( hwnd );
++    if (toplevel == hwnd) update_opengl_swapchain_presenter();
+     return 0;
+ }
+ 
+@@ -5825,6 +5826,7 @@
+ 
+     release_opengl_drawables( &drawables );
+     free_opengl_swapchains( &swapchains );
++    if (free_list) update_opengl_swapchain_presenter();
+ 
+     while ((entry = free_list))
+     {

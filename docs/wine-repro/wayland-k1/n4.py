@@ -6,7 +6,7 @@ import subprocess
 import sys
 import time
 
-LOCK = ("lock-resume", "lock-before", "lock-after", "lock-owned")
+LOCK = ("lock-resume", "lock-before", "lock-after", "lock-owned", "lock-presenter")
 ENDING = ("exit-slow", "presenter-loss")
 ISOLATED = ("present-resume", "present-loss", "present-reparent") + LOCK + ENDING
 REPARENT = ("present-reparent", "lock-owned")
@@ -282,13 +282,30 @@ MUTEX_CALLS = ("mutex_enter", "mutex_wait", "mutex_wake", "mutex_leave")
 # What must have happened, and nothing else on the mutex, before the host acts.
 HELD = {"lock-before": ["locked"],
         "lock-after": ["locked", "signal", "mutex_enter", "mutex_wait"],
-        "lock-resume": ["locked", "signal", "mutex_enter", "mutex_wait"]}
+        "lock-resume": ["locked", "signal", "mutex_enter", "mutex_wait"],
+        "lock-presenter": ["locked", "signal", "mutex_enter", "mutex_wait"]}
+ACTION = {"lock-resume": "unlock", "lock-presenter": "presenter_lost"}
+
+
+def without_retries(events):
+    """A wait for the mutex may end after a while and begin again. Keep its first begin and its last end."""
+    kept, calls = [], []  # calls: the places of the mutex calls in kept
+    for event in events:
+        if event in MUTEX_CALLS:
+            if event == "mutex_enter" and calls and kept[calls[-1]] == "mutex_wake":
+                event = "again"
+            elif event == "mutex_wait" and calls and kept[calls[-1]] == "again":
+                kept[calls.pop()] = kept[calls.pop()] = None
+                continue
+            calls.append(len(kept))
+        kept.append(event)
+    return [e for e in kept if e not in (None, "again")]
 
 
 def lock_result(mode, rc, after):
     """H1. The host held the chain's mutex. Say where the producer ended up."""
-    action = "unlock" if mode == "lock-resume" else "self_exit"
-    watched = ("locked", "signal", "unlock", "self_exit") + MUTEX_CALLS + PRODUCER
+    action = ACTION.get(mode, "self_exit")
+    watched = ("locked", "signal", "unlock", "self_exit", "presenter_lost") + MUTEX_CALLS + PRODUCER
     if foreign(after) or "park_timeout" in after or after.count(action) != 1:
         return "incomplete"
     split = after.index(action)
@@ -301,13 +318,15 @@ def lock_result(mode, rc, after):
             return "incomplete"
         rest = [e for e in after if e not in ("locked", "signal", "unlock", "wait") + MUTEX_CALLS]
         return isolated_result("present-resume", rc, rest)
-    if rc != 71 or "unparked" in after:
+    alone = mode == "lock-presenter"  # the rest of the host lives on
+    if (rc not in (0, 27, None) if alone else rc != 71) or "unparked" in after:
         return "incomplete"
     if "draw_error" in after:
         return "draw_error"
     if "returned" in after:
-        return "returned_after_action"
-    if not all(e in later for e in ("host_gone2", "live2", "host_gone4", "live4")):
+        return "returned_after_action" if rc in (0, 71) else "incomplete"
+    gone = {"host_gone2", "host_gone4"}
+    if not {"live2", "live4"} <= set(later) or gone & set(later) != (set() if alone else gone):
         return "incomplete"
     if "cpu_busy" in later:
         return "retry_loop"
@@ -376,15 +395,17 @@ def candidate_check(mode, outcome, after, cancel_ms=None):
                      or re.match("q[0-9]|helper_exit_", e)] == order)
     if mode in ("present-resume", "lock-resume"):
         return outcome == "resumed" and not {"cancel", "lock_lost"} & set(after)
-    if mode not in ("present-loss", "lock-before", "lock-after") or outcome != "returned_after_action":
+    if mode not in ("present-loss", "lock-before", "lock-after", "lock-presenter") or outcome != "returned_after_action":
         return False
     if cancel_ms is None or not 0 <= cancel_ms <= 1000:
         return False
     if any(e.startswith("q") or e in ("chain", "draw_error", "witness_failed", "park_timeout") for e in after):
         return False
-    order = HELD.get(mode, []) + ["self_exit"]
-    order += ["mutex_wake", "lock_lost"] if mode == "lock-after" else ["cancel"]
-    order += ["returned", "burst_done", "helper_done", "helper_exit_0"]
+    order = HELD.get(mode, []) + [ACTION.get(mode, "self_exit")]
+    # A producer that asks for the host once in a while may notice its end just before the mutex is abandoned.
+    end = "lock_lost" if mode == "lock-after" and "cancel" not in after else "cancel"
+    order += ["mutex_wake", end] if mode in ("lock-after", "lock-presenter") else [end]
+    order += ["returned", "burst_done", "helper_done", "done" if mode == "lock-presenter" else "helper_exit_0"]
     watched = set(order) | set(PRODUCER)
     if mode in LOCK:
         watched |= set(MUTEX_CALLS)
@@ -465,7 +486,7 @@ def observe(mode, presenter, path, candidate=None):
                     waiting = (waiting or now) if status == "waiting" else None
                     if status == "drained" or (waiting and now - waiting >= .4):
                         opened = now
-                        deadline = now + (8 if mode in ENDING else 5)
+                        deadline = now + (8 if mode in ENDING + ("lock-presenter",) else 5)
                         control.touch(exist_ok=False)
                 finished = helper_exit is not None if isolated else "helper_done" in events
                 if not chunk and rc is not None and (not loss or rc != 71 or finished):
@@ -486,6 +507,8 @@ def observe(mode, presenter, path, candidate=None):
         idx = events.index("action")
         status = gate(events[:idx], presenter, isolated)
         after = events[idx+1:]
+        if mode in LOCK:
+            after = without_retries(after)
     else:
         status = "missing_action_" + status
         after = []
@@ -509,7 +532,7 @@ def observe(mode, presenter, path, candidate=None):
             outcome = reparent_result(mode, rc, after)
         complete = complete and outcome not in ("incomplete", "timeout")
         result = f"result={outcome} "
-        if loss:
+        if loss or mode == "lock-presenter":
             result += f"helper_exit={helper_exit if helper_exit is not None else '-'} "
             result += f"cancel_ms={round(cancel_ms, 2) if cancel_ms is not None else '-'} "
         if candidate:
