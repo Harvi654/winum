@@ -13,9 +13,19 @@ static void mark(const char *event)
         || written != size) ExitProcess(30);
 }
 
+/* exit-slow only. ExitProcess ends the other threads first, then runs this, and only
+ * after it the process counts as ended. A library with a slow detach does the same. */
+static void NTAPI detach(void *unused)
+{
+    (void)unused;
+    mark("detach");
+    Sleep(5000);
+    mark("detached");
+}
+
 /* N4a only. Park our own A19 presenter between messages, outside GL. */
 static HWND presenter;
-static HANDLE parked, release_presenter, host_process;
+static HANDLE parked, release_presenter, host_process, presenter_thread;
 static HHOOK hook;
 #define PARK_MESSAGE (WM_APP + 90)
 
@@ -41,6 +51,7 @@ static BOOL park_presenter(HWND host)
     parked = CreateEventW(NULL, TRUE, FALSE, NULL);
     release_presenter = CreateEventW(NULL, TRUE, FALSE, NULL);
     if (!parked || !release_presenter) return FALSE;
+    if (!(presenter_thread = OpenThread(THREAD_TERMINATE | SYNCHRONIZE, FALSE, tid))) return FALSE;
     hook = SetWindowsHookExW(WH_GETMESSAGE, park_message, NULL, tid);
     if (!hook || !PostMessageW(presenter, PARK_MESSAGE, 0, 0)) return FALSE;
     start = GetTickCount();
@@ -259,8 +270,9 @@ static int exercise(const char *mode)
     DWORD start;
     BOOL lock = !strncmp(mode, "lock-", 5);
     BOOL owned = !strcmp(mode, "lock-owned"), reparent = owned || !strcmp(mode, "present-reparent");
-    BOOL isolated = lock || reparent || !strcmp(mode, "present-loss") || !strcmp(mode, "present-resume");
-    BOOL loss = !strcmp(mode, "present-loss") || (lock && !owned && strcmp(mode, "lock-resume"));
+    BOOL isolated = lock || reparent || !strcmp(mode, "present-loss") || !strcmp(mode, "present-resume") ||
+                    !strcmp(mode, "exit-slow") || !strcmp(mode, "presenter-loss");
+    BOOL loss = !strcmp(mode, "present-loss") || !strcmp(mode, "exit-slow") || (lock && !owned && strcmp(mode, "lock-resume"));
     BOOL ok, pumped = FALSE;
     host = CreateWindowW(L"K1Host", L"K1-N4", WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN | WS_VISIBLE,
                          80, 80, 500, 360, NULL, NULL, GetModuleHandleW(NULL), NULL);
@@ -315,6 +327,12 @@ static int exercise(const char *mode)
     if (!strcmp(mode, "loss") || loss)
     {
         mark("self_exit");
+        if (!strcmp(mode, "exit-slow"))
+        {
+            DWORD slot = FlsAlloc(detach);
+            if (slot == FLS_OUT_OF_INDEXES || !FlsSetValue(slot, &slot)) return 38;
+            ExitProcess(71);
+        }
         TerminateProcess(GetCurrentProcess(), 71);
         return 25;
     }
@@ -337,8 +355,15 @@ static int exercise(const char *mode)
                           SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
         mark(ok ? "positioned" : "position_error");
     }
-    mark("resume");
-    if (isolated && !SetEvent(release_presenter)) return 31;
+    if (!strcmp(mode, "presenter-loss"))
+    {
+        /* It waits in our hook and holds no lock. The rest of the host lives on. */
+        mark("presenter_lost");
+        if (!TerminateThread(presenter_thread, 0) || WaitForSingleObject(presenter_thread, 2000)) return 37;
+        presenter = NULL;
+    }
+    else mark("resume");
+    if (isolated && presenter && !SetEvent(release_presenter)) return 31;
     if (reparent)
     {
         /* The presenter works through its messages, then the new parent drops the chain. */
@@ -355,6 +380,7 @@ static int exercise(const char *mode)
     return ok ? 0 : 27;
 }
 
+#ifndef N4_NO_MAIN /* cycles.c has its own */
 int main(int argc, char **argv)
 {
     WNDCLASSW cls = {0};
@@ -375,3 +401,4 @@ int main(int argc, char **argv)
     if (!RegisterClassW(&cls)) return 1;
     return exercise(argv[1]);
 }
+#endif

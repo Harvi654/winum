@@ -4,7 +4,7 @@ from io import StringIO
 from pathlib import Path
 import tempfile
 from unittest.mock import patch
-from n4 import parse, gate, observe, isolated_result, candidate_check, lock_result, reparent_result, replay, Chains, Producer
+from n4 import ending_result, parse, gate, observe, isolated_result, candidate_check, lock_result, reparent_result, replay, Chains, Producer
 
 q = "0001:0002:trace:d3dkmt:d3dkmt_swapchain_queue_present local 0x7 index "
 r = "0008:0009:trace:d3dkmt:d3dkmt_swapchain_release_image local 0x4 index "
@@ -219,6 +219,30 @@ early = freed[:4] + ["mutex_wake", "mutex_leave", "unlock"] + freed[7:]
 assert lock_result("lock-resume", 0, early) == "incomplete"
 for extra in ("cancel", "lock_lost", "foreign_lock_lost"):
     assert not candidate_check("lock-resume", "resumed", freed + [extra])
+
+
+# M2 and M3. The presenter is gone before its process.
+slow = ["self_exit", "detach", "cancel", "returned", "burst_done", "helper_done", "helper_exit_0", "detached"]
+alone = ["presenter_lost", "cancel", "returned", "burst_done", "helper_done", "done"]
+late = slow[:5] + ["detached"] + slow[5:7]
+assert candidate_check("exit-slow", ending_result("exit-slow", 71, late), late, 5)
+for place in range(2, 5):  # the draw waited for the end of the process
+    wrong = slow[:place] + ["detached"] + slow[place:7]
+    assert not candidate_check("exit-slow", ending_result("exit-slow", 71, wrong), wrong, 5)
+for mode, rc, good_run in (("exit-slow", 71, slow), ("presenter-loss", 0, alone)):
+    def passes(run, code=rc, ms=5):
+        return candidate_check(mode, ending_result(mode, code, run), run, ms)
+    assert passes(good_run)
+    assert not passes(good_run, ms=None) and not passes(good_run, ms=1001) and not passes(good_run, 5)
+    for n, tag in enumerate(good_run):
+        assert not passes(good_run[:n] + good_run[n+1:]), (mode, tag)
+        if n and tag != "detached":
+            assert not passes(good_run[:n-1] + [tag, good_run[n-1]] + good_run[n+1:]), (mode, tag)
+    for extra in ("q0", "chain", "lock_lost", "acquired", "draw_error", "foreign_acquire", "unparked", "host_gone2"):
+        assert not passes(good_run[:3] + [extra] + good_run[3:]), (mode, extra)
+assert ending_result("exit-slow", 71, ["self_exit", "detach", "live2", "live4", "detached", "cancel", "returned"]) == "still_in_draw"
+assert ending_result("presenter-loss", 27, ["presenter_lost", "live2", "live4", "helper_failed"]) == "still_in_draw"
+assert ending_result("exit-slow", 71, ["self_exit", "detach", "live2", "detached", "returned"]) == "incomplete"
 
 
 # R05. A live host whose own handle keeps the mutex. R09: the producer needs an image of a new chain.

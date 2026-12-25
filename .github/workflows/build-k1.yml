@@ -12,6 +12,7 @@ on:
       - 'docs/wine-repro/wayland-k1/n3.list'
       - 'docs/wine-repro/wayland-k1/n4.list'
       - 'docs/wine-repro/wayland-k1/n4.c'
+      - 'docs/wine-repro/wayland-k1/cycles.c'
       - '.github/workflows/build-k1.yml'
   workflow_dispatch:
 

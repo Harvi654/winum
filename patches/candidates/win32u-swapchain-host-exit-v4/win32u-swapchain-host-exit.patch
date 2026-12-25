@@ -1,0 +1,248 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] win32u: Interrupt remote image acquisition when the host exits.
+
+AI-assisted (Codex, v2 and v3 Claude), original code; LGPL-2.1-or-later. Not submitted upstream.
+
+K1-N4a on Wine 11.23 with A19 saw no return within five seconds
+when the presenter process exited while all slots were outstanding.
+Windows has no A19 presenter pause control. No native return code is
+claimed. This trial uses Wine's existing invalid-window path.
+
+Keep a synchronization handle for the remote host. Report cancellation
+through the existing server wait completion handshake before returning
+to the GL caller. Leave public CPU waits and unrelated chains alone.
+Apply after win32u-presenter and server-keyed-mutex-handle-owner. Test only.
+
+v2 2026-12-25: handle a lost chain mutex. A host that exited between
+signaling the fence and releasing the mutex left the producer waiting for
+the mutex, which v1 did not watch. The server now abandons it. Check the
+status in all three places that take the lock: the acquire reports an
+invalid window, the presenter and the teardown do not touch a state they
+could not read.
+
+v3 2026-12-25: after review by Codex (R05). v2 skipped the invalidation for
+any failed lock. If a thread of the live host ended while it held the mutex,
+a waiting producer was never woken, and a host that waits for the producer
+hung too. Only an abandoned mutex means that the producer is gone. Else the
+handle of the host may still own it, so invalidate it with the highest fence
+value and wake the producer after the release.
+
+v4 2026-12-25: watch the thread that returns the images instead of its
+process (M2, M3). ExitProcess ends that thread first, but the process only
+counts as ended after the last library has detached, and it never does when
+that thread alone has ended. The producer waited five seconds in the first
+measurement and forever in the second. The thread is known only after the
+first swapchain exists, so it is opened then, and its window is checked again
+in case the thread id was reused in between.
+---
+diff --git a/dlls/win32u/d3dkmt.c b/dlls/win32u/d3dkmt.c
+--- a/dlls/win32u/d3dkmt.c
++++ b/dlls/win32u/d3dkmt.c
+@@ -209,6 +209,7 @@
+     struct d3dkmt_resource *resources[3];
+     struct d3dkmt_mutex *mutex;
+     struct d3dkmt_sync *sync;
++    HANDLE host_thread;
+     HWND target;   /* window of the owner process handling the swapchain messages */
+ };
+ 
+@@ -1945,10 +1946,7 @@
+     return status;
+ }
+ 
+-/******************************************************************************
+- *           NtGdiDdDDIWaitForSynchronizationObjectFromCpu    (win32u.@)
+- */
+-NTSTATUS WINAPI NtGdiDdDDIWaitForSynchronizationObjectFromCpu( const D3DKMT_WAITFORSYNCHRONIZATIONOBJECTFROMCPU *params )
++static NTSTATUS wait_for_sync_cpu( const D3DKMT_WAITFORSYNCHRONIZATIONOBJECTFROMCPU *params, HANDLE host_thread )
+ {
+     NTSTATUS status = STATUS_SUCCESS;
+     HANDLE wait_handle = NULL;
+@@ -1962,7 +1960,16 @@
+ 
+     do
+     {
+-        if (wait_handle) status = NtWaitForSingleObject( wait_handle, FALSE, NULL );
++        if (wait_handle && host_thread)
++        {
++            HANDLE handles[2] = {host_thread, wait_handle};
++
++            status = NtWaitForMultipleObjects( 2, handles, WaitAny, FALSE, NULL );
++            if (status == STATUS_WAIT_0) status = STATUS_GRAPHICS_PRESENT_INVALID_WINDOW;
++            else if (status == STATUS_WAIT_0 + 1) status = STATUS_SUCCESS;
++            /* Complete the server request even on cancellation to release the keyed wait. */
++        }
++        else if (wait_handle) status = NtWaitForSingleObject( wait_handle, FALSE, NULL );
+         SERVER_START_REQ( d3dkmt_sync_wait )
+         {
+             req->sync = sync->obj.global;
+@@ -1981,6 +1988,14 @@
+     return status;
+ }
+ 
++/******************************************************************************
++ *           NtGdiDdDDIWaitForSynchronizationObjectFromCpu    (win32u.@)
++ */
++NTSTATUS WINAPI NtGdiDdDDIWaitForSynchronizationObjectFromCpu( const D3DKMT_WAITFORSYNCHRONIZATIONOBJECTFROMCPU *params )
++{
++    return wait_for_sync_cpu( params, NULL );
++}
++
+ static void get_resource_global_keyed_mutex( struct d3dkmt_dxgi_desc *desc, D3DKMT_HANDLE *mutex_global, D3DKMT_HANDLE *sync_global )
+ {
+     if ((desc->size != sizeof(struct d3dkmt_d3d9_desc) && desc->size != sizeof(struct d3dkmt_d3d11_desc)) ||
+@@ -2158,6 +2173,7 @@
+     for (UINT i = 0; i < ARRAY_SIZE(swapchain->resources); i++)
+         d3dkmt_resource_free( swapchain->resources[i] );
+     d3dkmt_mutex_free( swapchain->mutex );
++    if (swapchain->host_thread) NtClose( swapchain->host_thread );
+     d3dkmt_sync_free( swapchain->sync );
+     d3dkmt_object_free( &swapchain->obj );
+ }
+@@ -2169,7 +2185,7 @@
+     return CONTAINING_RECORD( obj, struct d3dkmt_swapchain, obj );
+ }
+ 
+-static NTSTATUS d3dkmt_swapchain_open( D3DKMT_HANDLE global, HWND target, SIZE *size, D3DKMT_HANDLE *local )
++static NTSTATUS d3dkmt_swapchain_open( D3DKMT_HANDLE global, HWND target, HANDLE host_thread, SIZE *size, D3DKMT_HANDLE *local )
+ {
+     struct d3dkmt_swapchain *swapchain = NULL;
+     struct swapchain_state state;
+@@ -2187,6 +2203,7 @@
+     if ((status = d3dkmt_mutex_open( swapchain->desc.mutex, NULL, &state, &state_size, &swapchain->mutex ))) goto failed;
+     if ((status = d3dkmt_sync_open( swapchain->desc.sync, NULL, &swapchain->sync ))) goto failed;
+ 
++    swapchain->host_thread = host_thread;
+     swapchain->target = target;
+     *size = swapchain->desc.size;
+     *local = swapchain->obj.local;
+@@ -2203,7 +2220,10 @@
+ NTSTATUS d3dkmt_swapchain_create_remote( HWND hwnd, SIZE *size, D3DKMT_HANDLE *local )
+ {
+     D3DKMT_HANDLE global;
++    HANDLE host_thread = NULL;
+     HWND toplevel, target;
++    NTSTATUS status;
++    DWORD tid;
+     RECT rect;
+ 
+     TRACE( "hwnd %p size %p local %p\n", hwnd, size, local );
+@@ -2217,11 +2237,32 @@
+      * swapchain in the remote process which we currently don't have.
+      */
+     target = get_swapchain_target( toplevel );
+-    if (!(global = send_message_timeout( target, WM_WINE_SWAPCHAIN_CREATE, (WPARAM)hwnd, 0, SMTO_ABORTIFHUNG, 100, FALSE )))
+-        return STATUS_GRAPHICS_PRESENT_INVALID_WINDOW;
++    global = send_message_timeout( target, WM_WINE_SWAPCHAIN_CREATE, (WPARAM)hwnd, 0, SMTO_ABORTIFHUNG, 100, FALSE );
+ 
+     /* the toplevel's thread hands the first swapchain over to its process's presenter */
+-    return d3dkmt_swapchain_open( global, get_swapchain_target( toplevel ), size, local );
++    if (!global || !(target = get_swapchain_target( toplevel )) || !(tid = NtUserGetWindowThread( target, NULL )))
++        return STATUS_GRAPHICS_PRESENT_INVALID_WINDOW;
++
++    /* only that thread returns the images, it may end long before its process does */
++    if (tid != GetCurrentThreadId())
++    {
++        SERVER_START_REQ( open_thread )
++        {
++            req->tid = tid;
++            req->access = SYNCHRONIZE;
++            req->attributes = 0;
++            if (!wine_server_call( req )) host_thread = wine_server_ptr_handle( reply->handle );
++        }
++        SERVER_END_REQ;
++        if (!host_thread) WARN( "Cannot monitor remote swapchain host\n" );
++    }
++
++    /* the thread id could have been reused before it was opened */
++    status = STATUS_GRAPHICS_PRESENT_INVALID_WINDOW;
++    if (NtUserGetWindowThread( target, NULL ) == tid)
++        status = d3dkmt_swapchain_open( global, target, host_thread, size, local );
++    if (status && host_thread) NtClose( host_thread );
++    return status;
+ }
+ 
+ NTSTATUS d3dkmt_swapchain_destroy_remote( D3DKMT_HANDLE local )
+@@ -2264,9 +2305,12 @@
+         D3DKMT_RELEASEKEYEDMUTEX2 release = { .hKeyedMutex = mutex, .pPrivateRuntimeData = &state, .PrivateRuntimeDataSize = sizeof(state) };
+         D3DKMT_WAITFORSYNCHRONIZATIONOBJECTFROMCPU wait = { .ObjectCount = 1, .ObjectHandleArray = &sync, .FenceValueArray = &value };
+ 
+-        status = STATUS_SUCCESS;
+-
+-        NtGdiDdDDIAcquireKeyedMutex2( &acquire );
++        if ((status = NtGdiDdDDIAcquireKeyedMutex2( &acquire )))
++        {
++            if (status == STATUS_ABANDONED) TRACE( "Remote swapchain lock abandoned\n" );
++            else WARN( "Failed to lock swapchain %#x, status %#x\n", local, status );
++            return STATUS_GRAPHICS_PRESENT_INVALID_WINDOW;
++        }
+         release.FenceValue = acquire.FenceValue;
+         if (state.free_mask == -1) status = STATUS_GRAPHICS_ALLOCATION_CONTENT_LOST;
+         else if (BitScanForward( index, state.free_mask )) state.free_mask &= ~(1 << *index);
+@@ -2274,7 +2318,11 @@
+         NtGdiDdDDIReleaseKeyedMutex2( &release );
+         if (!value) break;
+ 
+-        NtGdiDdDDIWaitForSynchronizationObjectFromCpu( &wait );
++        if ((status = wait_for_sync_cpu( &wait, swapchain->host_thread )))
++        {
++            if (status == STATUS_GRAPHICS_PRESENT_INVALID_WINDOW) TRACE( "Remote swapchain host exited\n" );
++            return status;
++        }
+     }
+ 
+     TRACE( "returning %#x index %d\n", status, *index );
+@@ -2297,6 +2345,7 @@
+     struct d3dkmt_swapchain *swapchain;
+     struct swapchain_state state;
+     UINT64 value = 0;
++    NTSTATUS status;
+ 
+     D3DKMT_ACQUIREKEYEDMUTEX2 acquire = { .pPrivateRuntimeData = &state, .PrivateRuntimeDataSize = sizeof(state) };
+     D3DKMT_RELEASEKEYEDMUTEX2 release = { .pPrivateRuntimeData = &state, .PrivateRuntimeDataSize = sizeof(state) };
+@@ -2308,7 +2357,11 @@
+     acquire.hKeyedMutex = release.hKeyedMutex = swapchain->mutex->obj.local;
+     signal.ObjectHandleArray = &swapchain->sync->obj.local;
+ 
+-    NtGdiDdDDIAcquireKeyedMutex2( &acquire );
++    if ((status = NtGdiDdDDIAcquireKeyedMutex2( &acquire )))
++    {
++        WARN( "Failed to lock swapchain %#x, status %#x\n", local, status );
++        return status;
++    }
+     value = release.FenceValue = acquire.FenceValue + 1;
+     if (state.free_mask != -1) state.free_mask |= (1 << index);
+     NtGdiDdDDISignalSynchronizationObjectFromCpu( &signal );
+@@ -2359,6 +2412,7 @@
+ NTSTATUS d3dkmt_swapchain_destroy( D3DKMT_HANDLE local )
+ {
+     struct swapchain_state state = { 0 };
++    NTSTATUS status;
+     UINT64 value;
+ 
+     D3DKMT_ACQUIREKEYEDMUTEX2 acquire = { .pPrivateRuntimeData = &state, .PrivateRuntimeDataSize = sizeof(state) };
+@@ -2373,11 +2427,19 @@
+     signal.ObjectHandleArray = &swapchain->sync->obj.local;
+ 
+     /* invalidate the swapchain and signal any acquire_image waiter */
+-    NtGdiDdDDIAcquireKeyedMutex2( &acquire );
+-    value = release.FenceValue = acquire.FenceValue + 1;
+-    state.free_mask = -1;
+-    NtGdiDdDDISignalSynchronizationObjectFromCpu( &signal );
+-    NtGdiDdDDIReleaseKeyedMutex2( &release );
++    if ((status = NtGdiDdDDIAcquireKeyedMutex2( &acquire )) == STATUS_ABANDONED)
++        TRACE( "Remote swapchain producer is gone\n" );
++    else
++    {
++        /* If a thread of this process ended while it held the mutex, our handle still owns it and we don't
++         * know the last fence value, use one that wakes any waiter. */
++        value = release.FenceValue = status ? ~(UINT64)0 : acquire.FenceValue + 1;
++        if (status) WARN( "Failed to lock swapchain %#x, status %#x\n", local, status );
++        state.free_mask = -1;
++        /* a waiter that could still see the previous state must not be woken */
++        if (!(status = NtGdiDdDDIReleaseKeyedMutex2( &release ))) NtGdiDdDDISignalSynchronizationObjectFromCpu( &signal );
++        else ERR( "Failed to invalidate swapchain %#x, status %#x\n", local, status );
++    }
+ 
+     d3dkmt_swapchain_free( swapchain );
+     return STATUS_SUCCESS;

@@ -1,1 +1,2 @@
 k1-n4 | docs/wine-repro/wayland-k1/n4.c | -lopengl32 -lgdi32 -luser32
+k1-cycles | docs/wine-repro/wayland-k1/cycles.c | -lopengl32 -lgdi32 -luser32

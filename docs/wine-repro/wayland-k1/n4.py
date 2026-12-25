@@ -7,13 +7,14 @@ import sys
 import time
 
 LOCK = ("lock-resume", "lock-before", "lock-after", "lock-owned")
-ISOLATED = ("present-resume", "present-loss", "present-reparent") + LOCK
+ENDING = ("exit-slow", "presenter-loss")
+ISOLATED = ("present-resume", "present-loss", "present-reparent") + LOCK + ENDING
 REPARENT = ("present-reparent", "lock-owned")
 MODES = ISOLATED + ("resume", "async", "ancestor", "sync", "destroy", "loss")
 MARK = re.compile(rb"K1N4 (warm|pause|enter|returned|draw_error|burst_done|helper_done|gate_timeout|"
                   rb"parked|unparked|no_presenter|park_failed|park_timeout|ui_pumped|host_gone2|host_gone4|"
                   rb"no_chain_lock|lock_failed|locked|reparent|signal|unlock|cpu_idle|cpu_busy|"
-                  rb"helper_exit_[0-9]{1,10}|witness_failed|live2|live4|action|self_exit|destroyed|positioned|position_error|resume|done|helper_failed)\b")
+                  rb"helper_exit_[0-9]{1,10}|witness_failed|live2|live4|action|detached|detach|presenter_lost|self_exit|destroyed|positioned|position_error|resume|done|helper_failed)\b")
 SLOT = re.compile(rb":d3dkmt:d3dkmt_swapchain_(queue_present|release_image) local \S+ index (0x[0-9a-f]+|[0-9]+)", re.I)
 THREAD = re.compile(rb"([0-9a-f]+:[0-9a-f]+):trace:", re.I)
 MUTEX = re.compile(rb":trace:d3dkmt:NtGdiDdDDI(Acquire|Release)KeyedMutex2 params ", re.I)
@@ -255,6 +256,24 @@ def isolated_result(mode, rc, after):
     return "incomplete"
 
 
+def ending_result(mode, rc, after):
+    """M2 and M3. The presenter is gone, but its process still exists. Does the producer notice?"""
+    slow = mode == "exit-slow"
+    first = ["self_exit", "detach"] if slow else ["presenter_lost"]
+    if after[:len(first)] != first or foreign(after) or {"unparked", "park_timeout"} & set(after):
+        return "incomplete"
+    if slow and (after.count("detached") != 1 or rc != 71):
+        return "incomplete"
+    seen = after[:after.index("detached")] if slow else after
+    if "host_gone2" in seen or "host_gone4" in seen:
+        return "incomplete"
+    if "draw_error" in seen:
+        return "draw_error"
+    if "returned" in seen:
+        return "returned_after_action" if slow or rc == 0 else "incomplete"
+    return "still_in_draw" if "live4" in seen and (slow or rc in (27, None)) else "incomplete"
+
+
 def foreign(events):
     return any(e.startswith("foreign_") for e in events)
 
@@ -343,6 +362,18 @@ def candidate_check(mode, outcome, after, cancel_ms=None):
         return False
     if mode in REPARENT:
         return outcome == "recovered"
+    if mode in ENDING:
+        # In exit-slow the draw must return while the process is still ending. The helper itself may take
+        # longer: its window is a child of the dying one, and to destroy it waits for that process.
+        order = (["self_exit", "detach", "cancel", "returned", "burst_done", "detached", "helper_done", "helper_exit_0"]
+                 if mode == "exit-slow" else
+                 ["presenter_lost", "cancel", "returned", "burst_done", "helper_done", "done"])
+        if mode == "exit-slow" and "detached" in after and "burst_done" in after[:after.index("detached")]:
+            after = [e for e in after if e != "detached"] + ["detached"]
+            order = [e for e in order if e != "detached"] + ["detached"]
+        return (outcome == "returned_after_action" and cancel_ms is not None and 0 <= cancel_ms <= 1000
+                and [e for e in after if e in set(order) | set(PRODUCER) | {"chain"}
+                     or re.match("q[0-9]|helper_exit_", e)] == order)
     if mode in ("present-resume", "lock-resume"):
         return outcome == "resumed" and not {"cancel", "lock_lost"} & set(after)
     if mode not in ("present-loss", "lock-before", "lock-after") or outcome != "returned_after_action":
@@ -392,7 +423,7 @@ def replay(mode, rc, path):
 
 def observe(mode, presenter, path, candidate=None):
     isolated = mode in ISOLATED
-    loss = mode.endswith("loss") or mode in ("lock-before", "lock-after")
+    loss = mode in ("loss", "present-loss") or mode in ("lock-before", "lock-after", "exit-slow")
     producer = Producer()
     chains = Chains()
     control = Path("n4-go")
@@ -422,7 +453,7 @@ def observe(mode, presenter, path, candidate=None):
                 for line in lines:
                     for event in tokens(line, mode, producer, chains, events):
                         events.append(event)
-                        if event == "self_exit":
+                        if event in ("self_exit", "presenter_lost"):
                             exit_seen = time.monotonic()
                         elif event in ("cancel", "lock_lost") and exit_seen is not None:
                             cancel_ms = (time.monotonic() - exit_seen) * 1000
@@ -434,7 +465,7 @@ def observe(mode, presenter, path, candidate=None):
                     waiting = (waiting or now) if status == "waiting" else None
                     if status == "drained" or (waiting and now - waiting >= .4):
                         opened = now
-                        deadline = now + 5
+                        deadline = now + (8 if mode in ENDING else 5)
                         control.touch(exist_ok=False)
                 finished = helper_exit is not None if isolated else "helper_done" in events
                 if not chunk and rc is not None and (not loss or rc != 71 or finished):
@@ -472,7 +503,7 @@ def observe(mode, presenter, path, candidate=None):
         (not loss and rc in (0, 27, None) and "position_error" not in after))
     result = ""
     if isolated:
-        judge = lock_result if mode in LOCK else isolated_result
+        judge = lock_result if mode in LOCK else ending_result if mode in ENDING else isolated_result
         outcome = judge(mode, rc, after) if status == "waiting" and mode not in REPARENT else "incomplete"
         if status == "waiting" and mode in REPARENT:
             outcome = reparent_result(mode, rc, after)

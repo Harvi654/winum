@@ -1,0 +1,104 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] win32u: Free the remote swapchains of windows that are gone.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted upstream.
+
+A program that draws into a window of another process asks that process to
+destroy the swapchain when it is done. A program that is killed cannot ask.
+The host then keeps the swapchain with its three images and six handles.
+Without the presenter thread they were in the list of the toplevel window,
+which frees them when it is destroyed. With win32u-presenter they are in the
+list of the presenter window, which lives as long as the process.
+
+Windows has no such swapchain, so there is nothing to compare. This only
+frees memory of our own.
+
+Free the swapchains whose window no longer exists, whenever a swapchain is
+created or invalidated, and tell the presenter when a toplevel window was
+destroyed. A living producer is not affected: its window exists. If a killed
+producer is not replaced, its last swapchain stays until one of these events.
+
+Apply after win32u-presenter.
+---
+diff --git a/dlls/win32u/opengl.c b/dlls/win32u/opengl.c
+--- a/dlls/win32u/opengl.c
++++ b/dlls/win32u/opengl.c
+@@ -4005,6 +4005,32 @@
+     free( swapchain );
+ }
+ 
++/* a producer that was killed didn't destroy its swapchains, but its windows are gone */
++static void free_orphaned_opengl_swapchains( HWND toplevel )
++{
++    struct list swapchains = LIST_INIT(swapchains);
++    struct opengl_swapchain *swapchain, *next;
++    WND *win;
++
++    if (!(win = get_win_ptr( toplevel )) || win == WND_DESKTOP || win == WND_OTHER_PROCESS) return;
++    LIST_FOR_EACH_ENTRY_SAFE( swapchain, next, &win->opengl_swapchains, struct opengl_swapchain, entry )
++    {
++        if (is_window( swapchain->drawable->hwnd )) continue;
++        list_remove( &swapchain->entry );
++        list_add_tail( &swapchains, &swapchain->entry );
++    }
++    release_win_ptr( win );
++
++    free_opengl_swapchains( &swapchains );
++}
++
++/* a toplevel window was destroyed, its swapchains may be in the list of the presenter window */
++void update_opengl_swapchain_presenter(void)
++{
++    HWND presenter = get_current_swapchain_presenter();
++    if (presenter) NtUserPostMessage( presenter, WM_WINE_SWAPCHAIN_INVALIDATE, 0, swapchain_time() | 1 );
++}
++
+ D3DKMT_HANDLE create_opengl_swapchain( HWND toplevel, HWND hwnd )
+ {
+     struct opengl_swapchain *swapchain;
+@@ -4028,6 +4054,7 @@
+     {
+         if (!(root = NtUserGetAncestor( hwnd, GA_ROOT ))) return 0;
+     }
++    free_orphaned_opengl_swapchains( toplevel );
+ 
+     if (!(funcs = __wine_get_opengl_driver( WINE_OPENGL_DRIVER_VERSION ))) return 0;
+ 
+@@ -4161,6 +4188,7 @@
+     WND *win;
+ 
+     if (presenter == toplevel) root = NtUserGetAncestor( hwnd, GA_ROOT );
++    free_orphaned_opengl_swapchains( toplevel );
+ 
+     if (!(win = get_win_ptr( toplevel )) || win == WND_DESKTOP || win == WND_OTHER_PROCESS)
+     {
+diff --git a/dlls/win32u/win32u_private.h b/dlls/win32u/win32u_private.h
+--- a/dlls/win32u/win32u_private.h
++++ b/dlls/win32u/win32u_private.h
+@@ -266,6 +266,7 @@
+ extern HWND get_swapchain_target( HWND toplevel );
+ extern ULONG_PTR run_swapchain_presenter(void);
+ extern void free_opengl_swapchains( struct list *swapchains );
++extern void update_opengl_swapchain_presenter(void);
+ 
+ /* winstation.c */
+ 
+diff --git a/dlls/win32u/window.c b/dlls/win32u/window.c
+--- a/dlls/win32u/window.c
++++ b/dlls/win32u/window.c
+@@ -5673,6 +5673,7 @@
+     user_driver->pDestroyWindow( hwnd );
+ 
+     free_window_handle( hwnd );
++    if (toplevel == hwnd) update_opengl_swapchain_presenter();
+     return 0;
+ }
+ 
+@@ -5825,6 +5826,7 @@
+ 
+     release_opengl_drawables( &drawables );
+     free_opengl_swapchains( &swapchains );
++    if (free_list) update_opengl_swapchain_presenter();
+ 
+     while ((entry = free_list))
+     {
