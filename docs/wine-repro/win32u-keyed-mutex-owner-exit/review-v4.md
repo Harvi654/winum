@@ -89,7 +89,9 @@ print the same as v3 on both architectures. relay.c gives every waiter
 STATUS_ABANDONED; only its known last case hangs, in which a thread is killed
 inside ntdll. In the container some K1-N4 starts create two chains and never
 reach the test, as with v2 and v3. No run that reached the test has failed
-because of the mutex. The KDE run is the deciding one.
+because of the mutex. Repeated until it got there, each of the 14 cases passed
+at least once. On KDE with AMD RADV all 14 passed in a single run
+([n4.md](../wayland-k1/n4.md#server-patch-v4)).
 
 ## New: the host sometimes aborts at its exit
 
@@ -109,8 +111,7 @@ The next review starts at [review-request-v5.md](review-request-v5.md).
 
 ## Still open
 
-Windows run of the changed Wine test, reuse.c and registered.c. KDE run with
-v4. Heap corruption at the exit of the host. R04 and the three defects before
+Windows run of the changed Wine test, reuse.c and registered.c. Heap corruption at the exit of the host. R04 and the three defects before
 it. M2, M3, the producer exiting while it holds the mutex, a slow live
 presenter, repeated cycles with handle counts, two hosts, several fence
 waiters and a failed signal, the 32-bit fence_value of d3dkmt_sync_wait,

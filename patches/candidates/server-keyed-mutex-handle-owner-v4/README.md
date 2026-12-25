@@ -1,7 +1,7 @@
 # Keyed mutex that belongs to a handle, v4
 
-Status: candidate, waits for review, the Windows run of its changed Wine test
-and the KDE run. Not in patches/series. It replaces the frozen
+Status: candidate, waits for review and the Windows run of its changed Wine
+test. The KDE run passed. Not in patches/series. It replaces the frozen
 [v3](../server-keyed-mutex-handle-owner-v3/README.md). The design is explained
 on the page of [v2](../server-keyed-mutex-handle-owner-v2/README.md). The two
 other candidates apply on top of it unchanged.
