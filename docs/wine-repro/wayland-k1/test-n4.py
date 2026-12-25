@@ -226,7 +226,7 @@ for events in ("locked resume unparked acquired q0 reparent destroy_chain return
                "locked resume unparked reparent destroy_chain returned burst_done helper_done done",
                "locked resume unparked reparent destroy_chain destroy_chain returned burst_done helper_done done"):
     assert reparent_result("lock-owned", 0, events.split()) == "incomplete"
-owned = ["locked", "resume", "unparked", "c1_release", "reparent", "c1_destroy", "c1_lost", "c2_create", "c2_open",
+owned = ["locked", "resume", "unparked", "c1_refused", "reparent", "c1_destroy", "c1_lost", "c2_create", "c2_open",
          "c2_acquired", "c2_queue", "returned", "burst_done", "c2_release", "c2_destroy", "helper_done", "done"]
 assert reparent_result("lock-owned", 0, owned) == "recovered" and candidate_check("lock-owned", "recovered", owned)
 free = ["resume", "unparked", "c1_release", "c1_acquired", "c1_queue", "returned", "burst_done", "c1_release",
@@ -234,13 +234,13 @@ free = ["resume", "unparked", "c1_release", "c1_acquired", "c1_queue", "returned
 assert reparent_result("present-reparent", 0, free) == "recovered"
 for mode, good_run in (("lock-owned", owned), ("present-reparent", free)):
     for n, tag in enumerate(good_run):
-        if not tag.endswith("_release"):
+        if not tag.endswith(("_release", "_refused")):
             assert reparent_result(mode, 0, good_run[:n] + good_run[n+1:]) == "incomplete", tag
             assert reparent_result(mode, 0, good_run[:n] + [tag] + good_run[n:]) == "incomplete", tag
         # Events of host and producer after the draw returned are not ordered against each other.
         if n and n <= good_run.index("returned"):
             swapped = good_run[:n-1] + [tag, good_run[n-1]] + good_run[n+1:]
-            if not {tag, good_run[n-1]} & {"c1_release"}:
+            if not {tag, good_run[n-1]} & {"c1_release", "c1_refused"}:
                 assert reparent_result(mode, 0, swapped) == "incomplete", (tag, good_run[n-1])
     for extra in ("cancel", "lock_lost", "draw_error", "foreign_acquire", "park_timeout", "locked", "c0_acquired",
                   "c0_queue", "c1_acquired", "c1_queue", "c1_failed", "c2_failed", "c3_create", "c3_acquired"):
@@ -250,7 +250,7 @@ assert reparent_result("lock-owned", 0, free) == reparent_result("present-repare
 stuck = owned[:6] + ["live2", "live4", "cpu_idle"]
 assert reparent_result("lock-owned", None, stuck) == reparent_result("lock-owned", 27, stuck) == "stranded"
 assert not candidate_check("lock-owned", "stranded", stuck)
-for extra in ("returned", "c1_lost", "c2_create", "c2_acquired", "c1_release"):
+for extra in ("returned", "c1_lost", "c2_create", "c2_acquired", "c1_release", "c2_refused"):
     assert reparent_result("lock-owned", None, stuck + [extra]) == "incomplete"
 assert reparent_result("lock-owned", 0, stuck) == "incomplete"
 
@@ -272,28 +272,43 @@ def draws(local, status="0", index="0", by=child):
     return lines + ([by + f"d3dkmt_swapchain_queue_present local {local} index {index}"] if status == "0" else [])
 
 
-def names(lines):
-    chains = Chains()
-    return [e for line in lines for e in chains.event(line.encode())]
+def names(lines, end=False):
+    """Every release is followed by its mutex calls, as in a real trace. A tuple gives fewer of them."""
+    chains, events = Chains(), []
+    for line in expand(lines):
+        events += chains.event(line.encode())
+    return events + (chains.finish() if end else [])
+
+
+def expand(lines):
+    for line in lines:
+        text, calls = (line, 2) if isinstance(line, str) else line
+        yield text
+        if "d3dkmt_swapchain_release_image" in text:
+            head = text.split("d3dkmt_swapchain")[0] + "NtGdiDdDDI"
+            yield from [head + "AcquireKeyedMutex2 params 0x1", head + "ReleaseKeyedMutex2 params 0x1"][:calls]
 
 
 destroy, shown = host + "d3dkmt_swapchain_destroy local ", host + "d3dkmt_swapchain_release_image local {} index 0"
-start = [created("0x40000200", "0x40000142"), opened("0x40000142", "0x40000000")] + draws("0x40000000")
-assert names(start) == ["c1_create", "c1_open", "c1_acquired", "c1_queue"]
+start = [created("0x40000200", "0x40000142"), opened("0x40000142", "0x40000000")] + draws("0x40000000") + [
+    shown.format("0x40000200")]
+assert names(start) == ["c1_create", "c1_open", "c1_acquired", "c1_queue", "c1_release"]
+# A chain that ends with an image nobody showed says so.
+assert names(start[:-1] + [destroy + "0x40000200"])[4:] == ["c1_unfinished", "c1_destroy"]
 gone = draws("0x40000000", "0xc01e0116", "32")
 again = [created("0x40000200", "0x400002c2"), opened("0x400002c2", "0x40000000")]
 moved = ["c1_destroy", "c1_lost", "c2_create", "c2_open"]
 # The handle values of the old chain may come back.
 tail = [destroy + "0x40000200"] + gone + again
-assert names(start + tail + draws("0x40000000") + [shown.format("0x40000200")])[4:] == moved + [
+assert names(start + tail + draws("0x40000000") + [shown.format("0x40000200")])[5:] == moved + [
     "c2_acquired", "c2_queue", "c2_release"]
 # An image of a chain nobody opened, of another process or by another thread proves nothing.
 other = "0138:0999:trace:d3dkmt:"
-assert names(start + tail + draws("0x40000040"))[8:] == ["c0_acquired", "c0_queue"]
-assert names(start + tail + draws("0x40000000", by=other))[8:] == ["c0_acquire", "c2_acquired", "c0_queue"]
-assert names(start + [child + "d3dkmt_swapchain_destroy local 0x40000200"])[4:] == ["c0_destroy"]
-assert names(start + [opened("0x40000999", "0x40000040")])[4:] == ["c0_open"]
-assert names(start + draws("0x40000000", "0xc0000001"))[4:] == ["c1_failed"]
+assert names(start + tail + draws("0x40000040"))[9:] == ["c0_acquired", "c0_queue"]
+assert names(start + tail + draws("0x40000000", by=other))[9:] == ["c0_acquire", "c2_acquired", "c0_queue"]
+assert names(start + [child + "d3dkmt_swapchain_destroy local 0x40000200"])[5:] == ["c0_destroy"]
+assert names(start + [opened("0x40000999", "0x40000040")])[5:] == ["c0_open"]
+assert names(start + draws("0x40000000", "0xc0000001"))[5:] == ["c1_failed"]
 assert names(["trace:d3dkmt:d3dkmt_swapchain_queue_present local 0x7 index 0"]) == ["c0_queue"]
 
 # R16. An image is acquired, queued and released in this order, each with its own index.
@@ -307,7 +322,7 @@ def image(what, index, local="0x40000200"):
 
 
 got = draws("0x40000000")[:2]
-assert names(fresh + got + [image("queue", 0), image("release", 0)])[8:] == ["c2_acquired", "c2_queue", "c2_release"]
+assert names(fresh + got + [image("queue", 0), image("release", 0)])[9:] == ["c2_acquired", "c2_queue", "c2_release"]
 for wrong in ([image("queue", 0), image("release", 1)],    # another image
               [image("release", 0), image("queue", 0)],    # shown before it was drawn
               [image("queue", 1), image("release", 1)],    # never acquired
@@ -320,11 +335,11 @@ for wrong in ([image("queue", 0), image("release", 1)],    # another image
 two = draws("0x40000000") + draws("0x40000000", index="0x1") + [image("release", 0), image("release", "0x1")]
 assert "c2_mixed" not in names(fresh + two + draws("0x40000000") + [image("release", 0)])
 # What the old chain did with an image says nothing about the new one, and a mixed chain stays mixed.
-assert names(fresh + [image("release", 0)])[8:] == ["c2_mixed"]
-assert names(start + [image("release", 1)] + tail)[4:] == ["c1_mixed", "c1_mixed", "c1_mixed", "c2_create", "c2_open"]
+assert names(fresh + [image("release", 0)])[9:] == ["c2_mixed"]
+assert names(start + [image("release", 1)] + tail)[5:] == ["c1_mixed", "c1_mixed", "c1_mixed", "c2_create", "c2_open"]
 
 
-def whole(*last):
+def whole(*last, new=None, end=(), last_host=host):
     """The outcome of a complete lock-owned trace. The last lines are what happens to the new image."""
     first = "0x40000000"
     lines = [presenter, start[0], warm[0], "K1N4 warm", warm[2], start[1]]
@@ -334,12 +349,13 @@ def whole(*last):
     for n in range(3):
         lines += ["K1N4 enter"] + draws(first, index=str(n)) + ["K1N4 returned"]
     lines += ["K1N4 enter", draws(first)[0], child + "NtGdiDdDDIWaitForSynchronizationObjectFromCpu params ABC"]
-    lines += ["K1N4 " + e for e in ("ui_pumped", "action", "locked", "resume", "unparked", "reparent")]
-    lines += [tail[0], gone[1]] + again + got + list(last)
-    lines += ["K1N4 returned", "K1N4 burst_done", destroy + "0x40000200", "K1N4 helper_done", "K1N4 done"]
+    lines += ["K1N4 " + e for e in ("ui_pumped", "action", "locked", "resume", "unparked")]
+    lines += [(image("release", n), 1) for n in range(3)]  # the lock is held, so they fail
+    lines += ["K1N4 reparent", tail[0], gone[1]] + (new or again) + got + list(last)
+    lines += ["K1N4 returned", "K1N4 burst_done", destroy.replace(host, last_host) + "0x40000200", "K1N4 helper_done", "K1N4 done", *end]
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp) / "log"
-        path.write_text("\n".join(lines) + "\n")
+        path.write_text("\n".join(expand(lines)) + "\n")
         return replay("lock-owned", 0, path)[0]
 
 
@@ -347,6 +363,29 @@ assert whole(image("queue", 0), image("release", 0)) == "recovered"
 assert whole(image("queue", 0), image("release", 1)) == "incomplete"
 assert whole(image("release", 0), image("queue", 0)) == "incomplete"
 assert whole(image("queue", 0)) == "incomplete"
+
+# R18. The new chain must come from the host that had the old one.
+stranger = [again[0].replace("0020:0154:", "0999:0154:"), again[1]]
+assert names(start + tail[:3] + stranger)[-2:] == ["c0_create", "c0_open"]
+assert whole(image("queue", 0), image("release", 0), new=stranger) == "incomplete"
+# Not even if that process does everything else with the new chain, too.
+also = image("release", 0).replace("0020:0154:", "0999:0154:")
+assert whole(image("queue", 0), also, new=stranger, last_host="0999:0154:trace:d3dkmt:") == "incomplete"
+# R19. The trace of a release is only an attempt. It counts once the mutex is handed back.
+for calls in (0, 1):
+    assert names(fresh + got + [image("queue", 0), (image("release", 0), calls)], True)[9:] == [
+        "c2_acquired", "c2_queue", "c2_refused"]
+    assert whole(image("queue", 0), (image("release", 0), calls)) == "incomplete"
+    # The next attempt settles the one before.
+    assert names(fresh + got + [image("queue", 0), (image("release", 0), calls), image("release", 0)])[11:] == [
+        "c2_refused", "c2_mixed"]
+# Nothing may be left over: an acquire without a result, or an image that was never shown.
+assert whole(image("queue", 0), image("release", 0), got[0]) == "incomplete"
+assert whole(image("queue", 0), image("release", 0), end=[got[0]]) == "incomplete"
+second = draws("0x40000000", index="1")
+assert whole(image("queue", 0), image("release", 0), *second) == "incomplete"
+assert whole(image("queue", 0), image("release", 0), *second[:2]) == "incomplete"
+assert whole(image("queue", 0), image("release", 0), *second, image("release", 1)) == "incomplete"  # drew twice
 
 
 def trial(variant, mode, before, later, code=71):

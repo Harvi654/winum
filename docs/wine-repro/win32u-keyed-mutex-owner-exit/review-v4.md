@@ -82,7 +82,8 @@ waiter, v3 and v4, both architectures: never overtaken, never lost. Published
 winum lets the newcomer overtake a suspended waiter, so the test can see the
 fault. Windows 10 and 11, both
 architectures: the control of the method works (control=1), and in 800 rounds
-per system nobody was overtaken or lost.
+per system nobody was overtaken or lost. The program was made stricter later, see
+[R20](review-v5.md#r20-registeredc).
 
 ## Other checks of v4
 

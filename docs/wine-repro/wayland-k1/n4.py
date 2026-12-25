@@ -92,9 +92,14 @@ class Chains:
 
     Handles are only valid in their process, and a value can come back for a later chain.
     The producer acquires an image and queues it, then the host releases it. A chain that breaks
-    this order for one of its three images only reports cN_mixed from then on."""
+    this order for one of its three images only reports cN_mixed from then on.
 
-    NEXT = {"acquired": (None, "acquired"), "queue": ("acquired", "queue"), "release": ("queue", None)}
+    The trace of a release comes before the work. It counts as cN_release once the same thread
+    hands the mutex of the chain back, and as cN_refused if it never does. All chains must come
+    from one host process. A chain that ends with an image in use reports cN_unfinished."""
+
+    NEXT = {"acquired": (None, "acquired"), "queue": ("acquired", "queue"),
+            "release": ("queue", None), "refused": ("queue", "refused")}
 
     def __init__(self):
         self.count = 0
@@ -105,8 +110,44 @@ class Chains:
         self.images = {}    # (chain, index) -> what happened to it last, None if free
         self.mixed = set()  # chains that broke the order
         self.thread = None  # the one that acquired the first image
+        self.owner = None   # the host process
+        self.trying = {}    # thread -> [chain, index, mutex taken] of its release
+
+    def step(self, chain, name, index):
+        before, now = self.NEXT[name]
+        if index > 2 or self.images.get((chain, index)) != before:
+            self.mixed.add(chain)
+        self.images[chain, index] = now
+        return self.name(chain, name)
+
+    def name(self, chain, name):
+        return f"c{chain}_{'mixed' if chain in self.mixed and chain else name}"
+
+    def settle(self, thread, line=b""):
+        """What became of the release that this thread began."""
+        if thread not in self.trying:
+            return []
+        chain, index, taken = self.trying[thread]
+        match = MUTEX.search(line)
+        if match and match[1].lower() == b"acquire" and not taken:
+            self.trying[thread][2] = True
+            return []
+        done = match and match[1].lower() == b"release" and taken
+        if not done and not match and line and not any(p.search(line) for _, p in CHAIN):
+            return []
+        del self.trying[thread]
+        return [self.step(chain, "release" if done else "refused", index)]
+
+    def finish(self):
+        """At the end of the trace. cN_pending is an acquire without a result."""
+        events = [e for thread in list(self.trying) for e in self.settle(thread)]
+        return events + [f"c{chain}_pending" for chain in self.current.values()]
 
     def event(self, line):
+        thread = THREAD.match(line)
+        return (self.settle(thread[1], line) if thread else []) + self.call(line)
+
+    def call(self, line):
         for name, pattern in CHAIN:
             if match := pattern.search(line):
                 break
@@ -119,21 +160,27 @@ class Chains:
         process = thread.split(b":")[0]
         value = [int(v, 0) for v in match.groups()]
         if name == "create":
+            self.owner = self.owner or process
+            if self.owner != process:
+                return ["c0_create"]
             self.count += 1
             self.host[process, value[0]] = self.shared[value[1]] = chain = self.count
         elif name == "open":
             chain = self.client[process, value[1]] = self.shared.get(value[0], 0)
         elif name == "destroy":
             chain = self.host.pop((process, value[0]), 0)
+            if any(state in ("acquired", "queue") for (n, _), state in self.images.items() if n == chain):
+                return [self.name(chain, "unfinished"), self.name(chain, name)]
         elif name == "release":
             chain = self.host.get((process, value[0]), 0)
+            if chain:
+                self.trying[thread] = [chain, value[1], False]
+                return []
         elif name == "acquire":
             self.current[thread] = chain = self.client.get((process, value[0]), 0)
             # Every chain must be used by the thread that used the first one.
             self.thread = self.thread or thread
-            if self.thread != thread:
-                return ["c0_acquire"]
-            return []
+            return [] if self.thread == thread else ["c0_acquire"]
         elif name == "result":
             chain = self.current.pop(thread, 0)
             name = "acquired" if value[0] == 0 else "lost" if value[0] == LOST else "failed"
@@ -142,11 +189,8 @@ class Chains:
             if self.thread != thread:
                 chain = 0
         if name in self.NEXT:
-            before, now = self.NEXT[name]
-            if value[1] > 2 or self.images.get((chain, value[1])) != before:
-                self.mixed.add(chain)
-            self.images[chain, value[1]] = now
-        return [f"c{chain}_{'mixed' if chain in self.mixed and chain else name}"]
+            return [self.step(chain, name, value[1])]
+        return [self.name(chain, name)]
 
 
 def slots(events):
@@ -261,11 +305,16 @@ def reparent_result(mode, rc, after):
     if (foreign(after) or {"park_timeout", "draw_error", "position_error", "cancel", "lock_lost"} & set(after)
             or [e for e in after if e in order + ["locked"]] != order):
         return "incomplete"
-    if any(e.startswith("c0_") or e.endswith("_mixed") for e in after):
+    if any(e.startswith("c0_") or e.endswith(("_mixed", "_unfinished")) for e in after):
+        return "incomplete"
+    # The host still holds the mutex in lock-owned, so it cannot give back the images of the old chain.
+    # Nowhere else may a release fail.
+    wrong = {"c1_release"} if mode == "lock-owned" else {"c1_refused"}
+    if wrong & set(after) or any(re.fullmatch("c([2-9]|[1-9][0-9]+)_refused", e) for e in after):
         return "incomplete"
     if "c1_destroy" in after and "c1_release" in after[after.index("c1_destroy"):]:
         return "incomplete"
-    chain = [e for e in after if re.fullmatch("c[0-9]+_[a-z]+", e) and not e.endswith("_release")]
+    chain = [e for e in after if re.fullmatch("c[0-9]+_[a-z]+", e) and not e.endswith(("_release", "_refused"))]
     later = after[after.index("reparent")+1:]
     done = ["returned", "burst_done", "helper_done", "done"]
     # Without the lock the producer returns first. It must live on through the teardown.
@@ -281,10 +330,10 @@ def reparent_result(mode, rc, after):
             # Control. The image is free before the teardown, which then has nobody to wake.
             expected = ["c1_acquired", "c1_queue", "c1_destroy"]
             proof = "c1_destroy" in later and "c1_queue" in after[:after.index("returned")]
-        if proof and chain == expected:
+        if proof and chain == expected:  # also without an acquire that never ended
             return "recovered"
     if (rc in (27, None) and not {"returned", "acquired"} & set(after) and "live4" in later
-            and chain == ["c1_destroy"] and "c1_destroy" in later and "cpu_idle" in later):
+            and [e for e in chain if e != "c1_pending"] == ["c1_destroy"] and "c1_destroy" in later and "cpu_idle" in later):
         return "stranded"
     return "incomplete"
 
@@ -322,11 +371,16 @@ def tokens(line, mode, producer, chains, events):
             and not (e in ("wayland", "x11") and e in events)]
 
 
+def ending(mode, chains, events):
+    return chains.finish() if mode in REPARENT and "action" in events else []
+
+
 def replay(mode, rc, path):
     """Judge the log of an earlier reparent run again. Return (outcome, events after the action)."""
     producer, chains, events = Producer(), Chains(), []
     for line in path.read_bytes().split(b"\n"):
         events += tokens(line, mode, producer, chains, events)
+    events += ending(mode, chains, events)
     if events.count("action") != 1:
         return "incomplete", []
     split = events.index("action")
@@ -396,6 +450,7 @@ def observe(mode, presenter, path, candidate=None):
             reader.close()
     if opened is not None:
         control.unlink()
+    events += ending(mode, chains, events)
     if "action" in events:
         idx = events.index("action")
         status = gate(events[:idx], presenter, isolated)

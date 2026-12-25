@@ -37,7 +37,7 @@ static LONG (WINAPI *p_release)(struct release *);
 static LONG (WINAPI *p_share)(UINT, const kmt *, struct attributes *, UINT, HANDLE *);
 
 static PFN_vkGetInstanceProcAddr p_vkGetInstanceProcAddr;
-#define FUNCS X(vkAllocateMemory) X(vkCreateFence) X(vkCreateSemaphore) X(vkGetDeviceQueue) \
+#define FUNCS X(vkAllocateMemory) X(vkCreateFence) X(vkCreateSemaphore) X(vkGetDeviceQueue) X(vkGetFenceStatus) \
     X(vkGetMemoryWin32HandleKHR) X(vkGetSemaphoreCounterValue) X(vkGetSemaphoreWin32HandleKHR) \
     X(vkQueueSubmit) X(vkQueueSubmit2) X(vkSignalSemaphore) X(vkWaitForFences) X(vkWaitSemaphores)
 #define X(name) static PFN_##name p_##name;
@@ -279,11 +279,11 @@ static void next_user(struct shared *shared, uint64_t from)
 
 static const struct { const char *name, *usage; } cases[] =
 {
-    {"control_one_batch", "valid"},
-    {"control_two_batches", "valid"},
-    {"control_timeout_first_batch", "valid"},
-    {"timeout_second_batch", "valid"},
-    {"release_not_owned", "invalid"},
+    {"control_one_batch", "ordinary"},
+    {"control_two_batches", "ordinary"},
+    {"control_timeout_first_batch", "ordinary"},
+    {"timeout_second_batch", "ordinary"},
+    {"release_not_owned", "not_owned"},
 };
 
 static int run(int number)

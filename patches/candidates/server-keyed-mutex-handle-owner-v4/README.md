@@ -1,6 +1,8 @@
 # Keyed mutex that belongs to a handle, v4
 
-Status: candidate, waits for review. The Windows and KDE runs passed. Not in patches/series.
+Status: approved as a candidate in the fourth review, frozen
+([answers](../../../docs/wine-repro/win32u-keyed-mutex-owner-exit/review-v5.md)).
+The Windows and KDE runs passed. Not in patches/series.
 It replaces the frozen
 [v3](../server-keyed-mutex-handle-owner-v3/README.md). The design is explained
 on the page of [v2](../server-keyed-mutex-handle-owner-v2/README.md). The two

@@ -127,9 +127,24 @@ static VkResult shim_vkImportSemaphoreFdKHR(VkDevice device, const VkImportSemap
     return VK_SUCCESS;
 }
 
+/* malloc-fail.c, if it is loaded */
+static void arm(int on)
+{
+    void (*func)(int) = (void (*)(int))dlsym(RTLD_DEFAULT, "malloc_fail_arm");
+    if (func) func(on);
+}
+
+static VkResult shim_vkGetFenceStatus(VkDevice device, VkFence fence)
+{
+    VkResult vr = REAL(vkGetFenceStatus)(device, fence);
+    arm(1);
+    return vr;
+}
+
 static int fail(void)
 {
     const char *number = getenv("VK_SHIM_FAIL");
+    arm(0);
     return ++submissions == (number ? atoi(number) : 0);
 }
 
@@ -189,7 +204,7 @@ static VkResult shim_vkQueueSubmit2(VkQueue queue, uint32_t count, const VkSubmi
 static PFN_vkVoidFunction find(const char *name)
 {
 #define X(func) if (!strcmp(name, #func)) return (PFN_vkVoidFunction)shim_##func;
-    X(vkCreateSemaphore) X(vkGetSemaphoreFdKHR) X(vkImportSemaphoreFdKHR) X(vkQueueSubmit) X(vkQueueSubmit2)
+    X(vkCreateSemaphore) X(vkGetSemaphoreFdKHR) X(vkImportSemaphoreFdKHR) X(vkQueueSubmit) X(vkQueueSubmit2) X(vkGetFenceStatus)
 #undef X
     if (!strcmp(name, "vkQueueSubmit2KHR")) return (PFN_vkVoidFunction)shim_vkQueueSubmit2;
     return NULL;
