@@ -225,3 +225,13 @@ print("fixture=" + sys.argv[1] + "/" + sys.argv[2])
     combined = Path(result.stdout.split("combined_summary=")[1].strip()).read_text()
     for mode in ("present-resume", "present-loss", "lock-resume", "lock-before", "lock-after"):
         assert combined.splitlines().count(f"fixture={mode}/host-exit-v2") == 2
+
+    # A failed scenario must fail the batch, not only its own line.
+    (root / "n4.py").write_text("""import sys
+print("fixture=" + sys.argv[1] + "/" + sys.argv[2])
+sys.exit(2 if sys.argv[1] == "lock-after" else 0)
+""")
+    result = subprocess.run(["bash", root / "run-host-exit-v2.sh", root], env=env, stdout=subprocess.PIPE, text=True)
+    assert result.returncode == 1
+    combined = Path(result.stdout.split("combined_summary=")[1].strip()).read_text()
+    assert combined.count("observer_failed=1") == 1 and combined.count("/lock-after observer_exit=2") == 2

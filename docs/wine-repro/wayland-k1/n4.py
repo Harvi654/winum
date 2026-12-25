@@ -14,8 +14,11 @@ MARK = re.compile(rb"K1N4 (warm|pause|enter|returned|draw_error|burst_done|helpe
                   rb"no_chain_lock|lock_failed|locked|signal|unlock|cpu_idle|cpu_busy|"
                   rb"helper_exit_[0-9]{1,10}|witness_failed|live2|live4|action|self_exit|destroyed|positioned|position_error|resume|done|helper_failed)\b")
 SLOT = re.compile(rb":d3dkmt:d3dkmt_swapchain_(queue_present|release_image) local \S+ index (0x[0-9a-f]+|[0-9]+)", re.I)
-THREAD = re.compile(rb"([0-9a-f]+:[0-9a-f]+):trace:d3dkmt:"
-                    rb"(d3dkmt_swapchain_acquire_image local|NtGdiDdDDI(Acquire|Release)KeyedMutex2 params) ", re.I)
+THREAD = re.compile(rb"([0-9a-f]+:[0-9a-f]+):trace:", re.I)
+MUTEX = re.compile(rb":trace:d3dkmt:NtGdiDdDDI(Acquire|Release)KeyedMutex2 params ", re.I)
+NT_WAIT = re.compile(rb":trace:sync:NtWaitForSingleObject (handle|->) ", re.I)
+# Only the thread that acquires images may report these.
+PRODUCER = ("acquire", "acquired", "wait", "cancel", "lock_lost")
 TAGS = {
     b":d3dkmt:wait_for_sync_cpu params ": "wait",
     b":d3dkmt:d3dkmt_swapchain_acquire_image remote swapchain host exited": "cancel",
@@ -45,16 +48,32 @@ def parse(line):
     return None
 
 
-def mutex_call(line, producer):
-    """Return (producer thread, event) for the thread that acquires images."""
-    match = THREAD.match(line)
-    if not match:
-        return producer, None
-    if match[2].lower().startswith(b"d3dkmt_swapchain"):
-        return match[1], None
-    if match[1] != producer:
-        return producer, None
-    return producer, "mutex_enter" if match[3].lower() == b"acquire" else "mutex_leave"
+class Producer:
+    """Bind events to the thread that acquired the first image."""
+
+    def __init__(self):
+        self.thread = None
+        self.in_mutex = False
+
+    def event(self, line, event):
+        match = THREAD.match(line)
+        thread = match[1] if match else None
+        if self.thread is None and event == "acquire":
+            self.thread = thread
+        if event in PRODUCER and (thread is None or thread != self.thread):
+            return ["foreign_" + event]
+        if thread is None or thread != self.thread:
+            return [event] if event else []
+        if match := MUTEX.search(line):
+            self.in_mutex = match[1].lower() == b"acquire"
+            return ["mutex_enter" if self.in_mutex else "mutex_leave"]
+        # The client waits here only on a handle the server returned for a
+        # pending acquire, so this shows a registered wait.
+        if self.in_mutex and (match := NT_WAIT.search(line)):
+            return ["mutex_wait" if match[1].lower() == b"handle" else "mutex_wake"]
+        if event in PRODUCER:
+            self.in_mutex = False
+        return [event] if event else []
 
 
 def slots(events):
@@ -70,6 +89,8 @@ def slots(events):
 
 
 def gate(events, presenter, isolated=False):
+    if foreign(events):
+        return "identity"
     if events.count("pause") != 1 or events.count("warm") != 1:
         return "setup"
     split = events.index("pause")
@@ -117,64 +138,78 @@ def isolated_result(mode, rc, after):
     return "incomplete"
 
 
+def foreign(events):
+    return any(e.startswith("foreign_") for e in events)
+
+
+MUTEX_CALLS = ("mutex_enter", "mutex_wait", "mutex_wake", "mutex_leave")
+# What must have happened, and nothing else on the mutex, before the host acts.
+HELD = {"lock-before": ["locked"],
+        "lock-after": ["locked", "signal", "mutex_enter", "mutex_wait"],
+        "lock-resume": ["locked", "signal", "mutex_enter", "mutex_wait"]}
+
+
 def lock_result(mode, rc, after):
     """H1. The host held the chain's mutex. Say where the producer ended up."""
-    signal = mode != "lock-before"
-    prefix = ["locked"] + ["signal"] * signal
-    if mode == "lock-resume":
-        prefix += ["unlock", "resume", "unparked"]
-    else:
-        prefix += ["self_exit"]
-    if "park_timeout" in after or [e for e in after if e in prefix] != prefix:
+    action = "unlock" if mode == "lock-resume" else "self_exit"
+    watched = ("locked", "signal", "unlock", "self_exit") + MUTEX_CALLS + PRODUCER
+    if foreign(after) or "park_timeout" in after or after.count(action) != 1:
         return "incomplete"
-    calls = [e for e in after if e in ("signal", "mutex_enter", "mutex_leave")]
-    if signal and calls[:2] != ["signal", "mutex_enter"]:
+    split = after.index(action)
+    if [e for e in after[:split] if e in watched] != HELD[mode]:
         return "incomplete"
+    later = after[split+1:]
     if mode == "lock-resume":
         # The mutex was only granted once released, and nothing was freed by the test.
-        if "mutex_leave" not in after or after.index("mutex_leave") < after.index("unlock"):
+        if [e for e in later if e in watched][:2] != ["mutex_wake", "mutex_leave"]:
             return "incomplete"
-        rest = [e for e in after if e not in ("locked", "signal", "unlock", "mutex_enter", "mutex_leave", "wait")]
+        rest = [e for e in after if e not in ("locked", "signal", "unlock", "wait") + MUTEX_CALLS]
         return isolated_result("present-resume", rc, rest)
-    if rc != 71:
+    if rc != 71 or "unparked" in after:
         return "incomplete"
     if "draw_error" in after:
         return "draw_error"
     if "returned" in after:
         return "returned_after_action"
-    if not all(e in after for e in ("host_gone2", "live2", "host_gone4", "live4")):
+    if not all(e in later for e in ("host_gone2", "live2", "host_gone4", "live4")):
         return "incomplete"
-    if "cpu_busy" in after:
+    if "cpu_busy" in later:
         return "retry_loop"
-    if "cpu_idle" not in after:
+    if "cpu_idle" not in later:
         return "incomplete"
-    if not signal:
-        return "blocked_on_fence" if not calls else "incomplete"
-    return "blocked_on_mutex" if calls == ["signal", "mutex_enter"] else "still_in_draw"
+    if [e for e in later if e in watched]:
+        return "still_in_draw"
+    return "blocked_on_fence" if mode == "lock-before" else "blocked_on_mutex"
 
 
 def candidate_check(mode, outcome, after, cancel_ms=None):
+    if foreign(after):
+        return False
     if mode in ("present-resume", "lock-resume"):
         return outcome == "resumed" and not {"cancel", "lock_lost"} & set(after)
     if mode not in ("present-loss", "lock-before", "lock-after") or outcome != "returned_after_action":
         return False
     if cancel_ms is None or not 0 <= cancel_ms <= 1000:
         return False
-    if any(e.startswith("q") or e in ("chain", "draw_error", "witness_failed") for e in after):
+    if any(e.startswith("q") or e in ("chain", "draw_error", "witness_failed", "park_timeout") for e in after):
         return False
-    end = "lock_lost" if mode == "lock-after" else "cancel"
-    order = ["self_exit", end, "returned", "burst_done", "helper_done", "helper_exit_0"]
-    return [e for e in after if e in order + ["cancel", "lock_lost"] or e.startswith("helper_exit_")] == order
+    order = HELD.get(mode, []) + ["self_exit"]
+    order += ["mutex_wake", "lock_lost"] if mode == "lock-after" else ["cancel"]
+    order += ["returned", "burst_done", "helper_done", "helper_exit_0"]
+    watched = set(order) | set(PRODUCER)
+    if mode in LOCK:
+        watched |= set(MUTEX_CALLS)
+    return [e for e in after if e in watched or e.startswith("helper_exit_")] == order
 
 
-def observe(mode, presenter, path, candidate=False):
+def observe(mode, presenter, path, candidate=None):
     isolated = mode in ISOLATED
     loss = mode.endswith("loss") or mode in ("lock-before", "lock-after")
-    producer = None
+    producer = Producer()
     control = Path("n4-go")
     if control.exists() or Path.cwd() != Path(os.environ["WINEPREFIX"]) / "drive_c":
         raise RuntimeError("Expected a fresh trial drive")
-    env = dict(os.environ, WINEDEBUG="-all,+pid,trace+loaddll,trace+wgl,trace+d3dkmt,trace+msg")
+    env = dict(os.environ, WINEDEBUG="-all,+pid,trace+loaddll,trace+wgl,trace+d3dkmt,trace+msg" + (",trace+sync" if mode in LOCK else ""))
     events = []
     deadline = time.monotonic() + 30
     waiting = opened = exit_seen = cancel_ms = None
@@ -196,13 +231,12 @@ def observe(mode, presenter, path, candidate=False):
                 lines = (partial + chunk).split(b"\n")
                 partial = lines.pop()
                 for line in lines:
-                    event = parse(line)
-                    if mode in LOCK:
-                        producer, call = mutex_call(line, producer)
-                        # The warmup and burst take it briefly every time.
-                        if call and "locked" in events:
-                            events.append(call)
-                    if event and (event not in ("wayland", "x11") or event not in events):
+                    for event in producer.event(line, parse(line)):
+                        # The warmup and burst take the mutex briefly every time.
+                        if event in MUTEX_CALLS and "locked" not in events:
+                            continue
+                        if event in ("wayland", "x11") and event in events:
+                            continue
                         events.append(event)
                         if event == "self_exit":
                             exit_seen = time.monotonic()
@@ -263,7 +297,10 @@ def observe(mode, presenter, path, candidate=False):
         if candidate:
             passed = complete and candidate_check(mode, outcome, after, cancel_ms)
             result += f"progress_check={int(passed)} "
-            if mode not in LOCK:  # H1 reports a known gap without failing the run.
+            # v1 is kept as the record of H1. Every other failure fails the run.
+            if candidate == "host-exit" and mode == "lock-after" and outcome == "blocked_on_mutex":
+                result += "known_gap=H1 "
+            else:
                 complete = passed
     exit_code = "deadline" if rc is None else str(rc)
     print(f"mode={mode} gate={status} host_exit={exit_code} observed_ms={elapsed} "
@@ -280,4 +317,4 @@ if __name__ == "__main__":
         sys.exit(2)
     if (mode in ISOLATED and variant == "a09") or (variant.startswith("host-exit") and mode not in ISOLATED):
         sys.exit(2)
-    sys.exit(0 if observe(mode, variant != "a09", Path(path), variant.startswith("host-exit")) else 2)
+    sys.exit(0 if observe(mode, variant != "a09", Path(path), variant if variant.startswith("host-exit") else None) else 2)

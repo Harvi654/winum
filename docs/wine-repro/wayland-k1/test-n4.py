@@ -4,7 +4,7 @@ from io import StringIO
 from pathlib import Path
 import tempfile
 from unittest.mock import patch
-from n4 import parse, gate, observe, isolated_result, candidate_check, lock_result, mutex_call
+from n4 import parse, gate, observe, isolated_result, candidate_check, lock_result, Producer
 
 q = "0001:0002:trace:d3dkmt:d3dkmt_swapchain_queue_present local 0x7 index "
 r = "0008:0009:trace:d3dkmt:d3dkmt_swapchain_release_image local 0x4 index "
@@ -113,7 +113,7 @@ with tempfile.TemporaryDirectory() as tmp:
     drive = root / "drive_c"
     drive.mkdir()
     writer = root / "wine"
-    cancel = "trace:d3dkmt:d3dkmt_swapchain_acquire_image Remote swapchain host exited"
+    cancel = "0001:0002:trace:d3dkmt:d3dkmt_swapchain_acquire_image Remote swapchain host exited"
     for idx, (delay, code) in enumerate(((0, 0), (0, 55), (1.1, 0))):
         writer.write_text("""#!/bin/sh
 cat >&2 <<'TRACE'
@@ -135,60 +135,129 @@ exit 71
 """)
         writer.chmod(0o700)
         with patch.dict("os.environ", WINEPREFIX=tmp, WINELOADER=str(writer)), chdir(drive), redirect_stdout(StringIO()) as out:
-            assert observe("present-loss", True, root / str(idx), True) == (idx == 0)
+            assert observe("present-loss", True, root / str(idx), "host-exit") == (idx == 0)
         assert f"progress_check={int(idx == 0)}" in out.getvalue()
         assert f"helper_exit={code} " in out.getvalue()
 
-# H1. The host holds the chain's mutex. Only the producer thread's calls count.
-tid = b"0001:0002"
+# H1. The host holds the chain's mutex. Only the producer thread counts.
+P = b"0001:0002"
 enter = "0001:0002:trace:d3dkmt:NtGdiDdDDIAcquireKeyedMutex2 params ABC"
 leave = "0001:0002:trace:d3dkmt:NtGdiDdDDIReleaseKeyedMutex2 params ABC"
-assert mutex_call(acq.encode(), None) == (tid, None)
-assert mutex_call(enter.encode(), tid) == (tid, "mutex_enter")
-assert mutex_call(leave.encode(), tid) == (tid, "mutex_leave")
-assert mutex_call(enter.replace("0002", "0009").encode(), tid) == (tid, None)
-after_lock = ["locked", "signal", "mutex_enter", "self_exit", "host_gone2", "live2", "host_gone4", "live4", "cpu_idle"]
+nt_wait = "0001:0002:trace:sync:NtWaitForSingleObject handle ABC, alertable 0, timeout (infinite)"
+nt_wake = "0001:0002:trace:sync:NtWaitForSingleObject -> 0"
+lost = "0001:0002:trace:d3dkmt:d3dkmt_swapchain_acquire_image Remote swapchain lock abandoned"
+
+
+def feed(*lines):
+    """Producer events of a trace, after the producer was identified."""
+    who = Producer()
+    assert who.event(acq.encode(), "acquire") == ["acquire"]
+    return [e for line in lines for e in who.event(line.encode(), parse(line.encode()))]
+
+
+assert feed(enter, nt_wait, nt_wake, lost) == ["mutex_enter", "mutex_wait", "mutex_wake", "lock_lost"]
+assert feed(enter, leave) == ["mutex_enter", "mutex_leave"]
+# Waits outside the mutex call, and those of other threads, prove nothing.
+assert feed(nt_wait, nt_wake) == []
+assert feed(enter, nt_wait.replace("0002", "0009")) == ["mutex_enter"]
+assert feed(enter.replace("0002", "0009"), nt_wait) == []
+assert feed(enter, leave, nt_wait) == ["mutex_enter", "mutex_leave"]
+# Another thread cannot supply the end of the wait or take over the role.
+assert feed(lost.replace("0002", "0009")) == ["foreign_lock_lost"]
+assert feed(cancel.replace("0002", "0009")) == ["foreign_cancel"]
+assert feed(cancel.replace("0001:0002:", "")) == ["foreign_cancel"]
+assert feed(acq.replace("0002", "0009"), enter.replace("0002", "0009")) == ["foreign_acquire"]
+
+end = ["returned", "burst_done", "helper_done", "helper_exit_0"]
+good = {"lock-before": ["locked", "self_exit", "cancel"] + end,
+        "lock-after": ["locked", "signal", "mutex_enter", "mutex_wait", "self_exit", "mutex_wake", "lock_lost"] + end}
+
+
+def passes(mode, events, ms=5):
+    return candidate_check(mode, lock_result(mode, 71, events), events, ms)
+
+
+for mode, events in good.items():
+    assert lock_result(mode, 71, events) == "returned_after_action" and passes(mode, events)
+    assert not passes(mode, events, None) and not passes(mode, events, 1001)
+    # Every event is needed, once, in this order.
+    for n, tag in enumerate(events):
+        assert not passes(mode, events[:n] + events[n+1:]), (mode, "missing", tag)
+        assert not passes(mode, events[:n] + [tag] + events[n:]), (mode, "twice", tag)
+        if n:
+            assert not passes(mode, events[:n-1] + [tag, events[n-1]] + events[n+1:]), (mode, "swapped", tag)
+    for n in range(len(events) + 1):
+        for extra in ("mutex_enter", "mutex_leave", "mutex_wait", "mutex_wake", "acquire", "acquired", "wait",
+                      "cancel", "lock_lost", "q1", "chain", "draw_error", "helper_exit_5", "foreign_lock_lost",
+                      "foreign_cancel", "foreign_acquire", "park_timeout"):
+            assert not passes(mode, events[:n] + [extra] + events[n:]), (mode, n, extra)
+    assert not passes(mode, events[:-1] + ["helper_exit_5"])
+# The two sequences from the review of v2, R03.
+for events in ("locked signal self_exit mutex_enter lock_lost returned burst_done helper_done helper_exit_0",
+               "locked signal mutex_enter mutex_leave self_exit lock_lost returned burst_done helper_done helper_exit_0"):
+    assert lock_result("lock-after", 71, events.split()) == "incomplete"
+    assert not candidate_check("lock-after", "returned_after_action", events.split(), 5)
+
+witness = ["host_gone2", "live2", "host_gone4", "live4", "cpu_idle"]
+after_lock = good["lock-after"][:5] + witness
 assert lock_result("lock-after", 71, after_lock) == "blocked_on_mutex"
 assert lock_result("lock-after", 71, after_lock[:-1] + ["cpu_busy"]) == "retry_loop"
-assert lock_result("lock-after", 71, after_lock[:3] + ["mutex_leave"] + after_lock[3:]) == "still_in_draw"
+assert lock_result("lock-after", 71, after_lock[:5] + ["mutex_wake"] + witness) == "still_in_draw"
 for tag in after_lock:
     assert lock_result("lock-after", 71, [e for e in after_lock if e != tag]) == "incomplete"
-before_lock = [e for e in after_lock if e not in ("signal", "mutex_enter")]
+before_lock = ["locked", "self_exit"] + witness
 assert lock_result("lock-before", 71, before_lock) == "blocked_on_fence"
 assert lock_result("lock-before", 71, after_lock) == "incomplete"
-done = ["returned", "burst_done", "helper_done", "helper_exit_0"]
-for mode, start, end, wrong in (("lock-before", ["locked"], "cancel", "lock_lost"),
-                                ("lock-after", ["locked", "signal", "mutex_enter"], "lock_lost", "cancel")):
-    events = start + ["self_exit", end] + done
-    assert not candidate_check(mode, "returned_after_action", [wrong if e == end else e for e in events], 10)
-    assert not candidate_check(mode, "returned_after_action", [e for e in events if e != end], 10)
-    assert lock_result(mode, 71, events) == "returned_after_action"
-    assert candidate_check(mode, "returned_after_action", events, 10)
-    assert not candidate_check(mode, "returned_after_action", events[:-1] + ["helper_exit_5"], 10)
-freed = ["locked", "signal", "mutex_enter", "unlock", "mutex_leave", "wait"] + resumed[:2] + ["mutex_enter", "mutex_leave"] + resumed[2:]
-assert lock_result("lock-resume", 0, freed) == "resumed"
-assert lock_result("lock-resume", 0, [e for e in freed if e != "mutex_enter"]) == "incomplete"
 
-with tempfile.TemporaryDirectory() as tmp:
-    root = Path(tmp)
-    drive = root / "drive_c"
-    drive.mkdir()
-    writer = root / "wine"
-    writer.write_text("""#!/bin/sh
-cat >&2 <<'TRACE'
-""" + "\n".join([presenter]+warm+["K1N4 parked"]+blocked[len(warm):]+["K1N4 ui_pumped"]) + """
-TRACE
-while [ ! -e n4-go ]; do sleep 0.02; done
-echo 'K1N4 action' >&2
-echo 'K1N4 locked' >&2
-echo 'K1N4 signal' >&2
-echo '""" + enter + """' >&2
-echo 'K1N4 self_exit' >&2
-(for e in host_gone2 live2 host_gone4 live4 cpu_idle; do echo "K1N4 $e" >&2; done) &
-exit 71
-""")
-    writer.chmod(0o700)
-    with patch.dict("os.environ", WINEPREFIX=tmp, WINELOADER=str(writer)), chdir(drive), redirect_stdout(StringIO()) as out:
-        assert observe("lock-after", True, root / "log", True)
-    assert "result=blocked_on_mutex " in out.getvalue() and "progress_check=0" in out.getvalue()
-    assert "0001:0002" not in out.getvalue()
+freed = (["locked", "signal", "mutex_enter", "mutex_wait", "unlock", "mutex_wake", "mutex_leave", "wait"] +
+         resumed[:2] + ["mutex_enter", "mutex_leave"] + resumed[2:])
+assert lock_result("lock-resume", 0, freed) == "resumed"
+assert candidate_check("lock-resume", "resumed", freed)
+for tag in freed[:7]:
+    assert lock_result("lock-resume", 0, [e for n, e in enumerate(freed) if n != freed.index(tag)]) == "incomplete"
+early = freed[:4] + ["mutex_wake", "mutex_leave", "unlock"] + freed[7:]
+assert lock_result("lock-resume", 0, early) == "incomplete"
+for extra in ("cancel", "lock_lost", "foreign_lock_lost"):
+    assert not candidate_check("lock-resume", "resumed", freed + [extra])
+
+
+def trial(variant, mode, before, later, code=71):
+    """Run the real observer on a written trace. Return (accepted, report)."""
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        drive = root / "drive_c"
+        drive.mkdir()
+        writer = root / "wine"
+        writer.write_text("#!/bin/sh\ncat >&2 <<'TRACE'\n" +
+                          "\n".join([presenter]+warm+["K1N4 parked"]+blocked[len(warm):]+["K1N4 ui_pumped"]) +
+                          "\nTRACE\nwhile [ ! -e n4-go ]; do sleep 0.02; done\ncat >&2 <<'TRACE'\n" +
+                          "\n".join(["K1N4 action"] + before) + "\nTRACE\n" +
+                          "(sleep .1; cat >&2 <<'TRACE'\n" + "\n".join(later) + "\nTRACE\n) &\n" + f"exit {code}\n")
+        writer.chmod(0o700)
+        with patch.dict("os.environ", WINEPREFIX=tmp, WINELOADER=str(writer)), chdir(drive), \
+                redirect_stdout(StringIO()) as out:
+            accepted = observe(mode, True, root / "log", variant)
+    assert "0001:0002" not in out.getvalue() and "ABC" not in out.getvalue()
+    return accepted, out.getvalue()
+
+
+hold = ["K1N4 locked", "K1N4 signal", enter, nt_wait, "K1N4 self_exit"]
+stall = ["K1N4 " + e for e in witness]
+finish = ["K1N4 " + e for e in end]
+ok, report = trial("host-exit-v2", "lock-after", hold, [nt_wake, lost] + finish)
+assert ok and "progress_check=1" in report
+# A failed mandatory case fails the run. Only the recorded v1 gap is reported without failing.
+ok, report = trial("host-exit-v2", "lock-after", hold, stall)
+assert not ok and "result=blocked_on_mutex " in report and "progress_check=0" in report and "known_gap" not in report
+ok, report = trial("host-exit", "lock-after", hold, stall)
+assert ok and "result=blocked_on_mutex " in report and "progress_check=0 known_gap=H1" in report
+ok, report = trial("host-exit", "lock-before", ["K1N4 locked", "K1N4 self_exit"], stall)
+assert not ok and "result=blocked_on_fence " in report and "known_gap" not in report
+ok, report = trial(None, "lock-after", hold, stall)
+assert ok and "progress_check" not in report
+# The end of the wait must come from the producer.
+ok, report = trial("host-exit-v2", "lock-after", hold, [nt_wake, lost.replace("0002", "0009")] + finish)
+assert not ok and "progress_check=0" in report
+# No server wait was seen.
+ok, report = trial("host-exit-v2", "lock-after", hold[:3] + hold[4:], [lost] + finish)
+assert not ok and "result=incomplete" in report
