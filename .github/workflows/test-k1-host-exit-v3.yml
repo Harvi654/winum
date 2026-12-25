@@ -1,0 +1,104 @@
+name: K1-N4a host exit trial v3
+on:
+  push:
+    branches: ['topic/compatibility-guide']
+    paths:
+      - '.github/workflows/test-k1-host-exit-v3.yml'
+      - 'patches/candidates/server-keyed-mutex-handle-owner-v2/*.patch'
+      - 'patches/candidates/server-keyed-mutex-64bit-key/*.patch'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  trial:
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [a09-a19]
+    runs-on: ubuntu-24.04
+    container: archlinux:base-devel
+    timeout-minutes: 340
+    env:
+      VARIANT: ${{ matrix.variant }}
+      BASE: b70da6799a6f115b0f900c2ad6c8a446880e4e9a
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Dependencies (official Arch repositories)
+        run: |
+          pacman-key --init
+          pacman -Syu --noconfirm --needed git python xorg-xwininfo xdotool python-pillow curl xz mingw-w64-gcc xorg-server-xvfb xorg-xauth \
+            alsa-lib libpulse gnutls krb5 dbus fontconfig freetype2 ttf-dejavu \
+            libx11 libxext libxi libxrandr libxrender libxcursor libxcomposite libxinerama libxxf86vm libxkbcommon \
+            wayland wayland-protocols mesa libglvnd vulkan-icd-loader vulkan-headers vulkan-swrast weston kwin \
+            gst-plugins-base-libs sdl2 libcups libgphoto2 sane libpcap v4l-utils pcsclite unixodbc ocl-icd opencl-headers giflib
+          pacman -S --noconfirm --needed wine-mono wine-gecko pcsclite
+          mkdir -p /tmp/vkinc
+          cp -r /usr/include/vulkan /usr/include/vk_video /tmp/vkinc/
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+      - name: Assemble trial in a disposable directory
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git merge-base --is-ancestor "$BASE" HEAD
+          git diff --exit-code "$BASE" HEAD -- patches/series scripts/ wine/version.env 'patches/*.patch' ':!patches/candidates/**' ':!patches/debug/**'
+          dir=patches/candidates/win32u-rgb10-framebuffer
+          mkdir trial
+          cp patches/*.patch patches/series trial/
+          cp "$dir"/*.patch trial/
+          add_patch() {
+            local revision=$1 item=$2 digest=$3 folder=${4:-$2}
+            if ! git cat-file -e "$revision^{commit}" 2>/dev/null; then
+              git fetch --no-tags origin "$revision"
+            fi
+            git show "$revision:patches/candidates/$folder/$item.patch" > "trial/$item.patch"
+            echo "$digest  trial/$item.patch" | sha256sum -c -
+          }
+          add_patch e01445dba19beef300b97699b41e6d1d093ef2c9 winewayland-remote-child-zorder f167465fb7688b04a85497aee1676863f84a757e67f287ba52a4dac38290aea5
+          sed -i '/^winewayland-client-subsurface-zorder.patch$/a winewayland-remote-child-zorder.patch' trial/series
+          add_patch 9b6b87c29c1a283162895fe6fc2f6cd854b1b633 win32u-remote-frame-handoff 2ed6dc81af7fc053aeb071d31f145697c12acb5840e58723db0dddb68f2423a9
+          echo win32u-remote-frame-handoff.patch >> trial/series
+          add_patch 9b6b87c29c1a283162895fe6fc2f6cd854b1b633 winewayland-gl-other-process 0b699fc19e911cafdd4539258acb6d686fbc9f7fa739fcce56aa7e860b3c25de
+          echo winewayland-gl-other-process.patch >> trial/series
+          cat "$dir/series" >> trial/series
+          if [[ $VARIANT == a09-a19 ]]; then
+            add_patch 9b6b87c29c1a283162895fe6fc2f6cd854b1b633 win32u-presenter 3a27777d3a3a4fdf142b3fdcba8419980345d35fe1db6d3167ddf1c7ad703b80 wayland-presenter-clean
+            echo win32u-presenter.patch >> trial/series
+          fi
+          for candidate in server-keyed-mutex-handle-owner-v2 server-keyed-mutex-64bit-key win32u-swapchain-host-exit-v2; do
+            cp patches/candidates/"$candidate"/*.patch trial/
+            cat "patches/candidates/$candidate/series" >> trial/series
+          done
+          cp patches/debug/k1-n3/k1-n3-trace.patch trial/
+          echo k1-n3-trace.patch >> trial/series
+          sed -i 's|wine_apply_patches "\$SRC" "\$HERE/patches"|wine_apply_patches "$SRC" "$HERE/trial"|' scripts/build-wine.sh
+          sed -i "/^commit: /a trial-base:  $BASE" scripts/build-wine.sh
+      - name: Build the combined package
+        run: |
+          export JOBS="$(nproc)"
+          bash scripts/build-wine.sh dist
+          cd dist
+          sha256sum -c winum-11.23-2-x86_64.tar.xz.sha256
+          tar -xOf winum-11.23-2-x86_64.tar.xz winum-11.23-2-x86_64/BUILDINFO > BUILDINFO
+          grep -Fx "trial-base:  $BASE" BUILDINFO
+          grep -Fx '0b699fc19e911caf  winewayland-gl-other-process.patch' BUILDINFO
+          grep -Fx 'f167465fb7688b04  winewayland-remote-child-zorder.patch' BUILDINFO
+          grep -Fx '2ed6dc81af7fc053  win32u-remote-frame-handoff.patch' BUILDINFO
+          grep -Fx '3a06503a2a896bb9  k1-n3-trace.patch' BUILDINFO
+          if [[ $VARIANT == a09-a19 ]]; then
+            grep -Fx '3a27777d3a3a4fdf  win32u-presenter.patch' BUILDINFO
+          fi
+          for file in server-keyed-mutex-handle-owner.patch server-keyed-mutex-64bit-key.patch win32u-swapchain-host-exit.patch; do
+            hash=$(sha256sum "../trial/$file")
+            grep -Fx "${hash:0:16}  $file" BUILDINFO
+          done
+          file=win32u-rgb10-framebuffer.patch
+          hash=$(sha256sum "../trial/$file")
+          grep -Fx "${hash:0:16}  $file" BUILDINFO
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: k1-host-exit-v3
+          path: dist/
+          if-no-files-found: error

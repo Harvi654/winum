@@ -1,0 +1,73 @@
+name: Build keyed mutex L1
+
+on:
+  push:
+    branches: ['topic/compatibility-guide']
+    paths:
+      - 'patches/candidates/server-keyed-mutex-handle-owner-v2/*.patch'
+      - 'patches/candidates/server-keyed-mutex-64bit-key/*.patch'
+      - 'docs/wine-repro/win32u-keyed-mutex-owner-exit/handoff.*'
+      - '.github/workflows/build-win32u-keyed-mutex-l1.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  l1:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-mingw-w64-x86-64 gcc-mingw-w64-i686 bison flex llvm
+      - name: Build the handover program and the Wine test
+        run: |
+          set -euo pipefail
+          source wine/version.env
+          source scripts/lib/wine-source.sh
+          WINE_PINNED_VERSION="$WINE_VERSION"
+          test "$WINE_VERSION" = 11.23
+          work="$(mktemp -d)"
+          curl -fsSL --retry 3 https://dl.winehq.org/wine/source/11.x/wine-11.23.tar.xz -o "$work/wine.tar.xz"
+          wine_verify_tarball "$work/wine.tar.xz" 11.23
+          tar -xJf "$work/wine.tar.xz" -C "$work"
+          src="$work/wine-11.23"
+          # Only the test itself. The rest needs the trial stack.
+          for name in server-keyed-mutex-handle-owner-v2/server-keyed-mutex-handle-owner server-keyed-mutex-64bit-key/server-keyed-mutex-64bit-key; do
+            awk '/^diff --git /{on = ($3 == "a/dlls/win32u/tests/d3dkmt.c")} on' "patches/candidates/$name.patch" > "$work/test.patch"
+            test -s "$work/test.patch"
+            patch -d "$src" -p1 --fuzz=0 < "$work/test.patch"
+          done
+          out="$GITHUB_WORKSPACE/out"
+          bash scripts/build-measure-bundle.sh "$out" docs/wine-repro/win32u-keyed-mutex-owner-exit/handoff.list
+          mkdir "$work/build"
+          cd "$work/build"
+          "$src/configure" --enable-archs=x86_64,i386 --enable-tests --without-x \
+            --without-wayland --without-vulkan --without-opengl --without-freetype --without-fontconfig \
+            > configure.log 2>&1 || { tail -60 configure.log; exit 1; }
+          make -j"$(nproc)" dlls/win32u/tests/{x86_64,i386}-windows/win32u_test.exe > build.log 2>&1 ||
+            { tail -80 build.log; exit 1; }
+          cp "$src/COPYING.LIB" "$out/"
+          cp dlls/win32u/tests/x86_64-windows/win32u_test.exe "$out/win32u-x86_64.exe"
+          cp dlls/win32u/tests/i386-windows/win32u_test.exe "$out/win32u-i686.exe"
+          cd "$out"
+          sed -i '/^echo done/d; /^pause/d' run-measure.bat
+          for arch in x86_64 i686; do
+            printf '%s\r\n' "echo running win32u-$arch.exe" "win32u-$arch.exe d3dkmt > result-win32u-d3dkmt-$arch.txt 2>&1" \
+              ">>exitcodes.txt echo win32u-d3dkmt $arch=%ERRORLEVEL%" >> run-measure.bat
+          done
+          printf '%s\r\n' 'echo done' 'pause' >> run-measure.bat
+          rm SHA256SUMS
+          sha256sum -- ./* > "$work/SHA256SUMS"
+          mv "$work/SHA256SUMS" .
+          sha256sum -c SHA256SUMS
+          cat run-measure.bat
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: win32u-keyed-mutex-l1
+          path: out/
+          if-no-files-found: error
+          retention-days: 30
