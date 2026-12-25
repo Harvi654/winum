@@ -296,6 +296,58 @@ assert names(start + [opened("0x40000999", "0x40000040")])[4:] == ["c0_open"]
 assert names(start + draws("0x40000000", "0xc0000001"))[4:] == ["c1_failed"]
 assert names(["trace:d3dkmt:d3dkmt_swapchain_queue_present local 0x7 index 0"]) == ["c0_queue"]
 
+# R16. An image is acquired, queued and released in this order, each with its own index.
+fresh = start + tail
+
+
+def image(what, index, local="0x40000200"):
+    where = {"queue": child + "d3dkmt_swapchain_queue_present local 0x40000000",
+             "release": host + "d3dkmt_swapchain_release_image local " + local}[what]
+    return f"{where} index {index}"
+
+
+got = draws("0x40000000")[:2]
+assert names(fresh + got + [image("queue", 0), image("release", 0)])[8:] == ["c2_acquired", "c2_queue", "c2_release"]
+for wrong in ([image("queue", 0), image("release", 1)],    # another image
+              [image("release", 0), image("queue", 0)],    # shown before it was drawn
+              [image("queue", 1), image("release", 1)],    # never acquired
+              [image("queue", 0), image("queue", 0)],
+              [image("queue", 0), image("release", 0), image("release", 0)],
+              [image("queue", 0)] + got,                   # still in use
+              [image("queue", 3)]):
+    assert "c2_mixed" in names(fresh + got + wrong), wrong
+# Two images may be shown in turn, and one image twice.
+two = draws("0x40000000") + draws("0x40000000", index="0x1") + [image("release", 0), image("release", "0x1")]
+assert "c2_mixed" not in names(fresh + two + draws("0x40000000") + [image("release", 0)])
+# What the old chain did with an image says nothing about the new one, and a mixed chain stays mixed.
+assert names(fresh + [image("release", 0)])[8:] == ["c2_mixed"]
+assert names(start + [image("release", 1)] + tail)[4:] == ["c1_mixed", "c1_mixed", "c1_mixed", "c2_create", "c2_open"]
+
+
+def whole(*last):
+    """The outcome of a complete lock-owned trace. The last lines are what happens to the new image."""
+    first = "0x40000000"
+    lines = [presenter, start[0], warm[0], "K1N4 warm", warm[2], start[1]]
+    for _ in range(8):
+        lines += draws(first) + [shown.format("0x40000200")]
+    lines += ["K1N4 parked", "K1N4 pause"]
+    for n in range(3):
+        lines += ["K1N4 enter"] + draws(first, index=str(n)) + ["K1N4 returned"]
+    lines += ["K1N4 enter", draws(first)[0], child + "NtGdiDdDDIWaitForSynchronizationObjectFromCpu params ABC"]
+    lines += ["K1N4 " + e for e in ("ui_pumped", "action", "locked", "resume", "unparked", "reparent")]
+    lines += [tail[0], gone[1]] + again + got + list(last)
+    lines += ["K1N4 returned", "K1N4 burst_done", destroy + "0x40000200", "K1N4 helper_done", "K1N4 done"]
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "log"
+        path.write_text("\n".join(lines) + "\n")
+        return replay("lock-owned", 0, path)[0]
+
+
+assert whole(image("queue", 0), image("release", 0)) == "recovered"
+assert whole(image("queue", 0), image("release", 1)) == "incomplete"
+assert whole(image("release", 0), image("queue", 0)) == "incomplete"
+assert whole(image("queue", 0)) == "incomplete"
+
 
 def trial(variant, mode, before, later, code=71):
     """Run the real observer on a written trace. Return (accepted, report)."""

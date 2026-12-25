@@ -23,10 +23,10 @@ CHAIN = [(name, re.compile(rb"trace:d3dkmt:" + text, re.I)) for name, text in (
     ("create", rb"d3dkmt_swapchain_create Created swapchain \S+/" + HEX + rb" global " + HEX),
     ("open", rb"d3dkmt_swapchain_open Opened global " + HEX + rb" swapchain \S+/" + HEX),
     ("destroy", rb"d3dkmt_swapchain_destroy local " + HEX),
-    ("release", rb"d3dkmt_swapchain_release_image local " + HEX),
+    ("release", rb"d3dkmt_swapchain_release_image local " + HEX + rb" index " + HEX),
     ("acquire", rb"d3dkmt_swapchain_acquire_image local " + HEX),
-    ("result", rb"d3dkmt_swapchain_acquire_image returning " + HEX + rb" index"),
-    ("queue", rb"d3dkmt_swapchain_queue_present local " + HEX))]
+    ("result", rb"d3dkmt_swapchain_acquire_image returning " + HEX + rb" index " + HEX),
+    ("queue", rb"d3dkmt_swapchain_queue_present local " + HEX + rb" index " + HEX))]
 LOST = 0xc01e0116  # STATUS_GRAPHICS_ALLOCATION_CONTENT_LOST, the host invalidated the chain
 # Only the thread that acquires images may report these.
 PRODUCER = ("acquire", "acquired", "wait", "cancel", "lock_lost")
@@ -90,7 +90,11 @@ class Producer:
 class Chains:
     """Follow each swapchain by its handles. Report cN_what for the Nth chain, c0_what if unknown.
 
-    Handles are only valid in their process, and a value can come back for a later chain."""
+    Handles are only valid in their process, and a value can come back for a later chain.
+    The producer acquires an image and queues it, then the host releases it. A chain that breaks
+    this order for one of its three images only reports cN_mixed from then on."""
+
+    NEXT = {"acquired": (None, "acquired"), "queue": ("acquired", "queue"), "release": ("queue", None)}
 
     def __init__(self):
         self.count = 0
@@ -98,6 +102,8 @@ class Chains:
         self.shared = {}    # global -> chain
         self.client = {}    # (process, local) -> chain
         self.current = {}   # thread -> chain of its acquire
+        self.images = {}    # (chain, index) -> what happened to it last, None if free
+        self.mixed = set()  # chains that broke the order
         self.thread = None  # the one that acquired the first image
 
     def event(self, line):
@@ -135,7 +141,12 @@ class Chains:
             chain = self.client.get((process, value[0]), 0)
             if self.thread != thread:
                 chain = 0
-        return [f"c{chain}_{name}"]
+        if name in self.NEXT:
+            before, now = self.NEXT[name]
+            if value[1] > 2 or self.images.get((chain, value[1])) != before:
+                self.mixed.add(chain)
+            self.images[chain, value[1]] = now
+        return [f"c{chain}_{'mixed' if chain in self.mixed and chain else name}"]
 
 
 def slots(events):
@@ -250,7 +261,7 @@ def reparent_result(mode, rc, after):
     if (foreign(after) or {"park_timeout", "draw_error", "position_error", "cancel", "lock_lost"} & set(after)
             or [e for e in after if e in order + ["locked"]] != order):
         return "incomplete"
-    if any(e.startswith("c0_") for e in after):
+    if any(e.startswith("c0_") or e.endswith("_mixed") for e in after):
         return "incomplete"
     if "c1_destroy" in after and "c1_release" in after[after.index("c1_destroy"):]:
         return "incomplete"
@@ -445,7 +456,7 @@ if __name__ == "__main__":
             print(f"replay={arch}/{mode} result={outcome} events={','.join(after)}")
         sys.exit(1 if failed or not found else 0)
     mode, variant, path = sys.argv[1:]
-    if mode not in MODES or variant not in ("a09", "a09-a19", "host-exit", "host-exit-v2", "host-exit-v3", "host-exit-v4"):
+    if mode not in MODES or variant not in ("a09", "a09-a19", "host-exit", "host-exit-v2", "host-exit-v3", "host-exit-v4", "host-exit-v5"):
         sys.exit(2)
     if (mode in ISOLATED and variant == "a09") or (variant.startswith("host-exit") and mode not in ISOLATED):
         sys.exit(2)

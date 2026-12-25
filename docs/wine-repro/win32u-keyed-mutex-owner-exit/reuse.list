@@ -1,0 +1,3 @@
+# Findings R13, R14 and R17 of the third review.
+keyed-mutex-reuse | docs/wine-repro/win32u-keyed-mutex-owner-exit/reuse.c | -Wextra -static
+keyed-mutex-registered | docs/wine-repro/win32u-keyed-mutex-owner-exit/registered.c | -Wextra -static
