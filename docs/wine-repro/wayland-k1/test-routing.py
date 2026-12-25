@@ -197,6 +197,9 @@ print("fixture=" + sys.argv[1] + "/" + sys.argv[2])
     assert result.stdout.count("fixture=present-resume/host-exit") == 2
     assert result.stdout.count("fixture=present-loss/host-exit") == 2
 
+    shutil.copy(cache / "k1-n4.zip", cache / "k1-n4a-lock.zip")
+    script.write_text(launcher.replace("031744b64a1acd3302524e2efb5ee8bb2b045d77f8faa5c9b4cb8ad9b36b871c",
+                                       digest(cache / "k1-n4a-lock.zip")))
     result = subprocess.run(["bash", script, root, "--host-exit", "--n4a-lock"], env=env,
                             stdout=subprocess.PIPE, text=True, check=True)
     assert [s for s in result.stdout.splitlines() if s.startswith("fixture=")] == [

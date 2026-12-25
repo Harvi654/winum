@@ -18,7 +18,7 @@ if [[ $# == 3 && $3 == --n4a && ( $2 == --a09-a19 || $2 == --host-exit ) ]]; the
     scenarios=(present-resume present-loss)
     set -- "$1" "$2"
 elif [[ $# == 3 && $3 == --n4a-lock && ( $2 == --a09-a19 || $2 == --host-exit ) ]]; then
-    n4=2
+    n4=3
     n3=1
     routing=default
     scenarios=(lock-resume lock-before lock-after)
@@ -65,7 +65,10 @@ fetch_zip() {
     fi
     echo "$digest  $file" | sha256sum -c -
 }
-if ((n4 == 2)); then
+if ((n4 == 3)); then
+    measure=k1-n4a-lock.zip
+    fetch_zip 17847684276 031744b64a1acd3302524e2efb5ee8bb2b045d77f8faa5c9b4cb8ad9b36b871c "$measure"
+elif ((n4 == 2)); then
     measure=k1-n4a-witness.zip
     fetch_zip 17805521232 25b4d151b30f3d27772b861972513f0419b4f9ee183e2fe76a642fa13c3521ad "$measure"
 elif ((n4)); then

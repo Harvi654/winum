@@ -31,6 +31,11 @@ winum-11.23-2 (sha256 21a7a57e...), 2026-12-25, in a container without
 - In all 16 other cases the mutex stayed locked. Both requests returned
   STATUS_TIMEOUT. A request without a timeout has nothing to wake it.
 
+- The objects also leak. At shutdown wineserver listed 36 keyed mutexes
+  that still had one reference, after both architectures ran in one prefix.
+  That is 18 each: the 16 cases above and the two wait=before controls,
+  whose survivor thread also ended while it owned the mutex.
+
 server/d3dkmt.c defines abandon_d3dkmt_mutexes(), and object.h declares it.
 Nothing calls it in Wine 11.23 or 12.0-rc3. kill_thread() calls
 abandon_mutexes(), which covers NT mutexes only. The 11.23-2 series does
