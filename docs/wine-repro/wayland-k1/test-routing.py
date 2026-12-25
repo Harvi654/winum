@@ -205,3 +205,23 @@ print("fixture=" + sys.argv[1] + "/" + sys.argv[2])
     assert [s for s in result.stdout.splitlines() if s.startswith("fixture=")] == [
         "fixture=lock-resume/host-exit", "fixture=lock-before/host-exit", "fixture=lock-after/host-exit"] * 2
     assert subprocess.run(["bash", script, root, "--a09", "--n4a-lock"], env=env).returncode == 2
+
+    info.write_text(info.read_text().replace("0fd88eb", "88fab6e").replace(
+        "382f17094b7b22fa  win32u-swapchain-host-exit.patch",
+        "070cfb93511b4e90  server-keyed-mutex-handle-owner.patch\nbb2031efdb98608c  win32u-swapchain-host-exit.patch"))
+    with tarfile.open(tar, "w:xz") as archive:
+        archive.add(package, arcname=package.name)
+    with zipfile.ZipFile(root / "3", "w") as archive:
+        archive.write(tar, tar.name)
+        archive.writestr(tar.name + ".sha256", digest(tar) + "  " + tar.name + "\n")
+    gh.write_text(gh.read_text().replace("k1-host-exit", "k1-host-exit-v2").replace(
+        "test-k1-host-exit-v2.yml 0fd88eb5a22044c3ca2911eb6f48f6c1dbc9cfb5",
+        "test-k1-host-exit-v2.yml 88fab6e0fefa48eca96301148d085c6b838d48b0"))
+    shutil.copy(here / "run-host-exit-v2.sh", root)
+    script.write_text(script.read_text().replace(
+        "25b4d151b30f3d27772b861972513f0419b4f9ee183e2fe76a642fa13c3521ad", digest(cache / "k1-n4a-witness.zip")))
+    result = subprocess.run(["bash", root / "run-host-exit-v2.sh", root], env=env,
+                            stdout=subprocess.PIPE, text=True, check=True)
+    combined = Path(result.stdout.split("combined_summary=")[1].strip()).read_text()
+    for mode in ("present-resume", "present-loss", "lock-resume", "lock-before", "lock-after"):
+        assert combined.splitlines().count(f"fixture={mode}/host-exit-v2") == 2

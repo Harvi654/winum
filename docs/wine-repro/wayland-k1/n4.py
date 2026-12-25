@@ -276,8 +276,8 @@ def observe(mode, presenter, path, candidate=False):
 
 if __name__ == "__main__":
     mode, variant, path = sys.argv[1:]
-    if mode not in MODES or variant not in ("a09", "a09-a19", "host-exit"):
+    if mode not in MODES or variant not in ("a09", "a09-a19", "host-exit", "host-exit-v2"):
         sys.exit(2)
-    if (mode in ISOLATED and variant == "a09") or (variant == "host-exit" and mode not in ISOLATED):
+    if (mode in ISOLATED and variant == "a09") or (variant.startswith("host-exit") and mode not in ISOLATED):
         sys.exit(2)
-    sys.exit(0 if observe(mode, variant != "a09", Path(path), variant == "host-exit") else 2)
+    sys.exit(0 if observe(mode, variant != "a09", Path(path), variant.startswith("host-exit")) else 2)
