@@ -1,0 +1,47 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] server: Let a client open the file descriptor of a shared fence.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted upstream.
+
+Without it the import of a shared texture with a keyed mutex fails.
+Only for the measurement of finding R04, not a proposed fix. See
+docs/wine-repro/win32u-vk-keyed-mutex-submit/README.md.
+---
+--- a/server/d3dkmt.c
++++ b/server/d3dkmt.c
+@@ -106,6 +106,7 @@
+ };
+ 
+ static void d3dkmt_sync_dump( struct object *obj, int verbose );
++static struct fd *d3dkmt_sync_get_fd( struct object *obj );
+ static void d3dkmt_sync_destroy( struct object *obj );
+ 
+ static const struct object_ops d3dkmt_sync_ops =
+@@ -113,6 +114,7 @@
+     .size    = sizeof(struct d3dkmt_sync),
+     .type    = &no_type,
+     .dump    = d3dkmt_sync_dump,
++    .get_fd  = d3dkmt_sync_get_fd,
+     .destroy = d3dkmt_sync_destroy,
+ };
+ 
+@@ -490,6 +492,19 @@
+     fprintf( stderr, "d3dkmt sync global=%#x\n", sync->base.global );
+ }
+ 
++static struct fd *d3dkmt_sync_get_fd( struct object *obj )
++{
++    struct d3dkmt_sync *sync = (struct d3dkmt_sync *)obj;
++    assert( obj->ops == &d3dkmt_sync_ops );
++
++    if (!sync->base.fd)
++    {
++        set_error( STATUS_OBJECT_TYPE_MISMATCH );
++        return NULL;
++    }
++    return (struct fd *)grab_object( sync->base.fd );
++}
++
+ static void d3dkmt_sync_destroy( struct object *obj )
+ {
+     struct d3dkmt_sync *sync = (struct d3dkmt_sync *)obj;

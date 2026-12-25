@@ -1,0 +1,11 @@
+case=control_one_batch usage=valid path=vkQueueSubmit submit=0 gpu=done a=key1,fence1,counter1,signaled b=key1,fence1,counter1,signaled next_submit=0 next_user=done
+case=control_two_batches usage=valid path=vkQueueSubmit submit=0 gpu=done a=key1,fence1,counter1,signaled b=key1,fence1,counter1,signaled next_submit=0 next_user=done
+case=control_timeout_first_batch usage=valid path=vkQueueSubmit submit=2 a=key0,fence0,counter0,signaled b=key0,fence0,counter0,signaled next_submit=0 next_user=done
+case=timeout_second_batch usage=valid path=vkQueueSubmit submit=2 a=key1,fence1,counter0,NEVER_SIGNALED b=key0,fence0,counter0,signaled next_submit=0 next_user=STUCK rescue=0 after_rescue=done
+case=release_not_owned usage=invalid path=vkQueueSubmit submit=-13 a=key1,fence1,counter0,NEVER_SIGNALED b=key0,fence0,counter0,signaled next_submit=0 next_user=STUCK rescue=0 after_rescue=done
+case=control_one_batch usage=valid path=vkQueueSubmit2 submit=0 gpu=done a=key1,fence1,counter1,signaled b=key1,fence1,counter1,signaled next_submit=0 next_user=done
+case=control_two_batches usage=valid path=vkQueueSubmit2 submit=0 gpu=done a=key1,fence1,counter1,signaled b=key1,fence1,counter1,signaled next_submit=0 next_user=done
+case=control_timeout_first_batch usage=valid path=vkQueueSubmit2 submit=2 a=key0,fence0,counter0,signaled b=key0,fence0,counter0,signaled next_submit=0 next_user=done
+case=timeout_second_batch usage=valid path=vkQueueSubmit2 submit=2 a=key1,fence1,counter0,NEVER_SIGNALED b=key0,fence0,counter0,signaled next_submit=0 next_user=STUCK rescue=0 after_rescue=done
+case=release_not_owned usage=invalid path=vkQueueSubmit2 submit=-13 a=key1,fence1,counter0,NEVER_SIGNALED b=key0,fence0,counter0,signaled next_submit=0 next_user=STUCK rescue=0 after_rescue=done
+finished

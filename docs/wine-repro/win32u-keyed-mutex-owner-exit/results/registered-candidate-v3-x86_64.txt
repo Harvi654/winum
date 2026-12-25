@@ -1,0 +1,4 @@
+method=handle
+case=running rounds=200 unconfirmed=0 overtaken=0 lost=0 bad=0
+case=suspended rounds=200 unconfirmed=0 overtaken=0 lost=0 bad=0
+done

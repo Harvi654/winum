@@ -1,0 +1,18 @@
+rounds=40 values=handles/threads
+case=control_probe bad=0 rounds=40/40 release=0x0 fresh=0x0 waiter_closed=39/40 all_closed=38/40
+info=control_probe paged=0 nonpaged=0
+case=control_event_wait_killed bad=0 rounds=0/0 release=0x0 fresh=0x0 waiter_closed=-1/0 all_closed=-2/0
+info=control_event_wait_killed paged=0 nonpaged=0
+case=control_timed_out bad=0 rounds=0/0 release=0x0 fresh=0x0 waiter_closed=-1/0 all_closed=-2/0
+info=control_timed_out paged=0 nonpaged=0
+case=control_acquired bad=0 rounds=0/0 release=0x0 fresh=0x0 waiter_closed=-1/0 all_closed=-2/0
+info=control_acquired paged=0 nonpaged=0
+case=killed_pending bad=0 rounds=0/0 release=0x0 fresh=0x0 waiter_closed=-1/0 all_closed=-2/0
+info=killed_pending paged=0 nonpaged=0
+case=killed_pending_own_handle bad=0 rounds=0/0 release=0x0 fresh=0x0 waiter_closed=-1/0 all_closed=-2/0
+info=killed_pending_own_handle paged=0 nonpaged=0
+case=killed_granted bad=0 rounds=0/0 release=0x0 fresh=0x0 waiter_closed=-1/0 all_closed=-2/0
+info=killed_granted paged=0 nonpaged=0
+case=killed_granted_closed bad=0 rounds=0/0 release=0x0 fresh=0x0 waiter_closed=-1/0 all_closed=-2/0
+info=killed_granted_closed paged=0 nonpaged=0
+measurement=COMPLETE

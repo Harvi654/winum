@@ -1,0 +1,67 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] winevulkan: Pass client handles of keyed mutex memory to win32u.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted upstream.
+
+win32u looks the handles up itself, but the thunks have converted them already.
+Only for the measurement of finding R04, not a proposed fix. See
+docs/wine-repro/win32u-vk-keyed-mutex-submit/README.md.
+---
+--- a/dlls/winevulkan/vulkan_thunks.c
++++ b/dlls/winevulkan/vulkan_thunks.c
+@@ -49717,11 +49717,11 @@
+             out_ext->sType = VK_STRUCTURE_TYPE_WIN32_KEYED_MUTEX_ACQUIRE_RELEASE_INFO_KHR;
+             out_ext->pNext = NULL;
+             out_ext->acquireCount = in_ext->acquireCount;
+-            out_ext->pAcquireSyncs = convert_VkDeviceMemory_array_win64_to_host(ctx, in_ext->pAcquireSyncs, in_ext->acquireCount);
++            out_ext->pAcquireSyncs = in_ext->pAcquireSyncs;
+             out_ext->pAcquireKeys = in_ext->pAcquireKeys;
+             out_ext->pAcquireTimeouts = in_ext->pAcquireTimeouts;
+             out_ext->releaseCount = in_ext->releaseCount;
+-            out_ext->pReleaseSyncs = convert_VkDeviceMemory_array_win64_to_host(ctx, in_ext->pReleaseSyncs, in_ext->releaseCount);
++            out_ext->pReleaseSyncs = in_ext->pReleaseSyncs;
+             out_ext->pReleaseKeys = in_ext->pReleaseKeys;
+             out_header->pNext = (void *)out_ext;
+             out_header = (void *)out_ext;
+@@ -49916,11 +49916,11 @@
+             out_ext->sType = VK_STRUCTURE_TYPE_WIN32_KEYED_MUTEX_ACQUIRE_RELEASE_INFO_KHR;
+             out_ext->pNext = NULL;
+             out_ext->acquireCount = in_ext->acquireCount;
+-            out_ext->pAcquireSyncs = convert_VkDeviceMemory_array_win32_to_host(ctx, (const VkDeviceMemory *)UlongToPtr(in_ext->pAcquireSyncs), in_ext->acquireCount);
++            out_ext->pAcquireSyncs = (const VkDeviceMemory *)UlongToPtr(in_ext->pAcquireSyncs);
+             out_ext->pAcquireKeys = UlongToPtr(in_ext->pAcquireKeys);
+             out_ext->pAcquireTimeouts = UlongToPtr(in_ext->pAcquireTimeouts);
+             out_ext->releaseCount = in_ext->releaseCount;
+-            out_ext->pReleaseSyncs = convert_VkDeviceMemory_array_win32_to_host(ctx, (const VkDeviceMemory *)UlongToPtr(in_ext->pReleaseSyncs), in_ext->releaseCount);
++            out_ext->pReleaseSyncs = (const VkDeviceMemory *)UlongToPtr(in_ext->pReleaseSyncs);
+             out_ext->pReleaseKeys = UlongToPtr(in_ext->pReleaseKeys);
+             out_header->pNext = (void *)out_ext;
+             out_header = (void *)out_ext;
+@@ -50150,11 +50150,11 @@
+             out_ext->sType = VK_STRUCTURE_TYPE_WIN32_KEYED_MUTEX_ACQUIRE_RELEASE_INFO_KHR;
+             out_ext->pNext = NULL;
+             out_ext->acquireCount = in_ext->acquireCount;
+-            out_ext->pAcquireSyncs = convert_VkDeviceMemory_array_win64_to_host(ctx, in_ext->pAcquireSyncs, in_ext->acquireCount);
++            out_ext->pAcquireSyncs = in_ext->pAcquireSyncs;
+             out_ext->pAcquireKeys = in_ext->pAcquireKeys;
+             out_ext->pAcquireTimeouts = in_ext->pAcquireTimeouts;
+             out_ext->releaseCount = in_ext->releaseCount;
+-            out_ext->pReleaseSyncs = convert_VkDeviceMemory_array_win64_to_host(ctx, in_ext->pReleaseSyncs, in_ext->releaseCount);
++            out_ext->pReleaseSyncs = in_ext->pReleaseSyncs;
+             out_ext->pReleaseKeys = in_ext->pReleaseKeys;
+             out_header->pNext = (void *)out_ext;
+             out_header = (void *)out_ext;
+@@ -50378,11 +50378,11 @@
+             out_ext->sType = VK_STRUCTURE_TYPE_WIN32_KEYED_MUTEX_ACQUIRE_RELEASE_INFO_KHR;
+             out_ext->pNext = NULL;
+             out_ext->acquireCount = in_ext->acquireCount;
+-            out_ext->pAcquireSyncs = convert_VkDeviceMemory_array_win32_to_host(ctx, (const VkDeviceMemory *)UlongToPtr(in_ext->pAcquireSyncs), in_ext->acquireCount);
++            out_ext->pAcquireSyncs = (const VkDeviceMemory *)UlongToPtr(in_ext->pAcquireSyncs);
+             out_ext->pAcquireKeys = UlongToPtr(in_ext->pAcquireKeys);
+             out_ext->pAcquireTimeouts = UlongToPtr(in_ext->pAcquireTimeouts);
+             out_ext->releaseCount = in_ext->releaseCount;
+-            out_ext->pReleaseSyncs = convert_VkDeviceMemory_array_win32_to_host(ctx, (const VkDeviceMemory *)UlongToPtr(in_ext->pReleaseSyncs), in_ext->releaseCount);
++            out_ext->pReleaseSyncs = (const VkDeviceMemory *)UlongToPtr(in_ext->pReleaseSyncs);
+             out_ext->pReleaseKeys = UlongToPtr(in_ext->pReleaseKeys);
+             out_header->pNext = (void *)out_ext;
+             out_header = (void *)out_ext;

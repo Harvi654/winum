@@ -1,0 +1,6 @@
+case=timed_out setup_bad=0 wrong_events=0 result=0
+case=killed_pending setup_bad=0 wrong_events=0 result=0
+case=killed_granted setup_bad=0 wrong_events=0 result=0
+case=alias set=1 closed=1 still_valid=0 result=0
+case=wait_closed_by_alias candidates=1 closed=1 reused=1 event_valid=0 wrong_events=1 result=0
+done

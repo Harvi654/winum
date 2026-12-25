@@ -1,0 +1,32 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] win32u: Store the fence values of keyed mutexes at the right place.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted upstream.
+
+vkQueueSubmit adds to the count first and then uses it as the index.
+Only for the measurement of finding R04, not a proposed fix. See
+docs/wine-repro/win32u-vk-keyed-mutex-submit/README.md.
+---
+--- a/dlls/win32u/vulkan.c
++++ b/dlls/win32u/vulkan.c
+@@ -2325,9 +2325,9 @@
+             }
+             submit->waitSemaphoreCount += wait_count;
+ 
+-            if (!(values = mem_alloc( &pool, (timeline->waitSemaphoreValueCount + wait_count) * sizeof(*values) ))) goto failed;
++            if (!(values = mem_alloc( &pool, submit->waitSemaphoreCount * sizeof(*values) ))) goto failed;
+             memcpy( values, timeline->pWaitSemaphoreValues, timeline->waitSemaphoreValueCount * sizeof(*values) );
+-            for (uint32_t j = 0; j < wait_count; j++) values[submit->waitSemaphoreCount + j] = wait_infos[j].value;
++            for (uint32_t j = 0; j < wait_count; j++) values[submit->waitSemaphoreCount - wait_count + j] = wait_infos[j].value;
+             timeline->waitSemaphoreValueCount = submit->waitSemaphoreCount;
+             timeline->pWaitSemaphoreValues = values;
+ 
+@@ -2351,7 +2351,7 @@
+ 
+             if (!(values = mem_alloc( &pool, submit->signalSemaphoreCount * sizeof(*values) ))) goto failed;
+             memcpy( values, timeline->pSignalSemaphoreValues, timeline->signalSemaphoreValueCount * sizeof(*values) );
+-            for (uint32_t j = 0; j < signal_count; j++) values[submit->signalSemaphoreCount + j] = signal_infos[j].value;
++            for (uint32_t j = 0; j < signal_count; j++) values[submit->signalSemaphoreCount - signal_count + j] = signal_infos[j].value;
+             timeline->signalSemaphoreValueCount = submit->signalSemaphoreCount;
+             timeline->pSignalSemaphoreValues = values;
+ 

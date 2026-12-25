@@ -1,0 +1,3 @@
+measure-1-sync-fd.patch
+measure-2-client-handles.patch
+measure-3-fence-values.patch

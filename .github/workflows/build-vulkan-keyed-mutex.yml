@@ -1,0 +1,62 @@
+name: Build Vulkan keyed mutex measurement
+# winum with the three patches of patches/debug/vulkan-keyed-mutex, only for measuring finding R04.
+on:
+  push:
+    branches: ['topic/compatibility-guide']
+    paths:
+      - '.github/workflows/build-vulkan-keyed-mutex.yml'
+      - 'patches/debug/vulkan-keyed-mutex/*'
+      - 'docs/wine-repro/win32u-vk-keyed-mutex-submit/submit.c'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    container: archlinux:base-devel
+    timeout-minutes: 340
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Dependencies (official Arch repositories)
+        run: |
+          pacman-key --init
+          pacman -Syu --noconfirm --needed git python xorg-xwininfo xdotool python-pillow curl xz mingw-w64-gcc xorg-server-xvfb xorg-xauth \
+            alsa-lib libpulse gnutls krb5 dbus fontconfig freetype2 ttf-dejavu \
+            libx11 libxext libxi libxrandr libxrender libxcursor libxcomposite libxinerama libxxf86vm libxkbcommon \
+            wayland wayland-protocols mesa libglvnd vulkan-icd-loader vulkan-headers vulkan-swrast weston kwin \
+            gst-plugins-base-libs sdl2 libcups libgphoto2 sane libpcap v4l-utils pcsclite unixodbc ocl-icd opencl-headers giflib
+          pacman -S --noconfirm --needed wine-mono wine-gecko pcsclite
+          mkdir -p /tmp/vkinc
+          cp -r /usr/include/vulkan /usr/include/vk_video /tmp/vkinc/
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+      - name: Build the program
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          mkdir -p dist
+          for arch in x86_64 i686; do
+            $arch-w64-mingw32-gcc -O2 -Wall -Wextra -Werror -static -I /tmp/vkinc -o /tmp/submit-$arch.exe docs/wine-repro/win32u-vk-keyed-mutex-submit/submit.c
+          done
+      - name: Build Wine for the measurement
+        run: |
+          mkdir trial
+          cp patches/*.patch patches/debug/vulkan-keyed-mutex/*.patch trial/
+          cat patches/series patches/debug/vulkan-keyed-mutex/series > trial/series
+          sed -i 's|wine_apply_patches "\$SRC" "\$HERE/patches"|wine_apply_patches "$SRC" "$HERE/trial"|' scripts/build-wine.sh
+          export JOBS="$(nproc)"
+          bash scripts/build-wine.sh dist
+          cp /tmp/submit-*.exe dist/
+          cd dist
+          tar -xOf winum-11.23-2-x86_64.tar.xz winum-11.23-2-x86_64/BUILDINFO > BUILDINFO
+          for patch in ../patches/debug/vulkan-keyed-mutex/*.patch; do
+            hash=$(sha256sum "$patch")
+            grep -Fx "${hash:0:16}  ${patch##*/}" BUILDINFO
+          done
+          sha256sum *.exe *.tar.xz BUILDINFO > SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: vulkan-keyed-mutex
+          path: dist/
+          if-no-files-found: error
