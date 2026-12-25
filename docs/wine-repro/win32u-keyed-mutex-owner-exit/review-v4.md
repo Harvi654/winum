@@ -69,8 +69,8 @@ test-n4.py first got traces in which the host released an image that the
 producer had not queued, or released it too early. The old observer called
 both "recovered". Now it follows each image of each chain through acquired,
 queued and released. One wrong step makes the run "incomplete". Four stored
-logs of the container still replay as recovered. The replay of the stored KDE
-logs is open.
+logs of the container still replay as recovered. So do the four stored KDE
+logs of the server patch v3 (2026-12-25).
 
 ## R17: is the waiter really waiting?
 
@@ -80,7 +80,9 @@ only after it saw the waiter wait: in Wine by the new handle, on Windows by
 the state of the thread. 200 rounds each with a running and with a suspended
 waiter, v3 and v4, both architectures: never overtaken, never lost. Published
 winum lets the newcomer overtake a suspended waiter, so the test can see the
-fault. The Windows run is open.
+fault. Windows 10 and 11, both
+architectures: the control of the method works (control=1), and in 800 rounds
+per system nobody was overtaken or lost.
 
 ## Other checks of v4
 
@@ -101,6 +103,7 @@ run had server v4, an older one server v2. Both had the swapchain patch. It is
 not known whether Wine without the patches does it too. Three attempts to
 catch the write with a checking allocator found nothing, because it changed
 the timing. The cause is **unknown**, and this stays open.
+The stored logs of the KDE batches (k1-v*) contain no message of this kind.
 
 ## R04
 
@@ -109,9 +112,16 @@ Measured separately, without a change of a production patch:
 
 The next review starts at [review-request-v5.md](review-request-v5.md).
 
+## Windows run
+
+Done on 2026-12-25 in the offline machines, Windows 10 and 11, x86_64 and
+i686. The changed Wine test: 0 failures, no second attempt in the handover
+test, and the known 2 skips on a software renderer. handoff.c prints the same
+as before. reuse.c shows no wrong event in any case that exists on Windows.
+
 ## Still open
 
-Windows run of the changed Wine test, reuse.c and registered.c. Heap corruption at the exit of the host. R04 and the three defects before
+Heap corruption at the exit of the host. R04 and the three defects before
 it. M2, M3, the producer exiting while it holds the mutex, a slow live
 presenter, repeated cycles with handle counts, two hosts, several fence
 waiters and a failed signal, the 32-bit fence_value of d3dkmt_sync_wait,

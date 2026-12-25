@@ -1,7 +1,7 @@
 # Keyed mutex that belongs to a handle, v4
 
-Status: candidate, waits for review and the Windows run of its changed Wine
-test. The KDE run passed. Not in patches/series. It replaces the frozen
+Status: candidate, waits for review. The Windows and KDE runs passed. Not in patches/series.
+It replaces the frozen
 [v3](../server-keyed-mutex-handle-owner-v3/README.md). The design is explained
 on the page of [v2](../server-keyed-mutex-handle-owner-v2/README.md). The two
 other candidates apply on top of it unchanged.
@@ -27,7 +27,7 @@ acquire of a free mutex never waited and does not change.
 | Level | State |
 | --- | --- |
 | L0 | applies without fuzz, local build without warnings. Package build in CI: see the workflow runs |
-| L1 | behaviour measured for v3. **The changed Wine test has not run on Windows yet** |
+| L1 | the Wine test passes on Windows 10 and 11, x86_64 and i686, 0 failures |
 | L2 | win32u d3dkmt test, container: 0 failures, both architectures. Neighbouring suites open |
 | L3 | reuse.c, nested.sh (wineserver with AddressSanitizer) and registered.c: no wrong event, no error, nobody overtaken. key.c, close.c, handle.c, measure.c, handoff.c and timeout.c print the same as with v3 and Windows. K1-N4: see [review-v4.md](../../../docs/wine-repro/win32u-keyed-mutex-owner-exit/review-v4.md) |
 | L3 with ntsync | in a virtual machine with Linux 6.17: reuse.c shows no wrong event, both architectures. The new part of the Wine test fails with v3 and passes with v4, x86_64 |
