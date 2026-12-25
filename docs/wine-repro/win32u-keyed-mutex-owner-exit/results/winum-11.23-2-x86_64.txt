@@ -1,0 +1,57 @@
+case=release creator=survivor wait=before status=0x00000000 fence=8 data=11223346 prompt again=0x00000102 fence=0 data=11223346
+case=release creator=survivor wait=after status=0x00000000 fence=8 data=11223346 prompt release=0x00000000 again=0x00000000 fence=9 data=11223347
+case=release creator=owner wait=before status=0x00000000 fence=8 data=11223346 prompt again=0x00000102 fence=0 data=11223346
+case=release creator=owner wait=after status=0x00000000 fence=8 data=11223346 prompt release=0x00000000 again=0x00000000 fence=9 data=11223347
+case=thread_return creator=survivor wait=before status=0x00000102 fence=0 data=11223345 timed_out again=0x00000102 fence=0 data=11223345
+case=thread_return creator=survivor wait=after status=0x00000102 fence=0 data=11223345 timed_out release=0xc000000d again=0x00000102 fence=0 data=11223345
+case=thread_return creator=owner wait=before status=0x00000102 fence=0 data=11223345 timed_out again=0x00000102 fence=0 data=11223345
+case=thread_return creator=owner wait=after status=0x00000102 fence=0 data=11223345 timed_out release=0xc000000d again=0x00000102 fence=0 data=11223345
+case=thread_kill creator=survivor wait=before status=0x00000102 fence=0 data=11223345 timed_out again=0x00000102 fence=0 data=11223345
+case=thread_kill creator=survivor wait=after status=0x00000102 fence=0 data=11223345 timed_out release=0xc000000d again=0x00000102 fence=0 data=11223345
+case=thread_kill creator=owner wait=before status=0x00000102 fence=0 data=11223345 timed_out again=0x00000102 fence=0 data=11223345
+case=thread_kill creator=owner wait=after status=0x00000102 fence=0 data=11223345 timed_out release=0xc000000d again=0x00000102 fence=0 data=11223345
+case=process_exit creator=survivor wait=before status=0x00000102 fence=0 data=11223345 timed_out again=0x00000102 fence=0 data=11223345
+case=process_exit creator=survivor wait=after status=0x00000102 fence=0 data=11223345 timed_out release=0xc000000d again=0x00000102 fence=0 data=11223345
+case=process_exit creator=owner wait=before status=0x00000102 fence=0 data=11223345 timed_out again=0x00000102 fence=0 data=11223345
+case=process_exit creator=owner wait=after status=0x00000102 fence=0 data=11223345 timed_out release=0xc000000d again=0x00000102 fence=0 data=11223345
+case=process_kill creator=survivor wait=before status=0x00000102 fence=0 data=11223345 timed_out again=0x00000102 fence=0 data=11223345
+case=process_kill creator=survivor wait=after status=0x00000102 fence=0 data=11223345 timed_out release=0xc000000d again=0x00000102 fence=0 data=11223345
+case=process_kill creator=owner wait=before status=0x00000102 fence=0 data=11223345 timed_out again=0x00000102 fence=0 data=11223345
+case=process_kill creator=owner wait=after status=0x00000102 fence=0 data=11223345 timed_out release=0xc000000d again=0x00000102 fence=0 data=11223345
+measurement=COMPLETE
+0x557794a1cc80:1: d3dkmt mutex global=0x400009c2
+0x557794a20b90:1: d3dkmt mutex global=0x40000982
+0x557794a22850:1: d3dkmt mutex global=0x40000942
+0x557794a20f70:1: d3dkmt mutex global=0x40000902
+0x557794a1e050:1: d3dkmt mutex global=0x400008c2
+0x557794a21360:1: d3dkmt mutex global=0x40000882
+0x557794a229f0:1: d3dkmt mutex global=0x40000842
+0x557794a1e410:1: d3dkmt mutex global=0x40000802
+0x5577949c4d70:1: d3dkmt mutex global=0x400007c2
+0x557794a1e340:1: d3dkmt mutex global=0x40000782
+0x557794a22df0:1: d3dkmt mutex global=0x40000742
+0x557794a21cc0:1: d3dkmt mutex global=0x40000702
+0x557794a12880:1: d3dkmt mutex global=0x400006c2
+0x557794a21470:1: d3dkmt mutex global=0x40000682
+0x557794a1fd10:1: d3dkmt mutex global=0x40000642
+0x5577949f8d00:1: d3dkmt mutex global=0x40000602
+0x557794a1a510:1: d3dkmt mutex global=0x400005c2
+0x557794a182f0:1: d3dkmt mutex global=0x40000582
+0x557794a1d130:1: d3dkmt mutex global=0x40000542
+0x557794a22430:1: d3dkmt mutex global=0x40000502
+0x557794a21be0:1: d3dkmt mutex global=0x400004c2
+0x557794a1e5b0:1: d3dkmt mutex global=0x40000482
+0x557794a1d7f0:1: d3dkmt mutex global=0x40000442
+0x557794a1d720:1: d3dkmt mutex global=0x40000402
+0x5577949b6230:1: d3dkmt mutex global=0x400003c2
+0x5577949c4ec0:1: d3dkmt mutex global=0x40000382
+0x557794a1d8c0:1: d3dkmt mutex global=0x40000342
+0x557794a20600:1: d3dkmt mutex global=0x40000302
+0x557794a22650:1: d3dkmt mutex global=0x400002c2
+0x557794a1ed00:1: d3dkmt mutex global=0x40000282
+0x557794a1e4e0:1: d3dkmt mutex global=0x40000242
+0x5577949f9090:1: d3dkmt mutex global=0x40000202
+0x557794a0f380:1: d3dkmt mutex global=0x40000142
+0x557794a1be40:1: d3dkmt mutex global=0x40000102
+0x557794a166f0:1: d3dkmt mutex global=0x40000042
+0x5577949fa0d0:1: d3dkmt mutex global=0x40000002

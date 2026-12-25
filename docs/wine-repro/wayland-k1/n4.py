@@ -6,12 +6,16 @@ import subprocess
 import sys
 import time
 
-ISOLATED = ("present-resume", "present-loss")
+LOCK = ("lock-resume", "lock-before", "lock-after")
+ISOLATED = ("present-resume", "present-loss") + LOCK
 MODES = ISOLATED + ("resume", "async", "ancestor", "sync", "destroy", "loss")
 MARK = re.compile(rb"K1N4 (warm|pause|enter|returned|draw_error|burst_done|helper_done|gate_timeout|"
                   rb"parked|unparked|no_presenter|park_failed|park_timeout|ui_pumped|host_gone2|host_gone4|"
+                  rb"no_chain_lock|lock_failed|locked|signal|unlock|cpu_idle|cpu_busy|"
                   rb"helper_exit_[0-9]{1,10}|witness_failed|live2|live4|action|self_exit|destroyed|positioned|position_error|resume|done|helper_failed)\b")
 SLOT = re.compile(rb":d3dkmt:d3dkmt_swapchain_(queue_present|release_image) local \S+ index (0x[0-9a-f]+|[0-9]+)", re.I)
+THREAD = re.compile(rb"([0-9a-f]+:[0-9a-f]+):trace:d3dkmt:"
+                    rb"(d3dkmt_swapchain_acquire_image local|NtGdiDdDDI(Acquire|Release)KeyedMutex2 params) ", re.I)
 TAGS = {
     b":d3dkmt:wait_for_sync_cpu params ": "wait",
     b":d3dkmt:d3dkmt_swapchain_acquire_image remote swapchain host exited": "cancel",
@@ -38,6 +42,18 @@ def parse(line):
         if tag in line and (name != "send_pos" or b"msg 80000001 " in line):
             return name
     return None
+
+
+def mutex_call(line, producer):
+    """Return (producer thread, event) for the thread that acquires images."""
+    match = THREAD.match(line)
+    if not match:
+        return producer, None
+    if match[2].lower().startswith(b"d3dkmt_swapchain"):
+        return match[1], None
+    if match[1] != producer:
+        return producer, None
+    return producer, "mutex_enter" if match[3].lower() == b"acquire" else "mutex_leave"
 
 
 def slots(events):
@@ -100,10 +116,46 @@ def isolated_result(mode, rc, after):
     return "incomplete"
 
 
+def lock_result(mode, rc, after):
+    """H1. The host held the chain's mutex. Say where the producer ended up."""
+    signal = mode != "lock-before"
+    prefix = ["locked"] + ["signal"] * signal
+    if mode == "lock-resume":
+        prefix += ["unlock", "resume", "unparked"]
+    else:
+        prefix += ["self_exit"]
+    if "park_timeout" in after or [e for e in after if e in prefix] != prefix:
+        return "incomplete"
+    calls = [e for e in after if e in ("signal", "mutex_enter", "mutex_leave")]
+    if signal and calls[:2] != ["signal", "mutex_enter"]:
+        return "incomplete"
+    if mode == "lock-resume":
+        # The mutex was only granted once released, and nothing was freed by the test.
+        if "mutex_leave" not in after or after.index("mutex_leave") < after.index("unlock"):
+            return "incomplete"
+        rest = [e for e in after if e not in ("locked", "signal", "unlock", "mutex_enter", "mutex_leave", "wait")]
+        return isolated_result("present-resume", rc, rest)
+    if rc != 71:
+        return "incomplete"
+    if "draw_error" in after:
+        return "draw_error"
+    if "returned" in after:
+        return "returned_after_action"
+    if not all(e in after for e in ("host_gone2", "live2", "host_gone4", "live4")):
+        return "incomplete"
+    if "cpu_busy" in after:
+        return "retry_loop"
+    if "cpu_idle" not in after:
+        return "incomplete"
+    if not signal:
+        return "blocked_on_fence" if not calls else "incomplete"
+    return "blocked_on_mutex" if calls == ["signal", "mutex_enter"] else "still_in_draw"
+
+
 def candidate_check(mode, outcome, after, cancel_ms=None):
-    if mode == "present-resume":
+    if mode in ("present-resume", "lock-resume"):
         return outcome == "resumed" and "cancel" not in after
-    if mode != "present-loss" or outcome != "returned_after_action":
+    if mode not in ("present-loss", "lock-before", "lock-after") or outcome != "returned_after_action":
         return False
     if cancel_ms is None or not 0 <= cancel_ms <= 1000:
         return False
@@ -115,7 +167,8 @@ def candidate_check(mode, outcome, after, cancel_ms=None):
 
 def observe(mode, presenter, path, candidate=False):
     isolated = mode in ISOLATED
-    loss = mode.endswith("loss")
+    loss = mode.endswith("loss") or mode in ("lock-before", "lock-after")
+    producer = None
     control = Path("n4-go")
     if control.exists() or Path.cwd() != Path(os.environ["WINEPREFIX"]) / "drive_c":
         raise RuntimeError("Expected a fresh trial drive")
@@ -142,6 +195,11 @@ def observe(mode, presenter, path, candidate=False):
                 partial = lines.pop()
                 for line in lines:
                     event = parse(line)
+                    if mode in LOCK:
+                        producer, call = mutex_call(line, producer)
+                        # The warmup and burst take it briefly every time.
+                        if call and "locked" in events:
+                            events.append(call)
                     if event and (event not in ("wayland", "x11") or event not in events):
                         events.append(event)
                         if event == "self_exit":
@@ -193,7 +251,8 @@ def observe(mode, presenter, path, candidate=False):
         (not loss and rc in (0, 27, None) and "position_error" not in after))
     result = ""
     if isolated:
-        outcome = isolated_result(mode, rc, after) if status == "waiting" else "incomplete"
+        judge = lock_result if mode in LOCK else isolated_result
+        outcome = judge(mode, rc, after) if status == "waiting" else "incomplete"
         complete = complete and outcome not in ("incomplete", "timeout")
         result = f"result={outcome} "
         if loss:
@@ -202,7 +261,8 @@ def observe(mode, presenter, path, candidate=False):
         if candidate:
             passed = complete and candidate_check(mode, outcome, after, cancel_ms)
             result += f"progress_check={int(passed)} "
-            complete = passed
+            if mode not in LOCK:  # H1 reports a known gap without failing the run.
+                complete = passed
     exit_code = "deadline" if rc is None else str(rc)
     print(f"mode={mode} gate={status} host_exit={exit_code} observed_ms={elapsed} "
           f"{result}chains={events.count('chain')} wait_calls={events.count('wait')} "

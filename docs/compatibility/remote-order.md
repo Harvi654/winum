@@ -158,7 +158,9 @@ kept the UI pumping. A19 resumed on both architectures when the presenter
 was released. With the same full queue and an abrupt host exit, the helper
 confirmed host loss and a live fourth draw at both checks. No return was
 observed within the five-second observation window. Keep host-loss recovery
-open for integration. This does not establish a permanent wait, a B12
+open for integration. The [host exit candidate](../wine-repro/wayland-k1/n4.md#paired-m1-result)
+later ended that wait on both architectures. A host that exits while
+holding the chain mutex [still blocks the producer](../wine-repro/wayland-k1/n4.md#h1-host-exit-with-the-chain-mutex-held). This does not establish a permanent wait, a B12
 result or a cause of AutoCAD or Inventor freezes.
 
 The [CPU wait](https://github.com/wine-mirror/wine/blob/6a4bd25bb98dd0a840bef4a5ee8e8f4e07f3a987/dlls/win32u/d3dkmt.c#L1964-L1995)

@@ -196,3 +196,9 @@ print("fixture=" + sys.argv[1] + "/" + sys.argv[2])
                             stdout=subprocess.PIPE, text=True, check=True)
     assert result.stdout.count("fixture=present-resume/host-exit") == 2
     assert result.stdout.count("fixture=present-loss/host-exit") == 2
+
+    result = subprocess.run(["bash", script, root, "--host-exit", "--n4a-lock"], env=env,
+                            stdout=subprocess.PIPE, text=True, check=True)
+    assert [s for s in result.stdout.splitlines() if s.startswith("fixture=")] == [
+        "fixture=lock-resume/host-exit", "fixture=lock-before/host-exit", "fixture=lock-after/host-exit"] * 2
+    assert subprocess.run(["bash", script, root, "--a09", "--n4a-lock"], env=env).returncode == 2

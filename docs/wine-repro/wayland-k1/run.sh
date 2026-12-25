@@ -3,7 +3,7 @@
 set -euo pipefail
 repo=Harvi654/winum
 name=winum-11.23-2-x86_64
-root=$(realpath "${1:?usage: run.sh WORK_DIRECTORY [--download-only|--rgb10|--b01|--a01-b01|--a09|--a09-a19|--host-exit] [--default-routing|--hide|--repaint|--auto|--n3|--n4|--n4a]}")
+root=$(realpath "${1:?usage: run.sh WORK_DIRECTORY [--download-only|--rgb10|--b01|--a01-b01|--a09|--a09-a19|--host-exit] [--default-routing|--hide|--repaint|--auto|--n3|--n4|--n4a|--n4a-lock]}")
 program=k1
 routing=forced
 modes=(original alpha8)
@@ -16,6 +16,12 @@ if [[ $# == 3 && $3 == --n4a && ( $2 == --a09-a19 || $2 == --host-exit ) ]]; the
     n3=1
     routing=default
     scenarios=(present-resume present-loss)
+    set -- "$1" "$2"
+elif [[ $# == 3 && $3 == --n4a-lock && ( $2 == --a09-a19 || $2 == --host-exit ) ]]; then
+    n4=2
+    n3=1
+    routing=default
+    scenarios=(lock-resume lock-before lock-after)
     set -- "$1" "$2"
 elif [[ $# == 3 && $3 == --n4 && ( $2 == --a09 || $2 == --a09-a19 ) ]]; then
     n4=1

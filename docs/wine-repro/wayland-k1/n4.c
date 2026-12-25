@@ -49,11 +49,84 @@ static BOOL park_presenter(HWND host)
     return TRUE;
 }
 
+/* H1 only. Hold the swapchain's keyed mutex the way release_image does.
+ * The public opens find it in this fresh prefix: the only mutex with four
+ * bytes of runtime data, followed directly by the swapchain's fence. */
+struct open_mutex { UINT global, local; void *data; UINT size; };
+struct open_sync { UINT global, local; UINT64 reserved[8]; };
+struct acquire_mutex { UINT local; UINT64 key; LARGE_INTEGER *timeout; UINT64 fence; void *data; UINT size; };
+struct release_mutex { UINT local; UINT64 key; UINT64 fence; void *data; UINT size; };
+struct signal_sync { UINT device, count; const UINT *objects; const UINT64 *values; UINT flags; };
+static LONG (WINAPI *p_open_mutex)(struct open_mutex *);
+static LONG (WINAPI *p_open_sync)(struct open_sync *);
+static LONG (WINAPI *p_acquire_mutex)(struct acquire_mutex *);
+static LONG (WINAPI *p_release_mutex)(struct release_mutex *);
+static LONG (WINAPI *p_signal_sync)(const struct signal_sync *);
+static UINT chain_mutex, chain_sync, chain_state;
+static UINT64 chain_fence;
+
+static BOOL find_chain_lock(void)
+{
+    HMODULE gdi = GetModuleHandleW(L"gdi32.dll");
+    unsigned i, found = 0;
+    union { FARPROC proc; void *ptr; } u;
+#define GET(var, name) u.proc = GetProcAddress(gdi, name); memcpy(&var, &u.ptr, sizeof(var)); if (!var) return FALSE
+    GET(p_open_mutex, "D3DKMTOpenKeyedMutex2");
+    GET(p_open_sync, "D3DKMTOpenSynchronizationObject");
+    GET(p_acquire_mutex, "D3DKMTAcquireKeyedMutex2");
+    GET(p_release_mutex, "D3DKMTReleaseKeyedMutex2");
+    GET(p_signal_sync, "D3DKMTSignalSynchronizationObjectFromCpu");
+#undef GET
+    for (i = 0; i < 256; ++i)
+    {
+        UINT state = ~0u, global = 0x40000002 | (i << 6);
+        struct open_mutex mutex = {global, 0, &state, sizeof(state)};
+        struct open_sync sync = {global + 0x40, 0, {0}};
+        if (p_open_mutex(&mutex) || state > 7) continue;
+        if (p_open_sync(&sync)) return FALSE;
+        chain_mutex = mutex.local;
+        chain_sync = sync.local;
+        found++;
+    }
+    return found == 1;
+}
+
+static BOOL lock_chain(void)
+{
+    LARGE_INTEGER timeout;
+    struct acquire_mutex args = {chain_mutex, 0, &timeout, 0, &chain_state, sizeof(chain_state)};
+    timeout.QuadPart = -10000000;
+    if (p_acquire_mutex(&args) || chain_state) return FALSE; /* No free slot is expected. */
+    chain_fence = args.fence + 1;
+    return TRUE;
+}
+
+static BOOL signal_chain(void)
+{
+    struct signal_sync args = {0, 1, &chain_sync, &chain_fence, 0};
+    return !p_signal_sync(&args);
+}
+
+static BOOL unlock_chain(void)
+{
+    struct release_mutex args = {chain_mutex, 0, chain_fence, &chain_state, sizeof(chain_state)};
+    return !p_release_mutex(&args);
+}
+
 static HANDLE fourth_start, owner;
 static LONG in_fourth;
 
+static ULONGLONG owner_cpu(void)
+{
+    FILETIME created, exited, kernel, user;
+    if (!GetThreadTimes(owner, &created, &exited, &kernel, &user)) return 0;
+    return (((ULONGLONG)kernel.dwHighDateTime << 32) | kernel.dwLowDateTime) +
+           (((ULONGLONG)user.dwHighDateTime << 32) | user.dwLowDateTime);
+}
+
 static DWORD WINAPI check_owner(void *unused)
 {
+    ULONGLONG cpu = 0;
     if (WaitForSingleObject(fourth_start, 20000) != WAIT_OBJECT_0) return 0;
     for (int i = 0; i < 2; ++i)
     {
@@ -62,6 +135,9 @@ static DWORD WINAPI check_owner(void *unused)
         if (host_process && WaitForSingleObject(host_process, 0) == WAIT_OBJECT_0)
             mark(i ? "host_gone4" : "host_gone2");
         mark(i ? "live4" : "live2");
+        /* Separate a sleeping wait from a retry loop, over the last two seconds. */
+        if (i) mark(owner_cpu() - cpu > 5000000 ? "cpu_busy" : "cpu_idle");
+        cpu = owner_cpu();
     }
     return 0;
 }
@@ -83,7 +159,7 @@ static int burst(HWND host, BOOL isolated)
     view = gl_child(host, 40, 240);
     if (!view || !setup_gl(view, &dc, &rc)) return 10;
     fourth_start = CreateEventW(NULL, TRUE, FALSE, NULL);
-    owner = OpenThread(SYNCHRONIZE, FALSE, GetCurrentThreadId());
+    owner = OpenThread(SYNCHRONIZE | THREAD_QUERY_INFORMATION, FALSE, GetCurrentThreadId());
     if (!fourth_start || !owner) return 15;
     HANDLE monitor = CreateThread(NULL, 0, check_owner, NULL, 0, NULL);
     if (!monitor) return 16;
@@ -166,7 +242,9 @@ static int exercise(const char *mode)
     WCHAR cmd[128];
     HWND host;
     DWORD start;
-    BOOL isolated = !strcmp(mode, "present-loss") || !strcmp(mode, "present-resume");
+    BOOL lock = !strncmp(mode, "lock-", 5);
+    BOOL isolated = lock || !strcmp(mode, "present-loss") || !strcmp(mode, "present-resume");
+    BOOL loss = !strcmp(mode, "present-loss") || (lock && strcmp(mode, "lock-resume"));
     BOOL ok, pumped = FALSE;
     host = CreateWindowW(L"K1Host", L"K1-N4", WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN | WS_VISIBLE,
                          80, 80, 500, 360, NULL, NULL, GetModuleHandleW(NULL), NULL);
@@ -176,9 +254,10 @@ static int exercise(const char *mode)
     if (!CreateProcessW(L"C:\\order-helper.exe", cmd, NULL, NULL, TRUE, 0, NULL, NULL, &si, &pi)) return 21;
     CloseHandle(pi.hThread);
     helper_pid = pi.dwProcessId;
-    if (!strcmp(mode, "present-loss") && !start_witness(pi.hProcess)) return 33;
+    if (loss && !start_witness(pi.hProcess)) return 33;
     if (!pump(pi.hProcess, 1, 15000, FALSE) || !pump(pi.hProcess, 0, 400, FALSE)) return 22;
     if (isolated && !park_presenter(host)) { mark("park_failed"); return 28; }
+    if (lock && !find_chain_lock()) { mark("no_chain_lock"); return 34; }
     mark("pause");
     if (!PostMessageW(child, STEP, 1, 0)) return 23;
     start = GetTickCount();
@@ -191,7 +270,24 @@ static int exercise(const char *mode)
         else if (!pumped && GetTickCount() - start >= 100) { mark("ui_pumped"); pumped = TRUE; }
     }
     mark("action");
-    if (!strcmp(mode, "loss") || !strcmp(mode, "present-loss"))
+    if (lock)
+    {
+        if (!lock_chain()) { mark("lock_failed"); return 35; }
+        mark("locked");
+        if (strcmp(mode, "lock-before"))
+        {
+            mark("signal"); /* First, the producer may run before the call returns. */
+            if (!signal_chain()) { mark("lock_failed"); return 35; }
+            Sleep(300); /* The producer wakes and asks for the mutex. */
+        }
+        if (!strcmp(mode, "lock-resume"))
+        {
+            mark("unlock");
+            if (!unlock_chain()) { mark("lock_failed"); return 35; }
+            Sleep(300); /* Nothing was freed, so it waits for an image again. */
+        }
+    }
+    if (!strcmp(mode, "loss") || loss)
     {
         mark("self_exit");
         TerminateProcess(GetCurrentProcess(), 71);
