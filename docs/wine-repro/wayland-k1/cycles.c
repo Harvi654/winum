@@ -3,6 +3,7 @@
  * mutex of the swapchain. cycles.py runs this and judges the trace.
  * AI-assisted (Claude), original code; LGPL-2.1-or-later. */
 #define N4_NO_MAIN
+#pragma GCC diagnostic ignored "-Wunused-function" /* n4.c has more than we use */
 #include "n4.c"
 
 #define WARM 4
