@@ -1,7 +1,6 @@
 # Keyed mutex that belongs to a handle, v3
 
-Status: candidate, waits for review, the Windows run of its Wine test and the
-KDE run. Not in patches/series. It replaces the frozen
+Status: candidate, waits for review. Not in patches/series. It replaces the frozen
 [v2](../server-keyed-mutex-handle-owner-v2/README.md), whose page explains
 the design. The two other candidates apply on top of it unchanged.
 
@@ -25,10 +24,10 @@ has ended.
 
 | Level | State |
 | --- | --- |
-| L0 | applies without fuzz, local build without warnings. Package build in CI |
-| L1 | all values [measured](../../../docs/wine-repro/win32u-keyed-mutex-owner-exit/review-v3.md) on Windows 10 and 11. **The changed Wine test has not run there** |
+| L0 | applies without fuzz, local build without warnings. Package build in CI passed |
+| L1 | all values [measured](../../../docs/wine-repro/win32u-keyed-mutex-owner-exit/review-v3.md) on Windows 10 and 11. The Wine test passed there, both architectures: 1216 tests and 46 in the handover process, 0 failures, 2 skipped (software renderer) |
 | L2 | win32u d3dkmt test, container: 0 failures, both architectures, also three times each with eight busy processes on four cores. Neighbouring suites open |
-| L3 | measure.c, handle.c, close.c, key.c, handoff.c and timeout.c print the Windows output. leak.c: nothing stays behind. relay.c: no missed wake. alloc.c: a failed request leaves the mutex free. K1-N4: all seven scenarios pass |
+| L3 | measure.c, handle.c, close.c, key.c, handoff.c and timeout.c print the Windows output. leak.c: nothing stays behind. relay.c: no missed wake. alloc.c: a failed request leaves the mutex free. K1-N4: all seven scenarios pass in the container, and on KDE Wayland with an AMD GPU (fourteen of fourteen) |
 | L4, L5 | open |
 
 The container has no GPU and no /dev/ntsync.

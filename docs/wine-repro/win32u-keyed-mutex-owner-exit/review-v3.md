@@ -17,7 +17,7 @@ All three stay frozen for comparison. The fixes are in
 | R08 killed waiters leave objects behind | reproduced, measured on Windows, fixed in v3 |
 | R09 observer accepts a chain without proof | reproduced and fixed. The KDE logs passed again |
 | R10 allocation failure after the mutex changed hands | first path reproduced, both fixed in v3 |
-| R11 Wine test lifetime and pending evidence | rewritten in v3. Windows run open |
+| R11 Wine test lifetime and pending evidence | rewritten in v3, passed on Windows 10 and 11 |
 | R12 timeout before the release | measured. Windows and Wine are the same, no change |
 
 ## R08: what a killed waiter leaves behind
@@ -152,8 +152,11 @@ in 800 rounds. Nothing changes.
 ## Windows run
 
 Done on 2026-12-25 with the artifact win32u-keyed-mutex-waits from
-[waits.list](waits.list). The changed Wine test is in the artifact
-win32u-keyed-mutex-l1 and has not run yet.
+[waits.list](waits.list). The changed Wine test ran on the same
+day on both systems and architectures: 0 failures, and no second attempt in
+the handover test.
+
+The next review starts at [review-request-v4.md](review-request-v4.md).
 
 ## Still open
 
