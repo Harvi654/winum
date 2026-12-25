@@ -11,7 +11,7 @@ answer, and none is in patches/series. Each finding was checked first.
 | R16, R17 | closed, continued as R18 to R20 | see below |
 | R18 | defect of the observer | negative test, then fixed |
 | R19 | defect of the observer | negative tests, then fixed |
-| R20 | defect of the test program | fixed, needs a new Windows run |
+| R20 | defect of the test program | fixed, run again on Windows 10 and 11 |
 | R21 | correct. submit.c is not fully valid Vulkan | wording corrected, second reproducer still to do |
 | R22 | correct. The claim went too far | wording corrected |
 | R23 | defect of unpatched Wine, seen at run time in the container | regression added, no fix yet |
@@ -46,7 +46,9 @@ not trace their results, and ignores the result of the last one.
 
 Replay of 38 stored container logs: the old and the new observer give the
 same outcome for each, 11 recovered and 27 incomplete (mostly starts with two
-chains). The KDE logs have to be replayed on the machine that has them.
+chains). The eight stored KDE cases of server v4 and trial v5 (2026-12-25,
+AMD RADV) all replay as recovered: lock-owned with three refused releases of
+the old chain, present-reparent with none.
 
 ## R20: registered.c
 
@@ -56,10 +58,9 @@ an unexpected count. A round in which the waiter was not seen waiting lets no
 newcomer in and is counted separately.
 
 Wine with v4, both architectures: 200 of 200 rounds kept, running and
-suspended, everything else 0. **The Windows result of 2026-12-25 comes from
-the old version.** It reported no newcomer error and nobody
-overtaken, but it did not check that the waiter was really suspended. The new
-version still has to run there.
+suspended, everything else 0. Windows 10 and 11, both architectures, the new
+version: the same, 1600 of 1600 rounds kept, control=1. The older Windows
+result did not check that the waiter was really suspended.
 
 On Windows the thread state says that the thread waits, not for what. It
 supports the result and does not prove it.
@@ -101,14 +102,20 @@ two chains were created. That is too few to compare the builds.
 
 [run-heap.sh](../wayland-k1/run-heap.sh) repeats one scenario in turn with and
 without the candidates, plain and with the malloc checks of glibc, and records
-the exit code after "K1N4 done". It is meant for KDE, where the scenario starts
-reliably. The cause is still **unknown**.
+the exit code after "K1N4 done". On KDE with AMD RADV (2026-12-25) all 200 runs
+reached the end with exit code 0 and without a heap error: 25 for each of the
+two builds, both architectures, plain and with the checks.
+
+So nothing points to the candidates, and nothing was seen on a real driver.
+With no error in 100 runs of the candidates, a rate above about 3 percent is
+unlikely there. The cause of the two container cases stays **unknown**. They
+came from the software renderer, which was not compared further.
 
 ## Still open
 
-The Windows run of registered.c, the replay of the KDE logs, the heap runs on
-KDE, the second Vulkan reproducer. Separate patches with tests for the three
+The second Vulkan reproducer. Separate patches with tests for the three
 defects before R04, for R04 and for R23. For the first one, upstream has
 b58c81c3f6 (get_fd) and 82ed136ab4 (closes the descriptor in
-d3dkmt_sync_destroy); both belong together. The other points at the end of
-[review-v4.md](review-v4.md) are unchanged.
+d3dkmt_sync_destroy); both belong together. What became of the other
+points at the end of review-v4.md is in
+[review-request-v6.md](review-request-v6.md).
