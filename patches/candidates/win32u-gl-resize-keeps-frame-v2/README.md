@@ -35,4 +35,7 @@ otherwise:** the errors are gone, the page is still scrambled at times. See [win
 - If the import fails, the image is still queued with its old contents.
 - The other open points of v1.
 
+Windows 10 and 11 (GDI Generic) keep the frame at the left and at the **bottom**, [measured](../../../docs/wine-repro/windows-measure-gl-2026-12-26/README.md)
+on 2026-12-26. This patch keeps it at the left and at the top. To be changed in a new version, after it is known what a driver of a graphics card does.
+
 <!-- winum-test: pending: differs from Windows in the alignment, formats not measured -->

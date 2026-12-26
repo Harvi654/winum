@@ -1,0 +1,218 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] win32u: Keep the OpenGL drawable of a window of another process.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted upstream.
+The graphics process of a browser draws into a window that belongs to another
+process. win32u keeps the drawable and the size of a window in the process that
+owns it, so this one lost both:
+
+- When the context was made current elsewhere, the drawable was thrown away with the frame in it.
+  Back in the window it got new buffers with undefined contents, and SwapBuffers showed them.
+- It learned a new size of the window only in SwapBuffers. The first frame after a change was
+  drawn into buffers of the old size.
+
+Keep such drawables in a list of the process, until the window is gone. Ask for the size of such
+a window where a changed size is noticed otherwise, in the flush, with one request
+to the server. Windows of the own process do not change.
+
+v2, 2026-12-26, after the tenth review: the drawables of windows that are gone are released after
+each swap and each change of the current window, not only when another drawable is needed. The check
+reads shared memory, it does not ask the server.
+---
+diff --git a/dlls/win32u/opengl.c b/dlls/win32u/opengl.c
+--- a/dlls/win32u/opengl.c
++++ b/dlls/win32u/opengl.c
+@@ -432,10 +432,15 @@
+ 
+ static void opengl_drawable_flush( struct opengl_drawable *drawable, int interval, UINT flags )
+ {
++    HWND hwnd;
++
+     if (!drawable->funcs->flush) return;
+ 
+-    if (get_client_surface_window( drawable->client ) != NULL)
++    if ((hwnd = get_client_surface_window( drawable->client )) != NULL)
+     {
++        /* nobody tells us when another process changes its window */
++        if (!is_current_process_window( hwnd ) && client_surface_size_changed( drawable->client )) client_surface_update( drawable->client );
++
+         if (client_surface_get_size( drawable->client, &drawable->virtual_size, &drawable->monitor_size ))
+             flags |= GL_FLUSH_UPDATED;
+ 
+@@ -2353,12 +2358,81 @@
+     return format > 0 ? format : 0;
+ }
+ 
++/* The drawables that this process uses in the windows of other processes. There is no WND to keep them in. */
++struct foreign_window
++{
++    struct list entry;
++    HWND hwnd;
++    struct opengl_drawable *current_drawable;
++    struct opengl_drawable *unused_drawable;
++};
++
++static struct list foreign_windows = LIST_INIT( foreign_windows );
++static pthread_mutex_t foreign_windows_lock = PTHREAD_MUTEX_INITIALIZER;
++
++/* exchange a drawable of a window of another process, foreign_windows_lock must be held */
++static struct opengl_drawable *exchange_foreign_drawable( HWND hwnd, struct opengl_drawable *drawable, BOOL current )
++{
++    struct opengl_drawable **ptr, *old;
++    struct foreign_window *window;
++
++    LIST_FOR_EACH_ENTRY( window, &foreign_windows, struct foreign_window, entry )
++        if (window->hwnd == hwnd) break;
++
++    if (&window->entry == &foreign_windows)
++    {
++        if (!drawable || !(window = calloc( 1, sizeof(*window) ))) return NULL;
++        window->hwnd = hwnd;
++        list_add_tail( &foreign_windows, &window->entry );
++    }
++
++    ptr = current ? &window->current_drawable : &window->unused_drawable;
++    old = *ptr;
++    if ((*ptr = drawable)) opengl_drawable_add_ref( drawable );
++    return old;
++}
++
++/* nobody tells us when another process destroys its window either */
++static void release_destroyed_foreign_windows(void)
++{
++    struct list destroyed = LIST_INIT( destroyed );
++    struct foreign_window *window, *next;
++
++    if (list_empty( &foreign_windows )) return;
++
++    pthread_mutex_lock( &foreign_windows_lock );
++    LIST_FOR_EACH_ENTRY_SAFE( window, next, &foreign_windows, struct foreign_window, entry )
++    {
++        if (is_window( window->hwnd )) continue;
++        list_remove( &window->entry );
++        list_add_tail( &destroyed, &window->entry );
++    }
++    pthread_mutex_unlock( &foreign_windows_lock );
++
++    LIST_FOR_EACH_ENTRY_SAFE( window, next, &destroyed, struct foreign_window, entry )
++    {
++        TRACE( "hwnd %p\n", window->hwnd );
++        if (window->current_drawable) opengl_drawable_release( window->current_drawable );
++        if (window->unused_drawable) opengl_drawable_release( window->unused_drawable );
++        free( window );
++    }
++}
++
+ void set_window_opengl_drawable( HWND hwnd, struct opengl_drawable *new_drawable, BOOL current )
+ {
+     struct opengl_drawable *old_drawable = NULL;
+     WND *win;
+ 
+-    if (hwnd && (win = get_win_ptr( hwnd )) && win != WND_DESKTOP && win != WND_OTHER_PROCESS)
++    if (hwnd && (win = get_win_ptr( hwnd )) == WND_OTHER_PROCESS)
++    {
++        if (is_window( hwnd ))
++        {
++            pthread_mutex_lock( &foreign_windows_lock );
++            old_drawable = exchange_foreign_drawable( hwnd, new_drawable, current );
++            pthread_mutex_unlock( &foreign_windows_lock );
++        }
++    }
++    else if (hwnd && win && win != WND_DESKTOP)
+     {
+         struct opengl_drawable **ptr = current ? &win->current_drawable : &win->unused_drawable;
+         old_drawable = *ptr;
+@@ -2374,7 +2448,16 @@
+     struct opengl_drawable *drawable = NULL;
+     WND *win;
+ 
+-    if ((win = get_win_ptr( hwnd )) && win != WND_DESKTOP && win != WND_OTHER_PROCESS)
++    if ((win = get_win_ptr( hwnd )) == WND_OTHER_PROCESS)
++    {
++        struct foreign_window *window;
++
++        pthread_mutex_lock( &foreign_windows_lock );
++        LIST_FOR_EACH_ENTRY( window, &foreign_windows, struct foreign_window, entry )
++            if (window->hwnd == hwnd && (drawable = window->current_drawable)) opengl_drawable_add_ref( drawable );
++        pthread_mutex_unlock( &foreign_windows_lock );
++    }
++    else if (win && win != WND_DESKTOP)
+     {
+         if ((drawable = win->current_drawable)) opengl_drawable_add_ref( drawable );
+         release_win_ptr( win );
+@@ -2399,7 +2482,13 @@
+     struct opengl_drawable *drawable = NULL;
+     WND *win;
+ 
+-    if ((win = get_win_ptr( hwnd )) && win != WND_DESKTOP && win != WND_OTHER_PROCESS)
++    if ((win = get_win_ptr( hwnd )) == WND_OTHER_PROCESS)
++    {
++        pthread_mutex_lock( &foreign_windows_lock );
++        drawable = exchange_foreign_drawable( hwnd, NULL, FALSE );
++        pthread_mutex_unlock( &foreign_windows_lock );
++    }
++    else if (win && win != WND_DESKTOP)
+     {
+         drawable = win->unused_drawable;
+         win->unused_drawable = NULL;
+@@ -2930,6 +3019,7 @@
+         opengl_drawable_release( draw );
+         set_window_opengl_drawable( read->hwnd, read, FALSE );
+         opengl_drawable_release( read );
++        release_destroyed_foreign_windows();
+ 
+         return TRUE;
+     }
+@@ -2948,6 +3038,7 @@
+     NtCurrentTeb()->glContext = context;
+ 
+     if (!context->initialized) opengl_context_init( context );
++    release_destroyed_foreign_windows();
+     return TRUE;
+ }
+ 
+@@ -3414,6 +3505,7 @@
+     opengl_drawable_flush( draw, interval, 0 );
+     ret = opengl_drawable_swap( draw );
+     opengl_drawable_release( draw );
++    release_destroyed_foreign_windows();
+ 
+     return ret;
+ }
+diff --git a/dlls/win32u/win32u_private.h b/dlls/win32u/win32u_private.h
+--- a/dlls/win32u/win32u_private.h
++++ b/dlls/win32u/win32u_private.h
+@@ -357,6 +357,7 @@
+ extern void client_surface_update( struct client_surface *surface );
+ extern BOOL client_surface_set_color_space( struct client_surface *surface, VkColorSpaceKHR color_space );
+ extern BOOL client_surface_get_size( struct client_surface *surface, SIZE *virtual_size, SIZE *monitor_size );
++extern BOOL client_surface_size_changed( struct client_surface *surface );
+ extern void use_window_client_surface( struct client_surface *surface, BOOL use );
+ extern struct client_surface *get_unused_client_surface( HWND hwnd, int format, BOOL raw );
+ extern SIZE get_client_swapchain_size( HWND toplevel, HWND hwnd );
+diff --git a/dlls/win32u/window.c b/dlls/win32u/window.c
+--- a/dlls/win32u/window.c
++++ b/dlls/win32u/window.c
+@@ -478,6 +478,22 @@
+     return updated;
+ }
+ 
++/* check only the size, with a single request to the server */
++BOOL client_surface_size_changed( struct client_surface *surface )
++{
++    BOOL changed = FALSE;
++    RECT rect;
++    HWND hwnd;
++
++    pthread_mutex_lock( &surfaces_lock );
++    if ((hwnd = surface->hwnd) && get_client_rect( hwnd, &rect, get_dpi_for_window( hwnd ) ))
++        changed = rect.right - rect.left != surface->virtual_rect.right - surface->virtual_rect.left ||
++                  rect.bottom - rect.top != surface->virtual_rect.bottom - surface->virtual_rect.top;
++    pthread_mutex_unlock( &surfaces_lock );
++
++    return changed;
++}
++
+ SIZE get_client_swapchain_size( HWND toplevel, HWND hwnd )
+ {
+     RECT monitor, rect = get_client_surface_rects( toplevel, hwnd, &monitor );

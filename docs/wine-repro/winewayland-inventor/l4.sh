@@ -11,6 +11,7 @@
 #          pr14-core-3  the same with two of the patches in a newer version
 #          pr14-core-4  the same with fixes for the scrambled Home page and for rare failures, after the eighth review
 #          pr14-core-5  the same with two more fixes for the Home page: windows of another process, and separate images
+#          pr14-core-6  the same with leaks and a hang after failures corrected, after the tenth review
 # DRIVER   x11 | wayland
 # WEBVIEW  normal     as installed: the Home page is drawn without the GPU and never uses the core
 #          gl         the Home page is drawn with OpenGL by another process: this uses the core
@@ -25,7 +26,7 @@
 # project makes for X11, to see the empty Home page again.
 set -euo pipefail
 umask 077
-usage() { sed -n '4,25p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
+usage() { sed -n '4,26p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
 [[ $# == 4 ]] || usage
 root=$(realpath "$1") build=$2 driver=$3 webview=$4
 [[ $driver == x11 || $driver == wayland ]] || usage
@@ -52,6 +53,8 @@ case $build in
     pr14-core-4) run=51974663908 revision=0a03e1ebc0f319decb934c93fd290615aa32c7c4 workflow=test-pr14-comparison.yml artifact=$build
         expect="trial-variant: $build" ;;
     pr14-core-5) run=51986439350 revision=220548657eaa5b986d8988942d11391cfa40a9ce workflow=test-pr14-comparison.yml artifact=$build
+        expect="trial-variant: $build" ;;
+    pr14-core-6) run=0 revision=0 workflow=test-pr14-comparison.yml artifact=$build
         expect="trial-variant: $build" ;;
     *) usage ;;
 esac
@@ -131,7 +134,7 @@ arguments='--no-sandbox --enable-unsafe-swiftshader --use-angle=swiftshader --di
 if [[ $webview == gl ]]; then arguments='--no-sandbox --ignore-gpu-blocklist --use-angle=gl'; fi
 egl=N
 # Since pr14-core-2 the builds have win32u-egl-required-driver. They are tested with the setting as the project makes it.
-if [[ $driver == wayland && $build != pr14-core-[2345] ]]; then egl=${L4_EGL:-Y}; fi
+if [[ $driver == wayland && $build != pr14-core-[23456] ]]; then egl=${L4_EGL:-Y}; fi
 page_log="$prefix/drive_c/l4-webview.log"
 rm -f "$page_log"
 if [[ $trace == home ]]; then arguments+=' --enable-logging --log-file=C:\l4-webview.log'; fi

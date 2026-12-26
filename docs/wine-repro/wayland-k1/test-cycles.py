@@ -19,7 +19,7 @@ def log(end="kill", images=None, handles=None, closed=32, codes=None, edit=None,
     warm = WARM.get(end, 1)
     # the late ones lost frames, the last ones had no presenter
     images = images or {"late": [12] + [11] * 15, "vanish": [14] * 16, "busy": [12, 14, 14, 14], "allowed": [12, 15], "denied": [12, 15],
-                        "pair": [12, 12, 23], "open": [12] * 3}.get(end, draws)
+                        "pair": [12, 12, 23], "open": [12] * 3, "export": [12, 12, 6]}.get(end, draws)
     draws = draws or [n + 3 for n in images]    # two requests and one acquire are refused
     codes = codes or want_codes
     alone = end in ("allowed", "denied")
@@ -56,6 +56,8 @@ def log(end="kill", images=None, handles=None, closed=32, codes=None, edit=None,
         elif lack and not gone and end != "vanish":
             for _ in range(lack):
                 out += request(p, n) + ["wait"]    # the first one, while the presenter starts
+                if end == "export":
+                    out += [host_works(n), "K1N4 fault export 0020:0150", "wait"]
         if end == "open" and tested:
             out.append(f"K1N4 idle handles={idle}")
         # the other thread asks while the first one still waits
@@ -207,11 +209,11 @@ assert problems("foreign", handles=leak, closed=35) == ["handles"]
 assert problems(closed=39) == ["handles"]
 assert problems("reuse", shared={}) == ["setup"]
 # The first swapchain stayed until its images were shown, after the second one was created. Or they were shown before that.
-def stayed(lines):
+def stayed(lines, slots=(0, 1)):
     i = next(i for i, l in enumerate(lines) if "swapchain_destroy local 0x40" in l)
     gone = lines.pop(i)
     j = next(j for j, l in enumerate(lines) if "Created swapchain 0x7f/0x80 " in l) + 1
-    lines[j:j] = give_back(0x40, 0) + give_back(0x40, 1) + [gone]
+    lines[j:j] = give_back(0x40, slots[0]) + give_back(0x40, slots[1]) + [gone]
 assert problems("reuse", shared={}, edit=stayed) == []
 assert problems("reuse", shared={}, edit=lambda l: [stayed(l), l.remove(next(x for x in l if "release_image local 0x40 index 1" in x))]) != []
 # On KDE the presenter was faster than the second producer, so the old images did not meet the new swapchain.
@@ -220,6 +222,14 @@ def shown(lines):
     for slot in (1, 0):
         lines[i:i] = [f"0020:0150:trace:d3dkmt:{x}" for x in (f"d3dkmt_swapchain_release_image local 0x40 index {slot}",
                       "NtGdiDdDDIAcquireKeyedMutex2 params 0x1", "NtGdiDdDDIReleaseKeyedMutex2 params 0x1")]
+# On a busy machine the first request already gave up, and its swapchain was made and destroyed. That changes nothing.
+def late_start(lines):
+    stayed(lines, (2, 0))
+    first = f"toplevel 0x1 hwnd 0x2 request {1 << 32 | 0x100:#x}"
+    lines[1:1] = [f"0020:0150:trace:wgl:create_opengl_swapchain {first}", f"{HOST}d3dkmt_swapchain_create Created swapchain 0x7f/0x6000 global 0x6002",
+                  f"0020:0150:trace:wgl:cancel_opengl_swapchains {first}", f"{HOST}d3dkmt_swapchain_destroy local 0x6000"]
+assert problems("reuse", shared={}, images=[13, 12], edit=late_start) == []
+assert "swapchains" in problems("reuse", shared={}, images=[13, 12], edit=lambda l: [late_start(l), l.pop(4)])
 assert problems("reuse", edit=shown) == ["missed"]
 assert problems("reuse", shared={}, edit=shown) == ["missed"]
 # A cancellation must not take a swapchain that the producer has or is about to open.
@@ -408,6 +418,31 @@ for name in ENDS:
     whole = log(name, **({"shared": {1: 0}} if name == "reuse" else {"again": (2,)} if name == "pair" else {}))
     for part in [b""] + [b"\n".join(whole.split(b"\n")[:n]) for n in (1, 5, 20, 100)]:
         assert judge(name, 1, part)[0] and judge(name, 0, part)[0], name
+# R61 to R67. The new swapchain was destroyed instead of the old one, or it did not show its frame yet.
+def other_survives(lines):
+    old, new = (next(i for i, l in enumerate(lines) if f"swapchain_destroy local {x}" in l) for x in ("0xc0", "0x10c0"))
+    lines.insert(next(i for i, l in enumerate(lines) if "K1N4 idle" in l), lines.pop(new))
+    lines.insert(next(i for i, l in enumerate(lines) if "K1N4 idle" in l) + 1, lines.pop(old))
+assert problems("destroy", edit=other_survives) == ["swapchains"]
+def too_early(lines):
+    mark = lines.pop(next(i for i, l in enumerate(lines) if "K1N4 idle" in l))
+    lines.insert(max(i for i, l in enumerate(lines) if "Opened" in l) + 1, mark)
+assert problems("destroy", edit=too_early) == ["swapchains"]
+def not_shown(lines):
+    i = next(i for i, l in enumerate(lines) if "K1N4 idle" in l)
+    lines.insert(max(j for j, l in enumerate(lines[:i]) if "queue_present" in l) + 1, lines.pop(i))
+assert problems("destroy", edit=not_shown) == ["swapchains"]
+# It was cancelled, and the producer opened it all the same.
+def cancelled_and_opened(lines):
+    i = next(i for i, l in enumerate(lines) if "Created swapchain" in l)
+    request = next(l for l in reversed(lines[:i]) if "create_opengl_swapchain" in l)
+    lines.insert(i + 1, request.replace("create_opengl_swapchain", "cancel_opengl_swapchains"))
+for name in ("kill", "quit", "late"):
+    assert "lost" in problems(name, edit=cancelled_and_opened), name
+# The images were made by another thread, one failure is missing, or something stays.
+assert "faults" in problems("export", edit=swap("fault export 0020:0150", "fault export 0102:0202"))
+assert "faults" in problems("export", edit=drop("fault export"))
+assert problems("export", handles=[44, 38, 41], closed=41) == ["handles"]
 # R35. The producer that finds the presenter gone has to be the one that lost it, and only once.
 assert "loss" in problems("allowed", edit=drop("host exited"))
 assert "loss" in problems("kill", edit=swap("returning 0 index 0", "Remote swapchain host exited"))

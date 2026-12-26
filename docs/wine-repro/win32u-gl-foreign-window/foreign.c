@@ -11,6 +11,9 @@
  * nocontext: the child draws, releases the context, and calls SwapBuffers() without one.
  *
  * Every frame has four colors. Prints how many of the four places have the right color in the front buffer and on the screen.
+ * What SwapBuffers() returns and the colors are what is measured. Everything else has to work: if it does not, the program stops with
+ * INVALID and the exit code 2, and nothing may be concluded. A run is complete only with "9 cases measured" and the exit code 0.
+ * The screen can't be read everywhere, then "screen=-".
  */
 #include <windows.h>
 #include <GL/gl.h>
@@ -21,7 +24,7 @@ static HWND top, win;
 static HANDLE request, done;
 static HDC dc, other_dc;
 static HGLRC ctx;
-static int shift;
+static int shift, cases;
 
 static void pump( DWORD ms )
 {
@@ -32,6 +35,20 @@ static void pump( DWORD ms )
         while (PeekMessageA( &msg, 0, 0, 0, PM_REMOVE )) DispatchMessageA( &msg );
         Sleep( 5 );
     } while ((int)(end - GetTickCount()) > 0);
+}
+
+static void check( BOOL ok, const char *what )
+{
+    if (ok) return;
+    printf( "INVALID after %d cases: %s, error %lu\n", cases, what, GetLastError() );
+    fflush( stdout );
+    ExitProcess( 2 );
+}
+
+static void make_current( HDC hdc, HGLRC context )
+{
+    check( wglMakeCurrent( hdc, context ), "wglMakeCurrent" );
+    check( wglGetCurrentDC() == hdc && wglGetCurrentContext() == context, "another context is current" );
 }
 
 /* another order of the colors for each frame, so an old frame does not count as right */
@@ -51,18 +68,20 @@ static void draw( int w, int h )
         glClear( GL_COLOR_BUFFER_BIT );
     }
     glDisable( GL_SCISSOR_TEST );
+    check( glGetError() == GL_NO_ERROR, "drawing" );
 }
 
 static void report( const char *name, BOOL swapped )
 {
-    int i, front = 0, screen = 0;
+    int unknown = 0, i, front = 0, screen = 0;
     COLORREF seen[8];
     BYTE rgba[4];
     RECT rect;
     HDC hdc;
 
     /* close to the corners, so a part that is missing at a side is noticed */
-    GetClientRect( win, &rect );
+    check( GetClientRect( win, &rect ), "GetClientRect" );
+    check( wglGetCurrentDC() == dc && wglGetCurrentContext() == ctx, "another context is current" );
     glReadBuffer( GL_FRONT );
     for (i = 0; i < 4; i++)
     {
@@ -72,43 +91,51 @@ static void report( const char *name, BOOL swapped )
         front += seen[i] == color( i );
     }
     glReadBuffer( GL_BACK );
+    check( glGetError() == GL_NO_ERROR, "reading the front buffer" );
     pump( 200 );
     hdc = GetDC( 0 );
     for (i = 0; i < 4; i++)
     {
         POINT pt = { i % 2 ? rect.right - 10 : 9, i / 2 ? rect.bottom - 10 : 9 };
-        ClientToScreen( win, &pt );
+        check( ClientToScreen( win, &pt ), "ClientToScreen" );
         seen[4 + i] = GetPixel( hdc, pt.x, pt.y );
+        unknown += seen[4 + i] == CLR_INVALID;
         screen += seen[4 + i] == color( i );
     }
     ReleaseDC( 0, hdc );
     printf( "%-14s %ldx%ld swap=%d front=%d", name, rect.right, rect.bottom, swapped, front );
     for (i = 0; i < 4; i++) printf( " %06lx", seen[i] );
-    printf( "  screen=%d", screen );
+    if (unknown) printf( "  screen=-" );
+    else printf( "  screen=%d", screen );
     for (i = 4; i < 8; i++) printf( " %06lx", seen[i] );
     printf( "\n" );
     fflush( stdout );
+    cases++;
 }
 
 static void resize( int w, int h )
 {
+    RECT rect;
+
     if (GetWindowThreadProcessId( win, 0 ) == GetCurrentThreadId())
     {
-        SetWindowPos( win, 0, 0, 0, w, h, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE );
-        return;
+        check( SetWindowPos( win, 0, 0, 0, w, h, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE ), "SetWindowPos" );
     }
-    /* the owner does it, this process gets no message */
-    SetPropA( top, "w", (HANDLE)(INT_PTR)w );
-    SetPropA( top, "h", (HANDLE)(INT_PTR)h );
-    SetEvent( request );
-    WaitForSingleObject( done, 5000 );
+    else
+    {
+        /* the owner does it, this process gets no message */
+        check( SetPropA( top, "w", (HANDLE)(INT_PTR)w ) && SetPropA( top, "h", (HANDLE)(INT_PTR)h ), "SetProp" );
+        check( SetEvent( request ) && !WaitForSingleObject( done, 5000 ), "the owner of the window" );
+    }
+    check( GetClientRect( win, &rect ) && rect.right == w && rect.bottom == h, "the window has another size" );
 }
 
 static DWORD WINAPI swap_thread( void *arg )
 {
-    BOOL ret = wglMakeCurrent( dc, ctx );
-    ret = ret && SwapBuffers( dc );
-    wglMakeCurrent( 0, 0 );
+    BOOL ret;
+    make_current( dc, ctx );
+    ret = SwapBuffers( dc );
+    make_current( 0, 0 );
     return ret;
 }
 
@@ -121,11 +148,12 @@ static int run( int child )
     BOOL ok;
     int i;
 
-    dc = GetDC( win );
-    other_dc = GetDC( other );
+    check( win && other && (dc = GetDC( win )) && (other_dc = GetDC( other )), "no window" );
+    check( (GetWindowThreadProcessId( win, 0 ) == GetCurrentThreadId()) == child, "the window belongs to the wrong process" );
     i = ChoosePixelFormat( dc, &pfd );
-    if (!SetPixelFormat( dc, i, &pfd ) || !SetPixelFormat( other_dc, i, &pfd )) { printf( "no pixel format %lu\n", GetLastError() ); return 1; }
-    if (!(ctx = wglCreateContext( dc )) || !wglMakeCurrent( dc, ctx )) { printf( "no context %lu\n", GetLastError() ); return 1; }
+    check( SetPixelFormat( dc, i, &pfd ) && SetPixelFormat( other_dc, i, &pfd ), "SetPixelFormat" );
+    check( (ctx = wglCreateContext( dc )) != 0, "wglCreateContext" );
+    make_current( dc, ctx );
     printf( "renderer %s, the window belongs to %s process\n", (const char *)glGetString( GL_RENDERER ), child ? "this" : "another" );
 
     for (i = 0; i < 3; i++) { draw( 400, 300 ); ok = SwapBuffers( dc ); }
@@ -134,22 +162,23 @@ static int run( int child )
     draw( 500, 380 ); ok = SwapBuffers( dc ); report( "next frame", ok );
     resize( 400, 300 ); draw( 400, 300 ); ok = SwapBuffers( dc ); report( "size smaller", ok );
 
-    draw( 400, 300 ); wglMakeCurrent( other_dc, ctx ); wglMakeCurrent( dc, ctx );
+    draw( 400, 300 ); make_current( other_dc, ctx ); make_current( dc, ctx );
     ok = SwapBuffers( dc ); report( "switch window", ok );
-    draw( 400, 300 ); wglMakeCurrent( 0, 0 ); wglMakeCurrent( dc, ctx );
+    draw( 400, 300 ); make_current( 0, 0 ); make_current( dc, ctx );
     ok = SwapBuffers( dc ); report( "switch nothing", ok );
-    draw( 400, 300 ); wglMakeCurrent( other_dc, ctx ); resize( 500, 380 ); wglMakeCurrent( dc, ctx );
+    draw( 400, 300 ); make_current( other_dc, ctx ); resize( 500, 380 ); make_current( dc, ctx );
     draw( 500, 380 ); ok = SwapBuffers( dc ); report( "switch size", ok );
     resize( 400, 300 ); draw( 400, 300 ); SwapBuffers( dc );
 
-    draw( 400, 300 ); wglMakeCurrent( 0, 0 );
-    thread = CreateThread( 0, 0, swap_thread, 0, 0, 0 );
-    WaitForSingleObject( thread, 5000 ); GetExitCodeThread( thread, &ret );
-    wglMakeCurrent( dc, ctx ); report( "thread", ret );
-    draw( 400, 300 ); wglMakeCurrent( 0, 0 ); ok = SwapBuffers( dc );
-    wglMakeCurrent( dc, ctx ); report( "nocontext", ok );
-    wglMakeCurrent( 0, 0 );
-    wglDeleteContext( ctx );
+    draw( 400, 300 ); make_current( 0, 0 );
+    check( (thread = CreateThread( 0, 0, swap_thread, 0, 0, 0 )) != 0, "CreateThread" );
+    check( !WaitForSingleObject( thread, 5000 ) && GetExitCodeThread( thread, &ret ), "the thread" );
+    make_current( dc, ctx ); report( "thread", ret );
+    draw( 400, 300 ); make_current( 0, 0 ); ok = SwapBuffers( dc );
+    make_current( dc, ctx ); report( "nocontext", ok );
+    make_current( 0, 0 );
+    check( wglDeleteContext( ctx ), "wglDeleteContext" );
+    printf( "%d cases measured\n", cases );
     return 0;
 }
 
@@ -160,6 +189,7 @@ int main( int argc, char **argv )
     char command[MAX_PATH + 60], path[MAX_PATH];
     STARTUPINFOA si = { sizeof(si) };
     PROCESS_INFORMATION pi;
+    DWORD ret;
 
     RegisterClassA( &cls );
     if (argc > 3)
@@ -167,6 +197,7 @@ int main( int argc, char **argv )
         top = (HWND)(ULONG_PTR)strtoul( argv[2], 0, 16 );
         request = OpenEventA( EVENT_ALL_ACCESS, 0, "foreign_request" );
         done = OpenEventA( EVENT_ALL_ACCESS, 0, "foreign_done" );
+        check( IsWindow( top ) && request && done, "no first process" );
         if (!strcmp( argv[3], "own" )) win = CreateWindowA( "foreign_test", "", WS_CHILD | WS_VISIBLE, 10, 10, 400, 300, top, 0, 0, 0 );
         else win = GetWindow( top, GW_CHILD );
         pump( 200 );
@@ -176,18 +207,21 @@ int main( int argc, char **argv )
     done = CreateEventA( 0, 0, 0, "foreign_done" );
     top = CreateWindowA( "foreign_test", "foreign", WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN | WS_VISIBLE, 60, 60, 700, 560, 0, 0, 0, 0 );
     if (!own) win = CreateWindowA( "foreign_test", "", WS_CHILD | WS_VISIBLE, 10, 10, 400, 300, top, 0, 0, 0 );
+    check( top && request && done && (own || win), "no window" );
     pump( 500 );
     GetModuleFileNameA( 0, path, MAX_PATH );
     sprintf( command, "\"%s\" child %lx %s", path, (ULONG)(ULONG_PTR)top, own ? "own" : "foreign" );
-    if (!CreateProcessA( 0, command, 0, 0, TRUE, 0, 0, 0, &si, &pi )) return 1;
+    if (!CreateProcessA( 0, command, 0, 0, TRUE, 0, 0, 0, &si, &pi )) check( FALSE, "CreateProcess" );
     while (WaitForSingleObject( pi.hProcess, 0 ))
     {
         if (!WaitForSingleObject( request, 0 ))
         {
-            SetWindowPos( win, 0, 0, 0, (int)(INT_PTR)GetPropA( top, "w" ), (int)(INT_PTR)GetPropA( top, "h" ), SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE );
-            SetEvent( done );
+            /* without an answer the child stops */
+            if (SetWindowPos( win, 0, 0, 0, (int)(INT_PTR)GetPropA( top, "w" ), (int)(INT_PTR)GetPropA( top, "h" ), SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE ))
+                SetEvent( done );
         }
         pump( 5 );
     }
-    return 0;
+    /* the child has failed, so did this */
+    return GetExitCodeProcess( pi.hProcess, &ret ) ? ret : 2;
 }

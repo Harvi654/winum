@@ -15,6 +15,7 @@
  *   open, post, destroy  a request of the producer fails, needs fault.c (R42, R43). With destroy it is the one that gives up
  *            the swapchain of the old size
  *   both     a frame can't be posted, and the producer can't take its image back either, needs fault.c (R49)
+ *   export   the images of a swapchain can't be made at first, needs fault.c (R62)
  *   waitfail as idle, but the presenter can't wait for processes, needs fault.c (R39)
  *   allowed, denied  the presenter ends alone, the producer may or may not open its thread (R25)
  * AI-assisted (Claude), original code; LGPL-2.1-or-later. */
@@ -100,8 +101,8 @@ static DWORD WINAPI second_drawer(void *view)
 static int producer(HWND host, const char *end, unsigned frames)
 {
     BOOL foreign = !strcmp(end, "foreign") || !strcmp(end, "vanish") || !strcmp(end, "late") || !strcmp(end, "pair") || !strcmp(end, "idle")
-                   || !strcmp(end, "open") || !strcmp(end, "post") || !strcmp(end, "last")
-                   || !strcmp(end, "both") || !strcmp(end, "waitfail");
+                   || !strcmp(end, "open") || !strcmp(end, "post") || !strcmp(end, "destroy") || !strcmp(end, "last")
+                   || !strcmp(end, "both") || !strcmp(end, "waitfail") || !strcmp(end, "export");
     HANDLE thread;
     HWND view;
     HDC dc;
@@ -171,7 +172,9 @@ static int producer(HWND host, const char *end, unsigned frames)
     {
         /* Another size needs another swapchain. The host is not told that the old one is not used any more, and nothing else
          * happens while the window and this process live. */
-        if (!SetWindowPos(view, NULL, 0, 0, 160, 90, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE)) return 24;
+        RECT rect;
+        if (!SetWindowPos(view, NULL, 0, 0, 160, 90, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE)
+            || !GetClientRect(view, &rect) || rect.right != 160 || rect.bottom != 90) return 24;
         if (!draw(dc, 0, TRUE, FALSE) || gl_errors) return 11;
         SetEvent(ready_event);
         if (WaitForSingleObject(go_event, 20000)) return 13;
@@ -358,6 +361,7 @@ static int one_view(HWND host, const char *end)
     PROCESS_INFORMATION pi;
     HWND view = gl_child(host, 40, 240);
     if (!view || !warm_up(host)) return 21;
+    if (!strcmp(end, "export") && !PostThreadMessageW(GetCurrentThreadId(), WM_APP + 62, 0, 0)) return 24; /* for fault.c */
     if (!start_producer(view, end, 12, &pi)) return 21;
     if (!strcmp(end, "pair"))
     {
@@ -416,7 +420,7 @@ static int cycles(const char *end)
         count = 0;
     }
     if (!strcmp(end, "pair") || !strcmp(end, "idle") || !strcmp(end, "open") || !strcmp(end, "post") || !strcmp(end, "destroy")
-        || !strcmp(end, "last") || !strcmp(end, "both") || !strcmp(end, "waitfail"))
+        || !strcmp(end, "last") || !strcmp(end, "both") || !strcmp(end, "waitfail") || !strcmp(end, "export"))
     {
         int ret = one_view(host, end);
         if (ret) return ret;

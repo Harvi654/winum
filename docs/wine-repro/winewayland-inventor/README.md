@@ -379,15 +379,40 @@ DirectX 12 in both runs, confirmed. KDE Plasma on Wayland, AMD RADV, 144 DPI, `g
 - In both runs one swapchain more was created than opened. A producer that gives up after 100 ms leaves such a trace, it was not looked at.
 - window-report.py: no window shown in two ways, 79 pauses, the longest 1.54 s. The strip: 1920x1040 from the compositor, the window 1928x1048, as with pr14-core-3.
 
+### pr14-core-5, 2026-12-26
+
+DirectX 12 in both runs, confirmed. KDE Plasma on Wayland, AMD RADV, 144 DPI, `gl`.
+
+| Seconds | Swapchains created / opened | Frames queued / host_release_calls | Result |
+| --- | --- | --- | --- |
+| 188 | 109 / 108 | 951 / 951 | **ten changes between the Home page and a part without any drawing fault, artefact or black area** |
+| 190, `L4_TRACE=windows` | 60 / 59 | 627 / 627 | the same, ten changes. **The rectangle in a sketch is slow and stutters** |
+
+- The Home page is right. That confirms that at least one of the two new patches was its cause.
+- The slow rectangle was not tried in the first run. The second one wrote a large trace at the same time, so it is not known whether the trace made it slow. window-report.py: 115
+  pauses, the longest 2.67 s (483 mouse moves in it), then 1.68, 1.62 and 1.44. pr14-core-4 had 79, at most 1.54 s. A pause says only that the mouse moved and no
+  window did, not who was waiting. For that there is busy-report.py now.
+- One swapchain more created than opened in each run, as before. The test program has the same: the first request of a program comes while the presenter still starts, takes longer than
+  100 ms, and is made again. That it is the same thing in Inventor is a hypothesis.
+- The strip: 1920x1040 from the compositor, the window 1928x1048, as before.
+
+### busy-report.py
+
+    python3 docs/wine-repro/winewayland-inventor/busy-report.py [SECONDS [DELAY]]
+
+In a second terminal, while the rectangle is drawn, **without** L4_TRACE. It looks at /proc for 15 seconds and prints how much the threads of Inventor, of the
+browser, of wineserver and of the compositor compute. If the main thread is near 100%, Inventor computes. If wineserver is, there are too many requests. If
+nobody is, they wait for each other or for the graphics card. It needs no other program and changes nothing.
+
 ### Known problems with Wayland, not to be forgotten
 
 | Problem | Reported | State |
 | --- | --- | --- |
-| The first rectangle of the first sketch stalls under fast mouse moves (pr14, pr14-core) | 2026-12-26 | not seen with pr14-core-3, one run. Cause not known |
+| The first rectangle of the first sketch stalls under fast mouse moves (pr14, pr14-core) | 2026-12-26 | not seen with pr14-core-3, one run. **Again with pr14-core-5**, slow and stuttering, in a run with a trace. Cause not known, busy-report.py is to measure it |
 | A cross in the middle of the window for a moment at Extrude and Hole | 2026-12-26 | gone with pr14-core-3 (winewayland-nearest-visible-owner-v2), one run |
 | core only: a rectangle jumps back near 0,0 while drawn | 2026-12-26 | not seen with pr14, not looked at |
 | core only: from a part back to Home the window hangs in between | 2026-12-26 | not reported again since the Home page works |
-| The Home page is scrambled or black for a moment when it comes back from a part | 2026-12-26 | still at times with pr14-core-4. Two causes measured, pr14-core-5 has the corrections |
+| The Home page is scrambled or black for a moment when it comes back from a part | 2026-12-26 | **fixed with pr14-core-5**, 20 changes in two runs |
 | After Restore Down only the drawing area is shown, the rest of the window is missing (pr14-core-3, normal) | 2026-12-26 | not seen with pr14-core-4. Cause not known |
 | With `normal` the Home page is not drawn (pr14-core-3) | 2026-12-26 | not looked at, `gl` draws it |
 | Home page: the address shown when the mouse is over the Community link appears in the middle of the screen | 2026-12-26 | probably a window of the browser process placed by the compositor, not looked at |

@@ -1,5 +1,5 @@
 """Run cycles.c and judge what the host keeps. Usage in drive_c: cycles.py END LOG
-The ends open, post, destroy, both and waitfail need LD_PRELOAD=fault.so, see fault.c.
+The ends open, post, destroy, both, export and waitfail need LD_PRELOAD=fault.so, see fault.c.
 AI-assisted (Claude), original code; LGPL-2.1-or-later."""
 import os
 from pathlib import Path
@@ -15,11 +15,12 @@ ENDS = {"quit": ([0] * 16, [12] * 16, (0, 0)), "kill": ([71] * 16, [12] * 16, (0
         "allowed": ([0] * 2, [12, 18], (0, 5)), "denied": ([0] * 2, [12, 18], (0, 5)), "pair": ([0] * 3, [12, 12, 24], (1, 1)),
         "idle": ([0, 0, 71], [12] * 3, (0, 0)), "last": ([0] * 3, [12] * 3, (0, 0)), "open": ([0] * 3, [12, 12, 13], (1, 1)),
         "post": ([0] * 3, [12] * 3, (0, 0)), "destroy": ([0] * 3, [12, 12, 13], (0, 0)), "both": ([0] * 3, [12] * 3, (0, 0)),
+        "export": ([0] * 3, [12] * 3, (6, 6)),
         "waitfail": ([0, 0, 71], [12] * 3, (0, 0)), "other": ([0] * 4, [12] * 4, (0, 0)), "change": ([0] * 3, [12] * 3, (0, 0))}
-WARM = dict.fromkeys(("pair", "idle", "last", "open", "post", "destroy", "both", "waitfail", "other", "change"), 2)  # the others 1
+WARM = dict.fromkeys(("pair", "idle", "last", "open", "post", "destroy", "both", "export", "waitfail", "other", "change"), 2)  # the others 1
 SAID = {"reuse": [12, 12], "allowed": [12, 12], "denied": [12, 12]}  # the others say how often they drew
 LATE = ("late", "busy", "pair")  # what got no swapchain has to be the first request, and it has to run into its limit of 100 ms
-FAULTS = {"open": ["open"], "post": ["post"] * 3, "destroy": ["destroy"], "both": ["post", "lock"] * 3, "waitfail": ["waitfail"]}  # made by fault.c
+FAULTS = {"open": ["open"], "post": ["post"] * 3, "destroy": ["destroy"], "both": ["post", "lock"] * 3, "export": ["export"] * 6, "waitfail": ["waitfail"]}  # made by fault.c
 IDLE = ("idle", "open", "destroy", "waitfail")  # nothing happens in the host for a second
 RETRY = .09     # a mutex is asked for again only after its timeout of 100 ms
 ALONE = ("allowed", "denied")  # the presenter ends, so nobody is left to return images or free the last swapchain
@@ -60,7 +61,10 @@ class Trace:
         self.lost = []      # and could not take back
         self.retire = {}    # producer thread -> the chain that it can't use any more
         self.threads = {}   # producer thread -> images
-        self.at = []        # for each mark: created, destroyed, the chains with queued images and the requests of the newest producer at that time
+        # for each mark: created, destroyed, the chains with queued images, the requests of the newest producer, the chains that
+        # exist, and for each chain how many images it got, at that time
+        self.at = []
+        self.images = {}    # chain -> images
         self.waiting_at = {}    # chain -> chains with queued images when it was created
         self.created = self.destroyed = self.began = self.given = 0
         self.gone = []      # chains of the producers that found the presenter gone
@@ -80,7 +84,8 @@ class Trace:
         for line in log.split(b"\n"):
             if line.startswith(b"K1N4 "):
                 self.marks.append(line[5:].strip().decode("ascii", "replace"))
-                self.at.append((self.created, self.destroyed, self.queued_chains(), len(list(self.requests.values())[-1]) if self.requests else 0))
+                self.at.append((self.created, self.destroyed, self.queued_chains(), len(list(self.requests.values())[-1]) if self.requests else 0,
+                                set(range(1, self.created + 1)) - set(self.ended), dict(self.images)))
                 if match := re.fullmatch(r"failed wait ([0-9a-f]+):([0-9a-f]+)", self.marks[-1]):
                     self.failed_waits.append((len(self.marks) - 1, (int(match[1], 16), int(match[2], 16))))
                 if match := re.fullmatch(r"fault (\w+) ([0-9a-f]+):([0-9a-f]+)", self.marks[-1]):
@@ -117,7 +122,7 @@ class Trace:
             self.state[chain, index] = "lost"
             self.lost.append(chain)
             self.retire[thread] = chain
-        elif name.startswith("wait"):
+        elif name.startswith("wait") or name == "export":
             if thread not in self.presenters:
                 self.problems.add("faults")
         elif call != {"open": "d3dkmt_swapchain_create_remote", "destroy": "d3dkmt_swapchain_destroy_remote"}.get(name, call):
@@ -212,6 +217,9 @@ class Trace:
             if not chain or pid == self.host or (pid, number(match[2])) in self.local or chain in self.used:
                 self.problems.add("setup")
             self.used.add(chain)
+            # A producer cancels only what it has given up, so it can't open that any more.
+            if self.source.get(chain) in self.cancelled:
+                self.problems.add("lost")
             mine = [request for request in self.requests.get(pid, []) if request[0] == thread]
             if not mine or mine[-1][2] or self.source.get(chain) != (pid, 1 + next(i for i, r in enumerate(self.requests[pid]) if r is mine[-1])):
                 self.problems.add("setup")
@@ -256,6 +264,7 @@ class Trace:
                 if self.current.get(thread) != chain:
                     self.problems.add("images")
                 self.queued[pid] = self.queued.get(pid, 0) + 1
+                self.images[chain] = self.images.get(chain, 0) + 1
                 self.threads[thread] = self.threads.get(thread, 0) + 1
             elif name == "d3dkmt_swapchain_release_image":
                 if thread in self.giving:
@@ -350,8 +359,10 @@ def judge(end, rc, log):
             problems.add("setup")
         # Since win32u-swapchain-orphans-v6 the first swapchain stays until its last images are shown. So the second one gets
         # another global handle, and this does not test the serial number any more.
-        if len(trace.globals) == 2 and trace.globals[0] != trace.globals[1] and not trace.left:
-            if trace.waiting_at[2] != [1, 1]:
+        # A request that came while the presenter started may have left a swapchain that nobody opened, and that was destroyed.
+        chains = sorted(trace.used)
+        if len(chains) == 2 and trace.globals[chains[0] - 1] != trace.globals[chains[1] - 1] and not trace.left:
+            if trace.waiting_at[chains[1]] != [chains[0]] * 2:
                 problems.add("missed")
         # Before, the second swapchain must get the global handle of the first, and nobody may destroy it early.
         elif len(trace.globals) < 2 or trace.globals[-2] != trace.globals[-1]:
@@ -398,6 +409,10 @@ def judge(end, rc, log):
             if (order.count("cycle"), order.count("drew")) != {"open": (2, 2), "destroy": (2, 2)}.get(end, (3, 3)) or \
                     trace.at[idle[0][0]][3] != {"open": 1, "destroy": 2}.get(end, trace.at[idle[0][0]][3]):
                 problems.add("missed")
+            # With destroy the one that is left has to be the new one, and it has shown its frame.
+            if end == "destroy" and (trace.at[idle[0][0]][4] != {trace.created} or trace.at[idle[0][0]][2] or
+                                     trace.at[idle[0][0]][5].get(trace.created) != 1):
+                problems.add("swapchains")
             # The waits of the last cycle have to fail. Half a second later the presenter looks, finds nobody and is done.
             # So in the quiet second it fails again only a few times, if at all.
             if end == "waitfail":
@@ -412,6 +427,9 @@ def judge(end, rc, log):
             problems.add("loss")
     # What a run still uses may differ for the first ones, which load libraries and start the presenter.
     elif len(cycles) == 16 and len(set(handles[4:])) != 1:
+        problems.add("handles")
+    # The images that could be made for a swapchain that failed are gone with it.
+    if end == "export" and (len(handles) != 3 or handles[2] > handles[1]):
         problems.add("handles")
     if end not in ALONE and (not closed or not handles or closed[0] > handles[-1]):
         problems.add("handles")

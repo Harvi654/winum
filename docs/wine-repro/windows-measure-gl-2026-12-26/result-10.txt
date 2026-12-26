@@ -1,0 +1,178 @@
+
+Microsoft Windows [Version 10.0.19045.6466]
+### foreign64.exe 
+renderer GDI Generic, the window belongs to another process
+same           400x300 swap=1 front=4 00ffff 0000ff 00ff00 ff0000  screen=4 00ffff 0000ff 00ff00 ff0000
+size larger    500x380 swap=1 front=4 0000ff 00ff00 ff0000 00ffff  screen=4 0000ff 00ff00 ff0000 00ffff
+next frame     500x380 swap=1 front=4 00ff00 ff0000 00ffff 0000ff  screen=4 00ff00 ff0000 00ffff 0000ff
+size smaller   400x300 swap=1 front=4 ff0000 00ffff 0000ff 00ff00  screen=4 ff0000 00ffff 0000ff 00ff00
+switch window  400x300 swap=1 front=4 00ffff 0000ff 00ff00 ff0000  screen=4 00ffff 0000ff 00ff00 ff0000
+switch nothing 400x300 swap=1 front=4 0000ff 00ff00 ff0000 00ffff  screen=4 0000ff 00ff00 ff0000 00ffff
+switch size    500x380 swap=1 front=4 ff0000 00ffff 0000ff 00ff00  screen=4 ff0000 00ffff 0000ff 00ff00
+thread         400x300 swap=1 front=4 0000ff 00ff00 ff0000 00ffff  screen=4 0000ff 00ff00 ff0000 00ffff
+nocontext      400x300 swap=1 front=4 00ff00 ff0000 00ffff 0000ff  screen=4 00ff00 ff0000 00ffff 0000ff
+exit 0 
+### foreign64.exe own 
+renderer GDI Generic, the window belongs to this process
+same           400x300 swap=1 front=4 00ffff 0000ff 00ff00 ff0000  screen=4 00ffff 0000ff 00ff00 ff0000
+size larger    500x380 swap=1 front=4 0000ff 00ff00 ff0000 00ffff  screen=4 0000ff 00ff00 ff0000 00ffff
+next frame     500x380 swap=1 front=4 00ff00 ff0000 00ffff 0000ff  screen=4 00ff00 ff0000 00ffff 0000ff
+size smaller   400x300 swap=1 front=4 ff0000 00ffff 0000ff 00ff00  screen=4 ff0000 00ffff 0000ff 00ff00
+switch window  400x300 swap=1 front=4 00ffff 0000ff 00ff00 ff0000  screen=4 00ffff 0000ff 00ff00 ff0000
+switch nothing 400x300 swap=1 front=4 0000ff 00ff00 ff0000 00ffff  screen=4 0000ff 00ff00 ff0000 00ffff
+switch size    500x380 swap=1 front=4 ff0000 00ffff 0000ff 00ff00  screen=4 ff0000 00ffff 0000ff 00ff00
+thread         400x300 swap=1 front=4 0000ff 00ff00 ff0000 00ffff  screen=4 0000ff 00ff00 ff0000 00ffff
+nocontext      400x300 swap=1 front=4 00ff00 ff0000 00ffff 0000ff  screen=4 00ff00 ff0000 00ffff 0000ff
+exit 0 
+### foreign32.exe 
+renderer GDI Generic, the window belongs to another process
+same           400x300 swap=1 front=4 00ffff 0000ff 00ff00 ff0000  screen=4 00ffff 0000ff 00ff00 ff0000
+size larger    500x380 swap=1 front=4 0000ff 00ff00 ff0000 00ffff  screen=4 0000ff 00ff00 ff0000 00ffff
+next frame     500x380 swap=1 front=4 00ff00 ff0000 00ffff 0000ff  screen=4 00ff00 ff0000 00ffff 0000ff
+size smaller   400x300 swap=1 front=4 ff0000 00ffff 0000ff 00ff00  screen=4 ff0000 00ffff 0000ff 00ff00
+switch window  400x300 swap=1 front=4 00ffff 0000ff 00ff00 ff0000  screen=4 00ffff 0000ff 00ff00 ff0000
+switch nothing 400x300 swap=1 front=4 0000ff 00ff00 ff0000 00ffff  screen=4 0000ff 00ff00 ff0000 00ffff
+switch size    500x380 swap=1 front=4 ff0000 00ffff 0000ff 00ff00  screen=4 ff0000 00ffff 0000ff 00ff00
+thread         400x300 swap=1 front=4 0000ff 00ff00 ff0000 00ffff  screen=4 0000ff 00ff00 ff0000 00ffff
+nocontext      400x300 swap=1 front=4 00ff00 ff0000 00ffff 0000ff  screen=4 00ff00 ff0000 00ffff 0000ff
+exit 0 
+### foreign32.exe own 
+renderer GDI Generic, the window belongs to this process
+same           400x300 swap=1 front=4 00ffff 0000ff 00ff00 ff0000  screen=4 00ffff 0000ff 00ff00 ff0000
+size larger    500x380 swap=1 front=4 0000ff 00ff00 ff0000 00ffff  screen=4 0000ff 00ff00 ff0000 00ffff
+next frame     500x380 swap=1 front=4 00ff00 ff0000 00ffff 0000ff  screen=4 00ff00 ff0000 00ffff 0000ff
+size smaller   400x300 swap=1 front=4 ff0000 00ffff 0000ff 00ff00  screen=4 ff0000 00ffff 0000ff 00ff00
+switch window  400x300 swap=1 front=4 00ffff 0000ff 00ff00 ff0000  screen=4 00ffff 0000ff 00ff00 ff0000
+switch nothing 400x300 swap=1 front=4 0000ff 00ff00 ff0000 00ffff  screen=4 0000ff 00ff00 ff0000 00ffff
+switch size    500x380 swap=1 front=4 ff0000 00ffff 0000ff 00ff00  screen=4 ff0000 00ffff 0000ff 00ff00
+thread         400x300 swap=1 front=4 0000ff 00ff00 ff0000 00ffff  screen=4 0000ff 00ff00 ff0000 00ffff
+nocontext      400x300 swap=1 front=4 00ff00 ff0000 00ffff 0000ff  screen=4 00ff00 ff0000 00ffff 0000ff
+exit 0 
+### resize64.exe edges 
+renderer GDI Generic
+same 400x300 -> 400x300
+  front  row    0000ff:0-9 808080:10-379 00ff00:380-399
+  front  column 00ffff:0-39 808080:40-269 ff0000:270-299
+  screen row    0000ff:0-9 808080:10-379 00ff00:380-399
+  screen column 00ffff:0-39 808080:40-269 ff0000:270-299
+larger 400x300 -> 500x380
+  front  row    0000ff:0-9 808080:10-379 00ff00:380-399 000000:400-499
+  front  column 000000:0-79 00ffff:80-119 808080:120-349 ff0000:350-379
+  screen row    0000ff:0-9 808080:10-379 00ff00:380-399 000000:400-499
+  screen column 000000:0-79 00ffff:80-119 808080:120-349 ff0000:350-379
+smaller 500x380 -> 400x300
+  front  row    0000ff:0-9 808080:10-399
+  front  column 808080:0-269 ff0000:270-299
+  screen row    0000ff:0-9 808080:10-399
+  screen column 808080:0-269 ff0000:270-299
+wider 400x300 -> 500x300
+  front  row    0000ff:0-9 808080:10-379 00ff00:380-399 000000:400-499
+  front  column 00ffff:0-39 808080:40-269 ff0000:270-299
+  screen row    0000ff:0-9 808080:10-379 00ff00:380-399 000000:400-499
+  screen column 00ffff:0-39 808080:40-269 ff0000:270-299
+narrower 500x300 -> 400x300
+  front  row    0000ff:0-9 808080:10-399
+  front  column 00ffff:0-39 808080:40-269 ff0000:270-299
+  screen row    0000ff:0-9 808080:10-399
+  screen column 00ffff:0-39 808080:40-269 ff0000:270-299
+higher 400x300 -> 400x380
+  front  row    0000ff:0-9 808080:10-379 00ff00:380-399
+  front  column 000000:0-79 00ffff:80-119 808080:120-349 ff0000:350-379
+  screen row    0000ff:0-9 808080:10-379 00ff00:380-399
+  screen column 000000:0-79 00ffff:80-119 808080:120-349 ff0000:350-379
+lower 400x380 -> 400x300
+  front  row    0000ff:0-9 808080:10-379 00ff00:380-399
+  front  column 808080:0-269 ff0000:270-299
+  screen row    0000ff:0-9 808080:10-379 00ff00:380-399
+  screen column 808080:0-269 ff0000:270-299
+exit 0 
+### resize64.exe local edges 
+renderer GDI Generic
+same 400x300 -> 400x300
+  front  row    0000ff:0-9 808080:10-379 00ff00:380-399
+  front  column 00ffff:0-39 808080:40-269 ff0000:270-299
+  screen row    0000ff:0-9 808080:10-379 00ff00:380-399
+  screen column 00ffff:0-39 808080:40-269 ff0000:270-299
+larger 400x300 -> 500x380
+  front  row    0000ff:0-9 808080:10-379 00ff00:380-399 000000:400-499
+  front  column 000000:0-79 00ffff:80-119 808080:120-349 ff0000:350-379
+  screen row    0000ff:0-9 808080:10-379 00ff00:380-399 000000:400-499
+  screen column 000000:0-79 00ffff:80-119 808080:120-349 ff0000:350-379
+smaller 500x380 -> 400x300
+  front  row    0000ff:0-9 808080:10-399
+  front  column 808080:0-269 ff0000:270-299
+  screen row    0000ff:0-9 808080:10-399
+  screen column 808080:0-269 ff0000:270-299
+wider 400x300 -> 500x300
+  front  row    0000ff:0-9 808080:10-379 00ff00:380-399 000000:400-499
+  front  column 00ffff:0-39 808080:40-269 ff0000:270-299
+  screen row    0000ff:0-9 808080:10-379 00ff00:380-399 000000:400-499
+  screen column 00ffff:0-39 808080:40-269 ff0000:270-299
+narrower 500x300 -> 400x300
+  front  row    0000ff:0-9 808080:10-399
+  front  column 00ffff:0-39 808080:40-269 ff0000:270-299
+  screen row    0000ff:0-9 808080:10-399
+  screen column 00ffff:0-39 808080:40-269 ff0000:270-299
+higher 400x300 -> 400x380
+  front  row    0000ff:0-9 808080:10-379 00ff00:380-399
+  front  column 000000:0-79 00ffff:80-119 808080:120-349 ff0000:350-379
+  screen row    0000ff:0-9 808080:10-379 00ff00:380-399
+  screen column 000000:0-79 00ffff:80-119 808080:120-349 ff0000:350-379
+lower 400x380 -> 400x300
+  front  row    0000ff:0-9 808080:10-379 00ff00:380-399
+  front  column 808080:0-269 ff0000:270-299
+  screen row    0000ff:0-9 808080:10-379 00ff00:380-399
+  screen column 808080:0-269 ff0000:270-299
+exit 0 
+### resize32.exe edges 
+renderer GDI Generic
+same 400x300 -> 400x300
+  front  row    0000ff:0-9 808080:10-379 00ff00:380-399
+  front  column 00ffff:0-39 808080:40-269 ff0000:270-299
+  screen row    0000ff:0-9 808080:10-379 00ff00:380-399
+  screen column 00ffff:0-39 808080:40-269 ff0000:270-299
+larger 400x300 -> 500x380
+  front  row    0000ff:0-9 808080:10-379 00ff00:380-399 000000:400-499
+  front  column 000000:0-79 00ffff:80-119 808080:120-349 ff0000:350-379
+  screen row    0000ff:0-9 808080:10-379 00ff00:380-399 000000:400-499
+  screen column 000000:0-79 00ffff:80-119 808080:120-349 ff0000:350-379
+smaller 500x380 -> 400x300
+  front  row    0000ff:0-9 808080:10-399
+  front  column 808080:0-269 ff0000:270-299
+  screen row    0000ff:0-9 808080:10-399
+  screen column 808080:0-269 ff0000:270-299
+wider 400x300 -> 500x300
+  front  row    0000ff:0-9 808080:10-379 00ff00:380-399 000000:400-499
+  front  column 00ffff:0-39 808080:40-269 ff0000:270-299
+  screen row    0000ff:0-9 808080:10-379 00ff00:380-399 000000:400-499
+  screen column 00ffff:0-39 808080:40-269 ff0000:270-299
+narrower 500x300 -> 400x300
+  front  row    0000ff:0-9 808080:10-399
+  front  column 00ffff:0-39 808080:40-269 ff0000:270-299
+  screen row    0000ff:0-9 808080:10-399
+  screen column 00ffff:0-39 808080:40-269 ff0000:270-299
+higher 400x300 -> 400x380
+  front  row    0000ff:0-9 808080:10-379 00ff00:380-399
+  front  column 000000:0-79 00ffff:80-119 808080:120-349 ff0000:350-379
+  screen row    0000ff:0-9 808080:10-379 00ff00:380-399
+  screen column 000000:0-79 00ffff:80-119 808080:120-349 ff0000:350-379
+lower 400x380 -> 400x300
+  front  row    0000ff:0-9 808080:10-379 00ff00:380-399
+  front  column 808080:0-269 ff0000:270-299
+  screen row    0000ff:0-9 808080:10-379 00ff00:380-399
+  screen column 808080:0-269 ff0000:270-299
+exit 0 
+### owners.exe chain 
+start            visible main 1 panel 0 popup 0 enabled 1 iconic 0 active main    foreground main    popup 200,200 at its middle main
+panel shown      visible main 1 panel 1 popup 0 enabled 1 iconic 0 active main    foreground main    popup 200,200 at its middle panel
+popup shown      visible main 1 panel 1 popup 1 enabled 1 iconic 0 active popup   foreground popup   popup 200,200 at its middle popup
+panel activated  visible main 1 panel 1 popup 1 enabled 1 iconic 0 active panel   foreground panel   popup 200,200 at its middle popup
+main hidden      visible main 0 panel 1 popup 1 enabled 1 iconic 0 active panel   foreground panel   popup 200,200 at its middle popup
+main shown       visible main 1 panel 1 popup 1 enabled 1 iconic 0 active panel   foreground panel   popup 200,200 at its middle popup
+exit 0 
+### owners.exe hidden 
+start            visible main 1 panel 0 popup 0 enabled 1 iconic 0 active main    foreground main    popup 200,200 at its middle main
+popup shown      visible main 1 panel 0 popup 1 enabled 1 iconic 0 active popup   foreground popup   popup 200,200 at its middle popup
+main hidden      visible main 0 panel 0 popup 1 enabled 1 iconic 0 active popup   foreground popup   popup 200,200 at its middle popup
+main shown       visible main 1 panel 0 popup 1 enabled 1 iconic 0 active popup   foreground popup   popup 200,200 at its middle popup
+exit 0 

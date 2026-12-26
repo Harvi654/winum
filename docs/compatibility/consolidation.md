@@ -19,9 +19,9 @@ experiments on 11.23, not all patches in full. That is still needed before any a
 | 9b6b87c (fallback) | A01–A20 | only as A17, A18, A19 | none | reference for AutoCAD |
 | pr14 | A17, A18 (the same files) | B01–B04, B06–B13 | RGB10 | reference for Inventor |
 | core (k1-host-exit-v8) | A01, A09, A17, A19 | B01 (is A17) | core | tests of the core only |
-| pr14-core, -2, -3 | A17, A18, and A19 inside of the core | B01–B04, B06–B11, B13 | core, RGB10; -2: four fixes; -3: two of them newer | which presenter is better, in Inventor |
+| pr14-core, -2 to -6 | A17, A18, and A19 inside of the core | B01–B04, B06–B11, B13 | core, RGB10; -2: four fixes; -3: two of them newer; -4: resize v2 and rare failures; -5: windows of another process, own images; -6: leaks and a hang after failures | which presenter is better, in Inventor. **pr14-core-6 is the reference for Inventor**, -5 until it ran |
 
-**None of them is the combined build.** pr14-core-3 has 3 of the 22 AutoCAD patches, and the released
+**None of them is the combined build.** pr14-core-6 has 3 of the 22 AutoCAD patches, and the released
 winewayland-client-subsurface-zorder v3 is taken out of it, because B02 and B03 change the same functions. AutoCAD is expected
 to be worse with it than with 9b6b87c. Don't use it to judge AutoCAD.
 
@@ -52,7 +52,7 @@ to be worse with it than with 9b6b87c. Don't use it to judge AutoCAD.
 
 C, needed whatever is chosen above: server-keyed-mutex-handle-owner-v4, server-keyed-mutex-64bit-key, server-d3dkmt-fence-waiters,
 win32u-swapchain-host-exit-v5, win32u-swapchain-orphans-v6, win32u-swapchain-post-failure-v2, win32u-remote-gl-hidden-swap, win32u-rgb10-framebuffer,
-win32u-egl-required-driver, win32u-swapchain-acquire-context, win32u-gl-resize-keeps-frame-v2, win32u-gl-foreign-window, win32u-swapchain-own-images. winewayland-nearest-visible-owner-v3 goes with B04.
+win32u-egl-required-driver, win32u-swapchain-acquire-context, win32u-gl-resize-keeps-frame-v2, win32u-gl-foreign-window-v2, win32u-swapchain-own-images-v2, win32u-d3dkmt-failed-create. winewayland-nearest-visible-owner-v3 goes with B04.
 
 Dry runs with zero fuzz on the pr14-core tree, each patch alone (A20–A22 one after another): A04, A12–A16, A20–A22 apply. A01–A03, A05–A08, A10 and
 A11 do not, A09 neither; they need work by hand. A patch that applies is not yet a patch that works.
@@ -65,9 +65,9 @@ plan does not change. AutoCAD 2027 is reported to work in Neutron already. First
 
 ## Order of work
 
-1. Finish what runs: pr14-core-5 in Inventor. Then no new fixes for single symptoms; new findings go on the list.
+1. Finish what runs: pr14-core-6 in Inventor (pr14-core-5 fixed the Home page). Then no new fixes for single symptoms; new findings go on the list.
 2. Review of C.
-3. Baseline, no code: both references (9b6b87c and pr14-core-3) with **both** programs and the same short list of
+3. Baseline, no code: both references (9b6b87c and pr14-core-6) with **both** programs and the same short list of
    steps. This shows which side solves what, instead of guessing from descriptions.
 4. Combined build in steps, each built and tested by itself on Wine 11.23:
    1. C with B07, B08, B09, B13, and the independent A04, A15 with A16, A20–A22. Its base is one chain:

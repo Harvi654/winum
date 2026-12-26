@@ -4,7 +4,8 @@ on:
     branches: ['topic/compatibility-guide']
     paths:
       - '.github/workflows/measure-windows.yml'
-      - 'docs/wine-repro/windows-measure-gl-2026-12-26/run-measure.bat'
+      - 'docs/wine-repro/windows-measure-foreign-2026-12-26/run-measure.bat'
+      - 'docs/wine-repro/win32u-gl-foreign-window/*.c'
 permissions:
   contents: read
 jobs:
@@ -19,14 +20,14 @@ jobs:
           mkdir dist
           cd docs/wine-repro
           for arch in x86_64:64 i686:32; do
-            ${arch%:*}-w64-mingw32-gcc -O2 -o ../../dist/resize${arch#*:}.exe win32u-gl-resize/resize.c -lopengl32 -lgdi32
-            ${arch%:*}-w64-mingw32-gcc -O2 -o ../../dist/foreign${arch#*:}.exe win32u-gl-foreign-window/foreign.c -lopengl32 -lgdi32
+            for name in foreign batch; do
+              ${arch%:*}-w64-mingw32-gcc -O2 -Wall -Werror -o ../../dist/$name${arch#*:}.exe win32u-gl-foreign-window/$name.c -lopengl32 -lgdi32
+            done
           done
-          x86_64-w64-mingw32-gcc -O2 -o ../../dist/owners.exe winewayland-owned-shadows/owners.c
-          cp windows-measure-gl-2026-12-26/{README.md,run-measure.bat} ../../dist/
+          cp windows-measure-foreign-2026-12-26/{README.md,run-measure.bat} ../../dist/
           cd ../../dist && sha256sum * > SHA256SUMS && cat SHA256SUMS
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: windows-measure-gl
+          name: windows-measure-foreign
           path: dist/
           if-no-files-found: error

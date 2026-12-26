@@ -5,8 +5,9 @@
  *   destroy  the first destroy can't be posted (R43)
  *   both     the first three presents of the last producer can't be posted, and then it can't lock the mutex to take the image back (R49)
  *   waitfail the presenter in the host can't wait for more than its messages (R39)
+ *   export   the last producer asks six times for a swapchain. Its first, second or third image can't be made, twice each (R62)
  * Writes "K1N4 fault X PROCESS:THREAD". The end is an argument of the producer, all other processes are left alone, except
- * with waitfail. Build against the headers of the same
+ * with waitfail and export. Build against the headers of the same
  * Wine source, the request numbers change:
  *   gcc -shared -fPIC -O2 -Wall -D__WINESRC__ -DWINE_UNIX_LIB -I$BUILD/include -I$WINE/include -o fault.so fault.c -ldl
  * AI-assisted (Claude), original code; LGPL-2.1-or-later. */
@@ -71,7 +72,7 @@ NTSTATUS WINAPI NtWaitForMultipleObjects( DWORD count, const HANDLE *handles, WA
 unsigned int CDECL wine_server_call( void *ptr )
 {
     static unsigned int (CDECL *next)( void * );
-    static atomic_int opens, presents, destroys;
+    static atomic_int opens, presents, destroys, armed;
     static __thread int posted;
     const struct __server_request_info *info = ptr;
     void *ntdll;
@@ -81,7 +82,20 @@ unsigned int CDECL wine_server_call( void *ptr )
         if (!(ntdll = dlopen( "ntdll.so", RTLD_LAZY | RTLD_NOLOAD ))) _exit( 99 );
         next = dlsym( ntdll, "wine_server_call" );
     }
-    if (info->u.req.request_header.req == REQ_d3dkmt_object_create) presenter = 1;
+    if (info->u.req.request_header.req == REQ_d3dkmt_object_create)
+    {
+        static int attempts, images; /* only used by the presenter */
+        presenter = 1;
+        if (armed && info->u.req.d3dkmt_object_create_request.type == D3DKMT_RESOURCE && images++ == attempts % 3)
+        {
+            images = 0;
+            if (++attempts == 6) armed = 0;
+            return fail( "fault export" );
+        }
+    }
+    /* cycles.c says that the last producer comes */
+    if (info->u.req.request_header.req == REQ_send_message && info->u.req.send_message_request.type == MSG_POSTED &&
+        info->u.req.send_message_request.msg == WM_APP + 62 && is_end( "export" )) armed = 1;
     if (info->u.req.request_header.req == REQ_d3dkmt_object_open)
     {
         if (info->u.req.d3dkmt_object_open_request.type == D3DKMT_MUTEX && is_end( "open" ) && !opens++)
