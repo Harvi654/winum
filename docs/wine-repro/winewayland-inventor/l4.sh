@@ -48,7 +48,7 @@ case $build in
         expect="trial-variant: $build" ;;
     pr14-core-3) run=51964718363 revision=0222241fe6245a75806bc2a2583d9b968f1d8b6c workflow=test-pr14-comparison.yml artifact=$build
         expect="trial-variant: $build" ;;
-    pr14-core-4) run=0 revision=0 workflow=test-pr14-comparison.yml artifact=$build
+    pr14-core-4) run=51974663908 revision=0a03e1ebc0f319decb934c93fd290615aa32c7c4 workflow=test-pr14-comparison.yml artifact=$build
         expect="trial-variant: $build" ;;
     *) usage ;;
 esac
