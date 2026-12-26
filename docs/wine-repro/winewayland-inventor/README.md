@@ -252,10 +252,12 @@ only runs with the same one.
 Checked so far without Inventor: the script with the real launcher of the
 Inventor project, a made-up prefix and our cycles program in the place of
 Inventor.exe. It counted 17 created swapchains and 191 images, and the made-up
-original was not changed. ### Results, 2026-12-26
+original was not changed.
+
+### Results, 2026-12-26
 
 Inventor 2027.2 with Nastran, a copy of the prefix, KDE Plasma on Wayland, AMD
-RADV, 144 DPI, DirectX 12 in every run. All eight runs ended with exit code 0
+RADV, 144 DPI, DirectX 12 in every run. All nine runs ended with exit code 0
 and without an unhandled exception.
 
 | Build, driver, Home page | created | shown | Seen by the maintainer |
