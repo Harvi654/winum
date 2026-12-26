@@ -221,9 +221,30 @@ Only a run with `created` above 0 says anything about the core.
 | Run | What it answers |
 | --- | --- |
 | core x11 normal | does the build break what works today |
+| core x11 gl | the routing change also applies to X11: does the Home page still follow the mouse there |
 | core wayland gl | does the core show the Home page |
 | pr14 wayland gl | the same with pull request 14 |
 | pr14-core wayland gl | the pull request with our core ([what differs](../../../patches/candidates/pr14-with-core/README.md)) |
+
+### Known problems with X11 to look at again
+
+The same steps with X11 and with Wayland. Most were fixed for X11 in its own
+driver, so the Wayland driver has to get them right by itself.
+
+| Step | What went wrong with X11 | State with X11 |
+| --- | --- | --- |
+| Home page: move the mouse over the recent files | the highlight was one picture late | fixed for `normal`, late with the GPU |
+| Close Application Options over the Home page | an old picture stays until a click | open |
+| Sketch, Line or Rectangle: the input boxes | black rectangles around them | fixed, winex11-shape-alpha-xwayland |
+| Extrude: type several digits into the depth | only one digit, the box lost the focus | fixed, winex11-stale-map-activation |
+| Edit a dimension, do not move the mouse | the new value came only after a move | fixed, server-mousemove-on-show-hide |
+| Hole command | Inventor closed | fixed, winex11-xinput-bad-device |
+| Content Center: change the size, Table View to Select | rows of the hidden table shone through | fixed, server-restore-ancestor-visibility |
+| Enter Frame Analysis | the left browser is not repainted | open with DirectX 12, [#64](https://github.com/Harvi654/Autodesk-Inventor-for-Linux/issues/64) |
+| Assembly with 25 equal bolts | some bodies are not drawn | open with DirectX 12, [#59](https://github.com/Harvi654/Autodesk-Inventor-for-Linux/issues/59), not expected to change |
+| GPU ray tracing maximized, then restore and maximize | old text in the status bar, parts of the window shifted, a white strip | text has a workaround, the shift is open |
+| Move the window by its title bar to a second screen | could not be moved | reported, [#31](https://github.com/Harvi654/Autodesk-Inventor-for-Linux/issues/31) |
+| Nastran: Generate Mesh, Run, result view | a black bar above the legend | open |
 
 Record Inventor's graphics driver (DirectX 11 or 12) with every run and compare
 only runs with the same one.

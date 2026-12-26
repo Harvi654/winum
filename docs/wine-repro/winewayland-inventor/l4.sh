@@ -13,9 +13,12 @@
 #
 # The first run of a build copies the prefix to ~/winum-l4/BUILD. The original
 # is only read. D: is the empty folder ~/winum-l4/data, not your own files.
+#
+# From the environment: L4_SOURCE_PREFIX (~/.wine-inventor2027), L4_PROJECT
+# (~/inventor-on-linux), L4_DIRECTORY (~/winum-l4, for another disk).
 set -euo pipefail
 umask 077
-usage() { sed -n '4,15p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
+usage() { sed -n '4,18p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
 [[ $# == 4 ]] || usage
 root=$(realpath "$1") build=$2 driver=$3 webview=$4
 [[ $driver == x11 || $driver == wayland ]] || usage
@@ -38,6 +41,10 @@ case $build in
 esac
 [[ -f $project/scripts/launch-inventor.sh ]] || die "no Inventor project in $project. Set L4_PROJECT."
 [[ -f "$source_prefix/drive_c/Program Files/Autodesk/Inventor $year/Bin/Inventor.exe" ]] || die "no Inventor $year in $source_prefix. Set L4_SOURCE_PREFIX."
+source_prefix=$(realpath "$source_prefix")  # a link must be followed, or the copy would be the original
+mkdir -p "$base"
+base=$(realpath "$base")
+[[ $base/ != "$source_prefix"/* ]] || die "the copies cannot be inside of the original."
 if pgrep -x wineserver >/dev/null; then die "a Wine program is running. Close Inventor and other Wine programs first."; fi
 if [[ $driver == wayland && -z ${WAYLAND_DISPLAY:-} ]]; then die "this is not a Wayland session."; fi
 
@@ -88,6 +95,13 @@ if [[ ! -f $base/$build/ready ]]; then
     echo "Copying the prefix ..."
     cp -a --reflink=auto "$source_prefix" "$prefix"
     ln -sfn ../drive_c "$prefix/dosdevices/c:"
+    # Links with a full path may still lead into the original.
+    while IFS= read -r -d '' link; do
+        target=$(realpath -m "$link")
+        if [[ $target == "$source_prefix" || $target == "$source_prefix"/* ]]; then
+            ln -sfn "$prefix${target#"$source_prefix"}" "$link"
+        fi
+    done < <(find "$prefix" -type l -lname '/*' -print0)
     touch "$base/$build/ready"
 fi
 mkdir -p "$base/data"
