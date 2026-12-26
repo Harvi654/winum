@@ -1,7 +1,8 @@
 # Fifth review: closing the remote GL core
 
 For an independent, read-only review. Nothing is in patches/series. The
-answers to the last review are in [review-v5.md](review-v5.md).
+answers to the last review are in [review-v5.md](review-v5.md). This review is
+done, see [review-v6.md](review-v6.md).
 
 | Patch, in this order | SHA-256, first 16 digits | State |
 | --- | --- | --- |
@@ -21,7 +22,7 @@ The base is the stack of
 | M3: only the presenter ends | defect of v3 measured, fixed in v4 | presenter-loss |
 | The producer is killed while it holds the mutex | the host and the next producers go on | cycles.c, locked |
 | Repeated cycles with handle counts | leak found, fixed in orphans | cycles.c, kill |
-| Slow live presenter | 112 of 112 images shown, no cancel | cycles.c, slow |
+| Slow live presenter | 112 of 112 images handed back, no cancel | cycles.c, slow |
 | Two hosts at the same time | no swapchain or handle left | cycles.c, quit, x86_64 only |
 | Heap corruption at the exit | not seen in 200 runs on KDE, cause of the container cases unknown | review-v5.md |
 | Neighbouring test suites (L2) | no new failure, see below | paired |
@@ -47,7 +48,7 @@ four:
 
 | Test | without | with |
 | --- | --- | --- |
-| win32u d3dkmt, with our new tests | 17 failures | 0 |
+| win32u d3dkmt, with our new tests, incomplete (no windows, see [review-v6.md](review-v6.md)) | 17 failures | 0 |
 | win32u win32u, Wayland | 6 failures | 4 |
 | user32 win, Wayland | 50 failures | 49, no new one |
 | user32 msg, Wayland | 20 failures | the same 20 |

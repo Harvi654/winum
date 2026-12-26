@@ -19,7 +19,7 @@ fi
 read -r -a trials <<< "${HEAP_TRIALS:-}"
 if ((${#trials[@]} != 2)); then
     trials=()
-    for variant in a09-a19 host-exit-v5; do
+    for variant in a09-a19 host-exit-v7; do
         # Its result does not matter here, only the prepared directory.
         bash "$here/run.sh" "$batch" "--$variant" --n4a > "$batch/setup-$variant.txt" 2>&1 || true
         trial=$(sed -n '1s/^trial=//p' "$batch/setup-$variant.txt")
@@ -38,7 +38,7 @@ for ((round = 1; round <= rounds; ++round)); do
             for n in 0 1; do
                 trial=${trials[n]}
                 build=control variant=a09-a19
-                if ((n)); then build=candidate variant=host-exit-v5; fi
+                if ((n)); then build=candidate variant=host-exit-v7; fi
                 export WINELOADER="$trial/$name/bin/wine" WINESERVER="$trial/$name/bin/wineserver" WINEPREFIX="$trial/prefix"
                 cd "$WINEPREFIX/drive_c"
                 rm -f n4-go

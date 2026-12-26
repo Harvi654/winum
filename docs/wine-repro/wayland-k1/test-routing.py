@@ -231,11 +231,15 @@ print("fixture=" + sys.argv[1] + "/" + sys.argv[2])
     for version, commit, server in (("v3", "a2d91a26df001e74f3b2f44cf1097ef99d0f7461", "2d035f92b32cf930"),
                                     ("v4", "8c32d62982eeab4aeaeb39e17da6b81ff7acf2d2", "f19e335b3e838da3"),
                                     ("v5", "5292e27bc3896b7108e919a1abb78ad6d6948f1b", "c453de070d9b5b04"),
-                                    ("v6", "c072780aa8288a020a122955e33aa01df37de246", "c453de070d9b5b04")):
-        new = version == "v6"
+                                    ("v6", "c072780aa8288a020a122955e33aa01df37de246", "c453de070d9b5b04"),
+                                    ("v7", "7f7cc8febde737aece04f153d80a16cd58b02596", "c453de070d9b5b04")):
+        new, last = version in ("v6", "v7"), version == "v7"
         exit_patch = "81110ee84a91ff1a"
         if new:
             exit_patch = "d29818a5e58f5bfa  win32u-swapchain-host-exit.patch\nda1b426233386ce2  win32u-swapchain-orphans.patch\n#"
+        if last:
+            exit_patch = ("d103369f4778374a  win32u-swapchain-host-exit.patch\nb67c96621b990997  win32u-swapchain-orphans.patch\n"
+                          "2e4bb7ac84fa64fb  win32u-remote-gl-hidden-swap.patch\n#")
         info.write_text(v2_info.replace("88fab6e", commit[:7]).replace(
             "070cfb93511b4e90  server-keyed-mutex-handle-owner.patch",
             server + "  server-keyed-mutex-handle-owner.patch\n208ef9b7688b3b37  server-keyed-mutex-64bit-key.patch")
@@ -252,13 +256,13 @@ print("fixture=" + sys.argv[1] + "/" + sys.argv[2])
         script.write_text(v2_script.replace("15affc65953375454c5d768554b48976100c19a90fc3ac2ebc4863c006337176",
                                             digest(cache / "k1-n4a-reparent.zip")))
         if new:
-            with zipfile.ZipFile(cache / "k1-n4-cycles.zip", "w") as archive:
+            with zipfile.ZipFile(cache / "k1-n4-cycles-2.zip", "w") as archive:
                 for arch in ("i686", "x86_64"):
                     archive.writestr(f"k1-n4-{arch}.exe", b"")
                     archive.writestr(f"k1-cycles-{arch}.exe", b"")
                 archive.writestr("SHA256SUMS", hashlib.sha256(b"").hexdigest() + "  k1-cycles-i686.exe\n")
             script.write_text(script.read_text().replace(
-                "a9e25b842d4bb40b07d6369c1d719b479d884fc78af8b7781284e4d11832047c", digest(cache / "k1-n4-cycles.zip")))
+                "0dc303d011b99c99731e3e370b708d4d4c8bf9c5b15ecdd20f1256163f1afdd4", digest(cache / "k1-n4-cycles-2.zip")))
             # One failed set of cycles must not hide the others, but must fail the batch.
             (root / "cycles.py").write_text("import sys\nprint('fixture=cycles-' + sys.argv[1])\n"
                                             "sys.exit(sys.argv[1] == 'kill')\n")
@@ -269,10 +273,12 @@ print("fixture=" + sys.argv[1] + "/" + sys.argv[2])
         combined = Path(result.stdout.split("combined_summary=")[1].strip()).read_text()
         for mode in ("present-resume", "present-loss", "present-reparent",
                      "lock-resume", "lock-before", "lock-after", "lock-owned") + (
-                         ("exit-slow", "presenter-loss") if new else ()):
+                         ("exit-slow", "presenter-loss") if new else ()) + (("lock-presenter",) if last else ()):
             assert combined.splitlines().count(f"fixture={mode}/host-exit-{version}") == 2
         for end in ("quit", "kill", "locked", "slow"):
             assert combined.splitlines().count(f"fixture=cycles-{end}") == 2 * new
+        for end in ("busy", "foreign", "vanish", "late", "reuse", "allowed", "denied"):
+            assert combined.splitlines().count(f"fixture=cycles-{end}") == 2 * last
         assert combined.count("/kill observer_exit=1") == 2 * new
     gh.write_text(v2_gh)
     script.write_text(v2_script)

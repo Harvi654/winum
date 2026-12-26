@@ -1,6 +1,9 @@
 # Remote swapchains of programs that were killed
 
-Status: candidate, waits for review. Not in patches/series. Applies after
+Status: reviewed, frozen, replaced by
+[v2](../win32u-swapchain-orphans-v2/README.md) because of R26 and R27 of the
+[fifth review](../../../docs/wine-repro/win32u-keyed-mutex-owner-exit/review-v6.md).
+Not in patches/series. Applies after
 win32u-presenter (A19).
 
 In plain words: a program that draws into another one's window asks it to

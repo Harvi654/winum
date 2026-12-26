@@ -565,7 +565,7 @@ if __name__ == "__main__":
             print(f"replay={arch}/{mode} result={outcome} events={','.join(after)}")
         sys.exit(1 if failed or not found else 0)
     mode, variant, path = sys.argv[1:]
-    if mode not in MODES or variant not in ("a09", "a09-a19", "host-exit", "host-exit-v2", "host-exit-v3", "host-exit-v4", "host-exit-v5", "host-exit-v6"):
+    if mode not in MODES or variant not in ("a09", "a09-a19", "host-exit", "host-exit-v2", "host-exit-v3", "host-exit-v4", "host-exit-v5", "host-exit-v6", "host-exit-v7"):
         sys.exit(2)
     if (mode in ISOLATED and variant == "a09") or (variant.startswith("host-exit") and mode not in ISOLATED):
         sys.exit(2)

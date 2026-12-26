@@ -1,6 +1,9 @@
 # Remote swapchain when its host ends, v4
 
-Status: candidate, waits for review. Not in patches/series. It replaces
+Status: reviewed, frozen, replaced by
+[v5](../win32u-swapchain-host-exit-v5/README.md) because of R24 and R25 of the
+[fifth review](../../../docs/wine-repro/win32u-keyed-mutex-owner-exit/review-v6.md).
+Not in patches/series. It replaces
 [v3](../win32u-swapchain-host-exit-v3/README.md), which stays frozen, and
 applies after
 [server-keyed-mutex-handle-owner-v4](../server-keyed-mutex-handle-owner-v4/README.md).
