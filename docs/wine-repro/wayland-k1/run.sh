@@ -3,7 +3,7 @@
 set -euo pipefail
 repo=Harvi654/winum
 name=winum-11.23-2-x86_64
-root=$(realpath "${1:?usage: run.sh WORK_DIRECTORY [--download-only|--rgb10|--b01|--a01-b01|--a09|--a09-a19|--host-exit|--host-exit-v2|--host-exit-v3|--host-exit-v4|--host-exit-v5|--host-exit-v6|--host-exit-v7] [--default-routing|--hide|--repaint|--auto|--n3|--n4|--n4a|--n4a-lock|--cycles]}")
+root=$(realpath "${1:?usage: run.sh WORK_DIRECTORY [--download-only|--rgb10|--b01|--a01-b01|--a09|--a09-a19|--host-exit|--host-exit-v2|--host-exit-v3|--host-exit-v4|--host-exit-v5|--host-exit-v6|--host-exit-v7|--host-exit-v8] [--default-routing|--hide|--repaint|--auto|--n3|--n4|--n4a|--n4a-lock|--cycles]}")
 program=k1
 routing=forced
 modes=(original alpha8)
@@ -11,28 +11,28 @@ auto=0
 n3=0
 n4=0
 scenarios=(resume async ancestor sync destroy loss)
-if [[ $# == 3 && $3 == --n4a && ( $2 == --a09-a19 || $2 == --host-exit || $2 == --host-exit-v2 || $2 == --host-exit-v3 || $2 == --host-exit-v4 || $2 == --host-exit-v[567] ) ]]; then
+if [[ $# == 3 && $3 == --n4a && ( $2 == --a09-a19 || $2 == --host-exit || $2 == --host-exit-v2 || $2 == --host-exit-v3 || $2 == --host-exit-v4 || $2 == --host-exit-v[5678] ) ]]; then
     n4=2
     n3=1
     routing=default
     scenarios=(present-resume present-loss)
-    if [[ $2 == --host-exit-v[34567] ]]; then scenarios+=(present-reparent); fi
-    if [[ $2 == --host-exit-v[67] ]]; then scenarios+=(exit-slow presenter-loss); fi
+    if [[ $2 == --host-exit-v[345678] ]]; then scenarios+=(present-reparent); fi
+    if [[ $2 == --host-exit-v[678] ]]; then scenarios+=(exit-slow presenter-loss); fi
     set -- "$1" "$2"
-elif [[ $# == 3 && $3 == --n4a-lock && ( $2 == --a09-a19 || $2 == --host-exit || $2 == --host-exit-v2 || $2 == --host-exit-v3 || $2 == --host-exit-v4 || $2 == --host-exit-v[567] ) ]]; then
+elif [[ $# == 3 && $3 == --n4a-lock && ( $2 == --a09-a19 || $2 == --host-exit || $2 == --host-exit-v2 || $2 == --host-exit-v3 || $2 == --host-exit-v4 || $2 == --host-exit-v[5678] ) ]]; then
     n4=3
     n3=1
     routing=default
     scenarios=(lock-resume lock-before lock-after)
-    if [[ $2 == --host-exit-v[34567] ]]; then scenarios+=(lock-owned); fi
-    if [[ $2 == --host-exit-v7 ]]; then scenarios+=(lock-presenter); fi
+    if [[ $2 == --host-exit-v[345678] ]]; then scenarios+=(lock-owned); fi
+    if [[ $2 == --host-exit-v[78] ]]; then scenarios+=(lock-presenter); fi
     set -- "$1" "$2"
-elif [[ $# == 3 && $3 == --cycles && $2 == --host-exit-v[567] ]]; then
+elif [[ $# == 3 && $3 == --cycles && $2 == --host-exit-v[5678] ]]; then
     n4=4
     n3=1
     routing=default
     scenarios=(quit kill locked slow)
-    if [[ $2 == --host-exit-v7 ]]; then scenarios+=(busy foreign vanish late reuse allowed denied); fi
+    if [[ $2 == --host-exit-v[78] ]]; then scenarios+=(busy foreign vanish late reuse allowed denied); fi
     set -- "$1" "$2"
 elif [[ $# == 3 && $3 == --n4 && ( $2 == --a09 || $2 == --a09-a19 ) ]]; then
     n4=1
@@ -76,9 +76,9 @@ fetch_zip() {
     fi
     echo "$digest  $file" | sha256sum -c -
 }
-if [[ $n4 == 4 || ( $n4 -ge 2 && ${2:-} == --host-exit-v[67] ) ]]; then
-    measure=k1-n4-cycles-2.zip
-    fetch_zip 17879444331 0dc303d011b99c99731e3e370b708d4d4c8bf9c5b15ecdd20f1256163f1afdd4 "$measure"
+if [[ $n4 == 4 || ( $n4 -ge 2 && ${2:-} == --host-exit-v[678] ) ]]; then
+    measure=k1-n4-cycles-3.zip
+    fetch_zip 17888411183 1270ac6860ef4fb430d6188ea47eebe11ce282bf6c32107e1e7cf54abcd9fdc3 "$measure"
 elif [[ $n4 -ge 2 && ${2:-} == --host-exit-v[345] ]]; then
     measure=k1-n4a-reparent.zip
     fetch_zip 17855503752 15affc65953375454c5d768554b48976100c19a90fc3ac2ebc4863c006337176 "$measure"
@@ -153,6 +153,10 @@ if [[ -n $variant ]]; then
             run=51867036781
             revision=7f7cc8febde737aece04f153d80a16cd58b02596
             workflow=test-k1-host-exit-v7.yml
+        elif [[ $variant == host-exit-v8 ]]; then
+            run=51887040191
+            revision=b338b3afb7083f4213f382069500c17a7e4350b1
+            workflow=test-k1-host-exit-v8.yml
         fi
         endpoint="repos/$repo/actions/runs/$run"
         state=$(gh api "$endpoint" --jq '[.path,.head_sha,.conclusion] | join(" ")')
@@ -200,17 +204,22 @@ if [[ -n $variant ]]; then
             elif [[ $variant == host-exit-v2 ]]; then
                 grep -Fx '070cfb93511b4e90  server-keyed-mutex-handle-owner.patch' "$name/BUILDINFO"
                 grep -Fx 'bb2031efdb98608c  win32u-swapchain-host-exit.patch' "$name/BUILDINFO"
-            elif [[ $variant == host-exit-v[34567] ]]; then
+            elif [[ $variant == host-exit-v[345678] ]]; then
                 server=2d035f92b32cf930
                 if [[ $variant == host-exit-v4 ]]; then server=f19e335b3e838da3; fi
-                if [[ $variant == host-exit-v[567] ]]; then server=c453de070d9b5b04; fi
+                if [[ $variant == host-exit-v[5678] ]]; then server=c453de070d9b5b04; fi
                 exit_patch=81110ee84a91ff1a
                 if [[ $variant == host-exit-v6 ]]; then
                     exit_patch=d29818a5e58f5bfa
                     grep -Fx 'da1b426233386ce2  win32u-swapchain-orphans.patch' "$name/BUILDINFO"
-                elif [[ $variant == host-exit-v7 ]]; then
+                elif [[ $variant == host-exit-v[78] ]]; then
                     exit_patch=d103369f4778374a
-                    grep -Fx 'b67c96621b990997  win32u-swapchain-orphans.patch' "$name/BUILDINFO"
+                    orphans=b67c96621b990997
+                    if [[ $variant == host-exit-v8 ]]; then
+                        orphans=fdbf9ce9cc5593bd
+                        grep -Fx '8bbe00e55d5fa0cb  server-d3dkmt-fence-waiters.patch' "$name/BUILDINFO"
+                    fi
+                    grep -Fx "$orphans  win32u-swapchain-orphans.patch" "$name/BUILDINFO"
                     grep -Fx '2e4bb7ac84fa64fb  win32u-remote-gl-hidden-swap.patch' "$name/BUILDINFO"
                 fi
                 grep -Fx "$server  server-keyed-mutex-handle-owner.patch" "$name/BUILDINFO"

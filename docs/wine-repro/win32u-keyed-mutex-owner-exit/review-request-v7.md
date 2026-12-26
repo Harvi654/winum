@@ -1,5 +1,8 @@
 # Sixth review: the remote GL core after R24 to R29
 
+Replaced by [review-request-v8.md](review-request-v8.md) before it was answered:
+the KDE run found a defect in orphans-v2.
+
 For an independent, read-only review. Nothing is in patches/series. The answers
 to the last review, with what was measured and what was not, are in
 [review-v6.md](review-v6.md).

@@ -232,14 +232,17 @@ print("fixture=" + sys.argv[1] + "/" + sys.argv[2])
                                     ("v4", "8c32d62982eeab4aeaeb39e17da6b81ff7acf2d2", "f19e335b3e838da3"),
                                     ("v5", "5292e27bc3896b7108e919a1abb78ad6d6948f1b", "c453de070d9b5b04"),
                                     ("v6", "c072780aa8288a020a122955e33aa01df37de246", "c453de070d9b5b04"),
-                                    ("v7", "7f7cc8febde737aece04f153d80a16cd58b02596", "c453de070d9b5b04")):
-        new, last = version in ("v6", "v7"), version == "v7"
+                                    ("v7", "7f7cc8febde737aece04f153d80a16cd58b02596", "c453de070d9b5b04"),
+                                    ("v8", "b338b3afb7083f4213f382069500c17a7e4350b1", "c453de070d9b5b04")):
+        new, last = version in ("v6", "v7", "v8"), version in ("v7", "v8")
         exit_patch = "81110ee84a91ff1a"
         if new:
             exit_patch = "d29818a5e58f5bfa  win32u-swapchain-host-exit.patch\nda1b426233386ce2  win32u-swapchain-orphans.patch\n#"
         if last:
             exit_patch = ("d103369f4778374a  win32u-swapchain-host-exit.patch\nb67c96621b990997  win32u-swapchain-orphans.patch\n"
                           "2e4bb7ac84fa64fb  win32u-remote-gl-hidden-swap.patch\n#")
+        if version == "v8":
+            exit_patch = exit_patch.replace("b67c96621b990997", "8bbe00e55d5fa0cb  server-d3dkmt-fence-waiters.patch\nfdbf9ce9cc5593bd")
         info.write_text(v2_info.replace("88fab6e", commit[:7]).replace(
             "070cfb93511b4e90  server-keyed-mutex-handle-owner.patch",
             server + "  server-keyed-mutex-handle-owner.patch\n208ef9b7688b3b37  server-keyed-mutex-64bit-key.patch")
@@ -256,13 +259,13 @@ print("fixture=" + sys.argv[1] + "/" + sys.argv[2])
         script.write_text(v2_script.replace("15affc65953375454c5d768554b48976100c19a90fc3ac2ebc4863c006337176",
                                             digest(cache / "k1-n4a-reparent.zip")))
         if new:
-            with zipfile.ZipFile(cache / "k1-n4-cycles-2.zip", "w") as archive:
+            with zipfile.ZipFile(cache / "k1-n4-cycles-3.zip", "w") as archive:
                 for arch in ("i686", "x86_64"):
                     archive.writestr(f"k1-n4-{arch}.exe", b"")
                     archive.writestr(f"k1-cycles-{arch}.exe", b"")
                 archive.writestr("SHA256SUMS", hashlib.sha256(b"").hexdigest() + "  k1-cycles-i686.exe\n")
             script.write_text(script.read_text().replace(
-                "0dc303d011b99c99731e3e370b708d4d4c8bf9c5b15ecdd20f1256163f1afdd4", digest(cache / "k1-n4-cycles-2.zip")))
+                "1270ac6860ef4fb430d6188ea47eebe11ce282bf6c32107e1e7cf54abcd9fdc3", digest(cache / "k1-n4-cycles-3.zip")))
             # One failed set of cycles must not hide the others, but must fail the batch.
             (root / "cycles.py").write_text("import sys\nprint('fixture=cycles-' + sys.argv[1])\n"
                                             "sys.exit(sys.argv[1] == 'kill')\n")

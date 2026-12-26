@@ -27,7 +27,7 @@ All measurements here were made in a container with software rendering on
   first, so it should be rare.
 - R28: the same with and without ntsync (Linux 6.17 in a virtual machine),
   x86_64 and i686. Waiters for different values all returned. What Windows
-  does is not measured yet, so there is no patch. In our swapchain only one
+  does was measured the next day, see the end of this page. In our swapchain only one
   producer waits for a value, so the core does not run into it.
 - R29: the missing image was the first one of a producer whose creation took
   longer than 100 ms. The producer goes on without a picture in that case. This
@@ -95,3 +95,42 @@ Known limits:
   complete run on Wayland is the one above.
 - run-heap.sh compared with host-exit-v5. It now uses the build with the
   candidates above. The run on KDE is still to do.
+
+## Afterwards: KDE and Windows, 2026-12-26
+
+**KDE, AMD RADV**, the candidates above,
+[build 51867036781](https://github.com/Harvi654/winum/actions/runs/51867036781),
+launcher 5f2f00a: K1-N4 20 of 20 in a single run. The heap comparison: 200 of
+200 runs finished, no heap error in the control or in the candidates.
+Producer cycles: 19 of 22. The other three:
+
+| Run | What it was |
+| --- | --- |
+| late, x86_64 | **a defect of orphans-v2.** Two images of new swapchains were not given back |
+| reuse, x86_64 and i686 | the test missed its race. All images were given back before the second creation came |
+
+- **late (R31)**: after a timeout the producer posted the cancellation. Its next
+  creation is a sent message and overtook it, and the cancellation then freed
+  the new swapchain too. Question 3 of the review request asked about this for
+  another thread, but one thread is enough. The reason was read from container
+  traces of the same build, in which the producer could not even open the new
+  swapchain. The judge had let those runs pass. It now reports `lost`.
+  Fixed in [orphans-v3](../../../patches/candidates/win32u-swapchain-orphans-v3/README.md).
+- **reuse**: with a GPU driver the second producer needed longer than the 30 ms
+  the test gave it. It now has 80 ms, and a run that missed the race is reported
+  as `missed` and repeated, up to five runs. So R26 is measured in the
+  container only so far.
+- The judge also allows one missing frame in `slow` now, only together with a
+  creation that timed out. That was seen once in the container.
+
+**Windows 10 and 11** (R28, fence.c, x86_64 and i686): one signal released all
+waiters, 100 of 100 for two and 200 of 200 for four. Wine released one. Fixed
+in [server-d3dkmt-fence-waiters](../../../patches/candidates/server-d3dkmt-fence-waiters/README.md),
+with a Wine test that still has to pass on Windows.
+
+**Container, with both new patches:** K1-N4 20 of 20 with repeated starts,
+producer cycles 22 of 22, `late` six more times and `reuse` three more. fence.c
+is like Windows, also with ntsync in a virtual machine. Wine tests, x86_64:
+win32u d3dkmt, user32 class and dce have no failures, user32 msg has the same as
+the control. win32u win32u and user32 win differ from run to run in both builds.
+The one line that was new at first (win.c:1791) also came in the control.
