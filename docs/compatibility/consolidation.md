@@ -1,0 +1,73 @@
+# One Wayland build from both sides
+
+[Guide](README.md) · [Inventory with links to every patch](inventory.md) · [Neutron, Proton, Staging, Wine 12](external-comparison.md)
+
+State on 2026-12-26. A = our AutoCAD work (Codex, up to 8190ece), B = krokosik's
+[pull request 14](https://github.com/Harvi654/winum/pull/14) at eac7111, C = the remote GL core and later candidates.
+This is the list that nothing may drop out of. "Proposed" is a proposal until measured. Nothing here is approved for
+patches/series.
+
+## What the test builds are
+
+| Build | A | B | C | Meant for |
+| --- | --- | --- | --- | --- |
+| 9b6b87c (fallback) | A01–A20 | only as A17, A18, A19 | none | reference for AutoCAD |
+| pr14 | A17, A18 (the same files) | B01–B04, B06–B13 | RGB10 | reference for Inventor |
+| core (k1-host-exit-v8) | A01, A09, A17, A19 | B01 (is A17) | core | tests of the core only |
+| pr14-core, pr14-core-2 | A17, A18, and A19 inside of the core | B01–B04, B06–B11, B13 | core, RGB10; -2: four fixes | which presenter is better, in Inventor |
+
+**None of them is the combined build.** pr14-core-2 has 3 of the 22 AutoCAD patches, and the released
+winewayland-client-subsurface-zorder v3 is taken out of it, because B02 and B03 change the same functions. AutoCAD is expected
+to be worse with it than with 9b6b87c. Don't use it to judge AutoCAD.
+
+## Every patch and what happens to it
+
+| Area | A | B | Proposed | Decided by |
+| --- | --- | --- | --- | --- |
+| GL of another process | A17 | B01, the same file | take one, author krokosik | done |
+| Finish before queueing | A18 | B11, the same file | take one, author krokosik | done |
+| Presenter thread | A19, adapted from B12 | B12 | the core, which is A19 with the defects of both fixed; credit krokosik | measured: cycles 22 of 22 against 2 of 22; one session each in Inventor |
+| Order and visibility of GPU areas | released v3, A01, A09 | B02, B03 | **write one solution.** Start from v3 and A01 (order across processes); add from B02 "fully covered is hidden" and from B03 "only the current picture of a window"; then see if A09 is still needed | both references with both programs, K1 probes |
+| Clipping of partly covered GPU areas | A02, A03, A10, A11 | none (B02 only hides whole ones) | keep A, port on top of the row above | client-clip and vk-clip probes, AutoCAD drawing switches |
+| Owned windows: menus, panels, shadows | A05, A07, A08 | B04 | one rule, starting from B04 with winewayland-nearest-visible-owner. A05, A07 and A08 only where their probes still fail. A08 has a known activation regression | popup, modal and cancel probes; Extrude, command line, Open/Cancel |
+| Moving such a window without a repaint | A06 | inside of B04 | take B04's, run A06's probe on it | the move probe |
+| Maximized size and work area | A12, A13, A14 | B10 | take B10. A12–A14 are experiments for 96 DPI with a size given by hand, they stay as a record | max-frame probe with its Windows results; AutoCAD's white strips |
+| Resizing by dragging the edge | open | open | nobody has a fix | window-report.py, then a probe |
+| Cursor of another process | released v4 | B05 | keep the released one, B05 omitted | its test; unsupported shapes separately |
+| Deadlock at a scale change | inside of released v3 | B06 | drops out again when v3 is back | source |
+| Fullscreen, captions, first scale | none | B07, B08, B13 | take B | probes, two monitors with different scale |
+| Layered windows (WPF) | none | B09 | take B | alpha and resize at 100% and 125% |
+| Palette broadcast | A04 | none | keep A, own review | its test |
+| Delete key | A15, A16 | none | keep A16, which made Delete work in AutoCAD; A15 alone did not, check if it is needed at all | probe, AutoCAD, active composition, real IME |
+| Speed of DIM text | A20 | none | keep A, own review | text tests, AutoCAD DIM |
+| Line breaks and width in EDIT | A21, A22 | none | keep A, own review | L1 on Windows |
+| B14 | | B14 | replaced by B04 in the pull request itself | done |
+
+C, needed whatever is chosen above: server-keyed-mutex-handle-owner-v4, server-keyed-mutex-64bit-key, server-d3dkmt-fence-waiters,
+win32u-swapchain-host-exit-v5, win32u-swapchain-orphans-v3, win32u-remote-gl-hidden-swap, win32u-rgb10-framebuffer,
+win32u-egl-required-driver, win32u-swapchain-acquire-context, win32u-gl-resize-keeps-frame. winewayland-nearest-visible-owner goes with B04.
+
+Dry runs with zero fuzz on the pr14-core tree, each patch alone (A20–A22 one after another): A04, A12–A16, A20–A22 apply. A01–A03, A05–A08, A10 and
+A11 do not, A09 neither; they need work by hand. A patch that applies is not yet a patch that works.
+
+Neutron: used so far as a source of test cases, see [the comparison](external-comparison.md). Look into it when a row above has no
+good solution on either side (edge resizing, stacking with many children). Taking code needs a check of its license,
+the author's credit and a decision of the maintainer. The same goes for ideas: describe them, write original code.
+
+## Order of work
+
+1. Finish what runs: pr14-core-2 in Inventor. Then no new fixes for single symptoms; new findings go on the list.
+2. Review of C.
+3. Baseline, no code: both references (9b6b87c and pr14-core-2) with **both** programs and the same short list of
+   steps. This shows which side solves what, instead of guessing from descriptions.
+4. Combined build in steps, each built and tested by itself on Wine 11.23:
+   1. C with B07, B08, B09, B13, and the independent A04, A16, A20–A22;
+   2. order and visibility;
+   3. clipping;
+   4. owned windows;
+   5. maximized size, then edge resizing.
+5. Both programs on the whole build, KDE/AMD and krokosik's Hyprland/NVIDIA. It must not be worse than either reference.
+6. Review of the whole, then the same series on Wine 12.0. Only after that a decision about patches/series and a release.
+
+The combination is made on 11.23, because both references are 11.23 builds: a difference is then caused by the combination
+and not by a new Wine. This replaces the earlier idea to add the rest of pull request 14 only on 12.0.

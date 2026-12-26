@@ -10,6 +10,7 @@ can still hide a regression in another renderer or window arrangement.
 | The app presents frames. Why is the wrong one visible? | [Rendering and composition](rendering.md) |
 | Which Wine function places the window or presents a frame? | [Wine 11.23 source map](wine-11.23.md) |
 | Which overlaps need live experiments before integration? | [Integration risks](integration-risks.md) |
+| What becomes of each AutoCAD and pull request 14 patch, and in which order? | [One build from both sides](consolidation.md) |
 | Which candidates were selected, duplicated or blocked? | [Patch inventory](inventory.md) |
 | What changes on Wine 12 and what should we retest? | [External comparison](external-comparison.md) |
 | Is the UI waiting, losing input or doing expensive work? | [Input, text and waits](input.md) |
