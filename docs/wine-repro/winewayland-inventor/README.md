@@ -199,3 +199,36 @@ the proven cause. The native-Wayland control is not recommended for ordinary
 Inventor use in the tested configuration. Keep its copied prefix for later
 comparison and return to the original X11 prefix; no production patch or
 desktop/session change is required by this decision.
+
+## Trial builds, 2026-12-26
+
+[l4.sh](l4.sh) runs one smoke test of Inventor 2027 with a trial build. It
+fetches and checks the build, copies the prefix once per build, sets the driver
+and prints counts from the log. The original prefix is only read, and D: is an
+empty folder.
+
+```sh
+bash docs/wine-repro/winewayland-inventor/l4.sh WORK_DIRECTORY BUILD DRIVER WEBVIEW
+```
+
+**The Home page normally does not use the core.** The installation starts
+Inventor's WebView2 with `--disable-gpu`, so the page is drawn with GDI. The
+Wayland driver does not show GDI drawing into a window of another process, so on
+Wayland the page is expected to stay empty. With `gl` in the last place the copy
+gets `--use-angle=gl`, and the page then goes through the remote GL swapchain.
+Only a run with `created` above 0 says anything about the core.
+
+| Run | What it answers |
+| --- | --- |
+| core x11 normal | does the build break what works today |
+| core wayland gl | does the core show the Home page |
+| pr14 wayland gl | the same with pull request 14 |
+| pr14-core wayland gl | the pull request with our core ([what differs](../../../patches/candidates/pr14-with-core/README.md)) |
+
+Record Inventor's graphics driver (DirectX 11 or 12) with every run and compare
+only runs with the same one.
+
+Checked so far without Inventor: the script with the real launcher of the
+Inventor project, a made-up prefix and our cycles program in the place of
+Inventor.exe. It counted 17 created swapchains and 191 images, and the made-up
+original was not changed. No result from Inventor yet.
