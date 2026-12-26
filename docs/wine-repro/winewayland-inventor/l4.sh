@@ -7,6 +7,7 @@
 #          core       the remote GL core (test-k1-host-exit-v8)
 #          pr14       pull request 14 on winum-11.23-2
 #          pr14-core  pull request 14 with the core in the place of its presenter thread
+#          pr14-core-2  the same with four more fixes, see patches/candidates/pr14-with-core
 # DRIVER   x11 | wayland
 # WEBVIEW  normal     as installed: the Home page is drawn without the GPU and never uses the core
 #          gl         the Home page is drawn with OpenGL by another process: this uses the core
@@ -21,7 +22,7 @@
 # project makes for X11, to see the empty Home page again.
 set -euo pipefail
 umask 077
-usage() { sed -n '4,21p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
+usage() { sed -n '4,22p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
 [[ $# == 4 ]] || usage
 root=$(realpath "$1") build=$2 driver=$3 webview=$4
 [[ $driver == x11 || $driver == wayland ]] || usage
@@ -40,6 +41,8 @@ case $build in
     core) run=51887040191 revision=b338b3afb7083f4213f382069500c17a7e4350b1 workflow=test-k1-host-exit-v8.yml artifact=k1-host-exit-v8
         expect='fdbf9ce9cc5593bd  win32u-swapchain-orphans.patch' ;;
     pr14|pr14-core) run=51937895820 revision=5594deb7bb0117a9a8f74a9495eb411e76f004c4 workflow=test-pr14-comparison.yml artifact=$build
+        expect="trial-variant: $build" ;;
+    pr14-core-2) run=51959113330 revision=2730151032a96227bb4ba26fc25feb64154f6b25 workflow=test-pr14-comparison.yml artifact=$build
         expect="trial-variant: $build" ;;
     *) usage ;;
 esac
@@ -118,7 +121,8 @@ trap 'wineserver -k 2>/dev/null || true' EXIT
 arguments='--no-sandbox --enable-unsafe-swiftshader --use-angle=swiftshader --disable-gpu'
 if [[ $webview == gl ]]; then arguments='--no-sandbox --ignore-gpu-blocklist --use-angle=gl'; fi
 egl=N
-if [[ $driver == wayland ]]; then egl=${L4_EGL:-Y}; fi
+# pr14-core-2 has win32u-egl-required-driver and is tested with the setting as the project makes it.
+if [[ $driver == wayland && $build != pr14-core-2 ]]; then egl=${L4_EGL:-Y}; fi
 page_log="$prefix/drive_c/l4-webview.log"
 rm -f "$page_log"
 if [[ $trace == home ]]; then arguments+=' --enable-logging --log-file=C:\l4-webview.log'; fi
