@@ -8,7 +8,8 @@ This is the list that nothing may drop out of. "Proposed" is a proposal until me
 patches/series.
 
 Codex agreed with this plan on 2026-12-26 ([sixth review](../wine-repro/win32u-keyed-mutex-owner-exit/review-v7.md)), with remarks that are
-worked in below, also those of the [seventh](../wine-repro/win32u-keyed-mutex-owner-exit/review-v8.md). It approved the direction for
+worked in below, also those of the [seventh](../wine-repro/win32u-keyed-mutex-owner-exit/review-v8.md). The
+[eighth](../wine-repro/win32u-keyed-mutex-owner-exit/review-v9.md) approved this plan for experiments. It approved the direction for
 experiments on 11.23, not all patches in full. That is still needed before any approval.
 
 ## What the test builds are
@@ -50,8 +51,8 @@ to be worse with it than with 9b6b87c. Don't use it to judge AutoCAD.
 | B14 | | B14 | replaced by B04 in the pull request itself | done |
 
 C, needed whatever is chosen above: server-keyed-mutex-handle-owner-v4, server-keyed-mutex-64bit-key, server-d3dkmt-fence-waiters,
-win32u-swapchain-host-exit-v5, win32u-swapchain-orphans-v5, win32u-swapchain-post-failure, win32u-remote-gl-hidden-swap, win32u-rgb10-framebuffer,
-win32u-egl-required-driver, win32u-swapchain-acquire-context, win32u-gl-resize-keeps-frame. winewayland-nearest-visible-owner-v2 goes with B04.
+win32u-swapchain-host-exit-v5, win32u-swapchain-orphans-v6, win32u-swapchain-post-failure-v2, win32u-remote-gl-hidden-swap, win32u-rgb10-framebuffer,
+win32u-egl-required-driver, win32u-swapchain-acquire-context, win32u-gl-resize-keeps-frame-v2. winewayland-nearest-visible-owner-v3 goes with B04.
 
 Dry runs with zero fuzz on the pr14-core tree, each patch alone (A20–A22 one after another): A04, A12–A16, A20–A22 apply. A01–A03, A05–A08, A10 and
 A11 do not, A09 neither; they need work by hand. A patch that applies is not yet a patch that works.

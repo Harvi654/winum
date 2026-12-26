@@ -2,7 +2,7 @@
 
 Codex reviewed f7c0e7c and 0222241, up to 19976c9. It approves the direction of [the consolidation](../../compatibility/consolidation.md) for
 experiments on 11.23. Nothing is approved for patches/series. All tests here are from 2026-12-26, in a container without a GPU.
-R37 to R40 are named in the review but their text did not arrive here, so they are not answered.
+R37 to R40 are named in the review but their text did not arrive here. They are answered in [review-v9.md](review-v9.md).
 
 ## Measured defects
 
@@ -12,7 +12,6 @@ R37 to R40 are named in the review but their text did not arrive here, so they a
 | R42, open fails after a successful creation | cycles.c `open` with [fault.c](../wayland-k1/fault.c) | v4: 7 more handles while the producer lives, also after a successful retry; x86_64, i686 | [orphans-v5](../../../patches/candidates/win32u-swapchain-orphans-v5/README.md) cancels it |
 | R43, a present can't be posted | `post` | the producer hangs after three; x86_64, i686 | [post-failure](../../../patches/candidates/win32u-swapchain-post-failure/README.md) gives the image back |
 | R43, a destruction can't be posted | `destroy` | 7 more handles until the producer ends; x86_64, i686 | **open**, reasons in the same README |
-
 | found here: the last image of a producer that ends | cycles.c `last` | v3 shows it, v4 loses it each time | orphans-v5 looks at the messages first |
 
 The failures of R42 and R43 are made by the test: fault.c is loaded in front of any Wine build and lets one request of the

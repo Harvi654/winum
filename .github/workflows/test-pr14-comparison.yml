@@ -16,7 +16,8 @@ jobs:
       matrix:
         # Run 51937895820 built pr14 and pr14-core. Run 51959113330 built pr14-core-2, with four more fixes.
         # pr14-core-3 has two of the candidates in a newer version, after the sixth review.
-        variant: [pr14-core-3]
+        # pr14-core-4: the scrambled Home page, and what the eighth review found. Run 51964718363 built pr14-core-3.
+        variant: [pr14-core-4]
     runs-on: ubuntu-24.04
     container: archlinux:base-devel
     timeout-minutes: 340
@@ -80,8 +81,8 @@ jobs:
             done
             cat patches/candidates/pr14-with-core/series >> trial/series
           fi
-          if [[ $VARIANT == pr14-core-3 ]]; then
-            for candidate in win32u-egl-required-driver win32u-swapchain-acquire-context win32u-gl-resize-keeps-frame winewayland-nearest-visible-owner-v2; do
+          if [[ $VARIANT == pr14-core-4 ]]; then
+            for candidate in win32u-swapchain-post-failure-v2 win32u-egl-required-driver win32u-swapchain-acquire-context win32u-gl-resize-keeps-frame-v2 winewayland-nearest-visible-owner-v3; do
               cp patches/candidates/"$candidate"/*.patch trial/
               cat patches/candidates/"$candidate"/series >> trial/series
             done

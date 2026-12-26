@@ -3,13 +3,17 @@
  *   open     the first swapchain is created in the host, then the producer can't open its mutex (R42)
  *   post     the presents 4, 5 and 6 can't be posted, so all three images are away (R43)
  *   destroy  the first destroy can't be posted (R43)
- * The end is an argument of the producer, all other processes are left alone. Build against the headers of the same
+ *   both     the first three presents of the last producer can't be posted, and then it can't lock the mutex to take the image back (R49)
+ *   waitfail the presenter in the host can't wait for more than its messages (R39)
+ * Writes "K1N4 fault X PROCESS:THREAD". The end is an argument of the producer, all other processes are left alone, except
+ * with waitfail. Build against the headers of the same
  * Wine source, the request numbers change:
  *   gcc -shared -fPIC -O2 -Wall -D__WINESRC__ -DWINE_UNIX_LIB -I$BUILD/include -I$WINE/include -o fault.so fault.c -ldl
  * AI-assisted (Claude), original code; LGPL-2.1-or-later. */
 #define _GNU_SOURCE
 #include <dlfcn.h>
 #include <fcntl.h>
+#include <stdio.h>
 #include <stdatomic.h>
 #include <string.h>
 #include <unistd.h>
@@ -33,16 +37,41 @@ static int is_end( const char *name )
     return 0;
 }
 
-static unsigned int fail( const char *text )
+static unsigned int fail( const char *name )
 {
+    static TEB *(WINAPI *teb)(void);
+    char text[80];
+
+    if (!teb) teb = dlsym( dlopen( "ntdll.so", RTLD_LAZY | RTLD_NOLOAD ), "NtCurrentTeb" );
+    snprintf( text, sizeof(text), "K1N4 fault %s %04x:%04x\n", name, HandleToULong( teb()->ClientId.UniqueProcess ),
+              HandleToULong( teb()->ClientId.UniqueThread ) );
     if (write( 2, text, strlen( text ) ) < 0) return STATUS_UNSUCCESSFUL;
     return STATUS_NO_MEMORY;
+}
+
+static __thread int presenter; /* this thread made a swapchain in the host */
+
+/* Only the presenter, and only when it waits for something else besides its messages. The first failure is written, and one that
+ * comes much too often. */
+NTSTATUS WINAPI NtWaitForMultipleObjects( DWORD count, const HANDLE *handles, WAIT_TYPE type, BOOLEAN alertable, const LARGE_INTEGER *timeout )
+{
+    static NTSTATUS (WINAPI *next)( DWORD, const HANDLE *, WAIT_TYPE, BOOLEAN, const LARGE_INTEGER * );
+    static atomic_int host = -1, fails;
+    int n;
+
+    if (!next) next = dlsym( dlopen( "ntdll.so", RTLD_LAZY | RTLD_NOLOAD ), "NtWaitForMultipleObjects" );
+    if (host == -1) host = is_end( "waitfail" ) && !is_end( "produce" );
+    if (!host || !presenter || count < 2) return next( count, handles, type, alertable, timeout );
+    if (!(n = fails++)) fail( "waitfail" );
+    if (n == 1000) fail( "waitstorm" );
+    return STATUS_INVALID_HANDLE;
 }
 
 unsigned int CDECL wine_server_call( void *ptr )
 {
     static unsigned int (CDECL *next)( void * );
     static atomic_int opens, presents, destroys;
+    static __thread int posted;
     const struct __server_request_info *info = ptr;
     void *ntdll;
 
@@ -51,19 +80,30 @@ unsigned int CDECL wine_server_call( void *ptr )
         if (!(ntdll = dlopen( "ntdll.so", RTLD_LAZY | RTLD_NOLOAD ))) _exit( 99 );
         next = dlsym( ntdll, "wine_server_call" );
     }
+    if (info->u.req.request_header.req == REQ_d3dkmt_object_create) presenter = 1;
     if (info->u.req.request_header.req == REQ_d3dkmt_object_open)
     {
         if (info->u.req.d3dkmt_object_open_request.type == D3DKMT_MUTEX && is_end( "open" ) && !opens++)
-            return fail( "K1N4 fault open\n" );
+            return fail( "open" );
     }
     else if (info->u.req.request_header.req == REQ_send_message && info->u.req.send_message_request.type == MSG_POSTED)
     {
         unsigned int msg = info->u.req.send_message_request.msg;
         int count;
         if (msg == WM_WINE_SWAPCHAIN_PRESENT && is_end( "post" ) && (count = presents++) >= 3 && count < 6)
-            return fail( "K1N4 fault post\n" );
+            return fail( "post" );
+        if (msg == WM_WINE_SWAPCHAIN_PRESENT && is_end( "both" ) && (count = presents++) >= 3 && count < 6)
+        {
+            posted = 1;
+            return fail( "post" );
+        }
         if (msg == WM_WINE_SWAPCHAIN_DESTROY && is_end( "destroy" ) && !destroys++)
-            return fail( "K1N4 fault destroy\n" );
+            return fail( "destroy" );
+    }
+    else if (posted && info->u.req.request_header.req == REQ_d3dkmt_mutex_acquire)
+    {
+        posted = 0;
+        return fail( "lock" );
     }
     return next( ptr );
 }

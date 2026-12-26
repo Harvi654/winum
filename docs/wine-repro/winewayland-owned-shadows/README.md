@@ -12,7 +12,8 @@ Modes: `before`, `after`, `hidden`, each with or without `activate`.
 
 A main window owns a panel, the panel owns a popup. Prints for each step what the program sees. Cases: `hidden`,
 `later`, `disabled`, `minimized`, `activate`, `moved`, `newowner`. Results are in
-[winewayland-nearest-visible-owner-v2](../../../patches/candidates/winewayland-nearest-visible-owner-v2/README.md).
+[winewayland-nearest-visible-owner-v2](../../../patches/candidates/winewayland-nearest-visible-owner-v2/README.md) and, for `chain`,
+[v3](../../../patches/candidates/winewayland-nearest-visible-owner-v3/README.md).
 
     x86_64-w64-mingw32-gcc -O2 -o owners.exe owners.c
     owners.exe hidden

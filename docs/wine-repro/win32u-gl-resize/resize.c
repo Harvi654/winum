@@ -1,6 +1,6 @@
 /* resize.c - what is shown of a frame that was drawn before its window changed. AI-assisted (Claude), LGPL-2.1-or-later.
  *
- *   resize.exe [local|samples|race|formats|local formats]
+ *   resize.exe [local|samples|race|formats|edges|local formats|local edges]
  *
  * A child process draws into a window inside of a window of the first process (local: into its own window; samples: with four samples a pixel). Each case draws
  * a frame of four colors, changes the window, and only then swaps. Prints the colors that are in the front buffer and on
@@ -8,6 +8,9 @@
  *
  * formats: one window for each kind of double buffered pixel format, with and without GL_FRAMEBUFFER_SRGB. Compares the colors
  * and the alpha after a change of the size with those of the same frame without one, so it needs no expected values.
+ *
+ * edges: each side of the frame has another color and width. Prints the colors along a row and a column that are inside of the
+ * frame wherever it is placed, so it shows which side keeps its place, or that the frame is stretched.
  *
  * race: the first process changes the size all the time while the child draws, with a small scissor box set at the swap.
  * Counts the frames whose front buffer has not the color of the frame in the middle of the part that both sizes have.
@@ -19,7 +22,7 @@
 static const COLORREF colors[4] = { RGB(255, 0, 0), RGB(0, 255, 0), RGB(0, 0, 255), RGB(255, 255, 0) };
 static HWND top, win;
 static HDC dc;
-static BOOL samples, race, formats;
+static BOOL samples, race, formats, edges;
 
 static void pump( DWORD ms )
 {
@@ -123,6 +126,82 @@ static void draw_shades( int w, int h )
         glClear( GL_COLOR_BUFFER_BIT );
     }
     glDisable( GL_SCISSOR_TEST );
+}
+
+static void draw_edges( int w, int h )
+{
+    /* left 10 red, right 20 green, bottom 30 blue, top 40 yellow, the rest is gray */
+    const struct { int x, y, w, h; float r, g, b; } parts[5] =
+        { { 0, 0, w, h, .5f, .5f, .5f }, { 0, 0, w, 30, 0, 0, 1 }, { 0, h - 40, w, 40, 1, 1, 0 }, { 0, 0, 10, h, 1, 0, 0 }, { w - 20, 0, 20, h, 0, 1, 0 } };
+    int i;
+    glDrawBuffer( GL_BACK );
+    glViewport( 0, 0, w, h );
+    glEnable( GL_SCISSOR_TEST );
+    for (i = 0; i < 5; i++)
+    {
+        glScissor( parts[i].x, parts[i].y, parts[i].w, parts[i].h );
+        glClearColor( parts[i].r, parts[i].g, parts[i].b, 1 );
+        glClear( GL_COLOR_BUFFER_BIT );
+    }
+    glDisable( GL_SCISSOR_TEST );
+}
+
+/* the runs of one color along a row or a column of the client area */
+static void scan( HDC hdc, const char *name, int x, int y, BOOL column, int count, int height )
+{
+    COLORREF color = 0, last = 0;
+    int i, start = 0;
+
+    printf( "  %-6s %-6s", hdc ? "screen" : "front", name );
+    for (i = 0; i <= count; i++)
+    {
+        POINT pt = { column ? x : i, column ? i : y };
+        BYTE rgba[4] = { 0 };
+        if (i < count && !hdc)
+        {
+            glReadPixels( pt.x, height - 1 - pt.y, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, rgba );
+            color = RGB( rgba[0], rgba[1], rgba[2] );
+        }
+        else if (i < count)
+        {
+            ClientToScreen( win, &pt );
+            color = GetPixel( hdc, pt.x, pt.y );
+        }
+        if (i && (i == count || color != last)) { printf( " %06lx:%d-%d", last, start, i - 1 ); start = i; }
+        last = color;
+    }
+    printf( "\n" );
+}
+
+static void run_edges(void)
+{
+    static const struct { const char *name; int w, h, new_w, new_h; } steps[] =
+        { { "same", 400, 300, 400, 300 }, { "larger", 400, 300, 500, 380 }, { "smaller", 500, 380, 400, 300 },
+          { "wider", 400, 300, 500, 300 }, { "narrower", 500, 300, 400, 300 }, { "higher", 400, 300, 400, 380 }, { "lower", 400, 380, 400, 300 } };
+    int i;
+
+    for (i = 0; i < (int)(sizeof(steps) / sizeof(steps[0])); i++)
+    {
+        const int w = steps[i].w, h = steps[i].h, new_w = steps[i].new_w, new_h = steps[i].new_h;
+        HDC hdc;
+
+        /* the window has settled with this size before the frame that counts */
+        draw_edges( w, h ); SwapBuffers( dc ); pump( 100 );
+        draw_edges( w, h ); SwapBuffers( dc ); pump( 100 );
+        draw_edges( w, h );
+        if (w != new_w || h != new_h) SetWindowPos( win, 0, 0, 0, new_w, new_h, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE );
+        SwapBuffers( dc );
+        glReadBuffer( GL_FRONT );
+        printf( "%s %dx%d -> %dx%d\n", steps[i].name, w, h, new_w, new_h );
+        scan( 0, "row", 0, new_h / 2, FALSE, new_w, new_h );
+        scan( 0, "column", new_w / 2, 0, TRUE, new_h, new_h );
+        pump( 300 );
+        hdc = GetDC( 0 );
+        scan( hdc, "row", 0, new_h / 2, FALSE, new_w, new_h );
+        scan( hdc, "column", new_w / 2, 0, TRUE, new_h, new_h );
+        ReleaseDC( 0, hdc );
+        fflush( stdout );
+    }
 }
 
 struct pixels { float front[4][4]; COLORREF screen[4]; };
@@ -275,6 +354,7 @@ static void run(void)
     printf( "renderer %s\n", (const char *)glGetString( GL_RENDERER ) );
 
     if (race) { run_race(); return; }
+    if (edges) { run_edges(); return; }
     draw( 400, 300 ); SwapBuffers( dc ); pump( 100 );
     draw( 400, 300 ); SwapBuffers( dc ); report( "same", 400, 300, 400, 300 );
     draw( 400, 300 ); SetWindowPos( win, 0, 20, 10, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE );
@@ -301,6 +381,7 @@ int main( int argc, char **argv )
 
     samples = argc > 1 && !strcmp( argv[argc - 1], "samples" );
     formats = argc > 1 && !strcmp( argv[argc - 1], "formats" );
+    edges = argc > 1 && !strcmp( argv[argc - 1], "edges" );
     race = argc > 1 && !strcmp( argv[argc - 1], "race" );
     RegisterClassA( &cls );
     if (argc > 2 && !strcmp( argv[1], "child" )) top = (HWND)(ULONG_PTR)strtoul( argv[2], 0, 16 );
@@ -311,7 +392,7 @@ int main( int argc, char **argv )
         if (!local)
         {
             GetModuleFileNameA( 0, path, MAX_PATH );
-            sprintf( command, "\"%s\" child %lx%s", path, (ULONG)(ULONG_PTR)top, samples ? " samples" : race ? " race" : formats ? " formats" : "" );
+            sprintf( command, "\"%s\" child %lx%s", path, (ULONG)(ULONG_PTR)top, samples ? " samples" : race ? " race" : formats ? " formats" : edges ? " edges" : "" );
             if (!CreateProcessA( 0, command, 0, 0, TRUE, 0, 0, 0, &si, &pi )) return 1;
             while (WaitForSingleObject( pi.hProcess, 0 ))
             {

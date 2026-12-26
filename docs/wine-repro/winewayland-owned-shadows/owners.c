@@ -10,6 +10,7 @@
  *   minimized  main is minimized and restored
  *   activate   the popup is activated, then main, then the popup is closed
  *   moved      main is moved while the panel is hidden, the popup must keep its place
+ *   chain      main, panel and popup are visible and the panel is active, main is hidden and shown again, the popup keeps its owner
  *   newowner   the popup gets another visible owner
  */
 #include <windows.h>
@@ -67,9 +68,11 @@ int main( int argc, char **argv )
     popup = CreateWindowExA( WS_EX_TOOLWINDOW, "owners_test", "popup", style, 200, 200, 120, 100, panel, 0, 0, 0 );
     step( "start" );
     if (!strcmp( mode, "disabled" )) EnableWindow( top, FALSE );
+    if (!strcmp( mode, "chain" )) { ShowWindow( panel, SW_SHOWNA ); step( "panel shown" ); }
     ShowWindow( popup, SW_SHOW ); step( "popup shown" );
-    if (!strcmp( mode, "hidden" ))
+    if (!strcmp( mode, "hidden" ) || !strcmp( mode, "chain" ))
     {
+        if (!strcmp( mode, "chain" )) { SetActiveWindow( panel ); step( "panel activated" ); }
         ShowWindow( top, SW_HIDE ); step( "main hidden" );
         ShowWindow( top, SW_SHOWNA ); step( "main shown" );
     }

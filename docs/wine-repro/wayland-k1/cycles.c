@@ -10,7 +10,11 @@
  *   pair     two threads of a producer draw into one window, and only the creation for the first one is late (R32)
  *   idle     a producer is killed, then nothing happens in the host (R33)
  *   last     the presenter stands still while a producer draws its last frame and ends in the usual way
+ *   other    the same, and before the presenter comes to that frame, a producer in another window gets a swapchain (R45)
+ *   change   the same, but another window without a producer changes its size (R45)
  *   open, post, destroy  a request of the producer fails, needs fault.c (R42, R43)
+ *   both     a frame can't be posted, and the producer can't take its image back either, needs fault.c (R49)
+ *   waitfail as idle, but the presenter can't wait for processes, needs fault.c (R39)
  *   allowed, denied  the presenter ends alone, the producer may or may not open its thread (R25)
  * AI-assisted (Claude), original code; LGPL-2.1-or-later. */
 #define N4_NO_MAIN
@@ -69,6 +73,9 @@ static BOOL wait_pumping(HANDLE object, DWORD ms)
     return ret == WAIT_OBJECT_0;
 }
 
+/* What each thread of pair did: SwapBuffers() that returned TRUE. */
+static LONG first_drew, second_drew;
+
 /* pair: draws into the window of the other thread, 50 ms after it, so its creation waits behind the late one. */
 static DWORD WINAPI second_drawer(void *view)
 {
@@ -79,7 +86,11 @@ static DWORD WINAPI second_drawer(void *view)
     SetEvent(ready_event);
     if (WaitForSingleObject(go_event, 20000)) return 13;
     Sleep(50);
-    for (i = 0; i < 12; ++i, Sleep(10)) if (!SwapBuffers(dc)) return 11;
+    for (i = 0; i < 12; ++i, Sleep(10))
+    {
+        if (!SwapBuffers(dc)) return 11;
+        second_drew++;
+    }
     wglMakeCurrent(NULL, NULL);
     wglDeleteContext(rc);
     return 0;
@@ -88,7 +99,8 @@ static DWORD WINAPI second_drawer(void *view)
 static int producer(HWND host, const char *end, unsigned frames)
 {
     BOOL foreign = !strcmp(end, "foreign") || !strcmp(end, "vanish") || !strcmp(end, "late") || !strcmp(end, "pair") || !strcmp(end, "idle")
-                   || !strcmp(end, "open") || !strcmp(end, "post") || !strcmp(end, "destroy") || !strcmp(end, "last");
+                   || !strcmp(end, "open") || !strcmp(end, "post") || !strcmp(end, "destroy") || !strcmp(end, "last")
+                   || !strcmp(end, "both") || !strcmp(end, "waitfail");
     HANDLE thread;
     HWND view;
     HDC dc;
@@ -107,9 +119,10 @@ static int producer(HWND host, const char *end, unsigned frames)
         DWORD code = 12;
         if (!(thread = CreateThread(NULL, 0, second_drawer, view, 0, NULL))) return 12;
         if (WaitForSingleObject(go_event, 20000)) return 13;
-        for (i = 0; i < 12; ++i, Sleep(10)) SwapBuffers(dc);
+        for (i = 0; i < 12; ++i, Sleep(10)) first_drew += !!SwapBuffers(dc);
         if (!WaitForSingleObject(thread, 10000)) GetExitCodeThread(thread, &code);
-        say("drew %lu", 24, 0);
+        say("threads drew %lu %lu", first_drew, second_drew);
+        say("drew %lu", first_drew + second_drew, 0);
         wglMakeCurrent(NULL, NULL);
         wglDeleteContext(rc);
         return code;
@@ -155,7 +168,8 @@ static int producer(HWND host, const char *end, unsigned frames)
     }
     say("drew %lu", frames + !strcmp(end, "open"), 0);
     if (!strcmp(end, "locked") && !lock_own_chain()) return 12;
-    if (!strcmp(end, "kill") || !strcmp(end, "locked") || !strcmp(end, "foreign") || !strcmp(end, "idle"))
+    if (!strcmp(end, "kill") || !strcmp(end, "locked") || !strcmp(end, "foreign") || !strcmp(end, "idle")
+        || !strcmp(end, "waitfail"))
         TerminateProcess(GetCurrentProcess(), 71);
     wglMakeCurrent(NULL, NULL);
     if (!strcmp(end, "destroy"))
@@ -289,13 +303,55 @@ static int reuse(HWND host)
     return finish_producer(&second, 15000) ? 0 : 22;
 }
 
+/* The first producer starts the presenter and loads what the host needs. What the host has after the second one is the
+ * number to compare with. */
+static BOOL warm_up(HWND host)
+{
+    PROCESS_INFORMATION pi;
+    unsigned i;
+    for (i = 0; i < 2; ++i) if (!start_producer(host, "quit", 12, &pi) || !finish_producer(&pi, 15000)) return FALSE;
+    return TRUE;
+}
+
+/* A producer ends while its last frame waits in the queue of the presenter. Before the presenter comes to it, something
+ * happens for another window that makes it look for producers that have ended. */
+static int two_views(HWND host, const char *end)
+{
+    PROCESS_INFORMATION pi, second;
+    HWND view = gl_child(host, 40, 200), view2 = gl_child(host, 250, 200);
+    BOOL other = !strcmp(end, "other");
+    HANDLE thread;
+
+    if (!view || !view2 || !warm_up(host)) return 21;
+    if (other && (!start_producer(view2, "new", 12, &second) || !wait_pumping(ready_event, 15000))) return 21;
+    if (!start_producer(view, "last", 12, &pi) || !wait_pumping(ready_event, 15000)) return 21;
+    pump(NULL, 0, 100, FALSE);
+    if (!(thread = open_presenter(host)) || SuspendThread(thread)) return 23;
+    if (!other)
+    {
+        /* this message is before the last frame in the queue */
+        SetWindowPos(view2, NULL, 0, 0, 150, 90, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
+        mark("changed");
+    }
+    SetEvent(go_event);
+    if (!finish_producer(&pi, 15000)) return 22;
+    if (other)
+    {
+        if (!SetEvent(new_event)) return 21;
+        Sleep(80); /* the creation is a sent message and overtakes the frame, and it does not time out yet */
+    }
+    if (ResumeThread(thread) != 1) return 23;
+    CloseHandle(thread);
+    pump(NULL, 0, 200, FALSE);
+    return !other || finish_producer(&second, 15000) ? 0 : 22;
+}
+
 /* The window of the host stays, and nobody creates another swapchain or changes a window after the producer was killed. */
 static int one_view(HWND host, const char *end)
 {
     PROCESS_INFORMATION pi;
     HWND view = gl_child(host, 40, 240);
-    /* the first one starts the presenter */
-    if (!view || !start_producer(host, "quit", 12, &pi) || !finish_producer(&pi, 15000)) return 21;
+    if (!view || !warm_up(host)) return 21;
     if (!start_producer(view, end, 12, &pi)) return 21;
     if (!strcmp(end, "pair"))
     {
@@ -327,7 +383,7 @@ static int one_view(HWND host, const char *end)
         SetEvent(go_event);
     }
     if (!finish_producer(&pi, 15000)) return 21;
-    if (!strcmp(end, "idle"))
+    if (!strcmp(end, "idle") || !strcmp(end, "waitfail"))
     {
         pump(NULL, 0, 1000, FALSE);
         say("idle handles=%lu", count_handles(), 0);
@@ -353,9 +409,15 @@ static int cycles(const char *end)
         count = 0;
     }
     if (!strcmp(end, "pair") || !strcmp(end, "idle") || !strcmp(end, "open") || !strcmp(end, "post") || !strcmp(end, "destroy")
-        || !strcmp(end, "last"))
+        || !strcmp(end, "last") || !strcmp(end, "both") || !strcmp(end, "waitfail"))
     {
         int ret = one_view(host, end);
+        if (ret) return ret;
+        count = 0;
+    }
+    if (!strcmp(end, "other") || !strcmp(end, "change"))
+    {
+        int ret = two_views(host, end);
         if (ret) return ret;
         count = 0;
     }

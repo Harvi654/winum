@@ -46,8 +46,8 @@ adapted here. The other five are the candidates themselves, see [series](series)
   winewayland-current-client-surface relies on that.
 - win32u-swapchain-orphans-on-pr14: orphans-v3 with other context lines. Up to pr14-core-2.
 - win32u-swapchain-orphans-v4-on-pr14: the same for [v4](../win32u-swapchain-orphans-v4/README.md). From pr14-core-3, now in series.
-- win32u-swapchain-orphans-v5-on-pr14: the same for [v5](../win32u-swapchain-orphans-v5/README.md). For the next build, together with
-  [win32u-swapchain-post-failure](../win32u-swapchain-post-failure/README.md), not in series yet.
+- win32u-swapchain-orphans-v5-on-pr14: the same for [v5](../win32u-swapchain-orphans-v5/README.md). In no build.
+- win32u-swapchain-orphans-v6-on-pr14: the same for [v6](../win32u-swapchain-orphans-v6/README.md). From pr14-core-4, now in series.
 
 win32u-remote-swapchain-finish of the pull request stays in both builds.
 
@@ -109,3 +109,9 @@ win32u-gl-resize-keeps-frame and winewayland-nearest-visible-owner.
 pr14-core-3 is pr14-core-2 with [win32u-swapchain-orphans-v4](../win32u-swapchain-orphans-v4/README.md) and
 [winewayland-nearest-visible-owner-v2](../winewayland-nearest-visible-owner-v2/README.md) in the place of the versions before, after
 the [sixth review](../../../docs/wine-repro/win32u-keyed-mutex-owner-exit/review-v7.md).
+
+pr14-core-4 is pr14-core-3 with [win32u-swapchain-orphans-v6](../win32u-swapchain-orphans-v6/README.md),
+[win32u-gl-resize-keeps-frame-v2](../win32u-gl-resize-keeps-frame-v2/README.md) and
+[winewayland-nearest-visible-owner-v3](../winewayland-nearest-visible-owner-v3/README.md) in the place of the versions before, and with
+[win32u-swapchain-post-failure-v2](../win32u-swapchain-post-failure-v2/README.md), after the
+[eighth review](../../../docs/wine-repro/win32u-keyed-mutex-owner-exit/review-v9.md).

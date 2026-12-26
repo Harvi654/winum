@@ -350,16 +350,32 @@ Run with `L4_TRACE=windows`, pr14-core, 58 s: 11137 mouse moves, no window shown
 opened is not known), ten pauses of 0.22 to 0.82 s. The longest began 17.28 s after the start, with three more starting between 16.6 and
 18.2 s. What the program waits for there is not known.
 
+### pr14-core-3, 2026-12-26
+
+Revision 6520e88 of the scripts, DirectX 12 as in the runs before (not confirmed for these two), KDE Plasma on Wayland, AMD RADV, 144 DPI. Reported by the maintainer:
+
+| Run | Seconds | Swapchains created / opened | Frames queued / handled | Result |
+| --- | --- | --- | --- | --- |
+| `gl` | 239 | 143 / 143 | 937 / 937 | changing between the part and Home is fine. The Home page was scrambled or black about once. 5 errors from present_framebuffer_surface |
+| `normal`, `L4_TRACE=windows` | 151 | 0 / 0 | 0 / 0 | **no cross any more, the first rectangle does not stall.** After Restore Down only the drawing area was shown, not the rest of the window. The strip appears after Restore Down and maximizing. The Home page is not drawn |
+
+- The scrambled page: most likely a defect of our own win32u-gl-resize-keeps-frame, see [v2](../../../patches/candidates/win32u-gl-resize-keeps-frame-v2/README.md). To be shown with pr14-core-4.
+- window-report.py: no window shown in two ways, no narrow window of its own, 42 pauses, the longest 1.30 s at 18.2 s. The maintainer did not notice a stall, so a pause in the
+  report alone is not a defect.
+- The strip: the compositor gave the maximized window 1920x1040, the window had 1928x1048 at the end. That fits to a frame of 4 pixels on each side. Not looked at further.
+
 ### Known problems with Wayland, not to be forgotten
 
 | Problem | Reported | State |
 | --- | --- | --- |
-| The first rectangle of the first sketch stalls under fast mouse moves (pr14, pr14-core) | 2026-12-26 | pauses up to 0.82 s measured, cause open |
-| A cross in the middle of the window for a moment at Extrude and Hole | 2026-12-26 | candidate winewayland-nearest-visible-owner, not run in Inventor yet |
+| The first rectangle of the first sketch stalls under fast mouse moves (pr14, pr14-core) | 2026-12-26 | not seen with pr14-core-3, one run. Cause not known |
+| A cross in the middle of the window for a moment at Extrude and Hole | 2026-12-26 | gone with pr14-core-3 (winewayland-nearest-visible-owner-v2), one run |
 | core only: a rectangle jumps back near 0,0 while drawn | 2026-12-26 | not seen with pr14, not looked at |
 | core only: from a part back to Home the window hangs in between | 2026-12-26 | not reported again since the Home page works |
-| The Home page is scrambled or black for a moment when it comes back from a part | 2026-12-26 | two candidates, not run in Inventor yet |
+| The Home page is scrambled or black for a moment when it comes back from a part | 2026-12-26 | still about once with pr14-core-3. A defect of our own patch found, pr14-core-4 has the correction |
+| After Restore Down only the drawing area is shown, the rest of the window is missing (pr14-core-3, normal) | 2026-12-26 | not looked at |
+| With `normal` the Home page is not drawn (pr14-core-3) | 2026-12-26 | not looked at, `gl` draws it |
 | Home page: the address shown when the mouse is over the Community link appears in the middle of the screen | 2026-12-26 | probably a window of the browser process placed by the compositor, not looked at |
-| After the window is changed for the first time there is a white strip at its bottom, as with AutoCAD | 2026-12-26 | window-report.py now compares the sizes |
+| After the window is changed for the first time there is a white strip at its bottom, as with AutoCAD | 2026-12-26 | pr14-core-3: after Restore Down and maximizing. 1920x1040 from the compositor, 1928x1048 the window |
 | The window can't be resized by dragging its edges, as with AutoCAD | 2026-12-26 | window-report.py now counts the requests |
 | After a part has loaded, the first click only wakes the window up: panels do not react to the mouse before it. After the second point of a rectangle, a button such as Finish Sketch needs two clicks. In the Windows VM both work at once | 2026-12-26 | not looked at, a separate problem; the maintainer will describe a case in detail |
