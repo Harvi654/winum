@@ -7,6 +7,9 @@ State on 2026-12-26. A = our AutoCAD work (Codex, up to 8190ece), B = krokosik's
 This is the list that nothing may drop out of. "Proposed" is a proposal until measured. Nothing here is approved for
 patches/series.
 
+Codex agreed with this plan on 2026-12-26 ([sixth review](../wine-repro/win32u-keyed-mutex-owner-exit/review-v7.md)), with remarks that are
+worked in below. It did not review all patches in full, that is still needed before any approval.
+
 ## What the test builds are
 
 | Build | A | B | C | Meant for |
@@ -14,11 +17,13 @@ patches/series.
 | 9b6b87c (fallback) | A01–A20 | only as A17, A18, A19 | none | reference for AutoCAD |
 | pr14 | A17, A18 (the same files) | B01–B04, B06–B13 | RGB10 | reference for Inventor |
 | core (k1-host-exit-v8) | A01, A09, A17, A19 | B01 (is A17) | core | tests of the core only |
-| pr14-core, pr14-core-2 | A17, A18, and A19 inside of the core | B01–B04, B06–B11, B13 | core, RGB10; -2: four fixes | which presenter is better, in Inventor |
+| pr14-core, -2, -3 | A17, A18, and A19 inside of the core | B01–B04, B06–B11, B13 | core, RGB10; -2: four fixes; -3: two of them newer | which presenter is better, in Inventor |
 
-**None of them is the combined build.** pr14-core-2 has 3 of the 22 AutoCAD patches, and the released
+**None of them is the combined build.** pr14-core-3 has 3 of the 22 AutoCAD patches, and the released
 winewayland-client-subsurface-zorder v3 is taken out of it, because B02 and B03 change the same functions. AutoCAD is expected
 to be worse with it than with 9b6b87c. Don't use it to judge AutoCAD.
+
+9b6b87c does not have A21 and A22 either. They need a reference of their own: 9b6b87c with and without the two.
 
 ## Every patch and what happens to it
 
@@ -27,10 +32,10 @@ to be worse with it than with 9b6b87c. Don't use it to judge AutoCAD.
 | GL of another process | A17 | B01, the same file | take one, author krokosik | done |
 | Finish before queueing | A18 | B11, the same file | take one, author krokosik | done |
 | Presenter thread | A19, adapted from B12 | B12 | the core, which is A19 with the defects of both fixed; credit krokosik | measured: cycles 22 of 22 against 2 of 22; one session each in Inventor |
-| Order and visibility of GPU areas | released v3, A01, A09 | B02, B03 | **write one solution.** Start from v3 and A01 (order across processes); add from B02 "fully covered is hidden" and from B03 "only the current picture of a window"; then see if A09 is still needed | both references with both programs, K1 probes |
+| Order and visibility of GPU areas | released v3, A01, A09 | B02, B03 | **write one solution.** Start from v3 and A01 (order across processes); add from B02 "fully covered is hidden" and from B03 "only the current picture of a window"; v3, A01, A09, B02 and B03 complement each other, none replaces another. A09 goes only if transitions between surfaces were measured without it | both references with both programs, K1 probes |
 | Clipping of partly covered GPU areas | A02, A03, A10, A11 | none (B02 only hides whole ones) | keep A, port on top of the row above | client-clip and vk-clip probes, AutoCAD drawing switches |
-| Owned windows: menus, panels, shadows | A05, A07, A08 | B04 | one rule, starting from B04 with winewayland-nearest-visible-owner. A05, A07 and A08 only where their probes still fail. A08 has a known activation regression | popup, modal and cancel probes; Extrude, command line, Open/Cancel |
-| Moving such a window without a repaint | A06 | inside of B04 | take B04's, run A06's probe on it | the move probe |
+| Owned windows: menus, panels, shadows | A05, A07, A08 | B04 | one rule, starting from B04 with winewayland-nearest-visible-owner. A05, A07 and A08 only where their probes still fail. Their probes stay as regression tests in any case. A08 has a known activation regression | popup, modal and cancel probes; Extrude, command line, Open/Cancel |
+| Moving such a window without a repaint | A06 | inside of B04 | take B04's, keep A06's probe as a regression test | the move probe |
 | Maximized size and work area | A12, A13, A14 | B10 | take B10. A12–A14 are experiments for 96 DPI with a size given by hand, they stay as a record | max-frame probe with its Windows results; AutoCAD's white strips |
 | Resizing by dragging the edge | open | open | nobody has a fix | window-report.py, then a probe |
 | Cursor of another process | released v4 | B05 | keep the released one, B05 omitted | its test; unsupported shapes separately |
@@ -44,21 +49,23 @@ to be worse with it than with 9b6b87c. Don't use it to judge AutoCAD.
 | B14 | | B14 | replaced by B04 in the pull request itself | done |
 
 C, needed whatever is chosen above: server-keyed-mutex-handle-owner-v4, server-keyed-mutex-64bit-key, server-d3dkmt-fence-waiters,
-win32u-swapchain-host-exit-v5, win32u-swapchain-orphans-v3, win32u-remote-gl-hidden-swap, win32u-rgb10-framebuffer,
-win32u-egl-required-driver, win32u-swapchain-acquire-context, win32u-gl-resize-keeps-frame. winewayland-nearest-visible-owner goes with B04.
+win32u-swapchain-host-exit-v5, win32u-swapchain-orphans-v4, win32u-remote-gl-hidden-swap, win32u-rgb10-framebuffer,
+win32u-egl-required-driver, win32u-swapchain-acquire-context, win32u-gl-resize-keeps-frame. winewayland-nearest-visible-owner-v2 goes with B04.
 
 Dry runs with zero fuzz on the pr14-core tree, each patch alone (A20–A22 one after another): A04, A12–A16, A20–A22 apply. A01–A03, A05–A08, A10 and
 A11 do not, A09 neither; they need work by hand. A patch that applies is not yet a patch that works.
 
-Neutron: used so far as a source of test cases, see [the comparison](external-comparison.md). Look into it when a row above has no
-good solution on either side (edge resizing, stacking with many children). Taking code needs a check of its license,
-the author's credit and a decision of the maintainer. The same goes for ideas: describe them, write original code.
+Neutron: a source of test cases, see [the comparison](external-comparison.md). Look into it when a row above has no
+good solution on either side (edge resizing, stacking with many children). Its maintainer agreed with ours on 2026-12-26 that
+public patches may be used both ways, under their license (LGPL-2.1-or-later) and with their authors named, and that standalone regression tests are
+exchanged. Taking code is still a decision of the maintainer for each patch. The Wine builds stay separate, and this
+plan does not change. AutoCAD 2027 is reported to work in Neutron already. First test: [dxgi-dirty-rects](../wine-repro/win32u-keyed-mutex-owner-exit/review-v7.md#neutron-dirty-rectangles).
 
 ## Order of work
 
-1. Finish what runs: pr14-core-2 in Inventor. Then no new fixes for single symptoms; new findings go on the list.
+1. Finish what runs: pr14-core-3 in Inventor. Then no new fixes for single symptoms; new findings go on the list.
 2. Review of C.
-3. Baseline, no code: both references (9b6b87c and pr14-core-2) with **both** programs and the same short list of
+3. Baseline, no code: both references (9b6b87c and pr14-core-3) with **both** programs and the same short list of
    steps. This shows which side solves what, instead of guessing from descriptions.
 4. Combined build in steps, each built and tested by itself on Wine 11.23:
    1. C with B07, B08, B09, B13, and the independent A04, A16, A20–A22;

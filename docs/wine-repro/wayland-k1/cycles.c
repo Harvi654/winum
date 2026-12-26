@@ -7,6 +7,8 @@
  *   late     the presenter answers a creation after the producer gave up (R27)
  *   busy     the presenter stands still for 800 ms, then goes on, and so must the producer
  *   reuse    old messages of a finished swapchain meet a new one with the same global handle (R26)
+ *   pair     two threads of a producer draw into one window, and only the creation for the first one is late (R32)
+ *   idle     a producer is killed, then nothing happens in the host (R33)
  *   allowed, denied  the presenter ends alone, the producer may or may not open its thread (R25)
  * AI-assisted (Claude), original code; LGPL-2.1-or-later. */
 #define N4_NO_MAIN
@@ -65,9 +67,26 @@ static BOOL wait_pumping(HANDLE object, DWORD ms)
     return ret == WAIT_OBJECT_0;
 }
 
+/* pair: draws into the window of the other thread, 50 ms after it, so its creation waits behind the late one. */
+static DWORD WINAPI second_drawer(void *view)
+{
+    HDC dc;
+    HGLRC rc;
+    unsigned i;
+    if (!setup_gl(view, &dc, &rc)) return 10;
+    SetEvent(ready_event);
+    if (WaitForSingleObject(go_event, 20000)) return 13;
+    Sleep(50);
+    for (i = 0; i < 12; ++i, Sleep(10)) if (!SwapBuffers(dc)) return 11;
+    wglMakeCurrent(NULL, NULL);
+    wglDeleteContext(rc);
+    return 0;
+}
+
 static int producer(HWND host, const char *end, unsigned frames)
 {
-    BOOL foreign = !strcmp(end, "foreign") || !strcmp(end, "vanish") || !strcmp(end, "late");
+    BOOL foreign = !strcmp(end, "foreign") || !strcmp(end, "vanish") || !strcmp(end, "late") || !strcmp(end, "pair") || !strcmp(end, "idle");
+    HANDLE thread;
     HWND view;
     HDC dc;
     HGLRC rc;
@@ -79,6 +98,18 @@ static int producer(HWND host, const char *end, unsigned frames)
     {
         SetEvent(ready_event);
         if (!wait_pumping(strcmp(end, "new") ? go_event : new_event, 20000)) return 13;
+    }
+    if (!strcmp(end, "pair"))
+    {
+        DWORD code = 12;
+        if (!(thread = CreateThread(NULL, 0, second_drawer, view, 0, NULL))) return 12;
+        if (WaitForSingleObject(go_event, 20000)) return 13;
+        for (i = 0; i < 12; ++i, Sleep(10)) SwapBuffers(dc);
+        if (!WaitForSingleObject(thread, 10000)) GetExitCodeThread(thread, &code);
+        say("drew %lu", 24, 0);
+        wglMakeCurrent(NULL, NULL);
+        wglDeleteContext(rc);
+        return code;
     }
     if (!strcmp(end, "vanish"))
     {
@@ -109,7 +140,7 @@ static int producer(HWND host, const char *end, unsigned frames)
     }
     say("drew %lu", frames, 0);
     if (!strcmp(end, "locked") && !lock_own_chain()) return 12;
-    if (!strcmp(end, "kill") || !strcmp(end, "locked") || !strcmp(end, "foreign"))
+    if (!strcmp(end, "kill") || !strcmp(end, "locked") || !strcmp(end, "foreign") || !strcmp(end, "idle"))
         TerminateProcess(GetCurrentProcess(), 71);
     wglMakeCurrent(NULL, NULL);
     cleanup(foreign ? NULL : view, foreign ? NULL : dc, rc);
@@ -237,6 +268,34 @@ static int reuse(HWND host)
     return finish_producer(&second, 15000) ? 0 : 22;
 }
 
+/* The window of the host stays, and nobody creates another swapchain or changes a window after the producer was killed. */
+static int one_view(HWND host, const char *end)
+{
+    PROCESS_INFORMATION pi;
+    HWND view = gl_child(host, 40, 240);
+    /* the first one starts the presenter */
+    if (!view || !start_producer(host, "quit", 12, &pi) || !finish_producer(&pi, 15000)) return 21;
+    if (!start_producer(view, end, 12, &pi)) return 21;
+    if (!strcmp(end, "pair"))
+    {
+        /* Both creations wait for the presenter. The first one gives up after 100 ms and is cancelled, the second one,
+         * which came 50 ms later, does not. */
+        HANDLE thread;
+        if (!wait_pumping(ready_event, 15000) || !(thread = open_presenter(host)) || SuspendThread(thread)) return 23;
+        SetEvent(go_event);
+        Sleep(125);
+        if (ResumeThread(thread) != 1) return 23;
+        CloseHandle(thread);
+    }
+    if (!finish_producer(&pi, 15000)) return 21;
+    if (!strcmp(end, "idle"))
+    {
+        pump(NULL, 0, 1000, FALSE);
+        say("idle handles=%lu", count_handles(), 0);
+    }
+    return 0;
+}
+
 static int cycles(const char *end)
 {
     BOOL slow = !strcmp(end, "slow"), foreign = !strcmp(end, "foreign"), vanish = !strcmp(end, "vanish");
@@ -251,6 +310,12 @@ static int cycles(const char *end)
     if (!strcmp(end, "reuse"))
     {
         int ret = reuse(host);
+        if (ret) return ret;
+        count = 0;
+    }
+    if (!strcmp(end, "pair") || !strcmp(end, "idle"))
+    {
+        int ret = one_view(host, end);
         if (ret) return ret;
         count = 0;
     }

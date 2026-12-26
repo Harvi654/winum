@@ -33,11 +33,22 @@ other processes, multisampled formats. A window that the driver draws directly i
 | race, i686 | 140 of 596 | 0 of 580 |
 | race with win32u-swapchain-acquire-context alone | 187 of 777 | |
 
+Pixel formats (R34), `resize.exe formats`, x86_64 and i686, each against the same frame without a change of the size, colors and alpha:
+
+| | before | with the patch |
+| --- | --- | --- |
+| RGB 10-10-10 and 8-8-8, with and without alpha, 0 and 4 samples | 0 of 8 right (x86_64) | 8 of 8 |
+| the 8-8-8 ones with sRGB, conversion off and on | 0 of 8 (x86_64) | 8 of 8 |
+| RGB 5-6-5, 0 and 4 samples | nothing can be drawn at all, GL error 506 | the same, not caused by this patch |
+| 10-10-10 and 5-6-5 with sRGB | offered, but no window can use them | the same |
+| floating point, stereo | not offered by llvmpipe, **not tested** | |
+
 Chrome with ANGLE on OpenGL: 151 of 151 frames shown (147 of 147 without). cycles.c `exit`: 192 of 192.
 
 ## Open
 
 - What Windows shows for these cases. The alignment and the black rest are a choice until then.
+- Floating point and stereo formats, and other drivers.
 - Inventor: whether the scrambled or black Home page is gone.
 
 <!-- winum-test: pending: resize.c on Windows -->

@@ -1,10 +1,13 @@
 /* resize.c - what is shown of a frame that was drawn before its window changed. AI-assisted (Claude), LGPL-2.1-or-later.
  *
- *   resize.exe [local|samples|race]
+ *   resize.exe [local|samples|race|formats|local formats]
  *
  * A child process draws into a window inside of a window of the first process (local: into its own window; samples: with four samples a pixel). Each case draws
  * a frame of four colors, changes the window, and only then swaps. Prints the colors that are in the front buffer and on
  * the screen, at the places where the frame had them, seen from the top left corner.
+ *
+ * formats: one window for each kind of double buffered pixel format, with and without GL_FRAMEBUFFER_SRGB. Compares the colors
+ * and the alpha after a change of the size with those of the same frame without one, so it needs no expected values.
  *
  * race: the first process changes the size all the time while the child draws, with a small scissor box set at the swap.
  * Counts the frames whose front buffer has not the color of the frame in the middle of the part that both sizes have.
@@ -16,7 +19,7 @@
 static const COLORREF colors[4] = { RGB(255, 0, 0), RGB(0, 255, 0), RGB(0, 0, 255), RGB(255, 255, 0) };
 static HWND top, win;
 static HDC dc;
-static BOOL samples, race;
+static BOOL samples, race, formats;
 
 static void pump( DWORD ms )
 {
@@ -108,6 +111,140 @@ static void run_race(void)
     fflush( stdout );
 }
 
+/* half intensities show a wrong sRGB conversion, colors that differ show wrong places */
+static void draw_shades( int w, int h )
+{
+    int i;
+    glEnable( GL_SCISSOR_TEST );
+    for (i = 0; i < 4; i++)
+    {
+        glScissor( i % 2 * (w / 2), i / 2 ? 0 : h - h / 2, w / 2, h / 2 );
+        glClearColor( .2f + .1f * i, .5f, .9f - .2f * i, .25f + .15f * i );
+        glClear( GL_COLOR_BUFFER_BIT );
+    }
+    glDisable( GL_SCISSOR_TEST );
+}
+
+struct pixels { float front[4][4]; COLORREF screen[4]; };
+
+static void get_pixels( int w, int h, int new_h, GLenum buffer, struct pixels *ret )
+{
+    HDC hdc;
+    int i;
+
+    memset( ret, 0, sizeof(*ret) );
+    glReadBuffer( buffer );
+    for (i = 0; i < 4; i++)
+        glReadPixels( w / 4 + i % 2 * (w / 2), new_h - 1 - (h / 4 + i / 2 * (h / 2)), 1, 1, GL_RGBA, GL_FLOAT, ret->front[i] );
+    pump( 150 );
+    hdc = GetDC( 0 );
+    for (i = 0; i < 4; i++)
+    {
+        POINT pt = { w / 4 + i % 2 * (w / 2), h / 4 + i / 2 * (h / 2) };
+        ClientToScreen( win, &pt );
+        ret->screen[i] = GetPixel( hdc, pt.x, pt.y );
+    }
+    ReleaseDC( 0, hdc );
+}
+
+/* returns the number of equal places in the front buffer and on the screen */
+static int compare( const struct pixels *a, const struct pixels *b )
+{
+    int i, j, front = 0, screen = 0;
+    for (i = 0; i < 4; i++)
+    {
+        for (j = 0; j < 4; j++) if (a->front[i][j] - b->front[i][j] > .003f || b->front[i][j] - a->front[i][j] > .003f) break;
+        front += j == 4;
+        screen += a->screen[i] == b->screen[i] && a->screen[i] != CLR_INVALID;
+    }
+    return front * 10 + screen;
+}
+
+static void run_formats(void)
+{
+    enum { WINDOW, DOUBLE, GL, TYPE, RED, GREEN, BLUE, ALPHA, STEREO, SAMPLES, SRGB, FLOAT, COUNT };
+    static const int names[COUNT] = { 0x2001, 0x2011, 0x2010, 0x2013, 0x2015, 0x2017, 0x2019, 0x201b, 0x2012, 0x2042, 0x20a9 };
+    static int seen[256][COUNT];
+    PIXELFORMATDESCRIPTOR pfd = { sizeof(pfd), 1, PFD_DRAW_TO_WINDOW | PFD_SUPPORT_OPENGL | PFD_DOUBLEBUFFER, PFD_TYPE_RGBA, 24 };
+    BOOL (WINAPI *get)( HDC, int, int, UINT, const int *, int * );
+    int format, i, count, kinds = 0, bad = 0, all = 0x2000;
+    HWND help = CreateWindowA( "resize_test", "", WS_POPUP, 0, 0, 10, 10, 0, 0, 0, 0 );
+    HDC hdc = GetDC( help );
+    HGLRC first, ctx;
+
+    SetPixelFormat( hdc, ChoosePixelFormat( hdc, &pfd ), &pfd );
+    first = wglCreateContext( hdc );
+    if (!wglMakeCurrent( hdc, first ) || !(get = (void *)wglGetProcAddress( "wglGetPixelFormatAttribivARB" ))) { printf( "no formats\n" ); return; }
+    printf( "renderer %s\n", (const char *)glGetString( GL_RENDERER ) );
+    if (!get( hdc, 1, 0, 1, &all, &count )) count = 0;
+    for (format = 1; format <= count && kinds < 256; format++)
+    {
+        int *values = seen[kinds];
+        memset( values, 0, sizeof(seen[0]) );
+        wglMakeCurrent( hdc, first );
+        for (i = 0; i < FLOAT; i++) if (!get( hdc, format, 0, 1, names + i, values + i )) values[i] = 0;
+        if (!values[WINDOW] || !values[DOUBLE] || !values[GL] || (values[TYPE] != 0x202b && values[TYPE] != 0x21a0)) continue;
+        for (i = 0; i < kinds; i++) if (!memcmp( seen[i], values, sizeof(seen[0]) )) break;
+        if (i < kinds) continue;
+        kinds++;
+
+        win = CreateWindowA( "resize_test", "", WS_CHILD | WS_VISIBLE, 10, 10, 240, 160, top, 0, 0, 0 );
+        dc = GetDC( win );
+        if (!DescribePixelFormat( dc, format, sizeof(pfd), &pfd ) || !SetPixelFormat( dc, format, &pfd ) ||
+            !(ctx = wglCreateContext( dc )) || !wglMakeCurrent( dc, ctx ))
+        {
+            printf( "format %d rgba %d %d %d %d%s samples %d stereo %d srgb %d can't be used\n", format, values[RED], values[GREEN], values[BLUE],
+                    values[ALPHA], values[TYPE] == 0x21a0 ? " float" : "", values[SAMPLES], values[STEREO], values[SRGB] );
+            DestroyWindow( win );
+            continue;
+        }
+        for (i = 0; i < (values[SRGB] ? 2 : 1); i++)
+        {
+            static const SIZE sizes[2] = { { 340, 250 }, { 240, 160 } };
+            int buffer, step, results[2][2] = { { 0 } }, w = 240, h = 160, ok = 1;
+            struct pixels before, after;
+
+            if (i) glEnable( 0x8db9 /* GL_FRAMEBUFFER_SRGB */ );
+            for (step = 0; step < 2; step++)
+            {
+                for (buffer = 0; buffer < (values[STEREO] ? 2 : 1); buffer++)
+                {
+                    const GLenum back = buffer ? GL_BACK_RIGHT : GL_BACK, front = buffer ? GL_FRONT_RIGHT : GL_FRONT;
+                    RECT rect;
+                    glDrawBuffer( back );
+                    glViewport( 0, 0, w, h );
+                    draw_shades( w, h ); SwapBuffers( dc ); draw_shades( w, h ); SwapBuffers( dc );
+                    get_pixels( min( w, 240 ), min( h, 160 ), h, front, &before );
+                    draw_shades( w, h );
+                    SetWindowPos( win, 0, 0, 0, sizes[step].cx, sizes[step].cy, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE );
+                    SwapBuffers( dc );
+                    GetClientRect( win, &rect );
+                    get_pixels( min( w, 240 ), min( h, 160 ), rect.bottom, front, &after );
+                    results[step][buffer] = compare( &before, &after );
+                    /* if nothing could be drawn or read at all, equal places say nothing */
+                    if (before.front[0][1] < .3f) results[step][buffer] %= 10;
+                    ok &= results[step][buffer] / 10 == 4;
+                    if (!buffer && values[STEREO]) SetWindowPos( win, 0, 0, 0, w, h, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE );
+                }
+                w = sizes[step].cx;
+                h = sizes[step].cy;
+            }
+            printf( "%-3s format %-3d rgba %d %d %d %d%s samples %d stereo %d srgb %d/%d  front/screen larger %02d smaller %02d", ok ? "ok" : "BAD", format,
+                    values[RED], values[GREEN], values[BLUE], values[ALPHA], values[TYPE] == 0x21a0 ? " float" : "",
+                    values[SAMPLES], values[STEREO], values[SRGB], i, results[0][0], results[1][0] );
+            if (values[STEREO]) printf( " right %02d %02d", results[0][1], results[1][1] );
+            printf( " gl %x\n", glGetError() );
+            fflush( stdout );
+            bad += !ok;
+        }
+        wglMakeCurrent( 0, 0 );
+        wglDeleteContext( ctx );
+        DestroyWindow( win );
+        pump( 20 );
+    }
+    printf( "formats=%d kinds=%d bad=%d\n", count, kinds, bad );
+}
+
 static void run(void)
 {
     PIXELFORMATDESCRIPTOR pfd = { sizeof(pfd), 1, PFD_DRAW_TO_WINDOW | PFD_SUPPORT_OPENGL | PFD_DOUBLEBUFFER, PFD_TYPE_RGBA, 24 };
@@ -163,6 +300,7 @@ int main( int argc, char **argv )
     STARTUPINFOA si = { sizeof(si) };
 
     samples = argc > 1 && !strcmp( argv[argc - 1], "samples" );
+    formats = argc > 1 && !strcmp( argv[argc - 1], "formats" );
     race = argc > 1 && !strcmp( argv[argc - 1], "race" );
     RegisterClassA( &cls );
     if (argc > 2 && !strcmp( argv[1], "child" )) top = (HWND)(ULONG_PTR)strtoul( argv[2], 0, 16 );
@@ -173,7 +311,7 @@ int main( int argc, char **argv )
         if (!local)
         {
             GetModuleFileNameA( 0, path, MAX_PATH );
-            sprintf( command, "\"%s\" child %lx%s", path, (ULONG)(ULONG_PTR)top, samples ? " samples" : race ? " race" : "" );
+            sprintf( command, "\"%s\" child %lx%s", path, (ULONG)(ULONG_PTR)top, samples ? " samples" : race ? " race" : formats ? " formats" : "" );
             if (!CreateProcessA( 0, command, 0, 0, TRUE, 0, 0, 0, &si, &pi )) return 1;
             while (WaitForSingleObject( pi.hProcess, 0 ))
             {
@@ -190,6 +328,7 @@ int main( int argc, char **argv )
     }
     win = CreateWindowA( "resize_test", "", WS_CHILD | WS_VISIBLE, 10, 10, 400, 300, top, 0, 0, 0 );
     pump( 200 );
+    if (formats) { DestroyWindow( win ); run_formats(); return 0; }
     run();
     return 0;
 }

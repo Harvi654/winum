@@ -8,8 +8,9 @@ the front buffer and of the screen, seen from the top left corner. Results are i
     resize.exe            the window is inside of a window of another process
     resize.exe local      in the same process
     resize.exe samples    four samples a pixel
+    resize.exe formats    all kinds of pixel formats, compared with the same frame without a change of the size
     resize.exe race       the size changes all the time, 8 seconds
 
-On Windows run `resize.exe` and `resize.exe local`. The screen colors count there; reading the front
+On Windows run `resize.exe`, `resize.exe local` and both with `formats`. The screen colors count there; reading the front
 buffer is not reliable on every driver. With the Wayland driver the screen can't be read (`ffffffff`).
 Not measured on Windows yet.
