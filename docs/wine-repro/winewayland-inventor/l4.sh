@@ -17,10 +17,11 @@
 # From the environment: L4_SOURCE_PREFIX (~/.wine-inventor2027), L4_PROJECT
 # (~/inventor-on-linux), L4_DIRECTORY (~/winum-l4, for another disk).
 # L4_TRACE=home also records what home-report.py needs, L4_TRACE=windows what
-# window-report.py needs. Not for timing.
+# window-report.py needs. Not for timing. L4_EGL=N keeps the setting that the
+# project makes for X11, to see the empty Home page again.
 set -euo pipefail
 umask 077
-usage() { sed -n '4,20p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
+usage() { sed -n '4,21p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
 [[ $# == 4 ]] || usage
 root=$(realpath "$1") build=$2 driver=$3 webview=$4
 [[ $driver == x11 || $driver == wayland ]] || usage
@@ -116,6 +117,8 @@ export WINEPREFIX="$prefix" PATH="$wine_bin:$PATH"
 trap 'wineserver -k 2>/dev/null || true' EXIT
 arguments='--no-sandbox --enable-unsafe-swiftshader --use-angle=swiftshader --disable-gpu'
 if [[ $webview == gl ]]; then arguments='--no-sandbox --ignore-gpu-blocklist --use-angle=gl'; fi
+egl=N
+if [[ $driver == wayland ]]; then egl=${L4_EGL:-Y}; fi
 page_log="$prefix/drive_c/l4-webview.log"
 rm -f "$page_log"
 if [[ $trace == home ]]; then arguments+=' --enable-logging --log-file=C:\l4-webview.log'; fi
@@ -123,6 +126,8 @@ if [[ $trace == home ]]; then arguments+=' --enable-logging --log-file=C:\l4-web
     export WINEDEBUG=-all WINEDLLOVERRIDES='winemenubuilder.exe=d'
     wine reg add 'HKCU\Software\Wine\Drivers' /v Graphics /t REG_SZ /d "$driver" /f
     wine reg add 'HKLM\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments' /v Inventor.exe /t REG_SZ /d "$arguments" /f
+    # The project turns EGL off for Inventor.exe, for X11. Wayland has nothing else, see README.md.
+    wine reg add 'HKCU\Software\Wine\AppDefaults\Inventor.exe\X11 Driver' /v UseEGL /t REG_SZ /d "$egl" /f
     wineserver -k || true
     wineserver -w
 ) >/dev/null
@@ -133,7 +138,7 @@ export INV_PREFIX="$prefix" INV_YEAR=$year INV_WINE=system INV_DATA_DIR="$base/d
 export WINEDLLOVERRIDES='winemenubuilder.exe=d'  # no menu entries for the copy
 export WINEDEBUG='err+all,fixme-all,+pid,trace+loaddll,trace+d3dkmt,warn+d3dkmt'
 if [[ $trace == home ]]; then WINEDEBUG+=',+timestamp,trace+wgl,warn+wgl,trace+process,warn+waylanddrv,warn+d3d'; fi
-if [[ $trace == windows ]]; then WINEDEBUG+=',+timestamp,trace+waylanddrv'; fi
+if [[ $trace == windows ]]; then WINEDEBUG+=',+timestamp,trace+waylanddrv,trace+cursor'; fi
 echo "Starting Inventor: build=$build driver=$driver webview=$webview. Close Inventor to finish the test."
 start=$(date +%s) rc=0
 bash "$project/scripts/launch-inventor.sh" > "$logs/launcher.txt" 2>&1 || rc=$?
@@ -149,6 +154,7 @@ count() { grep -acE "$1" "$log" || true; }
     echo "l4 build=$build driver=$driver webview=$webview launcher_exit=$rc seconds=$(($(date +%s) - start))"
     echo "inventor_exit=$(sed -nE 's/.*Inventor exited \(code ([0-9]+)\).*/\1/p' "$logs/launcher.txt" | tail -1)"
     echo "home arguments kept=$(grep -acF -- "$(printf '%s' "$arguments" | sed 's/\\/\\\\/g')" "$prefix/system.reg" || true)"
+    echo "egl=$(sed -n '/^\[Software\\\\Wine\\\\AppDefaults\\\\Inventor.exe\\\\X11 Driver\]/,/^$/s/^"UseEGL"="\(.*\)"/\1/p' "$prefix/user.reg")"
     echo "loaded winewayland=$(count 'winewayland\.drv') winex11=$(count 'winex11\.drv')"
     echo "remote created=$(count 'd3dkmt_swapchain_create Created') opened=$(count 'd3dkmt_swapchain_open Opened') queued=$(count 'd3dkmt_swapchain_queue_present local') shown=$(count 'd3dkmt_swapchain_release_image local')"
     echo "remote warnings=$(count 'warn:d3dkmt:d3dkmt_swapchain') host_exited=$(count 'Remote swapchain host exited') producer_gone=$(count 'Remote swapchain producer is gone')"

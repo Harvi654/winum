@@ -1,0 +1,33 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] win32u: Use EGL when the driver has no OpenGL without it.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted upstream.
+
+HKCU\Software\Wine\X11 Driver\UseEGL=N, also per program, chooses GLX for the
+X11 driver. win32u reads it for every driver. The Wayland driver has only EGL,
+so with this setting a program has no OpenGL at all there. It then also can't
+take pictures from another process: creating the swapchain fails for every
+frame and the producer's window stays empty.
+If the driver reports STATUS_NOT_SUPPORTED while EGL is turned off, load EGL and
+ask it again. A driver that works without EGL keeps the setting. The X11 driver
+gets EGL only where libGL can't be loaded, where it had no OpenGL before.
+Windows has no counterpart to this setting.
+---
+diff --git a/dlls/win32u/opengl.c b/dlls/win32u/opengl.c
+--- a/dlls/win32u/opengl.c
++++ b/dlls/win32u/opengl.c
+@@ -3693,7 +3693,13 @@
+     if (!use_egl) WARN( "EGL is disabled, skipping initialization\n" );
+     else if (egl_init( &driver_funcs )) TRACE( "Initialized EGL library\n" );
+ 
+-    if ((status = user_driver->pOpenGLInit( WINE_OPENGL_DRIVER_VERSION, &display_funcs, &driver_funcs )))
++    status = user_driver->pOpenGLInit( WINE_OPENGL_DRIVER_VERSION, &display_funcs, &driver_funcs );
++    if (status == STATUS_NOT_SUPPORTED && !use_egl && egl_init( &driver_funcs ))
++    {
++        WARN( "The driver has no OpenGL without EGL, ignoring the UseEGL setting\n" );
++        status = user_driver->pOpenGLInit( WINE_OPENGL_DRIVER_VERSION, &display_funcs, &driver_funcs );
++    }
++    if (status)
+         WARN( "Failed to initialize the driver OpenGL functions, status %#x\n", status );
+     init_egl_platforms( &display_funcs, driver_funcs );
+ 

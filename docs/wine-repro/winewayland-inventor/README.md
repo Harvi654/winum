@@ -293,5 +293,39 @@ Open, and not to be taken as causes yet:
   owner is already visible; before that the compositor would put each of them in
   the middle. `L4_TRACE=windows` and `window-report.py` are for this and for the stall.
 
+Both were answered the same day, see below.
+
 The maintainer and krokosik agreed on 2026-12-21 (pull request 14) to work on
 Wayland only. X11 stays selectable but is no longer tested, so the X11 runs above are the last ones.
+
+### Causes, 2026-12-26
+
+Runs with `L4_TRACE`, pr14-core, revision 606a397.
+
+**Empty Home page: found.** The project sets `UseEGL=N` for Inventor.exe, for X11.
+With the Wayland driver Inventor then has no OpenGL and cannot take a picture
+from the browser: 353 frames drawn, none shown. See
+[win32u-egl-required-driver](../../../patches/candidates/win32u-egl-required-driver/README.md).
+Until a build has that patch, l4.sh sets `UseEGL=Y` in the copy for Wayland runs. Whether the Home page
+then appears with the real graphics card is not measured yet.
+
+**Cross at Extrude and Hole: what it is, is measured.** Four windows of 6x335,
+278x6, 6x335 and 278x6 were windows of their own for 10 to 50 ms and then parts of another
+window, all four each time, at three moments of the run (the last time 6x461).
+A window of its own is placed by the compositor, here in the middle, and four
+such strips on one spot are the cross. Why they start that way is a conclusion
+from the source: is_window_managed() of the pull request wants a visible owner,
+and the panel they belong to would be shown after them. The visibility of the owner was not in the trace.
+
+**Stall of the first rectangle: open.** The report looked for the mouse in the wrong debug
+channel (`mouse moves=0`), so its `pauses=0` means nothing. Corrected.
+
+### Known problems with Wayland, not to be forgotten
+
+| Problem | Reported | State |
+| --- | --- | --- |
+| The first rectangle of the first sketch stalls under fast mouse moves (pr14, pr14-core) | 2026-12-26 | to be measured |
+| A cross in the middle of the window for a moment at Extrude and Hole | 2026-12-26 | cause narrowed down, no fix yet |
+| core only: a rectangle jumps back near 0,0 while drawn | 2026-12-26 | not seen with pr14, not looked at |
+| core only: from a part back to Home the window hangs in between | 2026-12-26 | look again with the Home page working |
+| After a part has loaded, the first click only wakes the window up: panels do not react to the mouse before it. After the second point of a rectangle, a button such as Finish Sketch needs two clicks. In the Windows VM both work at once | 2026-12-26 | not looked at, a separate problem; the maintainer will describe a case in detail |

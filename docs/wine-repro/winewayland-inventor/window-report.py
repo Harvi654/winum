@@ -12,7 +12,7 @@ import pathlib
 import re
 import sys
 
-LINE = re.compile(r'^(\d+)\.(\d+):([0-9a-f]{4,8}):([0-9a-f]{4,8}):trace:waylanddrv:(\S+)\s?(.*)$')
+LINE = re.compile(r'^(\d+)\.(\d+):([0-9a-f]{4,8}):([0-9a-f]{4,8}):trace:(waylanddrv|cursor):(\S+)\s?(.*)$')
 RECT = re.compile(r'window \((-?\d+),(-?\d+)\)-\((-?\d+),(-?\d+)\)')
 
 
@@ -31,15 +31,15 @@ def report(directory):
         for line in log:
             if not (match := LINE.match(line.rstrip('\n'))):
                 continue
-            seconds, fraction, pid, tid, function, text = match.groups()
+            seconds, fraction, pid, tid, channel, function, text = match.groups()
             now = int(seconds) + int(fraction) / 10 ** len(fraction)
             first = now if first is None else first
             now -= first
-            if function == 'pointer_handle_motion_internal' or function == 'pointer_handle_motion':
+            if function == 'pointer_handle_motion_internal':
                 moves += 1
                 motion[pid].append(now)
                 continue
-            if function.startswith(('pointer_', 'keyboard_', 'wl_', 'relative_')):
+            if channel == 'cursor' or function.startswith(('pointer_', 'keyboard_', 'wl_', 'relative_')):
                 continue
             # the first sign of life after a pause
             since = [t for t in motion[pid] if t > busy.get(pid, now)]
