@@ -86,3 +86,10 @@ To be fair to the pull request:
 - The author reports good results in Inventor on Hyprland. How the two compare
   in Inventor is not measured yet. See the
   [smoke test](../../../docs/wine-repro/winewayland-inventor/README.md#trial-builds-2026-12-26).
+
+## Inventor, 2026-12-26
+
+pr14 (3 runs) and pr14-core (2 runs) behaved the same in Inventor 2027.2, but no
+picture went between two processes in any of them (`created=0`). The comparison
+of the presenters in Inventor is therefore still open. Details:
+[winewayland-inventor](../../../docs/wine-repro/winewayland-inventor/README.md).

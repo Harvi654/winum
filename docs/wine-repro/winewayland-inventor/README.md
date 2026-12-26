@@ -252,4 +252,44 @@ only runs with the same one.
 Checked so far without Inventor: the script with the real launcher of the
 Inventor project, a made-up prefix and our cycles program in the place of
 Inventor.exe. It counted 17 created swapchains and 191 images, and the made-up
-original was not changed. No result from Inventor yet.
+original was not changed. ### Results, 2026-12-26
+
+Inventor 2027.2 with Nastran, a copy of the prefix, KDE Plasma on Wayland, AMD
+RADV, 144 DPI, DirectX 12 in every run. All eight runs ended with exit code 0
+and without an unhandled exception.
+
+| Build, driver, Home page | created | shown | Seen by the maintainer |
+| --- | --- | --- | --- |
+| core x11 normal | 0 | 0 | everything in order |
+| core x11 gl | 1 | 3 | everything in order |
+| core wayland gl, 2 runs | 0 | 0 | no Home page; from a part back to Home the window hung in between, the way back to the part worked; a rectangle jumped back near 0,0 while drawn |
+| pr14 wayland gl, 3 runs | 0 | 0 | no Home page; the first rectangle of the first sketch stalls under fast mouse moves and the second point is accepted only after a while, the second rectangle is fine |
+| pr14-core wayland gl, 2 runs | 0 | 0 | the same as pr14 |
+
+With pr14 and pr14-core, Extrude and Hole show a cross of four arms in the middle of the
+window for a moment. Whether core shows it too is not settled.
+
+**What this says about the core: nothing yet.** `created` is 0 in every
+Wayland run, in pr14 as well, so no picture went between two processes. The
+missing Home page, the stall and the cross are therefore not caused by the
+exchange of pictures. The stall and the cross are the same with and without the core.
+
+Measured without Inventor (public Chrome for Testing 142 for Windows, headless
+weston, no GPU, `--use-angle=gl`): with the OpenGL vendor reported as AMD the
+page goes through the remote path in ctl, v10, prP and prQ (109 to 125 pictures
+in about 25 s). With the vendor reported as NVIDIA or Mesa the GPU process ends:
+`WGL_NV_DX_interop2 is required but not present`. `--use-angle=gl` is therefore
+no choice for NVIDIA. With `--use-angle=d3d11` the page stops after the swapchain
+is created; it is not known if this happens with a real GPU.
+
+Open, and not to be taken as causes yet:
+
+- Why the Home page does not reach the remote path on the maintainer's AMD card
+  although Chrome does here. `L4_TRACE=home` and `home-report.py` are for this.
+- The cross may be the four narrow shadow windows of the property panel. The
+  source of pull request 14 lets the application place them only when their
+  owner is already visible; before that the compositor would put each of them in
+  the middle. `L4_TRACE=windows` and `window-report.py` are for this and for the stall.
+
+The maintainer and krokosik agreed on 2026-12-21 (pull request 14) to work on
+Wayland only. X11 stays selectable but is no longer tested, so the X11 runs above are the last ones.
