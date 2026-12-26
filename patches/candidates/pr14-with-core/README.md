@@ -115,3 +115,6 @@ pr14-core-4 is pr14-core-3 with [win32u-swapchain-orphans-v6](../win32u-swapchai
 [winewayland-nearest-visible-owner-v3](../winewayland-nearest-visible-owner-v3/README.md) in the place of the versions before, and with
 [win32u-swapchain-post-failure-v2](../win32u-swapchain-post-failure-v2/README.md), after the
 [eighth review](../../../docs/wine-repro/win32u-keyed-mutex-owner-exit/review-v9.md).
+
+pr14-core-5 is pr14-core-4 with [win32u-gl-foreign-window](../win32u-gl-foreign-window/README.md) and
+[win32u-swapchain-own-images](../win32u-swapchain-own-images/README.md).

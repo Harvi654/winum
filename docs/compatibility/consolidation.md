@@ -39,7 +39,7 @@ to be worse with it than with 9b6b87c. Don't use it to judge AutoCAD.
 | Owned windows: menus, panels, shadows | A05, A07, A08 | B04 | one rule, starting from B04 with winewayland-nearest-visible-owner. A05, A07 and A08 only where their probes still fail. Their probes stay as regression tests in any case. A08 has a known activation regression | popup, modal and cancel probes; Extrude, command line, Open/Cancel |
 | Moving such a window without a repaint | A06 | inside of B04 | take B04's, keep A06's probe as a regression test | the move probe |
 | Maximized size and work area | A12, A13, A14 | B10 | take B10. A12 and A13 are experiments for 96 DPI with a size given by hand, they stay as a record. A14 see the next row | max-frame probe with its Windows results; AutoCAD's white strips |
-| Resizing by dragging the edge | A14, only a trial | open | no general fix yet. A14 restored it in AutoCAD in the original 96 DPI trial, so it stays as the measured reference that a fix is compared with | 9b6b87c with A14, window-report.py, then a probe |
+| Resizing by dragging the edge, white strip after Restore Down and maximizing | A14, only a trial | open | no general fix yet. **The maintainer asks for the one from AutoCAD.** It can't be taken as it is: A12 and A14 do something only at 96 DPI and with `WINUM_WORK_RECT` set by hand, Inventor runs with 144. What A14 does (frame of a maximized window outside of the work area) has to be written in general, first in this row. A14 restored it in AutoCAD in the original 96 DPI trial, so it stays as the measured reference that a fix is compared with | 9b6b87c with A14, window-report.py, then a probe |
 | Cursor of another process | released v4 | B05 | keep the released one, B05 omitted | its test; unsupported shapes separately |
 | Deadlock at a scale change | inside of released v3 | B06 | drops out again when v3 is back | source |
 | Fullscreen, captions, first scale | none | B07, B08, B13 | take B | probes, two monitors with different scale |
@@ -52,7 +52,7 @@ to be worse with it than with 9b6b87c. Don't use it to judge AutoCAD.
 
 C, needed whatever is chosen above: server-keyed-mutex-handle-owner-v4, server-keyed-mutex-64bit-key, server-d3dkmt-fence-waiters,
 win32u-swapchain-host-exit-v5, win32u-swapchain-orphans-v6, win32u-swapchain-post-failure-v2, win32u-remote-gl-hidden-swap, win32u-rgb10-framebuffer,
-win32u-egl-required-driver, win32u-swapchain-acquire-context, win32u-gl-resize-keeps-frame-v2. winewayland-nearest-visible-owner-v3 goes with B04.
+win32u-egl-required-driver, win32u-swapchain-acquire-context, win32u-gl-resize-keeps-frame-v2, win32u-gl-foreign-window, win32u-swapchain-own-images. winewayland-nearest-visible-owner-v3 goes with B04.
 
 Dry runs with zero fuzz on the pr14-core tree, each patch alone (A20–A22 one after another): A04, A12–A16, A20–A22 apply. A01–A03, A05–A08, A10 and
 A11 do not, A09 neither; they need work by hand. A patch that applies is not yet a patch that works.
@@ -65,7 +65,7 @@ plan does not change. AutoCAD 2027 is reported to work in Neutron already. First
 
 ## Order of work
 
-1. Finish what runs: pr14-core-3 in Inventor. Then no new fixes for single symptoms; new findings go on the list.
+1. Finish what runs: pr14-core-5 in Inventor. Then no new fixes for single symptoms; new findings go on the list.
 2. Review of C.
 3. Baseline, no code: both references (9b6b87c and pr14-core-3) with **both** programs and the same short list of
    steps. This shows which side solves what, instead of guessing from descriptions.

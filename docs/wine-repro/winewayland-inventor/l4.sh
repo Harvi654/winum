@@ -10,6 +10,7 @@
 #          pr14-core-2  the same with four more fixes, see patches/candidates/pr14-with-core
 #          pr14-core-3  the same with two of the patches in a newer version
 #          pr14-core-4  the same with fixes for the scrambled Home page and for rare failures, after the eighth review
+#          pr14-core-5  the same with two more fixes for the Home page: windows of another process, and separate images
 # DRIVER   x11 | wayland
 # WEBVIEW  normal     as installed: the Home page is drawn without the GPU and never uses the core
 #          gl         the Home page is drawn with OpenGL by another process: this uses the core
@@ -24,7 +25,7 @@
 # project makes for X11, to see the empty Home page again.
 set -euo pipefail
 umask 077
-usage() { sed -n '4,24p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
+usage() { sed -n '4,25p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
 [[ $# == 4 ]] || usage
 root=$(realpath "$1") build=$2 driver=$3 webview=$4
 [[ $driver == x11 || $driver == wayland ]] || usage
@@ -49,6 +50,8 @@ case $build in
     pr14-core-3) run=51964718363 revision=0222241fe6245a75806bc2a2583d9b968f1d8b6c workflow=test-pr14-comparison.yml artifact=$build
         expect="trial-variant: $build" ;;
     pr14-core-4) run=51974663908 revision=0a03e1ebc0f319decb934c93fd290615aa32c7c4 workflow=test-pr14-comparison.yml artifact=$build
+        expect="trial-variant: $build" ;;
+    pr14-core-5) run=0 revision=0 workflow=test-pr14-comparison.yml artifact=$build
         expect="trial-variant: $build" ;;
     *) usage ;;
 esac
@@ -128,7 +131,7 @@ arguments='--no-sandbox --enable-unsafe-swiftshader --use-angle=swiftshader --di
 if [[ $webview == gl ]]; then arguments='--no-sandbox --ignore-gpu-blocklist --use-angle=gl'; fi
 egl=N
 # Since pr14-core-2 the builds have win32u-egl-required-driver. They are tested with the setting as the project makes it.
-if [[ $driver == wayland && $build != pr14-core-[234] ]]; then egl=${L4_EGL:-Y}; fi
+if [[ $driver == wayland && $build != pr14-core-[2345] ]]; then egl=${L4_EGL:-Y}; fi
 page_log="$prefix/drive_c/l4-webview.log"
 rm -f "$page_log"
 if [[ $trace == home ]]; then arguments+=' --enable-logging --log-file=C:\l4-webview.log'; fi
@@ -159,11 +162,12 @@ sed -i '/:trace:/d' "$logs/launcher.txt"  # they are in the Inventor log too
 # Only counts leave the log.
 log=$(find "$logs" -name 'inventor-*.log' | sort | tail -1)
 [[ -n $log ]] || { tail -5 "$logs/launcher.txt"; die "Inventor did not start."; }
-# handled: the presenter began to give an image back after its swap. That does not prove that it was seen.
-# returned: the producer took an image back itself, because it could not post it (win32u-swapchain-post-failure). That one was not shown.
+# host_release_calls: the presenter began to give an image back after its swap. That does not prove that it was seen.
+# producer_release_calls: a producer began to take an image back itself, because it could not post it (win32u-swapchain-post-failure). That one was not shown.
+# Both count calls, also those that fail. A process that is host and producer at once counts as host.
 released() {
     grep -aE 'd3dkmt_swapchain_create Created|d3dkmt_swapchain_release_image local' "$log" |
-        sed -E 's/^ *[0-9]+\.[0-9]+://' | awk -F: '/create Created/ {host[$1] = 1; next} {if ($1 in host) a++; else b++} END {print "handled=" a+0 " returned=" b+0}'
+        sed -E 's/^ *[0-9]+\.[0-9]+://' | awk -F: '/create Created/ {host[$1] = 1; next} {if ($1 in host) a++; else b++} END {print "host_release_calls=" a+0 " producer_release_calls=" b+0}'
 }
 count() { grep -acE "$1" "$log" || true; }
 {

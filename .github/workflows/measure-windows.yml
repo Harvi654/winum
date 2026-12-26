@@ -4,34 +4,29 @@ on:
     branches: ['topic/compatibility-guide']
     paths:
       - '.github/workflows/measure-windows.yml'
-      - 'docs/wine-repro/windows-measure-2026-12-26/run-measure.bat'
+      - 'docs/wine-repro/windows-measure-gl-2026-12-26/run-measure.bat'
 permissions:
   contents: read
 jobs:
   build:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    env:
-      NEUTRON: https://raw.githubusercontent.com/Nico-LaFoucate/neutron-wine/27faa360b0d7af43a80b4804092427c10bf072b4
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - run: sudo apt-get update && sudo apt-get install -y gcc-mingw-w64 g++-mingw-w64-x86-64-win32
+      - run: sudo apt-get update && sudo apt-get install -y gcc-mingw-w64
       - name: Build
         run: |
           mkdir dist
-          curl -sSfL -o dirty.cpp "$NEUTRON/build/tests/dxgi-dirty-rects/dirty.cpp"
-          curl -sSfL -o dist/dirty-LICENSE.txt "$NEUTRON/LICENSE"
-          echo "e74ebaceec297c6c26a8185e7c51dd11956fd9083ee5ae641648c0cdc2a4f09b  dirty.cpp" | sha256sum -c -
-          echo "20e50fe7aae3e56378ebf0417d9de904f55a0e61e4df315333e632a4d3555d95  dist/dirty-LICENSE.txt" | sha256sum -c -
           cd docs/wine-repro
-          x86_64-w64-mingw32-gcc -O2 -o ../../dist/resize64.exe win32u-gl-resize/resize.c -lopengl32 -lgdi32
-          i686-w64-mingw32-gcc -O2 -o ../../dist/resize32.exe win32u-gl-resize/resize.c -lopengl32 -lgdi32
+          for arch in x86_64:64 i686:32; do
+            ${arch%:*}-w64-mingw32-gcc -O2 -o ../../dist/resize${arch#*:}.exe win32u-gl-resize/resize.c -lopengl32 -lgdi32
+            ${arch%:*}-w64-mingw32-gcc -O2 -o ../../dist/foreign${arch#*:}.exe win32u-gl-foreign-window/foreign.c -lopengl32 -lgdi32
+          done
           x86_64-w64-mingw32-gcc -O2 -o ../../dist/owners.exe winewayland-owned-shadows/owners.c
-          x86_64-w64-mingw32-g++-win32 -O1 -static -o ../../dist/dirty.exe ../../dirty.cpp -ld3d11 -ldxgi -lole32 -lgdi32 -luser32 -luuid
-          cp windows-measure-2026-12-26/{README.md,run-measure.bat} ../../dist/
+          cp windows-measure-gl-2026-12-26/{README.md,run-measure.bat} ../../dist/
           cd ../../dist && sha256sum * > SHA256SUMS && cat SHA256SUMS
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: windows-measure
+          name: windows-measure-gl
           path: dist/
           if-no-files-found: error

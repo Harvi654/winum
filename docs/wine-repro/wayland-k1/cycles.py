@@ -14,7 +14,7 @@ ENDS = {"quit": ([0] * 16, [12] * 16, (0, 0)), "kill": ([71] * 16, [12] * 16, (0
         "busy": ([0] * 4, [12, 20, 20, 20], (1, 19)), "late": ([0] * 16, [12] * 16, (0, 11)), "reuse": ([0] * 2, [14, 12], (0, 0)),
         "allowed": ([0] * 2, [12, 18], (0, 5)), "denied": ([0] * 2, [12, 18], (0, 5)), "pair": ([0] * 3, [12, 12, 24], (1, 1)),
         "idle": ([0, 0, 71], [12] * 3, (0, 0)), "last": ([0] * 3, [12] * 3, (0, 0)), "open": ([0] * 3, [12, 12, 13], (1, 1)),
-        "post": ([0] * 3, [12] * 3, (0, 0)), "destroy": ([0] * 3, [12] * 3, (0, 0)), "both": ([0] * 3, [12] * 3, (0, 0)),
+        "post": ([0] * 3, [12] * 3, (0, 0)), "destroy": ([0] * 3, [12, 12, 13], (0, 0)), "both": ([0] * 3, [12] * 3, (0, 0)),
         "waitfail": ([0, 0, 71], [12] * 3, (0, 0)), "other": ([0] * 4, [12] * 4, (0, 0)), "change": ([0] * 3, [12] * 3, (0, 0))}
 WARM = dict.fromkeys(("pair", "idle", "last", "open", "post", "destroy", "both", "waitfail", "other", "change"), 2)  # the others 1
 SAID = {"reuse": [12, 12], "allowed": [12, 12], "denied": [12, 12]}  # the others say how often they drew
@@ -23,7 +23,7 @@ FAULTS = {"open": ["open"], "post": ["post"] * 3, "destroy": ["destroy"], "both"
 IDLE = ("idle", "open", "destroy", "waitfail")  # nothing happens in the host for a second
 RETRY = .09     # a mutex is asked for again only after its timeout of 100 ms
 ALONE = ("allowed", "denied")  # the presenter ends, so nobody is left to return images or free the last swapchain
-MARKS = re.compile(r"(cycle code=\d+|closed|idle) handles=\d+|drew \d+|more \d+ ms|stopped \d+ failed \d+|presenter_lost|producer_stuck|aim_failed|threads drew \d+ \d+|changed|fault \w+ [0-9a-f]+:[0-9a-f]+")
+MARKS = re.compile(r"(cycle code=\d+|closed|idle) handles=\d+|drew \d+|more \d+ ms|stopped \d+ failed \d+|presenter_lost|producer_stuck|aim_failed|threads drew \d+ \d+|changed|(fault \w+|failed wait) [0-9a-f]+:[0-9a-f]+")
 HEX = rb"(0x[0-9a-f]+|[0-9]+)"
 LINE = re.compile(rb" *(\d+\.\d+):([0-9a-f]+):([0-9a-f]+):(\w+):(\w+):(\w+) (.*)", re.I)
 
@@ -54,10 +54,13 @@ class Trace:
         self.cancelled = set()  # requests
         self.last = {}      # thread -> its last d3dkmt_swapchain call, as (name, chain, index)
         self.faults = []    # what fault.c did, in this order
+        self.presenters = set()     # the threads that created the swapchains
+        self.failed_waits = []      # how many marks there were before each one, and its thread
         self.returned = []  # chains of the images that a producer took back, because it could not post them
         self.lost = []      # and could not take back
+        self.retire = {}    # producer thread -> the chain that it can't use any more
         self.threads = {}   # producer thread -> images
-        self.at = []        # for each mark: created, destroyed and the chains with queued images at that time
+        self.at = []        # for each mark: created, destroyed, the chains with queued images and the requests of the newest producer at that time
         self.waiting_at = {}    # chain -> chains with queued images when it was created
         self.created = self.destroyed = self.began = self.given = 0
         self.gone = []      # chains of the producers that found the presenter gone
@@ -77,7 +80,9 @@ class Trace:
         for line in log.split(b"\n"):
             if line.startswith(b"K1N4 "):
                 self.marks.append(line[5:].strip().decode("ascii", "replace"))
-                self.at.append((self.created, self.destroyed, self.queued_chains()))
+                self.at.append((self.created, self.destroyed, self.queued_chains(), len(list(self.requests.values())[-1]) if self.requests else 0))
+                if match := re.fullmatch(r"failed wait ([0-9a-f]+):([0-9a-f]+)", self.marks[-1]):
+                    self.failed_waits.append((len(self.marks) - 1, (int(match[1], 16), int(match[2], 16))))
                 if match := re.fullmatch(r"fault (\w+) ([0-9a-f]+):([0-9a-f]+)", self.marks[-1]):
                     self.fault(match[1], (int(match[2], 16), int(match[3], 16)))
             elif match := LINE.match(line):
@@ -111,6 +116,10 @@ class Trace:
             self.asked.discard(thread)
             self.state[chain, index] = "lost"
             self.lost.append(chain)
+            self.retire[thread] = chain
+        elif name.startswith("wait"):
+            if thread not in self.presenters:
+                self.problems.add("faults")
         elif call != {"open": "d3dkmt_swapchain_create_remote", "destroy": "d3dkmt_swapchain_destroy_remote"}.get(name, call):
             self.problems.add("faults")
 
@@ -132,6 +141,10 @@ class Trace:
             if name == "create_opengl_swapchain":
                 self.making[thread] = request
             else:
+                # only a request that was made by now, and that got no answer
+                made = self.requests.get(request[0], [])
+                if not 0 < request[1] <= len(made) or made[request[1] - 1][2]:
+                    self.problems.add("lost")
                 self.cancelled.add(request)
         if level != b"trace" or channel != b"d3dkmt":
             return
@@ -167,15 +180,21 @@ class Trace:
             return
         elif name in ("d3dkmt_swapchain_destroy_remote", "d3dkmt_swapchain_create_remote"):
             self.last[thread] = name, 0, 0
-            if (match := re.match(rb"local " + HEX, text)) and not self.local.pop((pid, number(match[1])), None):
-                self.problems.add("swapchains")
+            if match := re.match(rb"local " + HEX, text):
+                chain = self.local.pop((pid, number(match[1])), None)
+                if not chain or self.retire.get(thread, chain) != chain:
+                    self.problems.add("swapchains")
         if not name.startswith("d3dkmt_swapchain_"):
             return
+        # A swapchain with an image that is lost has to be given up before anything else.
+        if self.retire.pop(thread, None) and name not in ("d3dkmt_swapchain_destroy_remote", "d3dkmt_swapchain_release_image"):
+            self.problems.add("images")
         if name == "d3dkmt_swapchain_create_remote":
             self.waiting[thread] = [thread, time, False, 0]
             self.requests.setdefault(pid, []).append(self.waiting[thread])
         elif match := re.match(rb"Created swapchain \S+/" + HEX + rb" global " + HEX, text):
             self.host = self.host or pid
+            self.presenters.add(thread)
             self.created += 1
             if (pid, number(match[1])) in self.local:
                 self.problems.add("swapchains")
@@ -233,6 +252,9 @@ class Trace:
             self.last[thread] = name, chain, index
             if name == "d3dkmt_swapchain_queue_present":
                 self.step(chain, index, "acquired", "queued")
+                # each thread uses the swapchain that it asked for
+                if self.current.get(thread) != chain:
+                    self.problems.add("images")
                 self.queued[pid] = self.queued.get(pid, 0) + 1
                 self.threads[thread] = self.threads.get(thread, 0) + 1
             elif name == "d3dkmt_swapchain_release_image":
@@ -305,7 +327,7 @@ def judge(end, rc, log):
         problems.add("missed")
     # An image that could not be sent either comes back at once, or its swapchain is given up.
     if len(trace.returned) != 3 * (end == "post") or len(trace.lost) != 3 * (end == "both") or "unsent" in trace.state.values() or \
-            any(chain not in trace.ended for chain in trace.lost):
+            any(chain not in trace.ended for chain in trace.lost) or len(set(trace.lost)) != len(trace.lost):
         problems.add("images")
     # An image may stay queued only if its swapchain, its window or the presenter is gone on purpose.
     may_stay = {"vanish": range(1, trace.created + 1), "reuse": [1], "allowed": [trace.created], "denied": [trace.created]}
@@ -340,7 +362,9 @@ def judge(end, rc, log):
         elif sum(trace.opened.values()) != 2 or trace.given != sum(queued) - 2:
             problems.add("mixed")
     # The first thread loses one frame and asks again only once. The other one keeps its swapchain and loses nothing.
-    if end == "pair":
+    if end == "pair" and not trace.queued:
+        problems.add("lost")
+    elif end == "pair":
         process = list(trace.queued)[-1]
         mine = [[thread, answered] for thread, _, answered, _ in trace.requests.get(process, [])]
         order = [thread for thread, _ in mine]
@@ -356,17 +380,32 @@ def judge(end, rc, log):
         gone = len(ends) > 2 and trace.at[ends[2]][2]
         if not gone or len(gone) != 1 or gone[0] not in trace.used or \
                 end == "other" and trace.waiting_at.get(trace.created) != gone or \
-                end == "change" and (trace.marks.count("changed") != 1 or "changed" not in trace.marks[ends[1]:ends[2]] or trace.at[trace.marks.index("changed")][2]):
+                end == "change" and (trace.marks.count("changed") != 1 or "changed" not in trace.marks[ends[1]:ends[2]] or
+                                     trace.at[trace.marks.index("changed")][2] or trace.at[trace.marks.index("changed")][0] < gone[0]):
             problems.add("missed")
     if end in IDLE:
         idle = [(n, int(mark[13:])) for n, mark in enumerate(trace.marks) if mark.startswith("idle handles=")]
         # A producer that still runs has a handle for its process and one for its thread. The second producer that
-        # only warms up gives the number to compare with.
-        if len(idle) != 1 or len(handles) < 2 or idle[0][1] > handles[1] + (2 if end in ("open", "destroy") else 0):
+        # only warms up gives the number to compare with. With destroy it also has its second swapchain, that is seven handles.
+        if len(idle) != 1 or len(handles) < 2 or idle[0][1] > handles[1] + {"open": 2, "destroy": 9}.get(end, 0):
             problems.add("handles")
         # What the producer gave up has to be gone by then, not only at the end.
-        elif trace.at[idle[0][0]][0] != trace.at[idle[0][0]][1] or trace.at[idle[0][0]][0] < 3:
+        elif trace.at[idle[0][0]][0] != trace.at[idle[0][0]][1] + (end == "destroy") or trace.at[idle[0][0]][0] < 3 + (end == "destroy"):
             problems.add("swapchains")
+        else:
+            # The producer of open and destroy is still there, and has not asked again. The others ended before.
+            order = [mark.split()[0] for mark in trace.marks[:idle[0][0]]]
+            if (order.count("cycle"), order.count("drew")) != {"open": (2, 2), "destroy": (2, 2)}.get(end, (3, 3)) or \
+                    trace.at[idle[0][0]][3] != {"open": 1, "destroy": 2}.get(end, trace.at[idle[0][0]][3]):
+                problems.add("missed")
+            # The waits of the last cycle have to fail. Half a second later the presenter looks, finds nobody and is done.
+            # So in the quiet second it fails again only a few times, if at all.
+            if end == "waitfail":
+                before = [sum(mark.startswith("cycle") for mark in trace.marks[:n]) for n, thread in trace.failed_waits if n < idle[0][0]]
+                if before.count(3) > 4:
+                    problems.add("storm")
+                if 2 not in before or {thread for n, thread in trace.failed_waits} - trace.presenters:
+                    problems.add("faults")
     if end in ALONE:
         lost = re.findall(r"^more (\d+) ms$", marks, re.M)
         if marks.count("presenter_lost") != 1 or len(lost) != 1 or int(lost[0]) > 3000:

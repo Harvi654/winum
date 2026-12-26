@@ -25,8 +25,8 @@ The container can't show the effect: it has no GPU, and images are not really sh
 In v2 the import gets the size of the image, one word is different. `race`: 0 of 620 frames bad.
 
 **Inventor:** with pr14-core-3 the Home page was once seen as blocks that are moved step by step, and once black. The log had five errors from
-present_framebuffer_surface(). A wrong width of an image in tiles, and an image that the driver refuses, would look like that. This is a conclusion, the proof is a run
-with pr14-core-4.
+present_framebuffer_surface(). A wrong width of an image in tiles, and an image that the driver refuses, would look like that. **The run with pr14-core-4 showed
+otherwise:** the errors are gone, the page is still scrambled at times. See [win32u-gl-foreign-window](../win32u-gl-foreign-window/README.md).
 
 ## Open
 

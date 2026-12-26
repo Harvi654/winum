@@ -43,7 +43,7 @@ static unsigned int fail( const char *name )
     char text[80];
 
     if (!teb) teb = dlsym( dlopen( "ntdll.so", RTLD_LAZY | RTLD_NOLOAD ), "NtCurrentTeb" );
-    snprintf( text, sizeof(text), "K1N4 fault %s %04x:%04x\n", name, HandleToULong( teb()->ClientId.UniqueProcess ),
+    snprintf( text, sizeof(text), "K1N4 %s %04x:%04x\n", name, HandleToULong( teb()->ClientId.UniqueProcess ),
               HandleToULong( teb()->ClientId.UniqueThread ) );
     if (write( 2, text, strlen( text ) ) < 0) return STATUS_UNSUCCESSFUL;
     return STATUS_NO_MEMORY;
@@ -51,8 +51,8 @@ static unsigned int fail( const char *name )
 
 static __thread int presenter; /* this thread made a swapchain in the host */
 
-/* Only the presenter, and only when it waits for something else besides its messages. The first failure is written, and one that
- * comes much too often. */
+/* Only the presenter, and only when it waits for something else besides its messages. Each failure is written,
+ * up to 1000, then only that there are too many. */
 NTSTATUS WINAPI NtWaitForMultipleObjects( DWORD count, const HANDLE *handles, WAIT_TYPE type, BOOLEAN alertable, const LARGE_INTEGER *timeout )
 {
     static NTSTATUS (WINAPI *next)( DWORD, const HANDLE *, WAIT_TYPE, BOOLEAN, const LARGE_INTEGER * );
@@ -62,8 +62,9 @@ NTSTATUS WINAPI NtWaitForMultipleObjects( DWORD count, const HANDLE *handles, WA
     if (!next) next = dlsym( dlopen( "ntdll.so", RTLD_LAZY | RTLD_NOLOAD ), "NtWaitForMultipleObjects" );
     if (host == -1) host = is_end( "waitfail" ) && !is_end( "produce" );
     if (!host || !presenter || count < 2) return next( count, handles, type, alertable, timeout );
-    if (!(n = fails++)) fail( "waitfail" );
-    if (n == 1000) fail( "waitstorm" );
+    if (!(n = fails++)) fail( "fault waitfail" );
+    if (n < 1000) fail( "failed wait" );
+    if (n == 1000) fail( "fault waitstorm" );
     return STATUS_INVALID_HANDLE;
 }
 
@@ -84,26 +85,26 @@ unsigned int CDECL wine_server_call( void *ptr )
     if (info->u.req.request_header.req == REQ_d3dkmt_object_open)
     {
         if (info->u.req.d3dkmt_object_open_request.type == D3DKMT_MUTEX && is_end( "open" ) && !opens++)
-            return fail( "open" );
+            return fail( "fault open" );
     }
     else if (info->u.req.request_header.req == REQ_send_message && info->u.req.send_message_request.type == MSG_POSTED)
     {
         unsigned int msg = info->u.req.send_message_request.msg;
         int count;
         if (msg == WM_WINE_SWAPCHAIN_PRESENT && is_end( "post" ) && (count = presents++) >= 3 && count < 6)
-            return fail( "post" );
+            return fail( "fault post" );
         if (msg == WM_WINE_SWAPCHAIN_PRESENT && is_end( "both" ) && (count = presents++) >= 3 && count < 6)
         {
             posted = 1;
-            return fail( "post" );
+            return fail( "fault post" );
         }
         if (msg == WM_WINE_SWAPCHAIN_DESTROY && is_end( "destroy" ) && !destroys++)
-            return fail( "destroy" );
+            return fail( "fault destroy" );
     }
     else if (posted && info->u.req.request_header.req == REQ_d3dkmt_mutex_acquire)
     {
         posted = 0;
-        return fail( "lock" );
+        return fail( "fault lock" );
     }
     return next( ptr );
 }

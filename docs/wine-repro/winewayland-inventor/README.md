@@ -256,7 +256,7 @@ original was not changed.
 
 ### Results, 2026-12-26
 
-`handled` (called `shown` in summaries before 2026-12-26 evening) counts how often the presenter began to give an image back, after its swap. It does not prove
+`handled` (called `shown` in summaries before 2026-12-26 evening, `host_release_calls` from pr14-core-5 on) counts how often the presenter began to give an image back, after its swap. It does not prove
 that the picture was on the screen. That is only in the column of the maintainer.
 
 Inventor 2027.2 with Nastran, a copy of the prefix, KDE Plasma on Wayland, AMD
@@ -364,6 +364,21 @@ Revision 6520e88 of the scripts, DirectX 12 as in the runs before (not confirmed
   report alone is not a defect.
 - The strip: the compositor gave the maximized window 1920x1040, the window had 1928x1048 at the end. That fits to a frame of 4 pixels on each side. Not looked at further.
 
+### pr14-core-4, 2026-12-26
+
+DirectX 12 in both runs, confirmed. KDE Plasma on Wayland, AMD RADV, 144 DPI, `gl`.
+
+| Seconds | Swapchains created / opened | Frames queued / host_release_calls | Result |
+| --- | --- | --- | --- |
+| 262 | 86 / 85 | 699 / 699 | Home page at times scrambled, black, or with a black part at the right side |
+| 206, `L4_TRACE=windows` | 69 / 68 | 496 / 495 | the same. Restore Down and maximizing are fine now, but the white strip at the bottom is there from the first time on |
+
+- No errors from present_framebuffer_surface() any more (5 before).
+- The scrambled pictures have blocks 128 pixels high, each moved by 128 or 256 more than the one below. So memory was shown that had been written with
+  another width. One picture is cut at 1679 of 1920 pixels. Both are repeated in the container now, see [win32u-gl-foreign-window](../../../patches/candidates/win32u-gl-foreign-window/README.md).
+- In both runs one swapchain more was created than opened. A producer that gives up after 100 ms leaves such a trace, it was not looked at.
+- window-report.py: no window shown in two ways, 79 pauses, the longest 1.54 s. The strip: 1920x1040 from the compositor, the window 1928x1048, as with pr14-core-3.
+
 ### Known problems with Wayland, not to be forgotten
 
 | Problem | Reported | State |
@@ -372,10 +387,11 @@ Revision 6520e88 of the scripts, DirectX 12 as in the runs before (not confirmed
 | A cross in the middle of the window for a moment at Extrude and Hole | 2026-12-26 | gone with pr14-core-3 (winewayland-nearest-visible-owner-v2), one run |
 | core only: a rectangle jumps back near 0,0 while drawn | 2026-12-26 | not seen with pr14, not looked at |
 | core only: from a part back to Home the window hangs in between | 2026-12-26 | not reported again since the Home page works |
-| The Home page is scrambled or black for a moment when it comes back from a part | 2026-12-26 | still about once with pr14-core-3. A defect of our own patch found, pr14-core-4 has the correction |
-| After Restore Down only the drawing area is shown, the rest of the window is missing (pr14-core-3, normal) | 2026-12-26 | not looked at |
+| The Home page is scrambled or black for a moment when it comes back from a part | 2026-12-26 | still at times with pr14-core-4. Two causes measured, pr14-core-5 has the corrections |
+| After Restore Down only the drawing area is shown, the rest of the window is missing (pr14-core-3, normal) | 2026-12-26 | not seen with pr14-core-4. Cause not known |
 | With `normal` the Home page is not drawn (pr14-core-3) | 2026-12-26 | not looked at, `gl` draws it |
 | Home page: the address shown when the mouse is over the Community link appears in the middle of the screen | 2026-12-26 | probably a window of the browser process placed by the compositor, not looked at |
 | After the window is changed for the first time there is a white strip at its bottom, as with AutoCAD | 2026-12-26 | pr14-core-3: after Restore Down and maximizing. 1920x1040 from the compositor, 1928x1048 the window |
+| Test program only: a window that a process draws itself loses its frame when it gets larger (`resize.exe local`) | 2026-12-26 | also with winum-11.23-2, Windows keeps it. Not looked at |
 | The window can't be resized by dragging its edges, as with AutoCAD | 2026-12-26 | window-report.py now counts the requests |
 | After a part has loaded, the first click only wakes the window up: panels do not react to the mouse before it. After the second point of a rectangle, a button such as Finish Sketch needs two clicks. In the Windows VM both work at once | 2026-12-26 | not looked at, a separate problem; the maintainer will describe a case in detail |

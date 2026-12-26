@@ -68,6 +68,14 @@ def log(end="kill", images=None, handles=None, closed=32, codes=None, edit=None,
         late_images = []
         for i in range(count):
             slot = i % 3
+            if end == "destroy" and tested and i == count - 1:
+                # another size: the host frees the swapchain, then the producer finds out, and can't say that it gives it up
+                slot = 0
+                out += [f"{HOST}d3dkmt_swapchain_destroy local {local:#x}", f"{p}d3dkmt_swapchain_acquire_image local 0x40 index 0x1",
+                        f"{p}d3dkmt_swapchain_destroy_remote local 0x40", f"K1N4 fault destroy {p[:9]}"]
+                local += 0x1000
+                host_local = local
+                out += request(p, n) + create(n, local, local + 2) + [f"{p}d3dkmt_swapchain_open Opened global {local + 2:#x} swapchain 0x55/0x40 size (1,1)"]
             who, mine, host_local = (q, "0x80", 0x7000) if n in again and i < 12 else (p, "0x40", local)
             out += [f"{who}d3dkmt_swapchain_acquire_image local {mine} index 0x1", f"{who}NtGdiDdDDIAcquireKeyedMutex2 params 0x1",
                     f"{who}NtGdiDdDDIReleaseKeyedMutex2 params 0x1", f"{who}d3dkmt_swapchain_acquire_image returning 0 index {slot}",
@@ -107,14 +115,12 @@ def log(end="kill", images=None, handles=None, closed=32, codes=None, edit=None,
         if n in again:
             out += [f"{HOST}d3dkmt_swapchain_destroy local 0x7000", "K1N4 threads drew 12 12"]
         if end == "waitfail" and tested:
-            out.append("K1N4 fault waitfail 0020:0150")
-        out.append(f"K1N4 drew {SAID.get(end, draws)[n]}")
+            out += ["K1N4 fault waitfail 0020:0150", "K1N4 failed wait 0020:0150"]
         if end == "destroy" and tested:
-            out += [f"{p}d3dkmt_swapchain_destroy_remote local 0x40", f"K1N4 fault destroy {p[:9]}"]
+            out.append(f"K1N4 idle handles={idle + 7}")
+        out.append(f"K1N4 drew {SAID.get(end, draws)[n]}")
         if not (alone and n) and not late_images:
             out.append(f"{HOST}d3dkmt_swapchain_destroy local {local:#x}")
-        if end == "destroy" and tested:
-            out.append(f"K1N4 idle handles={idle}")
         out.append(f"K1N4 cycle code={codes[n]} handles={(handles or [44] + [38] * 15)[n]}")
     out += late_images
     if end in ("idle", "waitfail"):
@@ -265,6 +271,11 @@ assert problems("late", edit=not_cancelled) != []
 assert "lost" in problems("open", edit=drop("Failed to open"))
 # R43.
 assert problems("destroy", idle=47) == ["handles"]
+# The old swapchain stays, because nobody said that it is not used any more.
+def stays(lines):
+    i = max(i for i, l in enumerate(lines[:next(i for i, l in enumerate(lines) if "K1N4 idle" in l)]) if "swapchain_destroy local" in l)
+    lines.insert(-1, lines.pop(i))
+assert "swapchains" in problems("destroy", edit=stays)
 assert "faults" in problems("post", edit=drop("fault"))
 # R33. The swapchain of a killed producer stays until something else happens in the host.
 assert problems("idle", idle=45) == ["handles"]
@@ -283,7 +294,7 @@ assert problems("pair", edit=drop("threads drew")) == ["lost"]
 def later(lines):
     i = max(i for i, l in enumerate(lines) if "swapchain_destroy local" in l)
     lines.insert(len(lines) - 1, lines.pop(i))
-for name in ("idle", "destroy", "waitfail"):
+for name in ("idle", "waitfail"):
     assert problems(name, edit=later) == ["swapchains"], name
 assert problems("open", edit=not_cancelled) == ["swapchains"]
 assert problems("idle", idle=43) == ["handles"]
@@ -336,6 +347,67 @@ def not_asked(lines):    # nobody cancelled it
     del lines[next(i for i, l in enumerate(lines) if "cancel_opengl" in l)]
 for name in ("late", "open"):
     assert problems(name, edit=not_asked) == ["swapchains"], name
+# R53. The first thread uses the swapchain of the other one, or they exchanged them.
+def same_chain(lines):
+    lines[:] = [l.replace("local 0x80", "local 0x40") if "0102:0302:" in l else l for l in lines if "local 0x7000 index" not in l]
+assert "images" in problems("pair", edit=same_chain)
+def exchanged(lines):
+    where = {"0102:0302:": ("local 0x80", "local 0x40"), "0102:0202:": ("local 0x40", "local 0x80")}
+    host = {"local 0x7000 index": "local 0xc0 index", "local 0xc0 index": "local 0x7000 index"}
+    for i, l in enumerate(lines):
+        if l[:10] in where and "_open" not in l:
+            lines[i] = l.replace(*where[l[:10]])
+        for old, new in host.items():
+            if old in l:
+                lines[i] = l.replace(old, new)
+                break
+assert "images" in problems("pair", edit=exchanged)
+# R54. All three images were lost in one swapchain, or it was used once more before it was given up.
+def one_replacement(lines):
+    first = next(i for i, l in enumerate(lines) if "0102:0202:" in l and "destroy_remote" in l)
+    count = next(i for i in range(first, len(lines)) if "_open Opened" in lines[i]) - first + 1
+    places = [i for i, l in enumerate(lines) if "0102:0202:" in l and "destroy_remote" in l]
+    for i in reversed(places[:2]):
+        del lines[i:i + count]
+    lines[:] = [l.replace("destroy local 0x20c0", "destroy local 0xc0").replace("0x400000102", "0x200000102") for l in lines]
+assert "images" in problems("both", edit=one_replacement)
+def once_more(lines):
+    i = next(i for i, l in enumerate(lines) if "0102:0202:" in l and "destroy_remote" in l)
+    lines.insert(i, "0102:0202:trace:d3dkmt:d3dkmt_swapchain_acquire_image local 0x40 index 0x1")
+assert "images" in problems("both", edit=once_more)
+# R55. The quiet time came after the producer ended, or after it asked again.
+def after_end(lines):
+    mark = lines.pop(next(i for i, l in enumerate(lines) if "K1N4 idle" in l))
+    lines.insert(-1, mark)
+assert problems("open", edit=after_end) == ["missed"]
+assert problems("destroy", edit=after_end) == ["swapchains"]    # it still has its own one before
+def after_retry(lines):
+    i = next(i for i, l in enumerate(lines) if "K1N4 idle" in l)
+    lines.insert(i + 1, lines.pop(i))
+assert problems("open", edit=after_retry) == ["missed"]
+# R56. The cancellation came before the request, or for a request that was answered.
+def cancel_first(lines):
+    i = next(i for i, l in enumerate(lines) if "cancel_opengl" in l)
+    j = next(j for j, l in enumerate(lines) if "0101:" in l and "create_remote" in l)
+    lines.insert(j, lines.pop(i))
+assert "lost" in problems("late", edit=cancel_first)
+assert "lost" in problems("kill", edit=lambda l: l.insert(-1, "0020:0150:trace:wgl:cancel_opengl_swapchains toplevel 0x1 hwnd 0x2 request 0x100000101"))
+# R57. Some other thread failed, or the presenter looks more often than it should, or never.
+assert "faults" in problems("waitfail", edit=swap("fault waitfail 0020:0150", "fault waitfail 0101:0201"))
+assert "faults" in problems("waitfail", edit=lambda l: l.__setitem__(slice(None), [x.replace("wait 0020:0150", "wait 0020:0024") for x in l]))
+assert problems("waitfail", edit=lambda l: l.insert(-2, "K1N4 failed wait 0020:0150")) == []
+assert problems("waitfail", edit=lambda l: l.__setitem__(slice(-2, -2), ["K1N4 failed wait 0020:0150"] * 9)) == ["storm"]
+assert problems("waitfail", edit=lambda l: l.__setitem__(slice(None), [x for x in l if "failed wait" not in x])) == ["faults"]
+# R58. The other window changed before the swapchain with the last frame existed.
+def too_soon(lines):
+    lines.remove("K1N4 changed")
+    lines.insert([i for i, l in enumerate(lines) if "K1N4 cycle" in l][1] + 1, "K1N4 changed")
+assert problems("change", edit=too_soon) == ["missed"]
+# R59. A log that ends anywhere must be refused, and not stop the judge.
+for name in ENDS:
+    whole = log(name, **({"shared": {1: 0}} if name == "reuse" else {"again": (2,)} if name == "pair" else {}))
+    for part in [b""] + [b"\n".join(whole.split(b"\n")[:n]) for n in (1, 5, 20, 100)]:
+        assert judge(name, 1, part)[0] and judge(name, 0, part)[0], name
 # R35. The producer that finds the presenter gone has to be the one that lost it, and only once.
 assert "loss" in problems("allowed", edit=drop("host exited"))
 assert "loss" in problems("kill", edit=swap("returning 0 index 0", "Remote swapchain host exited"))
@@ -349,7 +421,7 @@ def broken(end, lines):
     kinds = {}
     for i, line in enumerate(lines):
         if re.search(r"NtGdiDdDDI(Acquire|Release)KeyedMutex2|d3dkmt_swapchain_(create|create_remote|open|destroy|destroy_remote|acquire_image|queue_present|release_image) |^K1N4", line):
-            kinds.setdefault(re.sub(r"0x[0-9a-f]+|\d+", "#", line.split(":", 3)[-1]), []).append(i)
+            kinds.setdefault(re.sub(r"0x[0-9a-f]+|\d+", "#", line if line.startswith("K1N4") else line.split(":", 3)[-1]), []).append(i)
     passed = set()
     for kind, places in kinds.items():
         for i in random.sample(places, min(4, len(places))):
@@ -372,5 +444,8 @@ for name in ENDS:
     if name == "both":
         # The line of fault.c counts, the warning of Wine about it only informs.
         allowed |= {(how, "warn:d#dkmt:d#dkmt_swapchain_release_image Failed to lock swapchain #, status #") for how in ("less", "more")}
+    if name == "waitfail":
+        # One more is as good.
+        allowed.add(("more", "K#N# failed wait #:#"))
     found = broken(name, log(name, **more).decode().split("\n")) - allowed
     assert not found, (name, found)

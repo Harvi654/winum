@@ -12,7 +12,8 @@
  *   last     the presenter stands still while a producer draws its last frame and ends in the usual way
  *   other    the same, and before the presenter comes to that frame, a producer in another window gets a swapchain (R45)
  *   change   the same, but another window without a producer changes its size (R45)
- *   open, post, destroy  a request of the producer fails, needs fault.c (R42, R43)
+ *   open, post, destroy  a request of the producer fails, needs fault.c (R42, R43). With destroy it is the one that gives up
+ *            the swapchain of the old size
  *   both     a frame can't be posted, and the producer can't take its image back either, needs fault.c (R49)
  *   waitfail as idle, but the presenter can't wait for processes, needs fault.c (R39)
  *   allowed, denied  the presenter ends alone, the producer may or may not open its thread (R25)
@@ -99,7 +100,7 @@ static DWORD WINAPI second_drawer(void *view)
 static int producer(HWND host, const char *end, unsigned frames)
 {
     BOOL foreign = !strcmp(end, "foreign") || !strcmp(end, "vanish") || !strcmp(end, "late") || !strcmp(end, "pair") || !strcmp(end, "idle")
-                   || !strcmp(end, "open") || !strcmp(end, "post") || !strcmp(end, "destroy") || !strcmp(end, "last")
+                   || !strcmp(end, "open") || !strcmp(end, "post") || !strcmp(end, "last")
                    || !strcmp(end, "both") || !strcmp(end, "waitfail");
     HANDLE thread;
     HWND view;
@@ -166,18 +167,21 @@ static int producer(HWND host, const char *end, unsigned frames)
         for (i = 0; i < more; ++i) SwapBuffers(dc);
         say("more %lu ms", GetTickCount() - start, 0);
     }
-    say("drew %lu", frames + !strcmp(end, "open"), 0);
+    if (!strcmp(end, "destroy"))
+    {
+        /* Another size needs another swapchain. The host is not told that the old one is not used any more, and nothing else
+         * happens while the window and this process live. */
+        if (!SetWindowPos(view, NULL, 0, 0, 160, 90, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE)) return 24;
+        if (!draw(dc, 0, TRUE, FALSE) || gl_errors) return 11;
+        SetEvent(ready_event);
+        if (WaitForSingleObject(go_event, 20000)) return 13;
+    }
+    say("drew %lu", frames + (!strcmp(end, "open") || !strcmp(end, "destroy")), 0);
     if (!strcmp(end, "locked") && !lock_own_chain()) return 12;
     if (!strcmp(end, "kill") || !strcmp(end, "locked") || !strcmp(end, "foreign") || !strcmp(end, "idle")
         || !strcmp(end, "waitfail"))
         TerminateProcess(GetCurrentProcess(), 71);
     wglMakeCurrent(NULL, NULL);
-    if (!strcmp(end, "destroy"))
-    {
-        wglDeleteContext(rc);
-        SetEvent(ready_event);
-        return WaitForSingleObject(go_event, 20000) ? 13 : 0;
-    }
     cleanup(foreign ? NULL : view, foreign ? NULL : dc, rc);
     return 0;
 }
@@ -330,7 +334,9 @@ static int two_views(HWND host, const char *end)
     if (!other)
     {
         /* this message is before the last frame in the queue */
-        SetWindowPos(view2, NULL, 0, 0, 150, 90, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
+        RECT rect;
+        if (!SetWindowPos(view2, NULL, 0, 0, 150, 90, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE)
+            || !GetClientRect(view2, &rect) || rect.right != 150 || rect.bottom != 90) return 24;
         mark("changed");
     }
     SetEvent(go_event);
@@ -380,6 +386,7 @@ static int one_view(HWND host, const char *end)
         if (!wait_pumping(ready_event, 15000)) return 21;
         pump(NULL, 0, 1000, FALSE);
         say("idle handles=%lu", count_handles(), 0);
+        if (WaitForSingleObject(pi.hProcess, 0) != WAIT_TIMEOUT) return 22; /* it has to be alive */
         SetEvent(go_event);
     }
     if (!finish_producer(&pi, 15000)) return 21;
