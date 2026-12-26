@@ -306,8 +306,8 @@ Runs with `L4_TRACE`, pr14-core, revision 606a397.
 With the Wayland driver Inventor then has no OpenGL and cannot take a picture
 from the browser: 353 frames drawn, none shown. See
 [win32u-egl-required-driver](../../../patches/candidates/win32u-egl-required-driver/README.md).
-Until a build has that patch, l4.sh sets `UseEGL=Y` in the copy for Wayland runs. Whether the Home page
-then appears with the real graphics card is not measured yet.
+Until a build has that patch, l4.sh sets `UseEGL=Y` in the copy for Wayland runs. The Home page then
+appears, see the next section.
 
 **Cross at Extrude and Hole: what it is, is measured.** Four windows of 6x335,
 278x6, 6x335 and 278x6 were windows of their own for 10 to 50 ms and then parts of another
@@ -316,16 +316,47 @@ A window of its own is placed by the compositor, here in the middle, and four
 such strips on one spot are the cross. Why they start that way is a conclusion
 from the source: is_window_managed() of the pull request wants a visible owner,
 and the panel they belong to would be shown after them. The visibility of the owner was not in the trace.
+Repeated with a small program and a candidate written:
+[winewayland-nearest-visible-owner](../../../patches/candidates/winewayland-nearest-visible-owner/README.md).
 
 **Stall of the first rectangle: open.** The report looked for the mouse in the wrong debug
 channel (`mouse moves=0`), so its `pauses=0` means nothing. Corrected.
+
+### The Home page works, 2026-12-26
+
+Revision 2e47bad, `UseEGL=Y`, Home page with OpenGL, DirectX 12, KDE Plasma on Wayland, AMD RADV, 144 DPI.
+
+| Build | Seconds | Swapchains created / opened | Frames queued / shown |
+| --- | --- | --- | --- |
+| pr14-core | 765 | 127 / 126 | 3037 / 3037 |
+| pr14-core, again | 139 | 55 / 54 | 708 / 708 |
+| pr14 | 237 | 104 / 103 | 1646 / 1646 |
+
+This is the first comparison of the two presenters in Inventor. Reported by the maintainer:
+
+- Both draw the page, the mouse reacts smoothly (pr14-core). Maximizing, restoring and tiling to half of the screen always redraw it (pr14-core).
+- Both show it scrambled for a fraction of a second at times when it comes back from a part. pr14-core also showed it
+  black once; with pr14 that was not noticed, which does not exclude it. pr14-core always recovered by itself. With pr14 the
+  scrambled picture sometimes stayed, rarely, until the mouse touched something that is drawn again.
+
+Two defects that can explain it were then measured in the container and have candidates. That they are the cause in Inventor is a hypothesis until it runs with them:
+[win32u-gl-resize-keeps-frame](../../../patches/candidates/win32u-gl-resize-keeps-frame/README.md),
+[win32u-swapchain-acquire-context](../../../patches/candidates/win32u-swapchain-acquire-context/README.md).
+
+Run with `L4_TRACE=windows`, pr14-core, 58 s: 11137 mouse moves, no window shown in two ways (whether Extrude or Hole was
+opened is not known), ten pauses of 0.22 to 0.82 s. The longest began 17.28 s after the start, with three more starting between 16.6 and
+18.2 s. What the program waits for there is not known.
 
 ### Known problems with Wayland, not to be forgotten
 
 | Problem | Reported | State |
 | --- | --- | --- |
-| The first rectangle of the first sketch stalls under fast mouse moves (pr14, pr14-core) | 2026-12-26 | to be measured |
-| A cross in the middle of the window for a moment at Extrude and Hole | 2026-12-26 | cause narrowed down, no fix yet |
+| The first rectangle of the first sketch stalls under fast mouse moves (pr14, pr14-core) | 2026-12-26 | pauses up to 0.82 s measured, cause open |
+| A cross in the middle of the window for a moment at Extrude and Hole | 2026-12-26 | candidate winewayland-nearest-visible-owner, not run in Inventor yet |
 | core only: a rectangle jumps back near 0,0 while drawn | 2026-12-26 | not seen with pr14, not looked at |
-| core only: from a part back to Home the window hangs in between | 2026-12-26 | look again with the Home page working |
+| core only: from a part back to Home the window hangs in between | 2026-12-26 | not reported again since the Home page works |
+| The Home page is scrambled or black for a moment when it comes back from a part | 2026-12-26 | two candidates, not run in Inventor yet |
+| Home page: the address shown when the mouse is over the Community link appears in the middle of the screen | 2026-12-26 | probably a window of the browser process placed by the compositor, not looked at |
+| After the window is changed for the first time there is a white strip at its bottom, as with AutoCAD | 2026-12-26 | window-report.py now compares the sizes |
+| The window can't be resized by dragging its edges, as with AutoCAD | 2026-12-26 | window-report.py now counts the requests |
 | After a part has loaded, the first click only wakes the window up: panels do not react to the mouse before it. After the second point of a rectangle, a button such as Finish Sketch needs two clicks. In the Windows VM both work at once | 2026-12-26 | not looked at, a separate problem; the maintainer will describe a case in detail |

@@ -1,0 +1,139 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] win32u: Keep a drawn OpenGL frame when its window changes size.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted upstream.
+
+The buffers of an offscreen window are allocated again when the window has
+another size, and also when it was only moved or shown. The change is noticed in
+SwapBuffers, when the application has drawn its frame already. The new memory
+is undefined and is what the user sees until the next frame.
+Allocate only for another size, and copy the colors, aligned to the top left
+corner, the rest is black. Depth and stencil are not kept.
+Present with the size that the buffers have, and scale to the size of the image.
+What Windows shows in this case is not measured yet.
+---
+diff --git a/dlls/win32u/opengl.c b/dlls/win32u/opengl.c
+--- a/dlls/win32u/opengl.c
++++ b/dlls/win32u/opengl.c
+@@ -670,6 +670,7 @@
+     LONG                    gamma_serial;   /* serial of the last gamma ramp update */
+     GLuint                  program;        /* shader program for gamma or multisampled blits */
+     D3DKMT_HANDLE           swapchain;      /* target swapchain for cross-process rendering */
++    SIZE                    size;           /* size of the framebuffer's buffers */
+ };
+ 
+ static const struct opengl_drawable_funcs framebuffer_surface_funcs;
+@@ -816,16 +817,48 @@
+     TRACE( "drawable %p/%u resized %s buffer %#x/%u to %s\n", drawable, fbo, kind, attachment, name, debugstr_size( &size ) );
+ }
+ 
+-static void resize_framebuffer_attachment( struct opengl_drawable *drawable, GLenum fbo, GLenum attachment, SIZE size )
++/* Changes the size of a buffer. A frame that is drawn already keeps its place, seen from the top left corner. */
++static void resize_framebuffer_attachment( struct opengl_drawable *drawable, GLenum fbo, GLenum attachment, SIZE old, SIZE size )
+ {
++    const struct wgl_pixel_format *desc = pixel_formats + drawable->format - 1;
++    SIZE keep = { min( old.cx, size.cx ), min( old.cy, size.cy ) };
+     const struct opengl_funcs *funcs = &display_funcs;
++    GLuint name, copy, fbos[2];
+     GLenum type;
+-    GLuint name;
+ 
+     funcs->p_glGetFramebufferAttachmentParameteriv( GL_FRAMEBUFFER, attachment, GL_FRAMEBUFFER_ATTACHMENT_OBJECT_NAME, (GLint *)&name );
+     funcs->p_glGetFramebufferAttachmentParameteriv( GL_FRAMEBUFFER, attachment, GL_FRAMEBUFFER_ATTACHMENT_OBJECT_TYPE, (GLint *)&type );
+ 
++    if (attachment == GL_DEPTH_ATTACHMENT)
++    {
++        init_framebuffer_attachment( drawable, fbo, attachment, type, name, size );
++        return;
++    }
++
++    funcs->p_glGenRenderbuffers( 1, &copy );
++    funcs->p_glBindRenderbuffer( GL_RENDERBUFFER, copy );
++    funcs->p_glRenderbufferStorageMultisample( GL_RENDERBUFFER, fbo == drawable->read_fbo ? 0 : desc->samples,
++                                               color_format_from_pfd( desc, drawable->srgb ), keep.cx, keep.cy );
++
++    /* use separate framebuffers, the drawable's have the buffer selection of the application */
++    funcs->p_glGenFramebuffers( 2, fbos );
++    funcs->p_glBindFramebuffer( GL_READ_FRAMEBUFFER, fbos[0] );
++    if (type == GL_TEXTURE) funcs->p_glFramebufferTexture( GL_READ_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, name, 0 );
++    else funcs->p_glFramebufferRenderbuffer( GL_READ_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_RENDERBUFFER, name );
++    funcs->p_glBindFramebuffer( GL_DRAW_FRAMEBUFFER, fbos[1] );
++    funcs->p_glFramebufferRenderbuffer( GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_RENDERBUFFER, copy );
++    funcs->p_glBlitFramebuffer( 0, old.cy - keep.cy, keep.cx, old.cy, 0, 0, keep.cx, keep.cy, GL_COLOR_BUFFER_BIT, GL_NEAREST );
++
+     init_framebuffer_attachment( drawable, fbo, attachment, type, name, size );
++
++    funcs->p_glBindFramebuffer( GL_DRAW_FRAMEBUFFER, fbos[0] );
++    funcs->p_glBindFramebuffer( GL_READ_FRAMEBUFFER, fbos[1] );
++    funcs->p_glClear( GL_COLOR_BUFFER_BIT );
++    funcs->p_glBlitFramebuffer( 0, 0, keep.cx, keep.cy, 0, size.cy - keep.cy, keep.cx, size.cy, GL_COLOR_BUFFER_BIT, GL_NEAREST );
++
++    funcs->p_glBindFramebuffer( GL_FRAMEBUFFER, fbo );
++    funcs->p_glDeleteFramebuffers( 2, fbos );
++    funcs->p_glDeleteRenderbuffers( 1, &copy );
+ }
+ 
+ static void destroy_framebuffer_attachment( struct opengl_drawable *drawable, GLenum fbo, GLenum attachment )
+@@ -898,7 +931,7 @@
+     if (ret != GL_FRAMEBUFFER_COMPLETE) ERR( "glCheckFramebufferStatus returned %#x\n", ret );
+ }
+ 
+-static void resize_framebuffer( struct opengl_drawable *drawable, GLuint fbo, BOOL read, SIZE size )
++static void resize_framebuffer( struct opengl_drawable *drawable, GLuint fbo, BOOL read, SIZE old, SIZE size )
+ {
+     const struct wgl_pixel_format *desc = pixel_formats + drawable->format - 1;
+     const struct opengl_funcs *funcs = &display_funcs;
+@@ -907,8 +940,8 @@
+ 
+     funcs->p_glBindFramebuffer( GL_FRAMEBUFFER, fbo );
+ 
+-    for (GLuint i = 0; i < count; i++) resize_framebuffer_attachment( drawable, fbo, GL_COLOR_ATTACHMENT0 + i, size );
+-    if (desc->pfd.cDepthBits) resize_framebuffer_attachment( drawable, fbo, GL_DEPTH_ATTACHMENT, size );
++    for (GLuint i = 0; i < count; i++) resize_framebuffer_attachment( drawable, fbo, GL_COLOR_ATTACHMENT0 + i, old, size );
++    if (desc->pfd.cDepthBits) resize_framebuffer_attachment( drawable, fbo, GL_DEPTH_ATTACHMENT, old, size );
+ 
+     ret = funcs->p_glCheckFramebufferStatus( GL_FRAMEBUFFER );
+     if (ret != GL_FRAMEBUFFER_COMPLETE) ERR( "glCheckFramebufferStatus returned %#x\n", ret );
+@@ -1028,7 +1061,10 @@
+         WARN( "Failed to acquire swapchain image, status %#x\n", status );
+     else
+     {
+-        D3DKMT_HANDLE image = d3dkmt_swapchain_get_image( surface->swapchain, index, &src );
++        D3DKMT_HANDLE image = d3dkmt_swapchain_get_image( surface->swapchain, index, &dst );
++
++        /* a new swapchain can have changed the size of our buffers */
++        src = surface->size;
+ 
+         funcs->p_glGenFramebuffers( 1, &fbo );
+         funcs->p_glBindFramebuffer( GL_DRAW_FRAMEBUFFER, fbo );
+@@ -1154,23 +1190,26 @@
+         else create_framebuffer( &surface->base, &surface->base.draw_fbo, surface->base.virtual_size );
+         if (!surface->base.draw_fbo) ERR( "Failed to create draw framebuffer object\n" );
+ 
++        surface->size = surface->base.virtual_size;
++
+         TRACE( "Initialized framebuffer %p with root context %p attrs %s\n", debugstr_opengl_drawable( drawable ),
+                surface->root_context, debugstr_opengl_context_attrs( &surface->root_context->attrs ) );
+     }
+-    else if (flags & GL_FLUSH_UPDATED)
++    else if (flags & GL_FLUSH_UPDATED && memcmp( &surface->size, &drawable->virtual_size, sizeof(surface->size) ))
+     {
+-        SIZE size = drawable->virtual_size;
++        SIZE old = surface->size, size = drawable->virtual_size;
+ 
+         make_thread_context_current( surface->root_context, NULL );
+ 
+         TRACE( "Resizing drawable %p/%u to %s\n", drawable, drawable->read_fbo, debugstr_size( &size ) );
+-        resize_framebuffer( drawable, drawable->read_fbo, TRUE, size );
++        resize_framebuffer( drawable, drawable->read_fbo, TRUE, old, size );
+ 
+         if (drawable->draw_fbo != drawable->read_fbo)
+         {
+             TRACE( "Resizing drawable %p/%u to %s\n", drawable, drawable->draw_fbo, debugstr_size( &size ) );
+-            resize_framebuffer( drawable, drawable->draw_fbo, FALSE, size );
++            resize_framebuffer( drawable, drawable->draw_fbo, FALSE, old, size );
+         }
++        surface->size = size;
+     }
+ 
+     if (surface->target)

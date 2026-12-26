@@ -1,7 +1,7 @@
 # UseEGL=N leaves the Wayland driver without OpenGL
 
-Status: candidate, waits for review. Not in patches/series, in no trial build
-yet. Applies to wine-11.23 with patches/series and to the trees with the core and
+Status: candidate, waits for review. Not in patches/series. In the trial build
+pr14-core-2. Applies to wine-11.23 with patches/series and to the trees with the core and
 with pull request 14. 12.0-rc3 has the same code in other words and needs an adapted patch.
 
 In plain words: Wine's registry has a switch that makes a program use the older
@@ -44,6 +44,7 @@ Container, no GPU (the images are placeholders), cycles.c `exit`, x86_64, one ru
 | the host | 0, the same two messages as in Inventor | 192 |
 | the producer | 0, the test ends with code 10 | 192 |
 
+With `UseEGL=Y` set by hand Inventor shows its Home page (pr14 1646 of 1646 frames, pr14-core 3037 of 3037).
 Not measured: Inventor with the patch, i686, X11.
 
 <!-- winum-test: l3-only: a registry setting of Wine, no Windows counterpart -->

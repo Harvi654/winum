@@ -1,0 +1,90 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] winewayland: Place owned windows by their nearest visible owner.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted upstream.
+Goes on top of krokosik's winewayland-unmanaged-owned-popup-v2 (pull request 14).
+
+A panel can have windows of its own, such as four narrow shadows, that are
+shown before the panel. Their owner is then not visible yet. If they are
+shown with activation they became toplevels, which the compositor puts where it wants.
+Without activation they became subsurfaces of the panel, whose surface has no
+role yet, and stay invisible if the panel is never shown.
+Look for the nearest visible owner, for both decisions. A window with no
+visible owner at all stays managed as before.
+No Windows counterpart: Windows has no surfaces and roles.
+---
+diff --git a/dlls/winewayland.drv/window.c b/dlls/winewayland.drv/window.c
+--- a/dlls/winewayland.drv/window.c
++++ b/dlls/winewayland.drv/window.c
+@@ -371,6 +371,25 @@
+ }
+ 
+ /***********************************************************************
++ *		get_visible_owner
++ *
++ * Get the nearest owner that is visible. An owner may be shown only after
++ * the windows it owns, or never.
++ */
++static HWND get_visible_owner(HWND hwnd)
++{
++    HWND owner = hwnd;
++
++    while ((owner = NtUserGetWindowRelative(owner, GW_OWNER)))
++    {
++        owner = NtUserGetAncestor(owner, GA_ROOT);
++        if (NtUserIsWindowVisible(owner)) break;
++    }
++
++    return owner;
++}
++
++/***********************************************************************
+  *		is_window_managed
+  *
+  * Check if a given window should be managed
+@@ -378,7 +397,6 @@
+ static BOOL is_window_managed(HWND hwnd, UINT swp_flags, BOOL fullscreen)
+ {
+     DWORD style, ex_style;
+-    HWND owner;
+ 
+     /* child windows are not managed */
+     style = NtUserGetWindowLongW(hwnd, GWL_STYLE);
+@@ -387,12 +405,11 @@
+     /* owned windows without a sizing frame that are not dialogs with a caption
+      * and system menu (shadows, in-place editors, overlays, floating tool
+      * panels, borderless WPF windows) are placed by the application relative
+-     * to their visible owner, even when activated */
++     * to their nearest visible owner, even when activated */
+     if (!(style & WS_THICKFRAME) && !fullscreen &&
+         ((style & WS_POPUP) ? !((style & WS_CAPTION) == WS_CAPTION && (style & WS_SYSMENU))
+                             : !(style & WS_CAPTION)) &&
+-        !(ex_style & WS_EX_APPWINDOW) && (owner = NtUserGetWindowRelative(hwnd, GW_OWNER)) &&
+-        NtUserIsWindowVisible(owner))
++        !(ex_style & WS_EX_APPWINDOW) && get_visible_owner(hwnd))
+         return FALSE;
+     /* activated windows are managed */
+     if (!(swp_flags & (SWP_NOACTIVATE|SWP_HIDEWINDOW))) return TRUE;
+@@ -451,7 +468,7 @@
+ void WAYLAND_WindowPosChanged(HWND hwnd, HWND insert_after, HWND owner_hint, UINT swp_flags,
+                               const struct window_rects *new_rects, struct window_surface *surface)
+ {
+-    HWND owner = NtUserGetAncestor(hwnd, GA_ROOT);
++    HWND owner = NtUserGetAncestor(hwnd, GA_ROOT), visible_owner;
+     struct wayland_surface *owner_surface;
+     struct wayland_win_data *data, *owner_data;
+     BOOL managed, fullscreen = swp_flags & WINE_SWP_FULLSCREEN;
+@@ -461,7 +478,12 @@
+     /* Get the managed state with win_data unlocked, as is_window_managed
+      * may need to query win_data information about other HWNDs and thus
+      * acquire the lock itself internally. */
+-    if (!(managed = is_window_managed(hwnd, swp_flags, fullscreen)) && surface) owner = owner_hint;
++    if (!(managed = is_window_managed(hwnd, swp_flags, fullscreen)) && surface)
++    {
++        owner = owner_hint;
++        /* a subsurface isn't shown as long as its parent has no role */
++        if (owner && !NtUserIsWindowVisible(owner) && (visible_owner = get_visible_owner(hwnd))) owner = visible_owner;
++    }
+ 
+     if (!(data = wayland_win_data_get(hwnd))) return;
+     owner_data = owner && owner != hwnd ? wayland_win_data_get(owner) : NULL;

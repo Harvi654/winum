@@ -14,7 +14,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        variant: [pr14, pr14-core]
+        # Run 51937895820 built pr14 and pr14-core. pr14-core-2 is pr14-core with four more fixes.
+        variant: [pr14-core-2]
     runs-on: ubuntu-24.04
     container: archlinux:base-devel
     timeout-minutes: 340
@@ -72,11 +73,17 @@ jobs:
           # The probes need this fix for 10-bit colors, see its README. Both variants get it.
           cp patches/candidates/win32u-rgb10-framebuffer/*.patch trial/
           cat patches/candidates/win32u-rgb10-framebuffer/series >> trial/series
-          if [[ $VARIANT == pr14-core ]]; then
+          if [[ $VARIANT == pr14-core* ]]; then
             for candidate in server-keyed-mutex-handle-owner-v4 server-keyed-mutex-64bit-key server-d3dkmt-fence-waiters win32u-swapchain-host-exit-v5 win32u-remote-gl-hidden-swap pr14-with-core; do
               cp patches/candidates/"$candidate"/*.patch trial/
             done
             cat patches/candidates/pr14-with-core/series >> trial/series
+          fi
+          if [[ $VARIANT == pr14-core-2 ]]; then
+            for candidate in win32u-egl-required-driver win32u-swapchain-acquire-context win32u-gl-resize-keeps-frame winewayland-nearest-visible-owner; do
+              cp patches/candidates/"$candidate"/*.patch trial/
+              cat patches/candidates/"$candidate"/series >> trial/series
+            done
           fi
           sed -i 's|wine_apply_patches "\$SRC" "\$HERE/patches"|wine_apply_patches "$SRC" "$HERE/trial"|' scripts/build-wine.sh
           grep -F 'wine_apply_patches "$SRC" "$HERE/trial"' scripts/build-wine.sh
@@ -90,6 +97,10 @@ jobs:
           tar -xOf winum-11.23-2-x86_64.tar.xz winum-11.23-2-x86_64/BUILDINFO > BUILDINFO
           grep -Fx "trial-variant: $VARIANT" BUILDINFO
           grep -c '\.patch$' BUILDINFO
+          # Measurement program for Windows, see docs/wine-repro/win32u-gl-resize.
+          for arch in x86_64 i686; do
+            "$arch"-w64-mingw32-gcc -O2 -Wall -o "resize-$arch.exe" ../docs/wine-repro/win32u-gl-resize/resize.c -lopengl32 -lgdi32
+          done
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: ${{ matrix.variant }}

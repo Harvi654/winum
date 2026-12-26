@@ -89,7 +89,16 @@ To be fair to the pull request:
 
 ## Inventor, 2026-12-26
 
-pr14 (3 runs) and pr14-core (2 runs) behaved the same in Inventor 2027.2, but no
-picture went between two processes in any of them (`created=0`). The comparison
-of the presenters in Inventor is therefore still open. Details:
+The first five runs had no picture between two processes (`created=0`), because Inventor had no
+OpenGL ([win32u-egl-required-driver](../win32u-egl-required-driver/README.md)). With that solved, Inventor 2027.2 shows its Home page with both:
+
+| | frames queued / shown | after a scrambled picture |
+| --- | --- | --- |
+| pr14 | 1646 / 1646 | sometimes stays until the mouse touches it |
+| pr14-core | 3037 / 3037, 708 / 708 | always recovered |
+
+One session each and one repetition, reported by eye. Details:
 [winewayland-inventor](../../../docs/wine-repro/winewayland-inventor/README.md).
+
+The build pr14-core-2 adds four candidates: win32u-egl-required-driver, win32u-swapchain-acquire-context,
+win32u-gl-resize-keeps-frame and winewayland-nearest-visible-owner.
