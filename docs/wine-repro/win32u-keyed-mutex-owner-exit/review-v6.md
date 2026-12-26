@@ -73,7 +73,9 @@ starts because of the known two-chain setup problem) and 22 of 22 producer
 cycles. The Wine tests user32 win and msg and win32u win32u fail in exactly the
 same lines as without our candidates. user32 class and dce
 have no failures. win32u d3dkmt, with our new tests, has 42 without our
-candidates and none with them. All on Wayland, one run each, x86_64.
+candidates and none with them. opengl32 opengl does not end within 280 s in
+either build, with the same 15 failures until then. All on Wayland, one run
+each, x86_64.
 
 Known limits:
 
