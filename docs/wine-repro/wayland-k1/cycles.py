@@ -51,6 +51,9 @@ class Trace:
         thread, name = (pid, tid), name.decode()
         if level == b"warn" and text.startswith(b"Failed to lock swapchain"):
             self.problems.add("mutex")
+        # The host answered in time, but threw the swapchain away before the producer could open it.
+        if level == b"warn" and name == "d3dkmt_swapchain_open" and text.startswith(b"Failed to open"):
+            self.problems.add("lost")
         if level != b"trace" or channel != b"d3dkmt":
             return
         if name == "NtGdiDdDDIAcquireKeyedMutex2" and thread in self.giving:
@@ -118,8 +121,11 @@ def judge(end, rc, log):
         problems.add("setup")
     # The first creation also starts the presenter. If that takes over 100 ms, the producer goes on without the frame.
     late = trace.created - sum(trace.opened.values())
-    if queued and images[0] and queued[0] < images[0] <= queued[0] + max(late, 0):
-        images = [queued[0]] + images[1:]
+    # The same goes for a presenter that is slow on purpose. One frame for each producer, and one late creation for each frame.
+    for n in range(min(len(queued), len(images)) if end == "slow" else 1 if queued else 0):
+        if late > 0 and images[n] and queued[n] == images[n] - 1:
+            images = images[:n] + [queued[n]] + images[n + 1:]
+            late -= 1
     if len(queued) != len(images) or any(got != want if want else not got for got, want in zip(queued, images)):
         problems.add("images")
     # An image may stay queued only if its swapchain, its window or the presenter is gone on purpose.
@@ -135,6 +141,9 @@ def judge(end, rc, log):
         # The second swapchain must get the global handle of the first, and nobody may destroy it early.
         if len(trace.globals) < 2 or trace.globals[-2] != trace.globals[-1]:
             problems.add("setup")
+        # Both old images were shown before the second creation came. That is fine, but it tests nothing.
+        elif trace.given == sum(queued) and sum(trace.opened.values()) == 2:
+            problems.add("missed")
         elif sum(trace.opened.values()) != 2 or trace.given != sum(queued) - 2:
             problems.add("mixed")
     if end in ALONE:
@@ -146,12 +155,21 @@ def judge(end, rc, log):
         problems.add("handles")
     if end not in ALONE and (not closed or not handles or closed[0] > handles[-1]):
         problems.add("handles")
-    numbers = {"created": trace.created, "opened": sum(trace.opened.values()), "late": late, "destroyed": trace.destroyed,
+    numbers = {"created": trace.created, "opened": sum(trace.opened.values()), "late": trace.created - sum(trace.opened.values()), "destroyed": trace.destroyed,
                "queued": sum(queued), "began": trace.began, "given": trace.given}
     return sorted(problems), numbers, handles + closed
 
 
 def main(end, path):
+    """Only a run that did not test anything is repeated, and only a few times."""
+    for n in range(5):
+        problems = run(end, f"{path}.missed{n}" if n else path)
+        if problems != ["missed"]:
+            break
+    return 1 if problems else 0
+
+
+def run(end, path):
     env = dict(os.environ, WINEDEBUG="-all,+pid,trace+d3dkmt,warn+d3dkmt,err+d3dkmt")
     with Path(path).open("xb") as log:
         try:
@@ -162,7 +180,7 @@ def main(end, path):
     problems, n, handles = judge(end, rc, Path(path).read_bytes())
     print(f"cycles={end} result={'+'.join(problems) or 'ok'} host_exit={rc} " +
           " ".join(f"{k}={v}" for k, v in n.items()) + f" handles={','.join(map(str, handles))}", flush=True)
-    return 1 if problems else 0
+    return problems
 
 
 if __name__ == "__main__":

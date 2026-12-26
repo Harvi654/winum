@@ -57,7 +57,11 @@ static BOOL wait_pumping(HANDLE object, DWORD ms)
 {
     DWORD start = GetTickCount();
     DWORD ret;
-    while ((ret = WaitForSingleObject(object, 0)) == WAIT_TIMEOUT && GetTickCount() - start < ms) pump(NULL, 0, 20, FALSE);
+    while ((ret = WaitForSingleObject(object, 0)) == WAIT_TIMEOUT && GetTickCount() - start < ms)
+    {
+        pump(NULL, 0, 0, FALSE);
+        MsgWaitForMultipleObjects(0, NULL, FALSE, 2, QS_ALLINPUT);
+    }
     return ret == WAIT_OBJECT_0;
 }
 
@@ -227,7 +231,7 @@ static int reuse(HWND host)
     if (!finish_producer(&pi, 15000)) return 22;
     if (!aim_at_chain()) { mark("aim_failed"); return 24; }
     if (!SetEvent(new_event)) return 21;
-    Sleep(30);
+    Sleep(80); /* the creation comes within this time, and does not time out yet */
     if (ResumeThread(thread) != 1) return 23;
     CloseHandle(thread);
     return finish_producer(&second, 15000) ? 0 : 22;

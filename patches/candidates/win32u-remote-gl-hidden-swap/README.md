@@ -1,7 +1,7 @@
 # A producer that waits for a hidden surface
 
 Status: candidate, waits for review. Not in patches/series. Applies after
-[win32u-swapchain-orphans-v2](../win32u-swapchain-orphans-v2/README.md), but
+[win32u-swapchain-orphans-v3](../win32u-swapchain-orphans-v3/README.md), but
 does not need it.
 
 In plain words: a program draws into another one's window, and the other one is

@@ -1,6 +1,7 @@
 # Remote swapchains nobody uses, v2
 
-Status: candidate, waits for review. Not in patches/series. It replaces
+Status: frozen, replaced by [v3](../win32u-swapchain-orphans-v3/README.md): its
+cancellation could free a swapchain in use. Not in patches/series. It replaced
 [v1](../win32u-swapchain-orphans/README.md), which stays frozen, and applies
 after [win32u-swapchain-host-exit-v5](../win32u-swapchain-host-exit-v5/README.md).
 

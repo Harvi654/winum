@@ -1,0 +1,183 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] server: Release all the waiters of a D3DKMT fence value.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted upstream.
+
+Measured on Windows 10 and 11, x86_64 and i686 (fence.c): when two or four
+threads wait for the same value of a monitored fence, one signal releases them
+all.
+
+Wine kept one event for each value, and it reset itself after the first waiter.
+The others slept until a later signal, one for each. With and without ntsync.
+Use an event that stays set. Reset it only if a waiter comes back and the value
+is too low again, which needs a signal with a lower value.
+
+Not changed: a waiter that was released but did not run yet waits again if the
+value is lowered in between.
+Finding R28. Applies after server-keyed-mutex-handle-owner v4. Test only.
+
+v1 2026-12-26: first version.
+
+---
+diff --git a/server/d3dkmt.c b/server/d3dkmt.c
+--- a/server/d3dkmt.c
++++ b/server/d3dkmt.c
+@@ -455,7 +455,8 @@
+     if (!(wait = mem_alloc( sizeof(*wait) ))) return NULL;
+     wait->key       = key;
+     wait->waiters   = 1;
+-    if (!(wait->sync = create_internal_sync( 0, 0 )))
++    /* one signal releases all the waiters of a value */
++    if (!(wait->sync = create_internal_sync( 1, 0 )))
+     {
+         free( wait );
+         return NULL;
+@@ -481,6 +482,15 @@
+     }
+ }
+ 
++/* a waiter came back too early, the value was lowered after the signal */
++static void keyed_wait_reset( struct list *waits, unsigned __int64 key )
++{
++    struct keyed_wait *wait;
++
++    LIST_FOR_EACH_ENTRY( wait, waits, struct keyed_wait, entry )
++        if (wait->key == key) reset_sync( wait->sync );
++}
++
+ /* the low two bits of a handle are ignored, a client may close it with any of them set */
+ static bool is_same_handle( obj_handle_t handle1, obj_handle_t handle2 )
+ {
+@@ -1006,7 +1016,11 @@
+ 
+     if (req->wait_status) set_error( req->wait_status );
+     else if (sync->fence_value >= req->fence_value) set_error( STATUS_SUCCESS );
+-    else if ((reply->wait_handle = req->wait_handle)) set_error( STATUS_PENDING );
++    else if ((reply->wait_handle = req->wait_handle))
++    {
++        keyed_wait_reset( &sync->waits, req->fence_value );
++        set_error( STATUS_PENDING );
++    }
+     else if ((wait = keyed_wait_grab( &sync->waits, req->fence_value )))
+     {
+         if ((reply->wait_handle = alloc_handle( current->process, wait, SYNCHRONIZE, 0 ))) set_error( STATUS_PENDING );
+diff --git a/dlls/win32u/tests/d3dkmt.c b/dlls/win32u/tests/d3dkmt.c
+--- a/dlls/win32u/tests/d3dkmt.c
++++ b/dlls/win32u/tests/d3dkmt.c
+@@ -2825,6 +2825,108 @@
+     ok_nt( STATUS_SUCCESS, status );
+ }
+ 
++struct fence_waiter
++{
++    D3DKMT_HANDLE device;
++    D3DKMT_HANDLE sync;
++    HANDLE started;
++    HANDLE thread;
++    NTSTATUS status;
++};
++
++static DWORD WINAPI fence_waiter_thread( void *arg )
++{
++    D3DKMT_WAITFORSYNCHRONIZATIONOBJECTFROMCPU wait = {0};
++    struct fence_waiter *waiter = arg;
++    UINT64 value = 1;
++
++    wait.hDevice = waiter->device;
++    wait.ObjectCount = 1;
++    wait.ObjectHandleArray = &waiter->sync;
++    wait.FenceValueArray = &value;
++    SetEvent( waiter->started );
++    waiter->status = D3DKMTWaitForSynchronizationObjectFromCpu( &wait );
++    return 0;
++}
++
++static void test_fence_waiters(void)
++{
++    D3DKMT_OPENADAPTERFROMGDIDISPLAYNAME open_adapter = {0};
++    D3DKMT_SIGNALSYNCHRONIZATIONOBJECTFROMCPU signal = {0};
++    D3DKMT_DESTROYSYNCHRONIZATIONOBJECT destroy = {0};
++    D3DKMT_CREATESYNCHRONIZATIONOBJECT2 create = {0};
++    D3DKMT_DESTROYDEVICE destroy_device = {0};
++    D3DKMT_CREATEDEVICE create_device = {0};
++    D3DKMT_CLOSEADAPTER close_adapter = {0};
++    struct fence_waiter waiters[3];
++    UINT64 value = 1;
++    NTSTATUS status;
++    DWORD ret;
++    UINT i;
++
++    /* one signal releases all the threads that wait for the same value */
++
++    wcscpy( open_adapter.DeviceName, L"\\\\.\\DISPLAY1" );
++    status = D3DKMTOpenAdapterFromGdiDisplayName( &open_adapter );
++    ok_nt( STATUS_SUCCESS, status );
++    create_device.hAdapter = open_adapter.hAdapter;
++    status = D3DKMTCreateDevice( &create_device );
++    ok_nt( STATUS_SUCCESS, status );
++    create.hDevice = create_device.hDevice;
++    create.Info.Type = D3DDDI_MONITORED_FENCE;
++    create.Info.Flags.Shared = 1;
++    create.Info.Flags.NtSecuritySharing = 1;
++    status = D3DKMTCreateSynchronizationObject2( &create );
++    ok_nt( STATUS_SUCCESS, status );
++
++    for (i = 0; i < ARRAY_SIZE(waiters); i++)
++    {
++        waiters[i].device = create_device.hDevice;
++        waiters[i].sync = create.hSyncObject;
++        waiters[i].status = 0xdeadbeef;
++        waiters[i].started = CreateEventW( NULL, FALSE, FALSE, NULL );
++        ok_ptr( waiters[i].started, !=, NULL );
++        waiters[i].thread = CreateThread( NULL, 0, fence_waiter_thread, &waiters[i], 0, NULL );
++        ok_ptr( waiters[i].thread, !=, NULL );
++        ret = WaitForSingleObject( waiters[i].started, 5000 );
++        ok_u4( ret, ==, WAIT_OBJECT_0 );
++    }
++    Sleep( 50 );
++    for (i = 0; i < ARRAY_SIZE(waiters); i++)
++    {
++        ret = WaitForSingleObject( waiters[i].thread, 0 );
++        ok_u4( ret, ==, WAIT_TIMEOUT );
++    }
++
++    signal.hDevice = create_device.hDevice;
++    signal.ObjectCount = 1;
++    signal.ObjectHandleArray = &create.hSyncObject;
++    signal.FenceValueArray = &value;
++    status = D3DKMTSignalSynchronizationObjectFromCpu( &signal );
++    ok_nt( STATUS_SUCCESS, status );
++    for (i = 0; i < ARRAY_SIZE(waiters); i++)
++    {
++        winetest_push_context( "%u", i );
++        ret = WaitForSingleObject( waiters[i].thread, 1000 );
++        ok_u4( ret, ==, WAIT_OBJECT_0 );
++        if (ret) TerminateThread( waiters[i].thread, 0 );
++        else ok_nt( STATUS_SUCCESS, waiters[i].status );
++        CloseHandle( waiters[i].thread );
++        CloseHandle( waiters[i].started );
++        winetest_pop_context();
++    }
++
++    destroy.hSyncObject = create.hSyncObject;
++    status = D3DKMTDestroySynchronizationObject( &destroy );
++    ok_nt( STATUS_SUCCESS, status );
++    destroy_device.hDevice = create_device.hDevice;
++    status = D3DKMTDestroyDevice( &destroy_device );
++    ok_nt( STATUS_SUCCESS, status );
++    close_adapter.hAdapter = open_adapter.hAdapter;
++    status = D3DKMTCloseAdapter( &close_adapter );
++    ok_nt( STATUS_SUCCESS, status );
++}
++
+ static void test_D3DKMTCreateAllocation( void )
+ {
+     OBJECT_ATTRIBUTES attr = {.Length = sizeof(attr)};
+@@ -7249,6 +7351,7 @@
+     test_keyed_mutex_close();
+     test_keyed_mutex_handover();
+     test_keyed_mutex_key();
++    test_fence_waiters();
+     test_D3DKMTCreateAllocation();
+     test_D3DKMTShareObjects();
+     test_shared_resources();

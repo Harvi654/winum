@@ -73,6 +73,9 @@ def add_late(lines):
 assert problems(images=[11] + [12] * 15, edit=add_late) == []
 assert problems(images=[10] + [12] * 15, edit=add_late) == ["images"]
 assert problems(images=[12, 11] + [12] * 14, edit=add_late) == ["images"]
+assert problems("slow", images=[12, 99], edit=add_late) == []
+assert problems("slow", images=[11, 99], edit=add_late) == ["images"]
+assert problems("slow", images=[12, 98], edit=add_late) == ["images"]
 # A release that only began, or that failed, gives nothing back.
 def unlocked(lines):
     del lines[next(i for i, l in enumerate(lines) if "release_image" in l) + 1]
@@ -93,6 +96,16 @@ assert problems(handles=leak, closed=leak[-1], edit=lambda l: [drop("swapchain_d
 assert problems("foreign", handles=leak, closed=35) == ["handles"]
 assert problems(closed=39) == ["handles"]
 assert problems("reuse", shared={}) == ["setup"]
+# On KDE the presenter was faster than the second producer, so the old images did not meet the new swapchain.
+def shown(lines):
+    i = next(i for i, l in enumerate(lines) if "swapchain_destroy local" in l)
+    for slot in (1, 0):
+        lines[i:i] = [f"0020:0150:trace:d3dkmt:{x}" for x in (f"d3dkmt_swapchain_release_image local 0x40 index {slot}",
+                      "NtGdiDdDDIAcquireKeyedMutex2 params 0x1", "NtGdiDdDDIReleaseKeyedMutex2 params 0x1")]
+assert problems("reuse", edit=shown) == ["missed"]
+# A cancellation must not take a swapchain that the producer has or is about to open.
+assert problems("late", edit=lambda l: l.append("0101:0201:warn:d3dkmt:d3dkmt_swapchain_open Failed to open swapchain, status 0xc000000d")) == ["lost"]
+assert problems("late", edit=drop("release_image", 20)) == ["images"]
 assert "mixed" in problems("reuse", edit=lambda l: l.append(l[1].replace("0100:", "0101:")))
 for name in ("allowed", "denied"):
     assert "loss" in problems(name, edit=drop("K1N4 more"))
