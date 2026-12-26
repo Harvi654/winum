@@ -134,3 +134,22 @@ is like Windows, also with ntsync in a virtual machine. Wine tests, x86_64:
 win32u d3dkmt, user32 class and dce have no failures, user32 msg has the same as
 the control. win32u win32u and user32 win differ from run to run in both builds.
 The one line that was new at first (win.c:1791) also came in the control.
+
+## Second run, with orphans-v3, 2026-12-26
+
+**KDE, AMD RADV**, [build 51887040191](https://github.com/Harvi654/winum/actions/runs/51887040191),
+launcher ecf5ae6, one run: K1-N4 20 of 20, producer cycles 22 of 22, no `missed`.
+
+- **reuse (R26)** met its race on both architectures: the two images of the
+  first producer were not taken for the second one. So R26 is measured on KDE
+  too.
+- **late (R31)**: a late creation happened once, on i686, and nothing was lost.
+  On x86_64 none happened. So KDE exercised the fix of v3 only once; the rest of
+  the evidence for it is from the container.
+
+**Windows 10 and 11**, x86_64 and i686: the win32u d3dkmt test with
+test_fence_waiters ran 1241 tests with 0 failures in all four runs. Two parts
+were skipped because the machines have a software renderer. So the patch for R28
+has reached L1. handoff.c gave the same 13 results as before.
+
+Still open: the next review, i686 Wine tests, CAD programs, X11.

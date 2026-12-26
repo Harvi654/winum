@@ -12,7 +12,8 @@ mind" then hit the new pictures. v3 sends both the same way, in order.
 
 | | v2 | v3 |
 | --- | --- | --- |
-| cycles.c, late, KDE x86_64 (one run) | 2 images of new swapchains lost | not run yet |
+| cycles.c, late, KDE x86_64 (one run) | 2 images of new swapchains lost | nothing lost, but no creation was late |
+| the same, i686 (one run) | nothing lost | nothing lost, one creation was late |
 | cycles.c, late, container | the producer could not open its new swapchain, in both runs that were looked at | 8 runs, both architectures: each producer kept its first one, no stray left |
 
 The old judge let the container runs pass, as it took the lost swapchains for

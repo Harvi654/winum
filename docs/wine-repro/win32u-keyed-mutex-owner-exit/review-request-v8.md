@@ -39,5 +39,6 @@ The base is the stack of
 
 ## Open
 
-- KDE with orphans-v3, and the Wine test of fence-waiters on Windows.
+- KDE with orphans-v3 passed in one run, but only one creation was late there
+  ([results](review-v6.md#second-run-with-orphans-v3-2026-12-26)).
 - i686 Wine tests, CAD programs, X11.
