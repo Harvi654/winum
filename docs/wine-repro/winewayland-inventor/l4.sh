@@ -15,7 +15,7 @@
 # is only read. D: is the empty folder ~/winum-l4/data, not your own files.
 set -euo pipefail
 umask 077
-usage() { sed -n '4,16p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
+usage() { sed -n '4,15p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
 [[ $# == 4 ]] || usage
 root=$(realpath "$1") build=$2 driver=$3 webview=$4
 [[ $driver == x11 || $driver == wayland ]] || usage

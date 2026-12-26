@@ -32,6 +32,9 @@ checked by their SHA-256. In both builds:
 A third build, [test-k1-host-exit-v8.yml](../../../.github/workflows/test-k1-host-exit-v8.yml),
 has the core without the Wayland patches of the pull request.
 
+Built on 2026-12-26,
+[run 51937895820](https://github.com/Harvi654/winum/actions/runs/51937895820).
+
 ## The patches here
 
 Two patches of the core do not apply on top of the pull request. They are
@@ -44,3 +47,42 @@ adapted here. The other five are the candidates themselves, see [series](series)
 - win32u-swapchain-orphans-on-pr14: orphans-v3 with other context lines.
 
 win32u-remote-swapchain-finish of the pull request stays in both builds.
+
+## Producer cycles in the container, 2026-12-26
+
+[cycles.c](../../../docs/wine-repro/wayland-k1/cycles.c) and its judge, x86_64 and
+i686, one run each. Both variants were built locally from the same patches.
+The container has no GPU, so the images themselves are placeholders. The runs
+show the messages, locks and lifetimes, not pictures.
+
+| | pr14 | pr14-core |
+| --- | --- | --- |
+| Result ok | 2 of 22 | 22 of 22 |
+| Producer killed 16 times (kill, locked, foreign) | 17 swapchains created, none freed, 6 more handles in the host each time | all 17 freed, no growth |
+| Presenter paused or gone (busy, allowed, denied) | the producer hung longer than 8 s | it went on |
+| reuse | the test could not aim, so it says nothing | ok |
+| quit, slow, vanish | frames as with the core, one swapchain left at the end in 4 of 6 runs | ok |
+| late | 2 of 18 swapchains left | ok |
+
+The isolated K1-N4 scenarios, same builds and architectures. A run counts only if
+the observer caught the moment it needs:
+
+| | pr14 | pr14-core |
+| --- | --- | --- |
+| A pause that ends: present-resume, lock-resume, present-reparent | caught in 3 of 6, all 3 went on | caught in 6 of 6, all went on |
+| Host or presenter gone, or the mutex abandoned: the other 7 | caught in 10 of 14, in all 10 the producer still waited when the test ended after 5 to 8 s | caught in 13 of 14, all as expected |
+
+Each scenario was started up to 12 times. Five i686 ones of pr14-core needed
+more, up to 40, because the window got a new swapchain before the moment came.
+lock-presenter was not caught there. The missing ones of pr14 were not repeated further.
+
+To be fair to the pull request:
+
+- The scenarios were made while we looked for faults in our own core. Its first
+  version, the presenter thread without the later candidates, has the same
+  faults: run again for kill, busy and allowed, x86_64, it gave the same picture.
+- They are rare events: a browser process that crashes, a presenter that stops.
+  When programs end normally, both hand every frame back.
+- The author reports good results in Inventor on Hyprland. How the two compare
+  in Inventor is not measured yet. See the
+  [smoke test](../../../docs/wine-repro/winewayland-inventor/README.md#trial-builds-2026-12-26).
