@@ -9,6 +9,8 @@
  *   reuse    old messages of a finished swapchain meet a new one with the same global handle (R26)
  *   pair     two threads of a producer draw into one window, and only the creation for the first one is late (R32)
  *   idle     a producer is killed, then nothing happens in the host (R33)
+ *   last     the presenter stands still while a producer draws its last frame and ends in the usual way
+ *   open, post, destroy  a request of the producer fails, needs fault.c (R42, R43)
  *   allowed, denied  the presenter ends alone, the producer may or may not open its thread (R25)
  * AI-assisted (Claude), original code; LGPL-2.1-or-later. */
 #define N4_NO_MAIN
@@ -85,7 +87,8 @@ static DWORD WINAPI second_drawer(void *view)
 
 static int producer(HWND host, const char *end, unsigned frames)
 {
-    BOOL foreign = !strcmp(end, "foreign") || !strcmp(end, "vanish") || !strcmp(end, "late") || !strcmp(end, "pair") || !strcmp(end, "idle");
+    BOOL foreign = !strcmp(end, "foreign") || !strcmp(end, "vanish") || !strcmp(end, "late") || !strcmp(end, "pair") || !strcmp(end, "idle")
+                   || !strcmp(end, "open") || !strcmp(end, "post") || !strcmp(end, "destroy") || !strcmp(end, "last");
     HANDLE thread;
     HWND view;
     HDC dc;
@@ -121,8 +124,20 @@ static int producer(HWND host, const char *end, unsigned frames)
         wglDeleteContext(rc);
         return 0;
     }
+    if (!strcmp(end, "open"))
+    {
+        /* This one is not shown. Then nothing happens for a while, and then it goes on. */
+        SwapBuffers(dc);
+        SetEvent(ready_event);
+        if (WaitForSingleObject(go_event, 20000)) return 13;
+    }
     for (i = 0; i < frames; ++i)
     {
+        if (!strcmp(end, "last") && i == frames - 1)
+        {
+            SetEvent(ready_event);
+            if (WaitForSingleObject(go_event, 20000)) return 13;
+        }
         if (!draw(dc, i % 2, TRUE, FALSE) || gl_errors) return 11;
         if (frames <= 20) Sleep(10);
         pump(NULL, 0, 0, FALSE);
@@ -138,11 +153,17 @@ static int producer(HWND host, const char *end, unsigned frames)
         for (i = 0; i < more; ++i) SwapBuffers(dc);
         say("more %lu ms", GetTickCount() - start, 0);
     }
-    say("drew %lu", frames, 0);
+    say("drew %lu", frames + !strcmp(end, "open"), 0);
     if (!strcmp(end, "locked") && !lock_own_chain()) return 12;
     if (!strcmp(end, "kill") || !strcmp(end, "locked") || !strcmp(end, "foreign") || !strcmp(end, "idle"))
         TerminateProcess(GetCurrentProcess(), 71);
     wglMakeCurrent(NULL, NULL);
+    if (!strcmp(end, "destroy"))
+    {
+        wglDeleteContext(rc);
+        SetEvent(ready_event);
+        return WaitForSingleObject(go_event, 20000) ? 13 : 0;
+    }
     cleanup(foreign ? NULL : view, foreign ? NULL : dc, rc);
     return 0;
 }
@@ -287,6 +308,24 @@ static int one_view(HWND host, const char *end)
         if (ResumeThread(thread) != 1) return 23;
         CloseHandle(thread);
     }
+    if (!strcmp(end, "last"))
+    {
+        HANDLE thread;
+        if (!wait_pumping(ready_event, 15000)) return 21;
+        pump(NULL, 0, 100, FALSE);
+        if (!(thread = open_presenter(host)) || SuspendThread(thread)) return 23;
+        SetEvent(go_event);
+        if (!wait_pumping(pi.hProcess, 15000)) return 22;
+        if (ResumeThread(thread) != 1) return 23;
+        CloseHandle(thread);
+    }
+    if (!strcmp(end, "open") || !strcmp(end, "destroy"))
+    {
+        if (!wait_pumping(ready_event, 15000)) return 21;
+        pump(NULL, 0, 1000, FALSE);
+        say("idle handles=%lu", count_handles(), 0);
+        SetEvent(go_event);
+    }
     if (!finish_producer(&pi, 15000)) return 21;
     if (!strcmp(end, "idle"))
     {
@@ -313,7 +352,8 @@ static int cycles(const char *end)
         if (ret) return ret;
         count = 0;
     }
-    if (!strcmp(end, "pair") || !strcmp(end, "idle"))
+    if (!strcmp(end, "pair") || !strcmp(end, "idle") || !strcmp(end, "open") || !strcmp(end, "post") || !strcmp(end, "destroy")
+        || !strcmp(end, "last"))
     {
         int ret = one_view(host, end);
         if (ret) return ret;

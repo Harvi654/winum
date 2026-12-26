@@ -256,11 +256,14 @@ original was not changed.
 
 ### Results, 2026-12-26
 
+`handled` (called `shown` in summaries before 2026-12-26 evening) counts how often the presenter began to give an image back, after its swap. It does not prove
+that the picture was on the screen. That is only in the column of the maintainer.
+
 Inventor 2027.2 with Nastran, a copy of the prefix, KDE Plasma on Wayland, AMD
 RADV, 144 DPI, DirectX 12 in every run. All nine runs ended with exit code 0
 and without an unhandled exception.
 
-| Build, driver, Home page | created | shown | Seen by the maintainer |
+| Build, driver, Home page | created | handled | Seen by the maintainer |
 | --- | --- | --- | --- |
 | core x11 normal | 0 | 0 | everything in order |
 | core x11 gl | 1 | 3 | everything in order |
@@ -326,7 +329,7 @@ channel (`mouse moves=0`), so its `pauses=0` means nothing. Corrected.
 
 Revision 2e47bad, `UseEGL=Y`, Home page with OpenGL, DirectX 12, KDE Plasma on Wayland, AMD RADV, 144 DPI.
 
-| Build | Seconds | Swapchains created / opened | Frames queued / shown |
+| Build | Seconds | Swapchains created / opened | Frames queued / handled |
 | --- | --- | --- | --- |
 | pr14-core | 765 | 127 / 126 | 3037 / 3037 |
 | pr14-core, again | 139 | 55 / 54 | 708 / 708 |

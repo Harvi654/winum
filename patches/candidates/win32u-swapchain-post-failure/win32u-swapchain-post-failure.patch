@@ -1,0 +1,68 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] win32u: Give an image back that could not be queued to the presenter.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted upstream.
+
+d3dkmt_swapchain_queue_present() ignored whether its message could be posted, as
+in vanilla Wine (R43, found by Codex in the source). Only the presenter gives images back,
+and it never hears of this one. With three images lost, the producer waits forever
+for a free one, because the presenter lives. Measured with failures made by
+docs/wine-repro/wayland-k1/fault.c (cycles.c, post): three failed posts, then the
+producer hung.
+Now the producer gives the image back itself and goes on without the frame, but
+only while the thread of the presenter lives. If that has ended, the post fails too, and
+running out of images is how the producer finds out. A first version without
+that condition went on drawing for a presenter that was gone (cycles.c, allowed and
+denied).
+The lock is taken with a limit and a look at the presenter, as when an image is
+acquired. In the presenter itself nothing changes.
+
+No program was seen with such a failure: with a living target Wine posts fail only
+when wineserver is out of memory. A destruction that can't be posted is not
+handled, the swapchain then stays until the producer or the window ends.
+Apply after win32u-swapchain-orphans v5. Test only.
+---
+diff --git a/dlls/win32u/d3dkmt.c b/dlls/win32u/d3dkmt.c
+--- a/dlls/win32u/d3dkmt.c
++++ b/dlls/win32u/d3dkmt.c
+@@ -2347,18 +2347,24 @@ NTSTATUS d3dkmt_swapchain_queue_present(
+     TRACE( "local %#x index %#x\n", local, index );
+ 
+     if (!(swapchain = get_d3dkmt_swapchain( local ))) return STATUS_INVALID_PARAMETER;
+-    NtUserPostMessage( swapchain->desc.target, WM_WINE_SWAPCHAIN_PRESENT, swapchain->obj.global, index | (swapchain->desc.serial << 2) );
+-    return STATUS_SUCCESS;
++    if (NtUserPostMessage( swapchain->desc.target, WM_WINE_SWAPCHAIN_PRESENT, swapchain->obj.global, index | (swapchain->desc.serial << 2) ))
++        return STATUS_SUCCESS;
++
++    /* The target doesn't know about this image and won't return it. Without it, and later the other ones, we would wait
++     * forever. If the target is gone, running out of images is how we find out. */
++    if (is_swapchain_host_alive( swapchain )) d3dkmt_swapchain_release_image( local, index );
++    return STATUS_GRAPHICS_PRESENT_INVALID_WINDOW;
+ }
+ 
+ NTSTATUS d3dkmt_swapchain_release_image( D3DKMT_HANDLE local, UINT index )
+ {
+     struct d3dkmt_swapchain *swapchain;
+     struct swapchain_state state;
++    LARGE_INTEGER timeout = { .QuadPart = SWAPCHAIN_HOST_TIMEOUT };
+     UINT64 value = 0;
+     NTSTATUS status;
+ 
+-    D3DKMT_ACQUIREKEYEDMUTEX2 acquire = { .pPrivateRuntimeData = &state, .PrivateRuntimeDataSize = sizeof(state) };
++    D3DKMT_ACQUIREKEYEDMUTEX2 acquire = { .pTimeout = &timeout, .pPrivateRuntimeData = &state, .PrivateRuntimeDataSize = sizeof(state) };
+     D3DKMT_RELEASEKEYEDMUTEX2 release = { .pPrivateRuntimeData = &state, .PrivateRuntimeDataSize = sizeof(state) };
+     D3DKMT_SIGNALSYNCHRONIZATIONOBJECTFROMCPU signal = { .ObjectCount = 1, .FenceValueArray = &value };
+ 
+@@ -2368,7 +2374,11 @@ NTSTATUS d3dkmt_swapchain_release_image(
+     acquire.hKeyedMutex = release.hKeyedMutex = swapchain->mutex->obj.local;
+     signal.ObjectHandleArray = &swapchain->sync->obj.local;
+ 
+-    if ((status = NtGdiDdDDIAcquireKeyedMutex2( &acquire )))
++    /* usually in the target thread, or in the other process if it couldn't queue the image */
++    while ((status = NtGdiDdDDIAcquireKeyedMutex2( &acquire )) == STATUS_TIMEOUT &&
++           (swapchain->desc.tid == GetCurrentThreadId() || is_swapchain_host_alive( swapchain )))
++        acquire.PrivateRuntimeDataSize = sizeof(state);
++    if (status)
+     {
+         WARN( "Failed to lock swapchain %#x, status %#x\n", local, status );
+         return status;

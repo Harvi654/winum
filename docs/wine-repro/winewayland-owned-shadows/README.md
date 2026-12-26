@@ -17,5 +17,5 @@ A main window owns a panel, the panel owns a popup. Prints for each step what th
     x86_64-w64-mingw32-gcc -O2 -o owners.exe owners.c
     owners.exe hidden
 
-It runs on Windows too, where it shows what the program and the user should see. Not measured there yet. On Wayland the
+Measured on [Windows 10 and 11](../windows-measure-2026-12-26/README.md). On Wayland the
 trace shows the rest: `WINEDEBUG=-all,trace+waylanddrv WAYLAND_DEBUG=1`, lines `OWNERS` mark the steps.

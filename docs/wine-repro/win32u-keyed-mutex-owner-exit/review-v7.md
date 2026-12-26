@@ -11,7 +11,7 @@ rendering and without a GPU for the core. The approved server patches were not c
 | --- | --- | --- | --- |
 | R32, a cancellation hits another creation | cycles.c, pair | the other thread of the producer lost its new swapchain and a frame, x86_64 and i686 | [orphans-v4](../../../patches/candidates/win32u-swapchain-orphans-v4/README.md): each creation has a number |
 | R33, a producer is killed and the host is idle | cycles.c, idle | swapchain and 7 handles stayed until something else happened, x86_64 and i686 | orphans-v4: the presenter waits for its producers too |
-| R35, incomplete evidence accepted | lines of real logs taken away or repeated | several kinds passed, see below | the judge follows them |
+| R35, incomplete evidence accepted | lines of real logs taken away or repeated | several kinds passed, see below | the judge follows them, but see R41 in [review-v8.md](review-v8.md) |
 | R36, an owner is hidden later | owners.c | the windows on it vanished, or came back empty | [nearest-visible-owner-v2](../../../patches/candidates/winewayland-nearest-visible-owner-v2/README.md) |
 
 - R32: the test stops the presenter for 125 ms, so that the first creation is over its limit of 100 ms and the second one,
@@ -45,8 +45,8 @@ presents it with Present1. The test expects that DXGI fills in the rest from the
 | | Wine's own Direct3D | DXVK 2.7.1, as the Inventor project installs it |
 | --- | --- | --- |
 | window, 2 and 3 buffers; bitblt; minimized | 4 of 4 fail | 4 of 4 fail |
-| the 8 cases with DirectComposition | skipped, such a swapchain can't be made | the same |
+| the 7 cases with DirectComposition | skipped, such a swapchain can't be made | the same |
 
-So the gap is real in the presented buffer. Two things are not known: whether Windows gives the buffers that the test expects (its README says
-it was not run there), and whether a program we support is affected. Our Home page problem has another cause, it is
-drawn with OpenGL. The next step is the test on Windows. Neutron's fix is in DXVK and not in Wine.
+(Corrected after the next review: this said 8 cases.) Windows 10 and 11, measured since then, pass these 4, see
+[the results](../windows-measure-2026-12-26/README.md). So this is a measured defect of both. Whether a program we support is affected is
+not known. Our Home page problem has another cause, it is drawn with OpenGL. Neutron's fix is in DXVK and not in Wine.

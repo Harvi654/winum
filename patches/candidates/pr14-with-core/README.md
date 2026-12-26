@@ -46,6 +46,8 @@ adapted here. The other five are the candidates themselves, see [series](series)
   winewayland-current-client-surface relies on that.
 - win32u-swapchain-orphans-on-pr14: orphans-v3 with other context lines. Up to pr14-core-2.
 - win32u-swapchain-orphans-v4-on-pr14: the same for [v4](../win32u-swapchain-orphans-v4/README.md). From pr14-core-3, now in series.
+- win32u-swapchain-orphans-v5-on-pr14: the same for [v5](../win32u-swapchain-orphans-v5/README.md). For the next build, together with
+  [win32u-swapchain-post-failure](../win32u-swapchain-post-failure/README.md), not in series yet.
 
 win32u-remote-swapchain-finish of the pull request stays in both builds.
 
@@ -93,7 +95,7 @@ To be fair to the pull request:
 The first five runs had no picture between two processes (`created=0`), because Inventor had no
 OpenGL ([win32u-egl-required-driver](../win32u-egl-required-driver/README.md)). With that solved, Inventor 2027.2 shows its Home page with both:
 
-| | frames queued / shown | after a scrambled picture |
+| | frames queued / handled by the presenter | after a scrambled picture |
 | --- | --- | --- |
 | pr14 | 1646 / 1646 | sometimes stays until the mouse touches it |
 | pr14-core | 3037 / 3037, 708 / 708 | always recovered |

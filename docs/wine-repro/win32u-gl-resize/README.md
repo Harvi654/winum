@@ -13,4 +13,4 @@ the front buffer and of the screen, seen from the top left corner. Results are i
 
 On Windows run `resize.exe`, `resize.exe local` and both with `formats`. The screen colors count there; reading the front
 buffer is not reliable on every driver. With the Wayland driver the screen can't be read (`ffffffff`).
-Not measured on Windows yet.
+Measured on [Windows 10 and 11](../windows-measure-2026-12-26/README.md) without a graphics driver, except `formats`.

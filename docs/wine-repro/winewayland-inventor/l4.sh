@@ -156,6 +156,7 @@ sed -i '/:trace:/d' "$logs/launcher.txt"  # they are in the Inventor log too
 # Only counts leave the log.
 log=$(find "$logs" -name 'inventor-*.log' | sort | tail -1)
 [[ -n $log ]] || { tail -5 "$logs/launcher.txt"; die "Inventor did not start."; }
+# handled: the presenter began to give an image back after its swap. That does not prove that it was seen.
 count() { grep -acE "$1" "$log" || true; }
 {
     echo "l4 build=$build driver=$driver webview=$webview launcher_exit=$rc seconds=$(($(date +%s) - start))"
@@ -163,7 +164,7 @@ count() { grep -acE "$1" "$log" || true; }
     echo "home arguments kept=$(grep -acF -- "$(printf '%s' "$arguments" | sed 's/\\/\\\\/g')" "$prefix/system.reg" || true)"
     echo "egl=$(sed -n '/^\[Software\\\\Wine\\\\AppDefaults\\\\Inventor.exe\\\\X11 Driver\]/,/^$/s/^"UseEGL"="\(.*\)"/\1/p' "$prefix/user.reg")"
     echo "loaded winewayland=$(count 'winewayland\.drv') winex11=$(count 'winex11\.drv')"
-    echo "remote created=$(count 'd3dkmt_swapchain_create Created') opened=$(count 'd3dkmt_swapchain_open Opened') queued=$(count 'd3dkmt_swapchain_queue_present local') shown=$(count 'd3dkmt_swapchain_release_image local')"
+    echo "remote created=$(count 'd3dkmt_swapchain_create Created') opened=$(count 'd3dkmt_swapchain_open Opened') queued=$(count 'd3dkmt_swapchain_queue_present local') handled=$(count 'd3dkmt_swapchain_release_image local')"
     echo "remote warnings=$(count 'warn:d3dkmt:d3dkmt_swapchain') host_exited=$(count 'Remote swapchain host exited') producer_gone=$(count 'Remote swapchain producer is gone')"
     echo "errors=$(count ':err:') unhandled=$(count 'Unhandled exception')"
     grep -aoE ':err:[a-z0-9_]+:[A-Za-z0-9_]+' "$log" | sort | uniq -c | sort -rn | sed -n 1,8p || true

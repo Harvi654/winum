@@ -1,6 +1,6 @@
 # A drawn OpenGL frame is lost when its window changes size before the swap
 
-Status: candidate, waits for a measurement on Windows and for review. Not in
+Status: candidate, waits for a decision about the alignment and for review. Not in
 patches/series. In the trial build pr14-core-2. Goes on top of win32u-swapchain-acquire-context.
 
 In plain words: a program draws a picture and hands it over. If the window changed its size in
@@ -47,8 +47,11 @@ Chrome with ANGLE on OpenGL: 151 of 151 frames shown (147 of 147 without). cycle
 
 ## Open
 
-- What Windows shows for these cases. The alignment and the black rest are a choice until then.
+- **Alignment.** [Windows 10 and 11](../../../docs/wine-repro/windows-measure-2026-12-26/README.md) keep the frame and leave the new part black, as this patch does, but
+  put the old frame at the bottom left. The patch puts it at the top left. That was measured with the software OpenGL of Windows only. A driver of a graphics card may
+  differ. Not changed while the build with it is being tested; a v2 should follow the measurement.
+- The formats (R34) on Windows, that needs a real driver there.
 - Floating point and stereo formats, and other drivers.
 - Inventor: whether the scrambled or black Home page is gone.
 
-<!-- winum-test: pending: resize.c on Windows -->
+<!-- winum-test: pending: differs from Windows in the alignment, formats not measured -->

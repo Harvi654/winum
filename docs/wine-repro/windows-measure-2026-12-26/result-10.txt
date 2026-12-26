@@ -1,0 +1,140 @@
+
+Microsoft Windows [Version 10.0.19045.6466]
+### resize64.exe 
+renderer GDI Generic
+same       front=4 0000ff 00ff00 ff0000 00ffff  screen=4 0000ff 00ff00 ff0000 00ffff
+move       front=4 0000ff 00ff00 ff0000 00ffff  screen=4 0000ff 00ff00 ff0000 00ffff
+show       front=4 0000ff 00ff00 ff0000 00ffff  screen=4 0000ff 00ff00 ff0000 00ffff
+larger     front=0 000000 000000 0000ff 00ff00  screen=0 000000 000000 0000ff 00ff00
+smaller    front=4 0000ff 00ff00 ff0000 00ffff  screen=4 0000ff 00ff00 ff0000 00ffff
+after      front=4 0000ff 00ff00 ff0000 00ffff  screen=4 0000ff 00ff00 ff0000 00ffff
+exit 0 
+### resize64.exe local 
+renderer GDI Generic
+same       front=4 0000ff 00ff00 ff0000 00ffff  screen=4 0000ff 00ff00 ff0000 00ffff
+move       front=4 0000ff 00ff00 ff0000 00ffff  screen=4 0000ff 00ff00 ff0000 00ffff
+show       front=4 0000ff 00ff00 ff0000 00ffff  screen=4 0000ff 00ff00 ff0000 00ffff
+larger     front=0 000000 000000 0000ff 00ff00  screen=0 000000 000000 0000ff 00ff00
+smaller    front=4 0000ff 00ff00 ff0000 00ffff  screen=4 0000ff 00ff00 ff0000 00ffff
+after      front=4 0000ff 00ff00 ff0000 00ffff  screen=4 0000ff 00ff00 ff0000 00ffff
+exit 0 
+### resize32.exe 
+renderer GDI Generic
+same       front=4 0000ff 00ff00 ff0000 00ffff  screen=4 0000ff 00ff00 ff0000 00ffff
+move       front=4 0000ff 00ff00 ff0000 00ffff  screen=4 0000ff 00ff00 ff0000 00ffff
+show       front=4 0000ff 00ff00 ff0000 00ffff  screen=4 0000ff 00ff00 ff0000 00ffff
+larger     front=0 000000 000000 0000ff 00ff00  screen=0 000000 000000 0000ff 00ff00
+smaller    front=4 0000ff 00ff00 ff0000 00ffff  screen=4 0000ff 00ff00 ff0000 00ffff
+after      front=4 0000ff 00ff00 ff0000 00ffff  screen=4 0000ff 00ff00 ff0000 00ffff
+exit 0 
+### resize32.exe local 
+renderer GDI Generic
+same       front=4 0000ff 00ff00 ff0000 00ffff  screen=4 0000ff 00ff00 ff0000 00ffff
+move       front=4 0000ff 00ff00 ff0000 00ffff  screen=4 0000ff 00ff00 ff0000 00ffff
+show       front=4 0000ff 00ff00 ff0000 00ffff  screen=4 0000ff 00ff00 ff0000 00ffff
+larger     front=0 000000 000000 0000ff 00ff00  screen=0 000000 000000 0000ff 00ff00
+smaller    front=4 0000ff 00ff00 ff0000 00ffff  screen=4 0000ff 00ff00 ff0000 00ffff
+after      front=4 0000ff 00ff00 ff0000 00ffff  screen=4 0000ff 00ff00 ff0000 00ffff
+exit 0 
+### resize64.exe formats 
+no formats
+exit 0 
+### resize64.exe local formats 
+no formats
+exit 0 
+### owners.exe hidden 
+start            visible main 1 panel 0 popup 0 enabled 1 iconic 0 active main    foreground main    popup 200,200 at its middle main
+popup shown      visible main 1 panel 0 popup 1 enabled 1 iconic 0 active popup   foreground popup   popup 200,200 at its middle popup
+main hidden      visible main 0 panel 0 popup 1 enabled 1 iconic 0 active popup   foreground popup   popup 200,200 at its middle popup
+main shown       visible main 1 panel 0 popup 1 enabled 1 iconic 0 active popup   foreground popup   popup 200,200 at its middle popup
+exit 0 
+### owners.exe later 
+start            visible main 1 panel 0 popup 0 enabled 1 iconic 0 active main    foreground main    popup 200,200 at its middle main
+popup shown      visible main 1 panel 0 popup 1 enabled 1 iconic 0 active popup   foreground popup   popup 200,200 at its middle popup
+panel shown      visible main 1 panel 1 popup 1 enabled 1 iconic 0 active popup   foreground popup   popup 200,200 at its middle popup
+panel hidden     visible main 1 panel 0 popup 1 enabled 1 iconic 0 active popup   foreground popup   popup 200,200 at its middle popup
+panel shown      visible main 1 panel 1 popup 1 enabled 1 iconic 0 active popup   foreground popup   popup 200,200 at its middle popup
+exit 0 
+### owners.exe disabled 
+start            visible main 1 panel 0 popup 0 enabled 1 iconic 0 active main    foreground main    popup 200,200 at its middle main
+popup shown      visible main 1 panel 0 popup 1 enabled 0 iconic 0 active popup   foreground popup   popup 200,200 at its middle popup
+main activated   visible main 1 panel 0 popup 1 enabled 0 iconic 0 active main    foreground main    popup 200,200 at its middle popup
+popup hidden     visible main 1 panel 0 popup 0 enabled 1 iconic 0 active main    foreground main    popup 200,200 at its middle main
+exit 0 
+### owners.exe minimized 
+start            visible main 1 panel 0 popup 0 enabled 1 iconic 0 active main    foreground main    popup 200,200 at its middle main
+popup shown      visible main 1 panel 0 popup 1 enabled 1 iconic 0 active popup   foreground popup   popup 200,200 at its middle popup
+main minimized   visible main 1 panel 0 popup 0 enabled 1 iconic 1 active none    foreground foreign popup 200,200 at its middle foreign
+main restored    visible main 1 panel 0 popup 1 enabled 1 iconic 0 active main    foreground main    popup 200,200 at its middle popup
+exit 0 
+### owners.exe activate 
+start            visible main 1 panel 0 popup 0 enabled 1 iconic 0 active main    foreground main    popup 200,200 at its middle main
+popup shown      visible main 1 panel 0 popup 1 enabled 1 iconic 0 active popup   foreground popup   popup 200,200 at its middle popup
+main activated   visible main 1 panel 0 popup 1 enabled 1 iconic 0 active main    foreground main    popup 200,200 at its middle popup
+popup activated  visible main 1 panel 0 popup 1 enabled 1 iconic 0 active popup   foreground popup   popup 200,200 at its middle popup
+popup closed     visible main 1 panel 0 popup 0 enabled 1 iconic 0 active main    foreground main    popup 150,150 at its middle main
+exit 0 
+### owners.exe moved 
+start            visible main 1 panel 0 popup 0 enabled 1 iconic 0 active main    foreground main    popup 200,200 at its middle main
+popup shown      visible main 1 panel 0 popup 1 enabled 1 iconic 0 active popup   foreground popup   popup 200,200 at its middle popup
+main moved       visible main 1 panel 0 popup 1 enabled 1 iconic 0 active popup   foreground popup   popup 200,200 at its middle popup
+popup moved      visible main 1 panel 0 popup 1 enabled 1 iconic 0 active popup   foreground popup   popup 210,220 at its middle popup
+exit 0 
+### owners.exe newowner 
+start            visible main 1 panel 0 popup 0 enabled 1 iconic 0 active main    foreground main    popup 200,200 at its middle main
+popup shown      visible main 1 panel 0 popup 1 enabled 1 iconic 0 active popup   foreground popup   popup 200,200 at its middle popup
+owner changed    visible main 1 panel 0 popup 1 enabled 1 iconic 0 active popup   foreground popup   popup 200,200 at its middle popup
+frame changed    visible main 1 panel 0 popup 1 enabled 1 iconic 0 active popup   foreground popup   popup 200,200 at its middle popup
+exit 0 
+### dirty.exe 
+     comp-2 step 2 window: 6000 of 120000 pixels wrong (0 black), in 20,20-119,79
+     comp-2 step 3 window: 19200 of 120000 pixels wrong (0 black), in 20,20-319,259
+     comp-2 step 4 window: 42000 of 120000 pixels wrong (0 black), in 20,20-319,259
+     comp-2 step 5 window: 53000 of 120000 pixels wrong (0 black), in 0,0-399,259
+     comp-2 step 6 window: 53000 of 120000 pixels wrong (0 black), in 0,0-399,259
+     comp-2 step 7 window: 53000 of 120000 pixels wrong (0 black), in 0,0-399,259
+     comp-2 step 8 window: 120000 of 120000 pixels wrong (0 black), in 0,0-399,299
+     comp-2 step 9 window: 120000 of 120000 pixels wrong (0 black), in 0,0-399,299
+FAIL comp-2
+     comp-3 step 2 window: 6000 of 120000 pixels wrong (0 black), in 20,20-119,79
+     comp-3 step 3 window: 19200 of 120000 pixels wrong (0 black), in 20,20-319,259
+     comp-3 step 4 window: 42000 of 120000 pixels wrong (0 black), in 20,20-319,259
+     comp-3 step 5 window: 53000 of 120000 pixels wrong (0 black), in 0,0-399,259
+     comp-3 step 6 window: 53000 of 120000 pixels wrong (0 black), in 0,0-399,259
+     comp-3 step 7 window: 53000 of 120000 pixels wrong (0 black), in 0,0-399,259
+     comp-3 step 8 window: 120000 of 120000 pixels wrong (0 black), in 0,0-399,299
+     comp-3 step 9 window: 120000 of 120000 pixels wrong (0 black), in 0,0-399,299
+FAIL comp-3
+ok   hwnd-2
+ok   hwnd-3
+ok   bitblt-2
+     full-frames step 2 window: 120000 of 120000 pixels wrong (0 black), in 0,0-399,299
+     full-frames step 3 window: 120000 of 120000 pixels wrong (0 black), in 0,0-399,299
+     full-frames step 4 window: 120000 of 120000 pixels wrong (0 black), in 0,0-399,299
+FAIL full-frames
+     scroll-2 step 2 window: 120000 of 120000 pixels wrong (0 black), in 0,0-399,299
+     scroll-2 step 3 window: 120000 of 120000 pixels wrong (0 black), in 0,0-399,299
+     scroll-2 step 4 window: 120000 of 120000 pixels wrong (0 black), in 0,0-399,299
+     scroll-2 step 5 window: 120000 of 120000 pixels wrong (0 black), in 0,0-399,299
+     scroll-2 step 6 window: 120000 of 120000 pixels wrong (0 black), in 0,0-399,299
+     scroll-2 step 7 window: 120000 of 120000 pixels wrong (0 black), in 0,0-399,299
+     scroll-2 step 8 window: 120000 of 120000 pixels wrong (0 black), in 0,0-399,299
+FAIL scroll-2
+     scroll-3 step 2 window: 120000 of 120000 pixels wrong (0 black), in 0,0-399,299
+     scroll-3 step 3 window: 120000 of 120000 pixels wrong (0 black), in 0,0-399,299
+     scroll-3 step 4 window: 120000 of 120000 pixels wrong (0 black), in 0,0-399,299
+     scroll-3 step 5 window: 120000 of 120000 pixels wrong (0 black), in 0,0-399,299
+     scroll-3 step 6 window: 120000 of 120000 pixels wrong (0 black), in 0,0-399,299
+     scroll-3 step 7 window: 120000 of 120000 pixels wrong (0 black), in 0,0-399,299
+     scroll-3 step 8 window: 120000 of 120000 pixels wrong (0 black), in 0,0-399,299
+FAIL scroll-3
+     present-test step 3 window: 27000 of 120000 pixels wrong (0 black), in 80,50-259,199
+     present-test step 4 window: 31800 of 120000 pixels wrong (0 black), in 20,20-259,199
+FAIL present-test
+     resize step 2 window: 175000 of 175000 pixels wrong (49338 black), in 0,0-499,349
+     resize step 3 window: 175000 of 175000 pixels wrong (49338 black), in 0,0-499,349
+     resize step 4 window: 175000 of 175000 pixels wrong (49338 black), in 0,0-499,349
+FAIL resize
+ok   minimized
+7 failed
+exit 7 

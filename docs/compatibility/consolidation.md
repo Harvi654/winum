@@ -8,7 +8,8 @@ This is the list that nothing may drop out of. "Proposed" is a proposal until me
 patches/series.
 
 Codex agreed with this plan on 2026-12-26 ([sixth review](../wine-repro/win32u-keyed-mutex-owner-exit/review-v7.md)), with remarks that are
-worked in below. It did not review all patches in full, that is still needed before any approval.
+worked in below, also those of the [seventh](../wine-repro/win32u-keyed-mutex-owner-exit/review-v8.md). It approved the direction for
+experiments on 11.23, not all patches in full. That is still needed before any approval.
 
 ## What the test builds are
 
@@ -36,20 +37,20 @@ to be worse with it than with 9b6b87c. Don't use it to judge AutoCAD.
 | Clipping of partly covered GPU areas | A02, A03, A10, A11 | none (B02 only hides whole ones) | keep A, port on top of the row above | client-clip and vk-clip probes, AutoCAD drawing switches |
 | Owned windows: menus, panels, shadows | A05, A07, A08 | B04 | one rule, starting from B04 with winewayland-nearest-visible-owner. A05, A07 and A08 only where their probes still fail. Their probes stay as regression tests in any case. A08 has a known activation regression | popup, modal and cancel probes; Extrude, command line, Open/Cancel |
 | Moving such a window without a repaint | A06 | inside of B04 | take B04's, keep A06's probe as a regression test | the move probe |
-| Maximized size and work area | A12, A13, A14 | B10 | take B10. A12–A14 are experiments for 96 DPI with a size given by hand, they stay as a record | max-frame probe with its Windows results; AutoCAD's white strips |
-| Resizing by dragging the edge | open | open | nobody has a fix | window-report.py, then a probe |
+| Maximized size and work area | A12, A13, A14 | B10 | take B10. A12 and A13 are experiments for 96 DPI with a size given by hand, they stay as a record. A14 see the next row | max-frame probe with its Windows results; AutoCAD's white strips |
+| Resizing by dragging the edge | A14, only a trial | open | no general fix yet. A14 restored it in AutoCAD in the original 96 DPI trial, so it stays as the measured reference that a fix is compared with | 9b6b87c with A14, window-report.py, then a probe |
 | Cursor of another process | released v4 | B05 | keep the released one, B05 omitted | its test; unsupported shapes separately |
 | Deadlock at a scale change | inside of released v3 | B06 | drops out again when v3 is back | source |
 | Fullscreen, captions, first scale | none | B07, B08, B13 | take B | probes, two monitors with different scale |
 | Layered windows (WPF) | none | B09 | take B | alpha and resize at 100% and 125% |
 | Palette broadcast | A04 | none | keep A, own review | its test |
-| Delete key | A15, A16 | none | keep A16, which made Delete work in AutoCAD; A15 alone did not, check if it is needed at all | probe, AutoCAD, active composition, real IME |
+| Delete key | A15, A16 | none | keep A16, which made Delete work in AutoCAD; A15 alone did not. A15 goes only if A16 without A15 was tested and Delete still works | probe, AutoCAD, active composition, real IME |
 | Speed of DIM text | A20 | none | keep A, own review | text tests, AutoCAD DIM |
 | Line breaks and width in EDIT | A21, A22 | none | keep A, own review | L1 on Windows |
 | B14 | | B14 | replaced by B04 in the pull request itself | done |
 
 C, needed whatever is chosen above: server-keyed-mutex-handle-owner-v4, server-keyed-mutex-64bit-key, server-d3dkmt-fence-waiters,
-win32u-swapchain-host-exit-v5, win32u-swapchain-orphans-v4, win32u-remote-gl-hidden-swap, win32u-rgb10-framebuffer,
+win32u-swapchain-host-exit-v5, win32u-swapchain-orphans-v5, win32u-swapchain-post-failure, win32u-remote-gl-hidden-swap, win32u-rgb10-framebuffer,
 win32u-egl-required-driver, win32u-swapchain-acquire-context, win32u-gl-resize-keeps-frame. winewayland-nearest-visible-owner-v2 goes with B04.
 
 Dry runs with zero fuzz on the pr14-core tree, each patch alone (A20–A22 one after another): A04, A12–A16, A20–A22 apply. A01–A03, A05–A08, A10 and
@@ -68,7 +69,11 @@ plan does not change. AutoCAD 2027 is reported to work in Neutron already. First
 3. Baseline, no code: both references (9b6b87c and pr14-core-3) with **both** programs and the same short list of
    steps. This shows which side solves what, instead of guessing from descriptions.
 4. Combined build in steps, each built and tested by itself on Wine 11.23:
-   1. C with B07, B08, B09, B13, and the independent A04, A16, A20–A22;
+   1. C with B07, B08, B09, B13, and the independent A04, A15 with A16, A20–A22. Its base is one chain:
+      A17 (= B01) lets a window have pictures of another process at all, A18 (= B11) finishes a picture before it is queued, and A19 is
+      the presenter in the core that takes it. B12 stays out, the core replaces it. The presenter of the core is written for
+      the stacking order of v3, A01 and A09, so these are in this step too, as in the build core. (On pull request 14 it is an adapted one that relies
+      on B03, which needs B02.) Each step says which of the two it has;
    2. order and visibility;
    3. clipping;
    4. owned windows;
