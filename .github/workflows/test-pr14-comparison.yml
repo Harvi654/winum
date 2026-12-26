@@ -1,0 +1,97 @@
+name: Pull request 14 comparison
+on:
+  push:
+    branches: ['topic/compatibility-guide']
+    paths:
+      - '.github/workflows/test-pr14-comparison.yml'
+      - 'patches/candidates/pr14-with-core/*.patch'
+      - 'patches/candidates/pr14-with-core/series'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  trial:
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [pr14, pr14-core]
+    runs-on: ubuntu-24.04
+    container: archlinux:base-devel
+    timeout-minutes: 340
+    env:
+      VARIANT: ${{ matrix.variant }}
+      PR14: eac71115ef7f4fd8d334d70876a4a6a5e5d4d629
+      BASE: b70da6799a6f115b0f900c2ad6c8a446880e4e9a
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Dependencies (official Arch repositories)
+        run: |
+          pacman-key --init
+          pacman -Syu --noconfirm --needed git python xorg-xwininfo xdotool python-pillow curl xz mingw-w64-gcc xorg-server-xvfb xorg-xauth \
+            alsa-lib libpulse gnutls krb5 dbus fontconfig freetype2 ttf-dejavu \
+            libx11 libxext libxi libxrandr libxrender libxcursor libxcomposite libxinerama libxxf86vm libxkbcommon \
+            wayland wayland-protocols mesa libglvnd vulkan-icd-loader vulkan-headers vulkan-swrast weston kwin \
+            gst-plugins-base-libs sdl2 libcups libgphoto2 sane libpcap v4l-utils pcsclite unixodbc ocl-icd opencl-headers giflib
+          pacman -S --noconfirm --needed wine-mono wine-gecko pcsclite
+          mkdir -p /tmp/vkinc
+          cp -r /usr/include/vulkan /usr/include/vk_video /tmp/vkinc/
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+      - name: Assemble trial in a disposable directory
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git merge-base --is-ancestor "$BASE" HEAD
+          git diff --exit-code "$BASE" HEAD -- patches/series scripts/ wine/version.env 'patches/*.patch' ':!patches/candidates/**' ':!patches/debug/**'
+          mkdir trial
+          cp patches/*.patch patches/series trial/
+          # The pull request changes the same functions in its own way.
+          sed -i '/^winewayland-client-subsurface-zorder.patch$/d' trial/series
+          git fetch --no-tags origin "$PR14"
+          add_patch() {
+            git show "$PR14:patches/candidates/$1/$1.patch" > "trial/$1.patch"
+            echo "$2  trial/$1.patch" | sha256sum -c -
+            echo "$1.patch" >> trial/series
+          }
+          add_patch winewayland-gl-other-process 0b699fc19e911cafdd4539258acb6d686fbc9f7fa739fcce56aa7e860b3c25de
+          add_patch winewayland-hide-obscured-client 278772c81735515b93085a2be2c17957a40fc593ba573d93c5c0b9ae8dc2ba5c
+          add_patch winewayland-current-client-surface 9c9813642ebc681ef3be0cfb6014808b28309b74c60fbc7861e935def63df137
+          add_patch winewayland-unmanaged-owned-popup-v2 259ee69db45399cc9ad1fee54384e2adb44dd13b1d22337d043d7003702eee23
+          add_patch winewayland-scale-event-deadlock e1685123c23c47c9926f6b8aff77b5241dc8c06533decc4882716a82b2ff909a
+          add_patch winewayland-keep-compositor-fullscreen 1ec3e935181204a7b80fd07496f639a3de9f57513563fa3f8d89309ab61888a6
+          add_patch winewayland-captioned-not-fullscreen d889eb3a9c71a30d76ff1c7aea25f88267ac58628ffbfa68e73fa1d326f37c7c
+          add_patch win32u-ulw-keep-layered-surface acc25dc858848611a787a3af8d8ad35a7572440c3281b75a747fd7f9776a50f0
+          add_patch winewayland-maximized-work-area 5e7cd16be0bd3bbac239fdb02ff39a91bf418a46ab4c06ce4517b61e815599d0
+          add_patch win32u-remote-swapchain-finish f8f74f8b73078afbc84b5a5aabb9232e739fbfb96298b02992d333476dd1754b
+          if [[ $VARIANT == pr14 ]]; then
+            add_patch win32u-swapchain-presenter-thread 19b970b906779c68fb31f6c6dc5f05eec2a5c07434f08f2673c12bc3f2a8fea2
+          fi
+          add_patch winewayland-initial-toplevel-scale 0168c60b5251149a6cdcb099953f4db21a1d98a4650472b817de0d93a73cbe98
+          # The probes need this fix for 10-bit colors, see its README. Both variants get it.
+          cp patches/candidates/win32u-rgb10-framebuffer/*.patch trial/
+          cat patches/candidates/win32u-rgb10-framebuffer/series >> trial/series
+          if [[ $VARIANT == pr14-core ]]; then
+            for candidate in server-keyed-mutex-handle-owner-v4 server-keyed-mutex-64bit-key server-d3dkmt-fence-waiters win32u-swapchain-host-exit-v5 win32u-remote-gl-hidden-swap pr14-with-core; do
+              cp patches/candidates/"$candidate"/*.patch trial/
+            done
+            cat patches/candidates/pr14-with-core/series >> trial/series
+          fi
+          sed -i 's|wine_apply_patches "\$SRC" "\$HERE/patches"|wine_apply_patches "$SRC" "$HERE/trial"|' scripts/build-wine.sh
+          grep -F 'wine_apply_patches "$SRC" "$HERE/trial"' scripts/build-wine.sh
+          sed -i "/^commit: /a trial-base:  $BASE\ntrial-variant: $VARIANT" scripts/build-wine.sh
+      - name: Build the combined package
+        run: |
+          export JOBS="$(nproc)"
+          bash scripts/build-wine.sh dist
+          cd dist
+          sha256sum -c winum-11.23-2-x86_64.tar.xz.sha256
+          tar -xOf winum-11.23-2-x86_64.tar.xz winum-11.23-2-x86_64/BUILDINFO > BUILDINFO
+          grep -Fx "trial-variant: $VARIANT" BUILDINFO
+          grep -c '\.patch$' BUILDINFO
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ${{ matrix.variant }}
+          path: dist/
+          if-no-files-found: error
