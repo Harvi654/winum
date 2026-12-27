@@ -4,8 +4,10 @@ on:
     branches: ['topic/compatibility-guide']
     paths:
       - '.github/workflows/measure-windows.yml'
-      - 'docs/wine-repro/windows-measure-shape-2026-12-27/run-measure.bat'
-      - 'docs/wine-repro/winewayland-window-shape-input/*.c'
+      - 'docs/wine-repro/windows-measure-order-2026-12-27/run-measure.bat'
+      - 'docs/wine-repro/winewayland-window-shape-input/hit-paths.c'
+      - 'docs/wine-repro/winewayland-window-shape-input/under-cursor.c'
+      - 'docs/wine-repro/winewayland-dialog-owner/dialog-owner.c'
 permissions:
   contents: read
 jobs:
@@ -24,14 +26,15 @@ jobs:
           mkdir dist
           cd docs/wine-repro
           for arch in x86_64:64 i686:32; do
-            ${arch%:*}-w64-mingw32-gcc -O2 -Wall -Werror -o ../../dist/shape${arch#*:}.exe winewayland-window-shape-input/shape-input.c -lgdi32
+            ${arch%:*}-w64-mingw32-gcc -O2 -Wall -Werror -o ../../dist/hit${arch#*:}.exe winewayland-window-shape-input/hit-paths.c -lgdi32
+            ${arch%:*}-w64-mingw32-gcc -O2 -Wall -Werror -o ../../dist/dialog${arch#*:}.exe winewayland-dialog-owner/dialog-owner.c -lgdi32
           done
           # Not for Windows: under-cursor.sh runs it next to Inventor.
           x86_64-w64-mingw32-gcc -O2 -Wall -Werror -o ../../dist/under-cursor64.exe winewayland-window-shape-input/under-cursor.c -lgdi32
-          cp windows-measure-shape-2026-12-27/{README.md,run-measure.bat} ../../dist/
+          cp windows-measure-order-2026-12-27/{README.md,run-measure.bat} ../../dist/
           cd ../../dist && sha256sum * > SHA256SUMS && cat SHA256SUMS
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: windows-measure-shape
+          name: windows-measure-order
           path: dist/
           if-no-files-found: error

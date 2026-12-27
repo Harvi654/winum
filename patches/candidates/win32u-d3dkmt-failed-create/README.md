@@ -30,6 +30,10 @@ d3dkmt_swapchain_create() stopped at an image that it did not know, but made the
 | i686 | not run | the same |
 | handles of the host afterwards | | not more than before |
 
+**Correction, 2026-12-27 (R73):** "12 frames drawn" are 12 calls of SwapBuffers(). Six of them had no swapchain and ended with the failure, the other six went through the new one, all with its first image,
+because the presenter gives it back before the next frame. That all three images could be made is known from the swapchain, which is only created with all of them. The measurement was repeated on both
+architectures with a judge that checks which request, attempt and image each failure belongs to: [review-v12](../../../docs/wine-repro/win32u-keyed-mutex-owner-exit/review-v12.md).
+
 That the context is right again is shown by the frames that follow in the same process, and by the host, which goes on drawing. It is not asked for directly.
 
 Not tested: a failure of the lock or of the fence of a swapchain, and no memory. Vulkan uses the same functions, it was only read.
