@@ -10,7 +10,9 @@ Step 1 of the agreed order. Before patches are combined, each program runs once 
 | `acad-edit` | the same with A21 and A22, 8190ece. Only AutoCAD, only the part with text | 51106205670 |
 | `pr14-core-7` | reference of Inventor | 52124942200 |
 
-Later the same lists are for pr14-core-8, step1 and what follows.
+Later the same lists are for step3 and what follows.
+
+**pr14-core-7 can hang** when windows change their role while they draw, and a thread that draws into a covered window stops ([order-race](../wine-repro/winewayland-child-order/README.md)). Not seen in Inventor. If a program stands still with it, that may be the reason: write down when, and go on with the next build.
 
     export L4_SOURCE_PREFIX=...          the prefix of the program, it is only read
     export L4_PRODUCT=autocad            or inventor

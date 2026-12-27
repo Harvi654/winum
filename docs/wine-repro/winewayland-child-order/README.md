@@ -41,6 +41,7 @@ It ends with `ok` and the frames per second, or with `HANG` and where. x86_64, w
 
 | | storm | still |
 | --- | --- | --- |
+| pr14-core-7 | **hangs while the windows change**, 1 of 1 | **the covered windows stop after one frame** |
 | pr14-core-8 | **hangs while the windows change**, 3 of 3 | **the covered windows stop after one frame** |
 | and the order | goes on, but the covered windows stop, 2 of 2 | the same |
 | and [winewayland-gl-hidden-swap](../../../patches/candidates/winewayland-gl-hidden-swap/README.md) | ok, 2 of 2, i686 1 of 1 | ok, i686 too |

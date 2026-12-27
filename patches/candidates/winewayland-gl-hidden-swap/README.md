@@ -30,6 +30,7 @@ The driver waits by itself: up to 100 ms, and 17 ms for each frame as long as no
 
 ## Open
 
+- cycles.c, 22 ends, both architectures: all right with both patches. 15 runs on x86_64 had to be repeated, the disk of the machine was full and they hadn't started.
 - **Vulkan has the same wait** in the library of the graphics driver (FIFO). Not changed and not measured. DXVK and vkd3d-proton present from threads of their own.
 - That a minimized window goes on drawing on KDE. By design it should.
 - What Windows does: SwapBuffers comes back. How fast in a covered window isn't measured.

@@ -16,6 +16,8 @@
 #          pr14-core-8  the same with that and the windows of another process corrected, after the eleventh review
 #          step1      pr14-core-8 with the first patches made for AutoCAD: palette, Delete, fonts and EDIT
 #          step1-a16  the same without winewayland-delete-translation
+#          pr14-core-9  pr14-core-8 with graphics areas in the order of their windows, and two hangs corrected
+#          step3      step1 with the same: the first build that is meant for both programs
 #          acad       the reference of AutoCAD, 9b6b87c
 #          acad-edit  the same with the two patches for EDIT, 8190ece
 # DRIVER   x11 | wayland
@@ -79,6 +81,8 @@ case $build in
     pr14-core-7) run=52124942200 revision=a6729d725ed797dadfe7e2bdc24ba6fbbb1faf37 workflow=test-pr14-comparison.yml artifact=$build
         expect="trial-variant: $build" ;;
     pr14-core-8|step1|step1-a16) run=52143726632 revision=a6f80c705a5bf7dd6029dae9c6d864eb769ae3c7 workflow=test-pr14-comparison.yml artifact=$build
+        expect="trial-variant: $build" ;;
+    pr14-core-9|step3) run=52148019161 revision=620d9094805c1f9b57f711ef69c368a0861a707c workflow=test-pr14-comparison.yml artifact=$build
         expect="trial-variant: $build" ;;
     acad) run=51082554554 revision=9b6b87c29c1a283162895fe6fc2f6cd854b1b633 workflow=test-empty-fallback.yml artifact=empty-fallback
         expect='bd985c6a6e100228  gdi32-empty-fallback.patch' ;;
@@ -166,7 +170,7 @@ if [[ $webview == gl ]]; then arguments='--no-sandbox --ignore-gpu-blocklist --u
 egl=N
 # Since pr14-core-2 the builds have win32u-egl-required-driver. They are tested with the setting as the project makes it.
 case $build in
-    pr14-core-[2-8]|step1*) ;;
+    pr14-core-[2-9]|step[13]*) ;;
     *) if [[ $driver == wayland ]]; then egl=${L4_EGL:-Y}; fi ;;
 esac
 page_log="$prefix/drive_c/l4-webview.log"

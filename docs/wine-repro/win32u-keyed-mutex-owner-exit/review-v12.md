@@ -46,7 +46,7 @@ through the flush, which also works in all cases that were tried. So v2 is a saf
 - **AutoCAD, first step:** the six patches that stand alone were [read and measured](../../compatibility/review-autocad-step1.md).
 - **[Who owns which picture](../../compatibility/surface-ownership.md)**: asked for before step 3. Two things came up while it was written:
   - **measured then, a defect of every pr14 build:** overlapping GPU areas are not in the order of the windows, whichever drew last goes below ([child-order](../winewayland-child-order/README.md)). The released winum-11.23-2 has them right.
-    So the reference for Inventor is worse there than the release. v3 on the other hand doesn't hide what is covered. Step 3 needs both;
+    So the reference for Inventor is worse there than the release. v3 on the other hand doesn't hide what is covered. Step 3 needs both, and [has them now](../../../patches/candidates/winewayland-client-surface-order/README.md), in pr14-core-9 and step3;
   - the host gives an image back when its swap returns. Whether the graphics card has read it by then depends on the driver. From the source, a question for NVIDIA, not tested.
 
 ## Other runs with pr14-core-8
@@ -64,4 +64,7 @@ DESTROY that can't be posted while window and process live. A failure of the loc
 1. The two new versions, as differences to those that were read: [win32u-gl-foreign-window-v3](../../../patches/candidates/win32u-gl-foreign-window-v3/README.md), [winewayland-window-shape-input-v2](../../../patches/candidates/winewayland-window-shape-input-v2/README.md).
 2. The judge: is there still a run that it accepts and should not?
 3. The remarks on A16, A21 and A22, which Codex wrote.
-4. The section "What the one solution has to decide" of the page about the pictures, before code is written.
+4. The section "What the one solution has to decide" of the page about the pictures. Order and locks are written since then, the clip and the surface without a picture are not.
+5. [winewayland-client-surface-order](../../../patches/candidates/winewayland-client-surface-order/README.md): the order of the locks, windows of another process, and whether anything of A01 is missing.
+6. [winewayland-gl-hidden-swap](../../../patches/candidates/winewayland-gl-hidden-swap/README.md): the limits of 100 and 17 ms, and whether the wait can lose frames that are shown. 285 frames per second in one thread while everything changes are not explained.
+7. Vulkan with FIFO in a covered window: the same question, not touched.
