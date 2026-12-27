@@ -21,7 +21,7 @@ In plain words: Windows makes the edge of a window from 1 point of border and 4 
 - edge-drag.exe standard 8 of 8, frame-switch.exe 20 of 20, child-order and hit-paths as before. x86_64.
 - [The same on Windows 10 and 11](../../../docs/wine-repro/windows-measure-border-2026-12-27/README.md) and here in frame-state.exe, for 5.2 and 6.0, x86_64 and i686: everything that the patch changes, SM_CXFULLSCREEN, SM_CXMAXTRACK and SM_CYMAXTRACK included.
 
-v1 took 6.1 as the beginning. It was built as step3-edge from a84e3f7 and never run.
+v1 took 6.1 as the beginning. Its build of step3-edge, from a84e3f7, was stopped.
 
 ## Open
 

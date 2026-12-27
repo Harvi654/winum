@@ -22,7 +22,7 @@ jobs:
         # Run 52143726632 built pr14-core-8, step1 and step1-a16.
         # pr14-core-9: pr14-core-8 with GPU areas in the order of their windows, and without an endless wait. step3: step1 with the same.
         # Run 52148019161 built pr14-core-9 and step3.
-        # Run 52172222930 built step3-fit. step3-edge: step3-fit, and the padding of the frame, for the edges of AutoCAD.
+        # Run 52172222930 built step3-fit. step3-edge: step3-fit, and the padding of the frame, for the edges of AutoCAD. Run 52175269681 was stopped, the padding began with the wrong version of Windows there.
         # Run 52162003056 built step3-bar and step3-frame. step3-fit: step3-frame, and the graphics stay in their place when the window is maximized.
         # step3-bar: step3, and no taskbar that hides itself. step3-frame: that, and IsCompositionActive(). For the strip and the edges of AutoCAD.
         variant: [step3-edge]
