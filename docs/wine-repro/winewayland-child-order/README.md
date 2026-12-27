@@ -49,4 +49,4 @@ It ends with `ok` and the frames per second, or with `HANG` and where. x86_64, w
 Two different defects, explained in the READMEs of the two patches.
 
 **Limits.** Without a graphics card the images of the other process arrive black. `CHILD_ORDER_BLACK=cyan` takes black for that window, so its place is measured and its contents are not.
-Windows: not run yet, [package](../windows-measure-order-2026-12-27/README.md).
+[Windows 10 and 11](../windows-measure-order-2026-12-27/README.md) show what the program expects, in 79 of 80 points. The one is a question that it asks too early.

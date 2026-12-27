@@ -21,7 +21,9 @@ jobs:
         # step1: pr14-core-8 and the patches for AutoCAD that depend on nothing else, step 1 of docs/compatibility/consolidation.md. step1-a16: the same without A15.
         # Run 52143726632 built pr14-core-8, step1 and step1-a16.
         # pr14-core-9: pr14-core-8 with GPU areas in the order of their windows, and without an endless wait. step3: step1 with the same.
-        variant: [pr14-core-9, step3]
+        # Run 52148019161 built pr14-core-9 and step3.
+        # step3-bar: step3, and no taskbar that hides itself. step3-frame: that, and IsCompositionActive(). For the strip and the edges of AutoCAD.
+        variant: [step3-bar, step3-frame]
     runs-on: ubuntu-24.04
     container: archlinux:base-devel
     timeout-minutes: 340
@@ -91,7 +93,7 @@ jobs:
               cat patches/candidates/"$candidate"/series >> trial/series
             done
           fi
-          if [[ $VARIANT == pr14-core-9 || $VARIANT == step3 ]]; then
+          if [[ $VARIANT == pr14-core-9 || $VARIANT == step3* ]]; then
             for candidate in winewayland-client-surface-order winewayland-gl-hidden-swap; do
               cp patches/candidates/"$candidate"/*.patch trial/
               cat patches/candidates/"$candidate"/series >> trial/series
@@ -100,6 +102,13 @@ jobs:
           if [[ $VARIANT == step* ]]; then
             for candidate in win32u-palette-broadcast winewayland-delete-translation imm32-direct-delete gdi32-empty-fallback comctl32-edit-forced-wrap comctl32-edit-rect; do
               if [[ $VARIANT == step1-a16 && $candidate == winewayland-delete-translation ]]; then continue; fi
+              cp patches/candidates/"$candidate"/*.patch trial/
+              cat patches/candidates/"$candidate"/series >> trial/series
+            done
+          fi
+          if [[ $VARIANT == step3-* ]]; then
+            for candidate in explorer-taskbar-not-hidden uxtheme-composition-active; do
+              if [[ $VARIANT == step3-bar && $candidate == uxtheme-composition-active ]]; then continue; fi
               cp patches/candidates/"$candidate"/*.patch trial/
               cat patches/candidates/"$candidate"/series >> trial/series
             done

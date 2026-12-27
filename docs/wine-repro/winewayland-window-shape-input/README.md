@@ -76,7 +76,16 @@ Each call is checked, INVALID and exit code 2 if one fails. "nobody" is a result
 | a disabled window between, both halves | between / nobody / nobody | the same |
 | HTTRANSPARENT, the window behind belongs to another thread, SendInput() | between / nobody / nobody | the same |
 
-Whether the last four are right will be known from [Windows](../windows-measure-order-2026-12-27/README.md). WindowFromPoint() doesn't know alpha 0 with any driver.
+**[Windows 10 and 11](../windows-measure-order-2026-12-27/README.md), 2026-12-27.** Move and click of the build with [the order of the windows](../../../patches/candidates/winewayland-client-surface-order/README.md) are the same in all cases but two, both rare:
+
+| Case | Windows: at / move / click | Wine |
+| --- | --- | --- |
+| HTTRANSPARENT, a window of the same thread between | between / between / between | between / nobody / nobody |
+| region, a window of another process between | between / between / between | between / **below / below** |
+
+- A disabled window between, and HTTRANSPARENT with a window of another thread: nobody, in Windows too. So "nobody" there is right, and process_mouse_message() has to be changed only for the first case.
+- UpdateLayeredWindow() with a constant alpha of 0: "below". Wine still says "top".
+- WindowFromPoint() doesn't know alpha 0 and the color key with any driver of Wine. Windows does.
 
 - `fail-shape.c`: every second allocation for the parts fails (R70).
 - `region-log.py`: from the output with WAYLAND_DEBUG=1, which region each surface has at each commit with an image (R71).

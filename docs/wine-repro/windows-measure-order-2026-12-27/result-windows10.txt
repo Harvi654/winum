@@ -1,0 +1,298 @@
+
+Microsoft Windows [Version 10.0.19045.6466]
+### hit64.exe 
+region
+    40,50  at=top move=top click=top
+   120,50  at=below move=below click=below
+    78,50  at=top move=top click=top
+    81,50  at=below move=below click=below
+region, in the part that was added
+    40,130 at=top move=top click=top
+   120,130 at=below move=below click=below
+region, at the new place
+    40,130 at=top move=top click=top
+   120,130 at=below move=below click=below
+    40,50  at=top move=top click=top
+   120,50  at=below move=below click=below
+alpha 255 and 0
+    40,50  at=top move=top click=top
+   120,50  at=below move=below click=below
+    78,50  at=top move=top click=top
+    81,50  at=below move=below click=below
+alpha, a ring
+   115,50  at=top move=top click=top
+    80,50  at=below move=below click=below
+     5,5   at=below move=below click=below
+    80,15  at=top move=top click=top
+alpha, dithered with a hole
+    20,20  at=top move=top click=top
+    80,50  at=below move=below click=below
+alpha 255, but 0 for the whole window
+    40,50  at=below move=below click=below
+   120,50  at=below move=below click=below
+alpha 255, but 1 for the whole window
+    40,50  at=top move=top click=top
+   120,50  at=top move=top click=top
+color key
+    40,50  at=top move=top click=top
+   120,50  at=below move=below click=below
+alpha 0 for the whole window
+    40,50  at=below move=below click=below
+   120,50  at=below move=below click=below
+alpha 1 for the whole window
+    40,50  at=top move=top click=top
+   120,50  at=top move=top click=top
+alpha 0, then not layered any more
+    40,50  at=top move=top click=top
+   120,50  at=top move=top click=top
+region, a hidden window between
+   order: top between below
+    40,50  at=top move=top click=top
+   120,50  at=below move=below click=below
+region, a visible window between
+   order: top between below
+    40,50  at=top move=top click=top
+   120,50  at=between move=between click=between
+region, a disabled window between
+   order: top between below
+    40,50  at=top move=top click=top
+   120,50  at=between move=nobody click=nobody
+the window between is now on top
+   order: between top below
+    40,50  at=between move=between click=between
+   120,50  at=between move=between click=between
+and between again
+   order: top between below
+    40,50  at=top move=top click=top
+   120,50  at=between move=between click=between
+below has the capture
+   order: top between below
+    40,50  at=top move=below click=below
+   120,50  at=between move=below click=below
+HTTRANSPARENT, a window of the same thread between
+   order: top between below
+    40,50  at=top move=top click=top
+   120,50  at=between move=between click=between
+INVALID GetWindow( top, GW_HWNDNEXT ) == between, error 0
+region, a window of another thread between
+   order: top between below
+    40,50  at=top move=top click=top
+   120,50  at=between move=between click=between
+HTTRANSPARENT, a window of another thread between
+   order: top between below
+    40,50  at=top move=top click=top
+   120,50  at=between move=nobody click=nobody
+INVALID GetWindow( top, GW_HWNDNEXT ) == between, error 0
+region, a window of another process between
+   order: top between below
+    40,50  at=top move=top click=top
+   120,50  at=between move=between click=between
+region
+    40,50  at=top move=top click=top
+   120,50  at=below move=below click=below
+hidden and shown
+    40,50  at=top move=top click=top
+   120,50  at=below move=below click=below
+region set again while hidden
+    40,50  at=top move=top click=top
+   120,50  at=below move=below click=below
+another owner
+    40,50  at=top move=top click=top
+   120,50  at=nobody move=below click=below
+the owner is hidden
+    40,50  at=top move=top click=top
+   120,50  at=below move=below click=below
+and shown
+    40,50  at=top move=top click=top
+   120,50  at=nobody move=below click=below
+without an owner for a moment
+    40,50  at=top move=top click=top
+   120,50  at=below move=below click=below
+29 cases measured, INVALID
+exit 2 
+### hit32.exe 
+region
+    40,50  at=top move=top click=top
+   120,50  at=below move=below click=below
+    78,50  at=top move=top click=top
+    81,50  at=below move=below click=below
+region, in the part that was added
+    40,130 at=top move=top click=top
+   120,130 at=below move=below click=below
+region, at the new place
+    40,130 at=top move=top click=top
+   120,130 at=below move=below click=below
+    40,50  at=top move=top click=top
+   120,50  at=below move=below click=below
+alpha 255 and 0
+    40,50  at=top move=top click=top
+   120,50  at=below move=below click=below
+    78,50  at=top move=top click=top
+    81,50  at=below move=below click=below
+alpha, a ring
+   115,50  at=top move=top click=top
+    80,50  at=below move=below click=below
+     5,5   at=below move=below click=below
+    80,15  at=top move=top click=top
+alpha, dithered with a hole
+    20,20  at=top move=top click=top
+    80,50  at=below move=below click=below
+alpha 255, but 0 for the whole window
+    40,50  at=below move=below click=below
+   120,50  at=below move=below click=below
+alpha 255, but 1 for the whole window
+    40,50  at=top move=top click=top
+   120,50  at=top move=top click=top
+color key
+    40,50  at=top move=top click=top
+   120,50  at=below move=below click=below
+alpha 0 for the whole window
+    40,50  at=below move=below click=below
+   120,50  at=below move=below click=below
+alpha 1 for the whole window
+    40,50  at=top move=top click=top
+   120,50  at=top move=top click=top
+alpha 0, then not layered any more
+    40,50  at=top move=top click=top
+   120,50  at=top move=top click=top
+region, a hidden window between
+   order: top between below
+    40,50  at=top move=top click=top
+   120,50  at=below move=below click=below
+region, a visible window between
+   order: top between below
+    40,50  at=top move=top click=top
+   120,50  at=between move=between click=between
+region, a disabled window between
+   order: top between below
+    40,50  at=top move=top click=top
+   120,50  at=between move=nobody click=nobody
+the window between is now on top
+   order: between top below
+    40,50  at=between move=between click=between
+   120,50  at=between move=between click=between
+and between again
+   order: top between below
+    40,50  at=top move=top click=top
+   120,50  at=between move=between click=between
+below has the capture
+   order: top between below
+    40,50  at=top move=below click=below
+   120,50  at=between move=below click=below
+HTTRANSPARENT, a window of the same thread between
+   order: top between below
+    40,50  at=top move=top click=top
+   120,50  at=between move=between click=between
+INVALID GetWindow( top, GW_HWNDNEXT ) == between, error 0
+region, a window of another thread between
+   order: top between below
+    40,50  at=top move=top click=top
+   120,50  at=between move=between click=between
+HTTRANSPARENT, a window of another thread between
+   order: top between below
+    40,50  at=top move=top click=top
+   120,50  at=between move=nobody click=nobody
+INVALID GetWindow( top, GW_HWNDNEXT ) == between, error 0
+region, a window of another process between
+   order: top between below
+    40,50  at=top move=top click=top
+   120,50  at=between move=between click=between
+region
+    40,50  at=top move=top click=top
+   120,50  at=below move=below click=below
+hidden and shown
+    40,50  at=top move=top click=top
+   120,50  at=below move=below click=below
+region set again while hidden
+    40,50  at=top move=top click=top
+   120,50  at=below move=below click=below
+another owner
+    40,50  at=top move=top click=top
+   120,50  at=nobody move=below click=below
+the owner is hidden
+    40,50  at=top move=top click=top
+   120,50  at=below move=below click=below
+and shown
+    40,50  at=top move=top click=top
+   120,50  at=nobody move=below click=below
+without an owner for a moment
+    40,50  at=top move=top click=top
+   120,50  at=below move=below click=below
+29 cases measured, INVALID
+exit 2 
+### child64.exe 
+two, the upper draws last                      ok
+two, the lower draws last                      ok
+ten times in turns, lower last                 ok
+ten times in turns, upper last                 ok
+the lower is raised, the other draws last      ok
+the lower is raised, it draws last             ok
+the upper is hidden                            ok
+and shown again                                ok
+the lower is moved                             ok
+moved back and raised in one step              ok
+a GDI panel covers a part                      ok
+the GDI panel is below                         ok
+the GDI panel covers red as a whole            ok
+the GDI panel is hidden                        ok
+a child of the child, it draws last            ok
+a child of the child, its parent draws last    ok
+an owned popup                                 DIFFERS 60,60:pink-not-green
+an owned popup, both draw after it             ok
+the popup is hidden                            ok
+another process above, it draws last           ok
+another process above, the lower draws last    ok
+another process below, the upper draws last    ok
+another process below, it draws last           ok
+a GDI panel covers a part of another process   ok
+24 cases measured, 1 of 80 points differ
+exit 0 
+### child32.exe 
+two, the upper draws last                      ok
+two, the lower draws last                      ok
+ten times in turns, lower last                 ok
+ten times in turns, upper last                 ok
+the lower is raised, the other draws last      ok
+the lower is raised, it draws last             ok
+the upper is hidden                            ok
+and shown again                                ok
+the lower is moved                             ok
+moved back and raised in one step              ok
+a GDI panel covers a part                      ok
+the GDI panel is below                         ok
+the GDI panel covers red as a whole            ok
+the GDI panel is hidden                        ok
+a child of the child, it draws last            ok
+a child of the child, its parent draws last    ok
+an owned popup                                 DIFFERS 60,60:pink-not-green
+an owned popup, both draw after it             ok
+the popup is hidden                            ok
+another process above, it draws last           ok
+another process above, the lower draws last    ok
+another process below, the upper draws last    ok
+another process below, it draws last           ok
+a GDI panel covers a part of another process   ok
+24 cases measured, 1 of 80 points differ
+exit 0 
+### dialog64.exe 
+owned by the main window                       before=100 after=100 order=above
+hidden and shown                               before=100 after=100 order=above
+the owner is taken away                        before=100 after=100 order=above
+and given again                                before=100 after=100 order=above
+no owner                                       before=100 after=0 order=below
+owned by a panel of the main window            before=100 after=100 order=above
+owned by a hidden window of the main window    before=100 after=100 order=above
+the main window is disabled                    before=100 after=100 order=above
+8 cases measured
+exit 0 
+### dialog32.exe 
+owned by the main window                       before=100 after=100 order=above
+hidden and shown                               before=100 after=100 order=above
+the owner is taken away                        before=100 after=100 order=above
+and given again                                before=100 after=100 order=above
+no owner                                       before=100 after=0 order=below
+owned by a panel of the main window            before=100 after=100 order=above
+owned by a hidden window of the main window    before=100 after=100 order=above
+the main window is disabled                    before=100 after=100 order=above
+8 cases measured
+exit 0 

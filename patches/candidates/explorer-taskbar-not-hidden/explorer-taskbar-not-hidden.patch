@@ -1,0 +1,25 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] explorer: Don't report a taskbar that hides itself.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted upstream.
+
+SHAppBarMessage( ABM_GETSTATE ) answered ABS_AUTOHIDE. An application that draws its own frame leaves
+some lines of its maximized window free then, so that the mouse can reach the taskbar.
+There is no such taskbar here: ABM_GETAUTOHIDEBAR says so for all four edges.
+
+ABS_ALWAYSONTOP stays until it is measured on Windows.
+---
+diff --git a/programs/explorer/appbar.c b/programs/explorer/appbar.c
+--- a/programs/explorer/appbar.c
++++ b/programs/explorer/appbar.c
+@@ -199,7 +199,9 @@
+         return TRUE;
+     case ABM_GETSTATE:
+         FIXME( "SHAppBarMessage(ABM_GETSTATE): stub\n" );
+-        return ABS_ALWAYSONTOP | ABS_AUTOHIDE;
++        /* An application leaves a part of its maximized window free for a
++         * taskbar that hides itself. There is no such window here. */
++        return ABS_ALWAYSONTOP;
+     case ABM_GETTASKBARPOS:
+         FIXME( "SHAppBarMessage(ABM_GETTASKBARPOS, hwnd=%p): stub\n", hwnd );
+         /* Report the taskbar is at the bottom of the screen. */

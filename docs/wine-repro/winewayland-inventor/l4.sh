@@ -18,6 +18,8 @@
 #          step1-a16  the same without winewayland-delete-translation
 #          pr14-core-9  pr14-core-8 with graphics areas in the order of their windows, and two hangs corrected
 #          step3      step1 with the same: the first build that is meant for both programs
+#          step3-bar  step3 without the claim that the taskbar hides itself, for the strip at the bottom
+#          step3-frame  the same, and one answer about the composition of the desktop, for the edges
 #          acad       the reference of AutoCAD, 9b6b87c
 #          acad-edit  the same with the two patches for EDIT, 8190ece
 # DRIVER   x11 | wayland
@@ -35,7 +37,8 @@
 # From the environment: L4_SOURCE_PREFIX (~/.wine-inventor2027), L4_PROJECT
 # (~/inventor-on-linux), L4_DIRECTORY (~/winum-l4, for another disk).
 # L4_TRACE=home also records what home-report.py needs, L4_TRACE=windows what
-# window-report.py needs. Not for timing. L4_TRACE=time records what
+# window-report.py needs, L4_TRACE=frame counts what the program asks about the
+# taskbar and the composition. Not for timing. L4_TRACE=time records what
 # timeline-report.py needs, with little effect on the speed; it needs gcc. L4_EGL=N keeps the setting that the
 # project makes for X11, to see the empty Home page again.
 set -euo pipefail
@@ -209,6 +212,7 @@ if [[ $product == autocad ]]; then
 fi
 export WINEDEBUG='err+all,fixme-all,+pid,trace+loaddll,trace+d3dkmt,warn+d3dkmt'
 if [[ $trace == home ]]; then WINEDEBUG+=',+timestamp,trace+wgl,warn+wgl,trace+process,warn+waylanddrv,warn+d3d'; fi
+if [[ $trace == frame ]]; then WINEDEBUG+=',trace+appbar,fixme+appbar,trace+uxtheme'; fi
 if [[ $trace == windows ]]; then WINEDEBUG+=',+timestamp,trace+waylanddrv,trace+cursor'; fi
 timeline=()
 if [[ $trace == time ]]; then
@@ -240,6 +244,7 @@ count() { grep -acE "$1" "$log" || true; }
     if [[ $product == inventor ]]; then echo "home arguments kept=$(grep -acF -- "$(printf '%s' "$arguments" | sed 's/\\/\\\\/g')" "$prefix/system.reg" || true)"
     echo "egl=$(sed -n '/^\[Software\\\\Wine\\\\AppDefaults\\\\Inventor.exe\\\\X11 Driver\]/,/^$/s/^"UseEGL"="\(.*\)"/\1/p' "$prefix/user.reg")"; fi
     echo "work_rect=${work_rect:--} border=$(sed -n '/^\[Control Panel\\\\Desktop\\\\WindowMetrics\]/,/^$/s/^"BorderWidth"="\(.*\)"/\1/p' "$prefix/user.reg") dxvk=$(count 'dxvk|DXVK') wined3d=$(count 'wined3d\.dll')"
+    if [[ $trace == frame ]]; then echo "asked: taskbar=$(count 'ABM_GETSTATE') hidden_bar=$(count 'ABM_GETAUTOHIDEBAR') composition=$(count 'IsCompositionActive')"; fi
     echo "loaded winewayland=$(count 'winewayland\.drv') winex11=$(count 'winex11\.drv')"
     echo "remote created=$(count 'd3dkmt_swapchain_create Created') opened=$(count 'd3dkmt_swapchain_open Opened') queued=$(count 'd3dkmt_swapchain_queue_present local') $(released)"
     echo "remote warnings=$(count 'warn:d3dkmt:d3dkmt_swapchain') host_exited=$(count 'Remote swapchain host exited') producer_gone=$(count 'Remote swapchain producer is gone')"

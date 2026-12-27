@@ -31,8 +31,8 @@ Weston, desktop shell, x86_64 and i686 the same, built here from the patches of 
 So the defect is **measured**, without a CAD program. No call of `set_parent` is in the log of the protocol.
 
 - Weston puts a new toplevel where it likes. In the rows with 65% the dialog lies only partly over the main window, so they say less.
-- The row "no owner" is right if Windows lets the main window come to the front there. Not measured yet, [the package](../windows-measure-order-2026-12-27/README.md) does it. In Wine the order says "above" there, although
-  the main window was clicked: see the package too.
+- **[Windows 10 and 11](../windows-measure-order-2026-12-27/README.md): 100% after the click in each row with an owner. "no owner" goes to 0%, and the order says "below".**
+- In Wine the order says "above" in the row "no owner", although the main window was clicked. A second defect: a click brings the window up on the screen, but not in the order that Wine knows.
 - KWin and Hyprland are not measured.
 
 The fix is step 5 of [the consolidation](../../compatibility/consolidation.md). It has to work for an owner that is hidden, changed or destroyed, for an owner that is a subsurface (the toplevel below it counts), and for one in another process

@@ -113,9 +113,9 @@ NVIDIA does the same for these images is not known, and no test looks for it. A 
 | A GPU window is hidden: its pixels stay where a sibling should draw, until that one draws. Shown again: nothing comes back by itself | [K1-N2](../wine-repro/wayland-k1/README.md#k1-n2-observations) |
 | An owned popup stays visible while its owner is hidden. With a minimized owner it is hidden | [owners.c](../wine-repro/windows-measure-2026-12-26/README.md) |
 | The mouse goes through a region, alpha 0 and the color key | [shape-input.c](../wine-repro/windows-measure-shape-2026-12-27/README.md) |
-| A dialog and a click on its owner; windows between a shape and its owner | not yet: [package](../wine-repro/windows-measure-order-2026-12-27/README.md) |
+| A dialog and a click on its owner; windows between a shape and its owner | **[M]** the dialog stays above. The window between gets the mouse, unless it is disabled or belongs to another thread behind HTTRANSPARENT: [results](../wine-repro/windows-measure-order-2026-12-27/README.md) |
 | All of these with the driver of a graphics card | **not measured**, except where the K1 page says so. The desktop composition may differ |
-| Overlapping OpenGL windows, a GDI panel, a popup and another process, after all have drawn | not yet: the same [package](../wine-repro/windows-measure-order-2026-12-27/README.md) |
+| Overlapping OpenGL windows, a GDI panel, a popup and another process, after all have drawn | **[M]** the order of the windows, cut where a panel lies: [results](../wine-repro/windows-measure-order-2026-12-27/README.md) |
 
 The two K1 rows matter: Windows with the generic OpenGL shows **left-over pixels** where Wayland shows the right order at once. Not every difference to that is a defect. The rule that is proposed: after both windows have drawn again, the
 result must be that of Windows; before that, the order of the windows counts and nothing black or scrambled may appear.
