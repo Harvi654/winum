@@ -43,7 +43,7 @@
 # project makes for X11, to see the empty Home page again.
 set -euo pipefail
 umask 077
-usage() { sed -n '4,38p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
+usage() { sed -n '4,43p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
 [[ $# == 4 ]] || usage
 root=$(realpath "$1") build=$2 driver=$3 webview=$4
 [[ $driver == x11 || $driver == wayland ]] || usage
@@ -86,6 +86,8 @@ case $build in
     pr14-core-8|step1|step1-a16) run=52143726632 revision=a6f80c705a5bf7dd6029dae9c6d864eb769ae3c7 workflow=test-pr14-comparison.yml artifact=$build
         expect="trial-variant: $build" ;;
     pr14-core-9|step3) run=52148019161 revision=620d9094805c1f9b57f711ef69c368a0861a707c workflow=test-pr14-comparison.yml artifact=$build
+        expect="trial-variant: $build" ;;
+    step3-bar|step3-frame) run=52162003056 revision=018b825d07577c16263d99e6bb5741e7d945b987 workflow=test-pr14-comparison.yml artifact=$build
         expect="trial-variant: $build" ;;
     acad) run=51082554554 revision=9b6b87c29c1a283162895fe6fc2f6cd854b1b633 workflow=test-empty-fallback.yml artifact=empty-fallback
         expect='bd985c6a6e100228  gdi32-empty-fallback.patch' ;;
@@ -212,7 +214,7 @@ if [[ $product == autocad ]]; then
 fi
 export WINEDEBUG='err+all,fixme-all,+pid,trace+loaddll,trace+d3dkmt,warn+d3dkmt'
 if [[ $trace == home ]]; then WINEDEBUG+=',+timestamp,trace+wgl,warn+wgl,trace+process,warn+waylanddrv,warn+d3d'; fi
-if [[ $trace == frame ]]; then WINEDEBUG+=',trace+appbar,fixme+appbar,trace+uxtheme'; fi
+if [[ $trace == frame ]]; then WINEDEBUG+=',trace+appbar,fixme+appbar,trace+uxtheme,fixme+uxtheme'; fi
 if [[ $trace == windows ]]; then WINEDEBUG+=',+timestamp,trace+waylanddrv,trace+cursor'; fi
 timeline=()
 if [[ $trace == time ]]; then

@@ -16,7 +16,7 @@ Two lines are missing below, that is the strip. And without the 4 points the pan
 
 ## The driver can do it
 
-[edge-drag.c](edge-drag.c) with [edge-drag.py](edge-drag.py): a window is dragged by its 4 edges and 4 corners, with the frame of the system and with a frame of its own of 4, 0, 4, 4. Weston, x86_64, build of step 3: **8 of 8 right with both.**
+[edge-drag.c](edge-drag.c) with [edge-drag.py](edge-drag.py): a window is dragged by its 4 edges and 4 corners, with the frame of the system and with a frame of its own of 4, 0, 4, 4. Weston, x86_64 and i686, build of step 3: **8 of 8 right with both.**
 So the fault is not in the way from the mouse to the compositor.
 
 ## Two wrong answers
