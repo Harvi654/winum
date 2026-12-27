@@ -6,4 +6,4 @@ Run `run-measure.bat` in the offline Windows VM, less than a minute, and don't t
 
 `under-cursor64.exe` in the package is not for Windows. [under-cursor.sh](../winewayland-window-shape-input/README.md) runs it next to Inventor in Wine.
 
-Not run yet.
+Built by run 52124942212. Not run yet.

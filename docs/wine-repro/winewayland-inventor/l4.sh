@@ -12,6 +12,7 @@
 #          pr14-core-4  the same with fixes for the scrambled Home page and for rare failures, after the eighth review
 #          pr14-core-5  the same with two more fixes for the Home page: windows of another process, and separate images
 #          pr14-core-6  the same with leaks and a hang after failures corrected, after the tenth review
+#          pr14-core-7  the same, and the mouse goes through invisible parts of a window
 # DRIVER   x11 | wayland
 # WEBVIEW  normal     as installed: the Home page is drawn without the GPU and never uses the core
 #          gl         the Home page is drawn with OpenGL by another process: this uses the core
@@ -58,6 +59,8 @@ case $build in
     pr14-core-5) run=51986439350 revision=220548657eaa5b986d8988942d11391cfa40a9ce workflow=test-pr14-comparison.yml artifact=$build
         expect="trial-variant: $build" ;;
     pr14-core-6) run=51998162992 revision=e3d754fba5610950f2ff7c6c2355f577c0b77fb9 workflow=test-pr14-comparison.yml artifact=$build
+        expect="trial-variant: $build" ;;
+    pr14-core-7) run=52124942200 revision=a6729d725ed797dadfe7e2bdc24ba6fbbb1faf37 workflow=test-pr14-comparison.yml artifact=$build
         expect="trial-variant: $build" ;;
     *) usage ;;
 esac
@@ -137,7 +140,7 @@ arguments='--no-sandbox --enable-unsafe-swiftshader --use-angle=swiftshader --di
 if [[ $webview == gl ]]; then arguments='--no-sandbox --ignore-gpu-blocklist --use-angle=gl'; fi
 egl=N
 # Since pr14-core-2 the builds have win32u-egl-required-driver. They are tested with the setting as the project makes it.
-if [[ $driver == wayland && $build != pr14-core-[23456] ]]; then egl=${L4_EGL:-Y}; fi
+if [[ $driver == wayland && $build != pr14-core-[234567] ]]; then egl=${L4_EGL:-Y}; fi
 page_log="$prefix/drive_c/l4-webview.log"
 rm -f "$page_log"
 if [[ $trace == home ]]; then arguments+=' --enable-logging --log-file=C:\l4-webview.log'; fi
