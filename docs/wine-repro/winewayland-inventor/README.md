@@ -218,6 +218,9 @@ Wayland the page is expected to stay empty. With `gl` in the last place the copy
 gets `--use-angle=gl`, and the page then goes through the remote GL swapchain.
 Only a run with `created` above 0 says anything about the core.
 
+Since 2026-12-27 it starts AutoCAD too, with `L4_PRODUCT=autocad` and its own prefix in `L4_SOURCE_PREFIX`, and it knows the two references of AutoCAD, `acad` and `acad-edit`:
+[baseline](../../compatibility/baseline.md).
+
 | Run | What it answers |
 | --- | --- |
 | core x11 normal | does the build break what works today |
@@ -492,7 +495,7 @@ the dialog **behind** Inventor. It is still there as a window of KDE, and the us
 
 Cause, from the source: these are dialogs with a caption and a system menu, so the driver makes them windows of their own (is_window_managed()). A window that has an owner always stays above it on Windows. winex11 tells
 the window manager with XSetTransientForHint(). winewayland never calls xdg_toplevel_set_parent(), which is there for this; vanilla Wine 11.23 and 12.0-rc3 don't either. So KWin sees two windows that have nothing to do
-with each other. Not measured in a test yet.
+with each other. **Measured** since then with a program of our own: [dialog-owner](../winewayland-dialog-owner/README.md).
 
 None of the AutoCAD patches does it: A05 to A08 are for owned windows without a caption, which are parts of the main window. Neutron has a patch for it
 (winewayland-owned-toplevel-set-parent), only its name and purpose were noted. Belongs to the step "owned windows" of [the plan](../../compatibility/consolidation.md).
@@ -508,12 +511,21 @@ In a second terminal, while the rectangle is drawn, **without** L4_TRACE. It loo
 browser, of wineserver and of the compositor compute. If the main thread is near 100%, Inventor computes. If wineserver is, there are too many requests. If
 nobody is, they wait for each other or for the graphics card. It needs no other program and changes nothing.
 
+### What the tools can and can't say, since the eleventh review
+
+- **timeline.c** (R76): a place in the record is taken with one atomic step and has a number, so a line that was overwritten or lost is noticed. It hooks every wl_pointer with the same listener as the first; others are told as
+  `P`. `syscall()` still passes six arguments on, as glibc's own does: a call that needs fewer gets values that nobody reads.
+- **timeline-report.py** (R77): turns of the loop with no, one, and more moves are counted apart. When lines were lost or a pointer was not recorded the answer is "inconclusive", not a cause. Images are "given to a surface", not "shown".
+- **busy-report.py** (R78): `--pid`, stops if more than one Inventor runs, looks for new threads all the time and keeps those that ended. The old one missed a thread that computed for 1.5 s and ended.
+
+The results above were made with the versions before that. They were enough to find the window under the cursor, which was then measured in another way; the numbers of threads and turns in them can be too low.
+
 ### Known problems with Wayland, not to be forgotten
 
 | Problem | Reported | State |
 | --- | --- | --- |
 | The first rectangle of the first sketch stalls (pr14, pr14-core), and a click in that time sets no point | 2026-12-26 | **fixed with pr14-core-7**, one session with DirectX 12: [cause](#the-rectangle-that-stands-still-2026-12-27) |
-| Dialogs with a caption (constraints, Animate Results) go behind the main window with a click into it | 2026-12-27 | [cause known from the source](#dialogs-that-go-behind-the-main-window-2026-12-27), step "owned windows" |
+| Dialogs with a caption (constraints, Animate Results) go behind the main window with a click into it | 2026-12-27 | [measured without Inventor](../winewayland-dialog-owner/README.md), step "owned windows" |
 | While Animate Results is open, other results can't be selected in the tree | 2026-12-27 | not looked at, first compare with Windows |
 | A cross in the middle of the window for a moment at Extrude and Hole | 2026-12-26 | gone with pr14-core-3 (winewayland-nearest-visible-owner-v2), one run |
 | core only: a rectangle jumps back near 0,0 while drawn | 2026-12-26 | not seen with pr14, not looked at |

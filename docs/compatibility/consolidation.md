@@ -1,8 +1,8 @@
 # One Wayland build from both sides
 
-[Guide](README.md) · [Inventory with links to every patch](inventory.md) · [Neutron, Proton, Staging, Wine 12](external-comparison.md)
+[Guide](README.md) · [Who owns which picture](surface-ownership.md) · [Baseline](baseline.md) · [Inventory with links to every patch](inventory.md) · [Neutron, Proton, Staging, Wine 12](external-comparison.md)
 
-State on 2026-12-26. A = our AutoCAD work (Codex, up to 8190ece), B = krokosik's
+State on 2026-12-27. A = our AutoCAD work (Codex, up to 8190ece), B = krokosik's
 [pull request 14](https://github.com/Harvi654/winum/pull/14) at eac7111, C = the remote GL core and later candidates.
 This is the list that nothing may drop out of. "Proposed" is a proposal until measured. Nothing here is approved for
 patches/series.
@@ -12,6 +12,9 @@ worked in below, also those of the [seventh](../wine-repro/win32u-keyed-mutex-ow
 [eighth](../wine-repro/win32u-keyed-mutex-owner-exit/review-v9.md) approved this plan for experiments. It approved the direction for
 experiments on 11.23, not all patches in full. That is still needed before any approval.
 
+**The maintainer gave the go-ahead on 2026-12-27**, after the [eleventh](../wine-repro/win32u-keyed-mutex-owner-exit/review-v12.md). The base is pr14-core-7. References that nobody changes: 9b6b87c for AutoCAD (A01 to A20), 8190ece for AutoCAD with
+A21 and A22, pr14-core-7 for Inventor. **One combined build on 11.23 that keeps the best of both** is the goal; then review, then Wine 12.0.
+
 ## What the test builds are
 
 | Build | A | B | C | Meant for |
@@ -20,6 +23,10 @@ experiments on 11.23, not all patches in full. That is still needed before any a
 | pr14 | A17, A18 (the same files) | B01–B04, B06–B13 | RGB10 | reference for Inventor |
 | core (k1-host-exit-v8) | A01, A09, A17, A19 | B01 (is A17) | core | tests of the core only |
 | pr14-core, -2 to -7 | A17, A18, and A19 inside of the core | B01–B04, B06–B11, B13 | core, RGB10; -2: four fixes; -3: two of them newer; -4: resize v2 and rare failures; -5: windows of another process, own images; -6: leaks and a hang after failures; -7: the mouse goes through invisible parts of a window | which presenter is better, in Inventor. **pr14-core-7 is the reference for Inventor** (2026-12-27: the rectangle and Finish Sketch are right; with -6 already: the Home page is right, DirectX 11 and 12) |
+
+| pr14-core-8 | as -7 | as -7 | -7 with newer versions of two patches, after the eleventh review | base for the next steps |
+| step1 | and A04, A15, A16, A20, A21, A22 | as -7 | as -8 | first step with AutoCAD, run 52143726632 |
+| step1-a16 | the same without A15 | as -7 | as -8 | whether A15 is needed |
 
 **None of them is the combined build.** pr14-core-7 has 3 of the 22 AutoCAD patches, and the released
 winewayland-client-subsurface-zorder v3 is taken out of it, because B02 and B03 change the same functions. AutoCAD is expected
@@ -37,7 +44,7 @@ to be worse with it than with 9b6b87c. Don't use it to judge AutoCAD.
 | Order and visibility of GPU areas | released v3, A01, A09 | B02, B03 | **write one solution.** Start from v3 and A01 (order across processes); add from B02 "fully covered is hidden" and from B03 "only the current picture of a window"; v3, A01, A09, B02 and B03 complement each other, none replaces another. A09 goes only if transitions between surfaces were measured without it | both references with both programs, K1 probes |
 | Clipping of partly covered GPU areas | A02, A03, A10, A11 | none (B02 only hides whole ones) | keep A, port on top of the row above | client-clip and vk-clip probes, AutoCAD drawing switches |
 | Owned windows: menus, panels, shadows | A05, A07, A08 | B04 | one rule, starting from B04 with winewayland-nearest-visible-owner. A05, A07 and A08 only where their probes still fail. Their probes stay as regression tests in any case. A08 has a known activation regression | popup, modal and cancel probes; Extrude, command line, Open/Cancel |
-| Dialogs with a caption stay above their owner | none | none | **new**, reported 2026-12-27: tell the compositor the owner, xdg_toplevel_set_parent(). Own patch, and first a test with a visible, a hidden and a changed owner. Neutron has one, taking it is the maintainer's decision | the test; constraints and Animate Results in Inventor |
+| Dialogs with a caption stay above their owner | none | none | **new**, reported and [measured](../wine-repro/winewayland-dialog-owner/README.md) 2026-12-27: tell the compositor the owner, xdg_toplevel_set_parent(). Own patch. It has to follow a hidden, changed and destroyed owner, and an owner that is itself a subsurface. Neutron has one, taking it is the maintainer's decision | the test; constraints and Animate Results in Inventor |
 | Moving such a window without a repaint | A06 | inside of B04 | take B04's, keep A06's probe as a regression test | the move probe |
 | Maximized size and work area | A12, A13, A14 | B10 | take B10. A12 and A13 are experiments for 96 DPI with a size given by hand, they stay as a record. A14 see the next row | max-frame probe with its Windows results; AutoCAD's white strips |
 | Resizing by dragging the edge, white strip after Restore Down and maximizing | A14, only a trial | open | no general fix yet. **The maintainer asks for the one from AutoCAD.** It can't be taken as it is: A12 and A14 do something only at 96 DPI and with `WINUM_WORK_RECT` set by hand, Inventor runs with 144. What A14 does (frame of a maximized window outside of the work area) has to be written in general, first in this row. A14 restored it in AutoCAD in the original 96 DPI trial, so it stays as the measured reference that a fix is compared with | 9b6b87c with A14, window-report.py, then a probe |
@@ -53,9 +60,12 @@ to be worse with it than with 9b6b87c. Don't use it to judge AutoCAD.
 
 C, needed whatever is chosen above: server-keyed-mutex-handle-owner-v4, server-keyed-mutex-64bit-key, server-d3dkmt-fence-waiters,
 win32u-swapchain-host-exit-v5, win32u-swapchain-orphans-v6, win32u-swapchain-post-failure-v2, win32u-remote-gl-hidden-swap, win32u-rgb10-framebuffer,
-win32u-egl-required-driver, win32u-swapchain-acquire-context, win32u-gl-resize-keeps-frame-v2, win32u-gl-foreign-window-v2, win32u-swapchain-own-images-v2, win32u-d3dkmt-failed-create, winewayland-window-shape-input. winewayland-nearest-visible-owner-v3 goes with B04.
+win32u-egl-required-driver, win32u-swapchain-acquire-context, win32u-gl-resize-keeps-frame-v2, win32u-gl-foreign-window-v3, win32u-swapchain-own-images-v2, win32u-d3dkmt-failed-create, winewayland-window-shape-input-v2. winewayland-nearest-visible-owner-v3 goes with B04.
 
-Dry runs with zero fuzz on the pr14-core tree, each patch alone (A20–A22 one after another): A04, A12–A16, A20–A22 apply. A01–A03, A05–A08, A10 and
+Dry run on pr14-core-8 with zero fuzz, one after another: A04, A13, A15, A16, A20, A21 and then A22 apply. A17 and A18 are in it, A19 is replaced. A01 to A03, A05 to A11 don't apply and need work by hand.
+A13 changes nothing without a setting that is given by hand, so it is left out.
+
+Earlier, on the pr14-core tree, each patch alone (A20–A22 one after another): A04, A12–A16, A20–A22 apply. A01–A03, A05–A08, A10 and
 A11 do not, A09 neither; they need work by hand. A patch that applies is not yet a patch that works.
 
 Neutron: a source of test cases, see [the comparison](external-comparison.md). Look into it when a row above has no
@@ -66,22 +76,30 @@ plan does not change. AutoCAD 2027 is reported to work in Neutron already. First
 
 ## Order of work
 
-1. Done: pr14-core-6 in Inventor, the Home page is right. The stutter of the first rectangle is fixed in pr14-core-7 (winewayland-window-shape-input). From here no new fixes for single symptoms; new findings go on the list.
-2. Review of C.
-3. Baseline, no code: both references (9b6b87c and pr14-core-7) with **both** programs and the same short list of
-   steps. This shows which side solves what, instead of guessing from descriptions.
-4. Combined build in steps, each built and tested by itself on Wine 11.23:
-   1. C with B07, B08, B09, B13, and the independent A04, A15 with A16, A20–A22. Its base is one chain:
-      A17 (= B01) lets a window have pictures of another process at all, A18 (= B11) finishes a picture before it is queued, and A19 is
-      the presenter in the core that takes it. B12 stays out, the core replaces it. The presenter of the core is written for
-      the stacking order of v3, A01 and A09, so these are in this step too, as in the build core. (On pull request 14 it is an adapted one that relies
-      on B03, which needs B02.) Each step says which of the two it has;
-   2. order and visibility;
-   3. clipping;
-   4. owned windows, with the dialogs that go behind their owner;
-   5. maximized size, then edge resizing.
-5. Both programs on the whole build, KDE/AMD and krokosik's Hyprland/NVIDIA. It must not be worse than either reference.
-6. Review of the whole, then the same series on Wine 12.0. Only after that a decision about patches/series and a release.
+Agreed on 2026-12-27. Each step is built and tested by itself, and gets worse than neither reference before the next one starts.
+
+| | Step | State |
+| --- | --- | --- |
+| 1 | **Baseline and a stable core.** Both programs on both references with [the same list](baseline.md). The findings of the eleventh review | core: pr14-core-8, [answers](../wine-repro/win32u-keyed-mutex-owner-exit/review-v12.md). Baseline: l4.sh is ready, the runs are to be made |
+| 2 | **AutoCAD patches that depend on nothing else**: A04, A15 with A16, A20, A21 with A22 | [read and measured in the container](review-autocad-step1.md) one by one, built together as step1. AutoCAD is to be run |
+| 3 | **One solution for order, visibility and lifetime of GPU surfaces**, from v3, A01, B02, B03 and, if its cases remain, A09 | [rules and questions](surface-ownership.md) written, code not begun |
+| 4 | **Clipping** of OpenGL (A02, A03) and Vulkan (A10, A11), on the same visible region | |
+| 5 | **Owned windows**: popups from B04 with nearest-visible-owner-v3, dialogs with a caption | the dialog has a [reproducer](../wine-repro/winewayland-dialog-owner/README.md) |
+| 6 | **Maximized size, DPI, dragging the edges**, from B10. No size given by hand | |
+| 7 | **All tests** on KDE/AMD and Hyprland/NVIDIA, both programs | |
+| 8 | **Review of the whole series** by somebody who did not write it | |
+| 9 | **Wine 12.0**, and the tests again. Only then patches/series and a release | |
+
+B07, B08, B09, B13 are in the base already.
+
+**After each step**, x86_64 and i686: K1 local and remote with hiding and repainting, cycles.c with its 22 ends, foreign.c, resize.c, owners.c, shape-input.c and hit-paths.c, dialog-owner.c, the probes of the patches that came in, then a short run of
+AutoCAD and of Inventor. What fails already before a step is written down first (`resize.exe local`, dialog-owner.c until step 5), so it isn't taken for new.
+
+**What stops a step:** a finding that a picture is lost or belongs to another window, a hang, a leak that grows, or one of the two programs worse than its reference.
+
+**A09** can't be dropped by reading. It is decided with two builds that differ only in it, and pauses of 0, 300, 499 and 501 ms between the frames.
 
 The combination is made on 11.23, because both references are 11.23 builds: a difference is then caused by the combination
 and not by a new Wine. This replaces the earlier idea to add the rest of pull request 14 only on 12.0.
+
+Not part of a step, each with its own measurement first: the message that is dropped when a window lies between a shape and its owner (process_mouse_message(), every driver), alpha 0 and the color key in WindowFromPoint(), popups of a minimized window.

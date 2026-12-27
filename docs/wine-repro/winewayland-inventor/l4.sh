@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# One smoke test of Inventor 2027 with a trial build, on a copy of the prefix. AI-assisted (Claude), LGPL-2.1-or-later.
+# One smoke test of Inventor 2027 or AutoCAD 2027 with a trial build, on a copy of the prefix. AI-assisted (Claude), LGPL-2.1-or-later.
 #
 #   l4.sh WORK_DIRECTORY BUILD DRIVER WEBVIEW
 #
@@ -13,12 +13,22 @@
 #          pr14-core-5  the same with two more fixes for the Home page: windows of another process, and separate images
 #          pr14-core-6  the same with leaks and a hang after failures corrected, after the tenth review
 #          pr14-core-7  the same, and the mouse goes through invisible parts of a window
+#          pr14-core-8  the same with that and the windows of another process corrected, after the eleventh review
+#          step1      pr14-core-8 with the first patches made for AutoCAD: palette, Delete, fonts and EDIT
+#          step1-a16  the same without winewayland-delete-translation
+#          acad       the reference of AutoCAD, 9b6b87c
+#          acad-edit  the same with the two patches for EDIT, 8190ece
 # DRIVER   x11 | wayland
 # WEBVIEW  normal     as installed: the Home page is drawn without the GPU and never uses the core
 #          gl         the Home page is drawn with OpenGL by another process: this uses the core
 #
-# The first run of a build copies the prefix to ~/winum-l4/BUILD. The original
-# is only read. D: is the empty folder ~/winum-l4/data, not your own files.
+# The first run of a build copies the prefix to ~/winum-l4/BUILD (AutoCAD:
+# ~/winum-l4/autocad-BUILD). The original is only read. D: is the empty folder ~/winum-l4/data, not your own files.
+#
+# L4_PRODUCT=autocad starts AutoCAD. L4_SOURCE_PREFIX has to be its prefix then.
+# FRAME_WORK_RECT=left,top,right,bottom: the screen without the panel. acad and
+# acad-edit need it, because they do not ask the compositor for it. The others
+# ignore it.
 #
 # From the environment: L4_SOURCE_PREFIX (~/.wine-inventor2027), L4_PROJECT
 # (~/inventor-on-linux), L4_DIRECTORY (~/winum-l4, for another disk).
@@ -28,7 +38,7 @@
 # project makes for X11, to see the empty Home page again.
 set -euo pipefail
 umask 077
-usage() { sed -n '4,27p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
+usage() { sed -n '4,38p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
 [[ $# == 4 ]] || usage
 root=$(realpath "$1") build=$2 driver=$3 webview=$4
 [[ $driver == x11 || $driver == wayland ]] || usage
@@ -36,7 +46,13 @@ root=$(realpath "$1") build=$2 driver=$3 webview=$4
 repo=Harvi654/winum
 name=winum-11.23-2-x86_64
 year=2027
-source_prefix=${L4_SOURCE_PREFIX:-$HOME/.wine-inventor$year}
+product=${L4_PRODUCT:-inventor}
+case $product in
+    inventor) title=Inventor program=Inventor.exe folder="Inventor $year/Bin" copy='' ;;
+    autocad) title=AutoCAD program=acad.exe folder="AutoCAD $year" copy=autocad- ;;
+    *) usage ;;
+esac
+source_prefix=${L4_SOURCE_PREFIX:-$HOME/.wine-$product$year}
 project=${L4_PROJECT:-$HOME/inventor-on-linux}
 base=${L4_DIRECTORY:-$HOME/winum-l4}
 trace=${L4_TRACE:-}
@@ -62,15 +78,24 @@ case $build in
         expect="trial-variant: $build" ;;
     pr14-core-7) run=52124942200 revision=a6729d725ed797dadfe7e2bdc24ba6fbbb1faf37 workflow=test-pr14-comparison.yml artifact=$build
         expect="trial-variant: $build" ;;
+    pr14-core-8|step1|step1-a16) run=52143726632 revision=a6f80c705a5bf7dd6029dae9c6d864eb769ae3c7 workflow=test-pr14-comparison.yml artifact=$build
+        expect="trial-variant: $build" ;;
+    acad) run=51082554554 revision=9b6b87c29c1a283162895fe6fc2f6cd854b1b633 workflow=test-empty-fallback.yml artifact=empty-fallback
+        expect='bd985c6a6e100228  gdi32-empty-fallback.patch' ;;
+    acad-edit) run=51106205670 revision=8190ece9aa67a2203880033ad024c7da2cf2466b workflow=test-edit-rect.yml artifact=edit-rect
+        expect='e59c3ff8ebda1961  comctl32-edit-rect.patch' ;;
     *) usage ;;
 esac
-[[ -f $project/scripts/launch-inventor.sh ]] || die "no Inventor project in $project. Set L4_PROJECT."
-[[ -f "$source_prefix/drive_c/Program Files/Autodesk/Inventor $year/Bin/Inventor.exe" ]] || die "no Inventor $year in $source_prefix. Set L4_SOURCE_PREFIX."
+work_rect=${FRAME_WORK_RECT:-}
+if [[ -n $work_rect && ! $work_rect =~ ^[0-9]{1,5}(,[0-9]{1,5}){3}$ ]]; then die "FRAME_WORK_RECT has to be left,top,right,bottom."; fi
+if [[ $build == acad* && -z $work_rect ]]; then die "this build needs FRAME_WORK_RECT, for example 0,0,1920,1040."; fi
+[[ -f $project/scripts/launch.sh ]] || die "no Inventor project with launch.sh in $project. Set L4_PROJECT."
+[[ -f "$source_prefix/drive_c/Program Files/Autodesk/$folder/$program" ]] || die "no $title $year in $source_prefix. Set L4_SOURCE_PREFIX."
 source_prefix=$(realpath "$source_prefix")  # a link must be followed, or the copy would be the original
 mkdir -p "$base"
 base=$(realpath "$base")
 [[ $base/ != "$source_prefix"/* ]] || die "the copies cannot be inside of the original."
-if pgrep -x wineserver >/dev/null; then die "a Wine program is running. Close Inventor and other Wine programs first."; fi
+if pgrep -x wineserver >/dev/null; then die "a Wine program is running. Close Inventor, AutoCAD and other Wine programs first."; fi
 if [[ $driver == wayland && -z ${WAYLAND_DISPLAY:-} ]]; then die "this is not a Wayland session."; fi
 
 # The build, checked once and kept
@@ -103,20 +128,20 @@ fi
 wine_bin="$wine_dir/$name/bin"
 
 # The copy of the prefix
-prefix="$base/$build/prefix"
-if [[ ! -f $base/$build/ready ]]; then
-    [[ ! -e $base/$build ]] || die "$base/$build is incomplete. Move it away."
-    mkdir -p "$base/$build"
-    if ! cp --reflink=always "$source_prefix/system.reg" "$base/$build/reflink-test" 2>/dev/null; then
+prefix="$base/$copy$build/prefix"
+if [[ ! -f $base/$copy$build/ready ]]; then
+    [[ ! -e $base/$copy$build ]] || die "$base/$copy$build is incomplete. Move it away."
+    mkdir -p "$base/$copy$build"
+    if ! cp --reflink=always "$source_prefix/system.reg" "$base/$copy$build/reflink-test" 2>/dev/null; then
         need=$(du -sk "$source_prefix" | cut -f1)
         free=$(df -Pk "$base" | awk 'NR == 2 {print $4}')
         if ((free < need + 10485760)); then
-            rm -f "$base/$build/reflink-test"
-            rmdir "$base/$build"
+            rm -f "$base/$copy$build/reflink-test"
+            rmdir "$base/$copy$build"
             die "the copy needs $((need / 1048576)) GB and 10 GB of reserve, only $((free / 1048576)) GB are free."
         fi
     fi
-    rm -f "$base/$build/reflink-test"
+    rm -f "$base/$copy$build/reflink-test"
     echo "Copying the prefix ..."
     cp -a --reflink=auto "$source_prefix" "$prefix"
     ln -sfn ../drive_c "$prefix/dosdevices/c:"
@@ -127,7 +152,7 @@ if [[ ! -f $base/$build/ready ]]; then
             ln -sfn "$prefix${target#"$source_prefix"}" "$link"
         fi
     done < <(find "$prefix" -type l -lname '/*' -print0)
-    touch "$base/$build/ready"
+    touch "$base/$copy$build/ready"
 fi
 mkdir -p "$base/data"
 
@@ -140,43 +165,63 @@ arguments='--no-sandbox --enable-unsafe-swiftshader --use-angle=swiftshader --di
 if [[ $webview == gl ]]; then arguments='--no-sandbox --ignore-gpu-blocklist --use-angle=gl'; fi
 egl=N
 # Since pr14-core-2 the builds have win32u-egl-required-driver. They are tested with the setting as the project makes it.
-if [[ $driver == wayland && $build != pr14-core-[234567] ]]; then egl=${L4_EGL:-Y}; fi
+case $build in
+    pr14-core-[2-8]|step1*) ;;
+    *) if [[ $driver == wayland ]]; then egl=${L4_EGL:-Y}; fi ;;
+esac
 page_log="$prefix/drive_c/l4-webview.log"
 rm -f "$page_log"
 if [[ $trace == home ]]; then arguments+=' --enable-logging --log-file=C:\l4-webview.log'; fi
 (
     export WINEDEBUG=-all WINEDLLOVERRIDES='winemenubuilder.exe=d'
     wine reg add 'HKCU\Software\Wine\Drivers' /v Graphics /t REG_SZ /d "$driver" /f
-    wine reg add 'HKLM\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments' /v Inventor.exe /t REG_SZ /d "$arguments" /f
-    # The project turns EGL off for Inventor.exe, for X11. Wayland has nothing else, see README.md.
-    wine reg add 'HKCU\Software\Wine\AppDefaults\Inventor.exe\X11 Driver' /v UseEGL /t REG_SZ /d "$egl" /f
+    if [[ $product == inventor ]]; then
+        wine reg add 'HKLM\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments' /v Inventor.exe /t REG_SZ /d "$arguments" /f
+        # The project turns EGL off for Inventor.exe, for X11. Wayland has nothing else, see README.md.
+        wine reg add 'HKCU\Software\Wine\AppDefaults\Inventor.exe\X11 Driver' /v UseEGL /t REG_SZ /d "$egl" /f
+    else
+        # What acad.sh set for its normal sessions, for every build, so that only the build differs.
+        wine reg add 'HKCU\Software\Wine\AppDefaults\msedgewebview2.exe\X11 Driver' /v EmulateModeset /t REG_SZ /d n /f
+    fi
+    # Part of the trial that acad and acad-edit were made in.
+    if [[ $product == autocad || $build == acad* ]]; then
+        wine reg add 'HKCU\Control Panel\Desktop\WindowMetrics' /v BorderWidth /t REG_SZ /d 5 /f
+    fi
     wineserver -k || true
     wineserver -w
 ) >/dev/null
 
-logs="$base/logs/$build-$driver-$webview-$(date +%Y%m%d-%H%M%S)"
+logs="$base/logs/$copy$build-$driver-$webview-$(date +%Y%m%d-%H%M%S)"
 mkdir -p "$logs"
 export INV_PREFIX="$prefix" INV_YEAR=$year INV_WINE=system INV_DATA_DIR="$base/data" INV_LOGDIR="$logs"
 export WINEDLLOVERRIDES='winemenubuilder.exe=d'  # no menu entries for the copy
+unset WINUM_WORK_RECT WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS
+if [[ -n $work_rect ]]; then export WINUM_WORK_RECT=$work_rect; fi
+if [[ $product == autocad ]]; then
+    arguments=
+    if [[ $webview == gl ]]; then arguments=--use-angle=gl; export WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=$arguments; fi
+    if [[ $trace == home ]]; then die "L4_TRACE=home is for Inventor."; fi
+    export INV_EXPERIMENTAL_PRODUCTS=1 WINEDLLOVERRIDES='winemenubuilder.exe=d;concrt140=native,builtin'
+fi
 export WINEDEBUG='err+all,fixme-all,+pid,trace+loaddll,trace+d3dkmt,warn+d3dkmt'
 if [[ $trace == home ]]; then WINEDEBUG+=',+timestamp,trace+wgl,warn+wgl,trace+process,warn+waylanddrv,warn+d3d'; fi
 if [[ $trace == windows ]]; then WINEDEBUG+=',+timestamp,trace+waylanddrv,trace+cursor'; fi
 timeline=()
 if [[ $trace == time ]]; then
     gcc -shared -fPIC -O2 -o "$logs/timeline.so" "$here/timeline.c"
-    timeline=(env "LD_PRELOAD=$logs/timeline.so" TIMELINE_PROGRAM=Inventor.exe "TIMELINE_DIRECTORY=$logs"
+    timeline=(env "LD_PRELOAD=$logs/timeline.so" "TIMELINE_PROGRAM=$program" "TIMELINE_DIRECTORY=$logs"
         "TIMELINE_GET_MESSAGE=$(awk '$2 == "get_message" {print $1}' "$here/requests-11.23.txt")")
 fi
-echo "Starting Inventor: build=$build driver=$driver webview=$webview. Close Inventor to finish the test."
+echo "Starting $title: build=$build driver=$driver webview=$webview. Close $title to finish the test."
 start=$(date +%s) rc=0
-"${timeline[@]}" bash "$project/scripts/launch-inventor.sh" > "$logs/launcher.txt" 2>&1 || rc=$?
+"${timeline[@]}" bash "$project/scripts/launch.sh" --product "$product" --year "$year" > "$logs/launcher.txt" 2>&1 || rc=$?
 
 if [[ -f $page_log ]]; then mv "$page_log" "$logs/webview.log"; fi
-sed -i '/:trace:/d' "$logs/launcher.txt"  # they are in the Inventor log too
+sed -i '/:trace:/d' "$logs/launcher.txt"  # they are in the log of the program too
 
 # Only counts leave the log.
-log=$(find "$logs" -name 'inventor-*.log' | sort | tail -1)
-[[ -n $log ]] || { tail -5 "$logs/launcher.txt"; die "Inventor did not start."; }
+log=$(find "$logs" -name "$product-*.log" | sort | tail -1)
+[[ -n $log ]] || { tail -5 "$logs/launcher.txt"; die "$title did not start."; }
 # host_release_calls: the presenter began to give an image back after its swap. That does not prove that it was seen.
 # producer_release_calls: a producer began to take an image back itself, because it could not post it (win32u-swapchain-post-failure). That one was not shown.
 # Both count calls, also those that fail. A process that is host and producer at once counts as host.
@@ -186,10 +231,11 @@ released() {
 }
 count() { grep -acE "$1" "$log" || true; }
 {
-    echo "l4 build=$build driver=$driver webview=$webview launcher_exit=$rc seconds=$(($(date +%s) - start))"
-    echo "inventor_exit=$(sed -nE 's/.*Inventor exited \(code ([0-9]+)\).*/\1/p' "$logs/launcher.txt" | tail -1)"
-    echo "home arguments kept=$(grep -acF -- "$(printf '%s' "$arguments" | sed 's/\\/\\\\/g')" "$prefix/system.reg" || true)"
-    echo "egl=$(sed -n '/^\[Software\\\\Wine\\\\AppDefaults\\\\Inventor.exe\\\\X11 Driver\]/,/^$/s/^"UseEGL"="\(.*\)"/\1/p' "$prefix/user.reg")"
+    echo "l4 product=$product build=$build driver=$driver webview=$webview launcher_exit=$rc seconds=$(($(date +%s) - start))"
+    echo "${product}_exit=$(sed -nE 's/.*(Inventor|acad) exited \(code ([0-9]+)\).*/\2/p' "$logs/launcher.txt" | tail -1)"
+    if [[ $product == inventor ]]; then echo "home arguments kept=$(grep -acF -- "$(printf '%s' "$arguments" | sed 's/\\/\\\\/g')" "$prefix/system.reg" || true)"
+    echo "egl=$(sed -n '/^\[Software\\\\Wine\\\\AppDefaults\\\\Inventor.exe\\\\X11 Driver\]/,/^$/s/^"UseEGL"="\(.*\)"/\1/p' "$prefix/user.reg")"; fi
+    echo "work_rect=${work_rect:--} border=$(sed -n '/^\[Control Panel\\\\Desktop\\\\WindowMetrics\]/,/^$/s/^"BorderWidth"="\(.*\)"/\1/p' "$prefix/user.reg") dxvk=$(count 'dxvk|DXVK') wined3d=$(count 'wined3d\.dll')"
     echo "loaded winewayland=$(count 'winewayland\.drv') winex11=$(count 'winex11\.drv')"
     echo "remote created=$(count 'd3dkmt_swapchain_create Created') opened=$(count 'd3dkmt_swapchain_open Opened') queued=$(count 'd3dkmt_swapchain_queue_present local') $(released)"
     echo "remote warnings=$(count 'warn:d3dkmt:d3dkmt_swapchain') host_exited=$(count 'Remote swapchain host exited') producer_gone=$(count 'Remote swapchain producer is gone')"

@@ -1,0 +1,63 @@
+# Both programs on both references
+
+[Guide](README.md) · [One build from both sides](consolidation.md)
+
+Step 1 of the agreed order. Before patches are combined, each program runs once with each reference, always with the same steps. So it is known which side solves what, and later nobody has to remember how it was.
+
+| Build in l4.sh | What it is | Run |
+| --- | --- | --- |
+| `acad` | reference of AutoCAD, A01 to A20, 9b6b87c | 51082554554 |
+| `acad-edit` | the same with A21 and A22, 8190ece. Only AutoCAD, only the part with text | 51106205670 |
+| `pr14-core-7` | reference of Inventor | 52124942200 |
+
+Later the same lists are for pr14-core-8, step1 and what follows.
+
+    export L4_SOURCE_PREFIX=...          the prefix of the program, it is only read
+    export L4_PRODUCT=autocad            or inventor
+    export FRAME_WORK_RECT=0,0,1920,1040 the screen without the panel
+    bash docs/wine-repro/winewayland-inventor/l4.sh WORK_DIRECTORY BUILD wayland gl
+
+**What is the same in both runs of a program:** the copy of the same prefix, the graphics (AutoCAD: Wine's Direct3D, Inventor: its driver from the options, to be written down), the arguments of WebView2, 96 DPI for AutoCAD. AutoCAD gets `BorderWidth=5` with
+every build, as in its trials. **What is not:** `acad` and `acad-edit` contain experiments that work only at 96 DPI and with `FRAME_WORK_RECT` (A12, A14), and for Inventor they get `BorderWidth=5` and `UseEGL=Y`, which
+pr14-core-7 doesn't need. A fault of Inventor with `acad` can come from that.
+
+Expected to be bad, and still worth a look: AutoCAD with pr14-core-7, which has 3 of its 22 patches; the Home page of Inventor with `acad`.
+
+## AutoCAD, 15 minutes
+
+Only a blank drawing, close without saving. For each line: **ok**, or what was wrong. The first line of a part is also a time.
+
+| Minutes | Do | Look for |
+| --- | --- | --- |
+| 0–2 | start, Start page, new drawing, switch between Start and the drawing 3 times | black or old pictures |
+| 2–4 | menu A, ribbon tabs, a dropdown, the context menu, move a floating panel | goes behind, flashes, wrong place |
+| 4–6 | Open and Cancel 5 times, Options and Cancel | grey flash, window hangs, main window not active |
+| 6–8 | second drawing, change tabs, zoom, pan, change the size of the window | drawing over the panels |
+| 8–10 | Restore, drag all four edges and a corner, maximize with the button and by dragging to the top, tile | white strip, edge doesn't move |
+| 10–11 | select a line, Delete, Undo, Delete, edit a text | nothing deleted, a character typed |
+| 11–13 | DYNMODE 3, DYNPROMPT 1, DIM over a line, a circle, an angle | the cursor stutters |
+| 13–14 | a long text, let it wrap, change its width | the text jumps, wrong line breaks |
+| 14–15 | close without saving | the time until the window is gone |
+
+## Inventor, 10 minutes
+
+DirectX 12, then the same as in the runs before.
+
+| Minutes | Do | Look for |
+| --- | --- | --- |
+| 0–2 | start, Home, new part, Home and part 5 times | scrambled, black |
+| 2–4 | sketch, rectangle, second point, Finish Sketch with one click | the rectangle stands still |
+| 4–5 | Extrude, OK, Hole, Cancel | a cross in the middle |
+| 5–6 | a ribbon dropdown, the context menu | goes behind, wrong place |
+| 6–8 | an assembly, the dialog Constrain, click on a part | the dialog goes behind |
+| 8–10 | Restore, drag the edges, maximize, close | white strip |
+
+## Results
+
+| Program | Build | Date | Result |
+| --- | --- | --- | --- |
+| AutoCAD | acad | | not run with this list |
+| AutoCAD | acad-edit | | not run with this list |
+| AutoCAD | pr14-core-7 | | not run |
+| Inventor | acad | | not run |
+| Inventor | pr14-core-7 | 2026-12-27 | sessions before this list, DirectX 12: Home, rectangle, Finish Sketch, menus right. Dialogs go behind, white strip, edges don't move, the first click after New only wakes the window |
