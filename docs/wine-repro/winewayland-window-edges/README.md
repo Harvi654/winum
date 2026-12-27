@@ -28,14 +28,47 @@ So the fault is not in the way from the mouse to the compositor.
 | SHAppBarMessage( ABM_GETSTATE ) | 3: the taskbar **hides itself** | a program leaves a line or two free then, or nobody could reach the taskbar | [explorer-taskbar-not-hidden](../../../patches/candidates/explorer-taskbar-not-hidden/README.md) |
 | IsCompositionActive() | **no** | DwmIsCompositionEnabled() says yes. A program that draws its own frame does it differently without composition | [uxtheme-composition-active](../../../patches/candidates/uxtheme-composition-active/README.md) |
 
-**That these are the reasons in AutoCAD is a hypothesis.** The answers are wrong in any case. step3-bar has the first patch, step3-frame both. `L4_TRACE=frame` counts whether the program asks at all.
+**The strip: confirmed, 2026-12-27.** AutoCAD, the maintainer's KDE: the strip at the bottom is gone with step3-bar, which has only the first patch more than step3. **The edges: not confirmed.** They still can't be dragged, with neither
+build. The answer about the composition is right now, but it isn't what AutoCAD's frame depends on, or not alone.
 
-Other differences that frame-state.c shows, not touched: the frame is 4 points wide, 8 in Windows (l4.sh sets `BorderWidth=5` for AutoCAD), DwmGetColorizationColor() isn't implemented, DWMWA_EXTENDED_FRAME_BOUNDS gives the whole window,
-DwmDefWindowProc() does nothing, a maximized popup is higher than the screen.
+## Windows
 
-Windows: [package](../windows-measure-frame-2026-12-27/README.md), not run yet.
+[Windows 10 and 11](../windows-measure-frame-2026-12-27/README.md), at 96 DPI:
+
+| | Windows 10 and 11 | Wine 11.23 | |
+| --- | --- | --- | --- |
+| ABM_GETSTATE | **0** | 3 | corrected |
+| IsCompositionActive() | yes, the last error isn't touched | no, error 120 | corrected |
+| DwmGetColorizationColor() | succeeds, opaque | E_NOTIMPL | open |
+| frame, program made for Windows XP | SM_CXFRAME 8, padding 0 | 4 and 0 | l4.sh sets 8 for AutoCAD |
+| frame, program made for Windows 7 | SM_CXFRAME 4, padding **4** | 4 and 0 | open: Wine doesn't tell the two apart |
+| DWMWA_EXTENDED_FRAME_BOUNDS, restored | 7, 0, 7, 7 inside of the window | the whole window | open |
+| taskbar | 40 high, or 32 | 1 high | open |
+| edges of a window whose client area is the whole window | client everywhere | the same | |
+
+The last row matters: Windows doesn't make edges by itself for a window without a frame. So the 4 points that AutoCAD has on Windows come from its own calculation.
+
+## The graphics beside their place
+
+Seen in the same runs: a white strip at the right, or the whole Start page moved to the right by 8 points and white above it.
+
+[frame-switch.c](frame-switch.c) with [frame-switch.py](frame-switch.py): a window with its own frame is maximized and restored, a child with OpenGL either draws all the time or stands still. BorderWidth 5, so 8 points. States that are wrong:
+
+| | draws | stands still |
+| --- | --- | --- |
+| step3 | 0 of 10 | **6 of 10**, by 8 points to the right when maximized, by 4 to the left when restored with a frame of 4 |
+| with [winewayland-crop-moves-clients](../../../patches/candidates/winewayland-crop-moves-clients/README.md) | 0 of 10 | 0 of 10 |
+
+**[?]** That the pictures from AutoCAD are this. The distance and the kind of content fit. The ribbon that was missing in one of them is not explained by it.
+
+## What AutoCAD asks
+
+`L4_TRACE=frame` with [frame-report.py](frame-report.py): from Wine's `+relay`, limited to 24 entries of functions of Windows, for the program only. It prints which of them were called while WM_NCCALCSIZE was handled, what they returned, what WM_NCHITTEST answered,
+and whether a click on an edge became WM_SYSCOMMAND. Tried with edge-drag.exe. The maintainer saw the cursor change at a few places, with no effect of dragging: the last part is for that. AutoCAD: not run yet.
 
 ## Open
 
-- The left and upper edge with the build `acad`. The upper one has 0 points in Windows too, how it is dragged there isn't known.
+- The edges, see above. The upper one has 0 points in Windows too, how it is dragged there isn't known.
+- An owned window without a surface of its own on the desktop (a palette, a shadow) gets its place from the same part of its owner. Whether it stays behind too isn't measured.
+- After maximizing, a white area is seen for a moment.
 - Inventor, 144 DPI.

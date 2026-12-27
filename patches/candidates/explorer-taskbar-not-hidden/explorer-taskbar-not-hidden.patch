@@ -7,19 +7,20 @@ SHAppBarMessage( ABM_GETSTATE ) answered ABS_AUTOHIDE. An application that draws
 some lines of its maximized window free then, so that the mouse can reach the taskbar.
 There is no such taskbar here: ABM_GETAUTOHIDEBAR says so for all four edges.
 
-ABS_ALWAYSONTOP stays until it is measured on Windows.
+v2, 2026-12-27: no ABS_ALWAYSONTOP either. Windows 10 and 11 return 0 for their usual taskbar.
 ---
 diff --git a/programs/explorer/appbar.c b/programs/explorer/appbar.c
 --- a/programs/explorer/appbar.c
 +++ b/programs/explorer/appbar.c
-@@ -199,7 +199,9 @@
+@@ -199,7 +199,10 @@
          return TRUE;
      case ABM_GETSTATE:
          FIXME( "SHAppBarMessage(ABM_GETSTATE): stub\n" );
 -        return ABS_ALWAYSONTOP | ABS_AUTOHIDE;
 +        /* An application leaves a part of its maximized window free for a
-+         * taskbar that hides itself. There is no such window here. */
-+        return ABS_ALWAYSONTOP;
++         * taskbar that hides itself. There is no such window here. Windows 10
++         * returns 0 for its taskbar, not even ABS_ALWAYSONTOP. */
++        return 0;
      case ABM_GETTASKBARPOS:
          FIXME( "SHAppBarMessage(ABM_GETTASKBARPOS, hwnd=%p): stub\n", hwnd );
          /* Report the taskbar is at the bottom of the screen. */

@@ -1,0 +1,170 @@
+
+Microsoft Windows [Version 10.0.19045.6466]
+### frame5-64.exe 
+subsystem 5.1, dpi 96
+ CXFRAME=8 CYFRAME=8 CXPADDEDBORDER=0 CXFIXEDFRAME=3 CXBORDER=1 CXEDGE=2 CYCAPTION=23 CYSIZE=22 CXMAXIMIZED=1936 CYMAXIMIZED=1056 CXSCREEN=1920 CYSCREEN=1080
+ iBorderWidth=5 iPaddedBorderWidth=0 iCaptionHeight=22
+ work area 0,0,1920,1040
+ AdjustWindowRectEx 00cf0000 -8,-31,8,8
+ AdjustWindowRectEx 00040000 -7,-7,7,7
+ AdjustWindowRectEx 80c40000 -8,-31,8,8
+ AdjustWindowRectEx 80c00000 -3,-26,3,3
+ AdjustWindowRectEx 80800000 -1,-1,1,1
+ IsCompositionActive=1 error deadbeef
+ DwmIsCompositionEnabled=00000000 1
+ DwmGetColorizationColor=00000000 opaque 1
+ IsThemeActive=1 IsAppThemed=1
+ ABM_GETSTATE=0
+ ABM_GETAUTOHIDEBAR edge 0: 0
+ ABM_GETAUTOHIDEBAR edge 1: 0
+ ABM_GETAUTOHIDEBAR edge 2: 0
+ ABM_GETAUTOHIDEBAR edge 3: 0
+ ABM_GETTASKBARPOS=1 edge 3 rect 0,1040,1920,1080 window no, Shell_TrayWnd yes
+thick frame and caption
+  restored   client=8,31,8,8 bounds=7,0,7,7
+  left: 0=10 3=10 4=10 7=10 8=1 9=1  top: 0=12 3=12 4=12 7=12 8=12 9=2  right: 0=11 3=11 4=11 7=11 8=1 9=1  bottom: 0=15 3=15 4=15 7=15 8=1 9=1
+  max size 0,0 position 0,0 track 0,0 to 0,0
+  maximized  client=8,31,8,8 work=8,8,8,8 bounds=8,8,8,8
+the client is the whole window
+  restored   client=0,0,0,0 bounds=0,0,0,0
+  left: 0=1 3=1 4=1 7=1 8=1 9=1  top: 0=1 3=1 4=1 7=1 8=1 9=1  right: 0=1 3=1 4=1 7=1 8=1 9=1  bottom: 0=1 3=1 4=1 7=1 8=1 9=1
+  max size 0,0 position 0,0 track 0,0 to 0,0
+  maximized  client=0,0,0,0 work=8,8,8,8 bounds=0,0,0,0
+the same, frame extended by 1
+  restored   client=0,0,0,0 bounds=0,0,0,0
+  left: 0=1 3=1 4=1 7=1 8=1 9=1  top: 0=1 3=1 4=1 7=1 8=1 9=1  right: 0=1 3=1 4=1 7=1 8=1 9=1  bottom: 0=1 3=1 4=1 7=1 8=1 9=1
+  max size 0,0 position 0,0 track 0,0 to 0,0
+  maximized  client=0,0,0,0 work=8,8,8,8 bounds=8,8,8,8
+popup with a thick frame
+  restored   client=7,7,7,7 bounds=6,0,6,6
+  left: 0=10 3=10 4=10 7=1 8=1 9=1  top: 0=12 3=12 4=12 7=1 8=1 9=1  right: 0=11 3=11 4=11 7=1 8=1 9=1  bottom: 0=15 3=15 4=15 7=1 8=1 9=1
+  max size 0,0 position 0,0 track 0,0 to 0,0
+  maximized  client=7,7,7,7 work=7,7,7,47 bounds=7,7,7,6
+measured
+exit 0 
+### frame6-64.exe 
+subsystem 6.1, dpi 96
+ CXFRAME=4 CYFRAME=4 CXPADDEDBORDER=4 CXFIXEDFRAME=3 CXBORDER=1 CXEDGE=2 CYCAPTION=23 CYSIZE=22 CXMAXIMIZED=1936 CYMAXIMIZED=1056 CXSCREEN=1920 CYSCREEN=1080
+ iBorderWidth=1 iPaddedBorderWidth=4 iCaptionHeight=22
+ work area 0,0,1920,1040
+ AdjustWindowRectEx 00cf0000 -8,-31,8,8
+ AdjustWindowRectEx 00040000 -7,-7,7,7
+ AdjustWindowRectEx 80c40000 -8,-31,8,8
+ AdjustWindowRectEx 80c00000 -8,-31,8,8
+ AdjustWindowRectEx 80800000 -1,-1,1,1
+ IsCompositionActive=1 error deadbeef
+ DwmIsCompositionEnabled=00000000 1
+ DwmGetColorizationColor=00000000 opaque 1
+ IsThemeActive=1 IsAppThemed=1
+ ABM_GETSTATE=0
+ ABM_GETAUTOHIDEBAR edge 0: 0
+ ABM_GETAUTOHIDEBAR edge 1: 0
+ ABM_GETAUTOHIDEBAR edge 2: 0
+ ABM_GETAUTOHIDEBAR edge 3: 0
+ ABM_GETTASKBARPOS=1 edge 3 rect 0,1040,1920,1080 window no, Shell_TrayWnd yes
+thick frame and caption
+  restored   client=8,31,8,8 bounds=7,0,7,7
+  left: 0=10 3=10 4=10 7=10 8=1 9=1  top: 0=12 3=12 4=12 7=12 8=12 9=2  right: 0=11 3=11 4=11 7=11 8=1 9=1  bottom: 0=15 3=15 4=15 7=15 8=1 9=1
+  max size 0,0 position 0,0 track 0,0 to 0,0
+  maximized  client=8,31,8,8 work=8,8,8,8 bounds=8,8,8,8
+the client is the whole window
+  restored   client=0,0,0,0 bounds=0,0,0,0
+  left: 0=1 3=1 4=1 7=1 8=1 9=1  top: 0=1 3=1 4=1 7=1 8=1 9=1  right: 0=1 3=1 4=1 7=1 8=1 9=1  bottom: 0=1 3=1 4=1 7=1 8=1 9=1
+  max size 0,0 position 0,0 track 0,0 to 0,0
+  maximized  client=0,0,0,0 work=8,8,8,8 bounds=0,0,0,0
+the same, frame extended by 1
+  restored   client=0,0,0,0 bounds=0,0,0,0
+  left: 0=1 3=1 4=1 7=1 8=1 9=1  top: 0=1 3=1 4=1 7=1 8=1 9=1  right: 0=1 3=1 4=1 7=1 8=1 9=1  bottom: 0=1 3=1 4=1 7=1 8=1 9=1
+  max size 0,0 position 0,0 track 0,0 to 0,0
+  maximized  client=0,0,0,0 work=8,8,8,8 bounds=8,8,8,8
+popup with a thick frame
+  restored   client=7,7,7,7 bounds=6,0,6,6
+  left: 0=10 3=10 4=10 7=1 8=1 9=1  top: 0=12 3=12 4=12 7=1 8=1 9=1  right: 0=11 3=11 4=11 7=1 8=1 9=1  bottom: 0=15 3=15 4=15 7=1 8=1 9=1
+  max size 0,0 position 0,0 track 0,0 to 0,0
+  maximized  client=7,7,7,7 work=7,7,7,47 bounds=7,7,7,6
+measured
+exit 0 
+### frame5-32.exe 
+subsystem 5.1, dpi 96
+ CXFRAME=8 CYFRAME=8 CXPADDEDBORDER=0 CXFIXEDFRAME=3 CXBORDER=1 CXEDGE=2 CYCAPTION=23 CYSIZE=22 CXMAXIMIZED=1936 CYMAXIMIZED=1056 CXSCREEN=1920 CYSCREEN=1080
+ iBorderWidth=5 iPaddedBorderWidth=0 iCaptionHeight=22
+ work area 0,0,1920,1040
+ AdjustWindowRectEx 00cf0000 -8,-31,8,8
+ AdjustWindowRectEx 00040000 -7,-7,7,7
+ AdjustWindowRectEx 80c40000 -8,-31,8,8
+ AdjustWindowRectEx 80c00000 -3,-26,3,3
+ AdjustWindowRectEx 80800000 -1,-1,1,1
+ IsCompositionActive=1 error deadbeef
+ DwmIsCompositionEnabled=00000000 1
+ DwmGetColorizationColor=00000000 opaque 1
+ IsThemeActive=1 IsAppThemed=1
+ ABM_GETSTATE=0
+ ABM_GETAUTOHIDEBAR edge 0: 0
+ ABM_GETAUTOHIDEBAR edge 1: 0
+ ABM_GETAUTOHIDEBAR edge 2: 0
+ ABM_GETAUTOHIDEBAR edge 3: 0
+ ABM_GETTASKBARPOS=1 edge 3 rect 0,1040,1920,1080 window no, Shell_TrayWnd yes
+thick frame and caption
+  restored   client=8,31,8,8 bounds=7,0,7,7
+  left: 0=10 3=10 4=10 7=10 8=1 9=1  top: 0=12 3=12 4=12 7=12 8=12 9=2  right: 0=11 3=11 4=11 7=11 8=1 9=1  bottom: 0=15 3=15 4=15 7=15 8=1 9=1
+  max size 0,0 position 0,0 track 0,0 to 0,0
+  maximized  client=8,31,8,8 work=8,8,8,8 bounds=8,8,8,8
+the client is the whole window
+  restored   client=0,0,0,0 bounds=0,0,0,0
+  left: 0=1 3=1 4=1 7=1 8=1 9=1  top: 0=1 3=1 4=1 7=1 8=1 9=1  right: 0=1 3=1 4=1 7=1 8=1 9=1  bottom: 0=1 3=1 4=1 7=1 8=1 9=1
+  max size 0,0 position 0,0 track 0,0 to 0,0
+  maximized  client=0,0,0,0 work=8,8,8,8 bounds=0,0,0,0
+the same, frame extended by 1
+  restored   client=0,0,0,0 bounds=0,0,0,0
+  left: 0=1 3=1 4=1 7=1 8=1 9=1  top: 0=1 3=1 4=1 7=1 8=1 9=1  right: 0=1 3=1 4=1 7=1 8=1 9=1  bottom: 0=1 3=1 4=1 7=1 8=1 9=1
+  max size 0,0 position 0,0 track 0,0 to 0,0
+  maximized  client=0,0,0,0 work=8,8,8,8 bounds=8,8,8,8
+popup with a thick frame
+  restored   client=7,7,7,7 bounds=6,0,6,6
+  left: 0=10 3=10 4=10 7=1 8=1 9=1  top: 0=12 3=12 4=12 7=1 8=1 9=1  right: 0=11 3=11 4=11 7=1 8=1 9=1  bottom: 0=15 3=15 4=15 7=1 8=1 9=1
+  max size 0,0 position 0,0 track 0,0 to 0,0
+  maximized  client=7,7,7,7 work=7,7,7,47 bounds=7,7,7,6
+measured
+exit 0 
+### frame6-32.exe 
+subsystem 6.1, dpi 96
+ CXFRAME=4 CYFRAME=4 CXPADDEDBORDER=4 CXFIXEDFRAME=3 CXBORDER=1 CXEDGE=2 CYCAPTION=23 CYSIZE=22 CXMAXIMIZED=1936 CYMAXIMIZED=1056 CXSCREEN=1920 CYSCREEN=1080
+ iBorderWidth=1 iPaddedBorderWidth=4 iCaptionHeight=22
+ work area 0,0,1920,1040
+ AdjustWindowRectEx 00cf0000 -8,-31,8,8
+ AdjustWindowRectEx 00040000 -7,-7,7,7
+ AdjustWindowRectEx 80c40000 -8,-31,8,8
+ AdjustWindowRectEx 80c00000 -8,-31,8,8
+ AdjustWindowRectEx 80800000 -1,-1,1,1
+ IsCompositionActive=1 error deadbeef
+ DwmIsCompositionEnabled=00000000 1
+ DwmGetColorizationColor=00000000 opaque 1
+ IsThemeActive=1 IsAppThemed=1
+ ABM_GETSTATE=0
+ ABM_GETAUTOHIDEBAR edge 0: 0
+ ABM_GETAUTOHIDEBAR edge 1: 0
+ ABM_GETAUTOHIDEBAR edge 2: 0
+ ABM_GETAUTOHIDEBAR edge 3: 0
+ ABM_GETTASKBARPOS=1 edge 3 rect 0,1040,1920,1080 window no, Shell_TrayWnd yes
+thick frame and caption
+  restored   client=8,31,8,8 bounds=7,0,7,7
+  left: 0=10 3=10 4=10 7=10 8=1 9=1  top: 0=12 3=12 4=12 7=12 8=12 9=2  right: 0=11 3=11 4=11 7=11 8=1 9=1  bottom: 0=15 3=15 4=15 7=15 8=1 9=1
+  max size 0,0 position 0,0 track 0,0 to 0,0
+  maximized  client=8,31,8,8 work=8,8,8,8 bounds=8,8,8,8
+the client is the whole window
+  restored   client=0,0,0,0 bounds=0,0,0,0
+  left: 0=1 3=1 4=1 7=1 8=1 9=1  top: 0=1 3=1 4=1 7=1 8=1 9=1  right: 0=1 3=1 4=1 7=1 8=1 9=1  bottom: 0=1 3=1 4=1 7=1 8=1 9=1
+  max size 0,0 position 0,0 track 0,0 to 0,0
+  maximized  client=0,0,0,0 work=8,8,8,8 bounds=0,0,0,0
+the same, frame extended by 1
+  restored   client=0,0,0,0 bounds=0,0,0,0
+  left: 0=1 3=1 4=1 7=1 8=1 9=1  top: 0=1 3=1 4=1 7=1 8=1 9=1  right: 0=1 3=1 4=1 7=1 8=1 9=1  bottom: 0=1 3=1 4=1 7=1 8=1 9=1
+  max size 0,0 position 0,0 track 0,0 to 0,0
+  maximized  client=0,0,0,0 work=8,8,8,8 bounds=8,8,8,8
+popup with a thick frame
+  restored   client=7,7,7,7 bounds=6,0,6,6
+  left: 0=10 3=10 4=10 7=1 8=1 9=1  top: 0=12 3=12 4=12 7=1 8=1 9=1  right: 0=11 3=11 4=11 7=1 8=1 9=1  bottom: 0=15 3=15 4=15 7=1 8=1 9=1
+  max size 0,0 position 0,0 track 0,0 to 0,0
+  maximized  client=7,7,7,7 work=7,7,7,47 bounds=7,7,7,6
+measured
+exit 0 

@@ -1,0 +1,79 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] winewayland: Move the client surfaces when another part of the window is shown.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted upstream.
+For krokosik's pull request 14.
+
+The frame of a maximized window is outside of the work area, so its surface shows only a part of the
+window. The position of a client subsurface is counted from that part. It was calculated when win32u
+updated the client surface, but the part changes later, when the state from the compositor is
+acknowledged. If nothing updated the client surface after that, it stayed beside its place by the width of
+the frame: a page that stands still did, after maximizing and after restoring.
+
+Now all client surfaces of the window are moved together with the change. Their list has the windows of
+other processes too. The caller commits the surface, that applies both at once.
+---
+diff --git a/dlls/winewayland.drv/wayland_surface.c b/dlls/winewayland.drv/wayland_surface.c
+--- a/dlls/winewayland.drv/wayland_surface.c
++++ b/dlls/winewayland.drv/wayland_surface.c
+@@ -856,6 +856,9 @@
+         wp_viewport_set_destination(surface->wp_viewport, -1, -1);
+ }
+ 
++/* all client surfaces of the process, also of windows of other processes, protected by the win_data mutex */
++static struct list client_surfaces = LIST_INIT(client_surfaces);
++
+ /**********************************************************************
+  *          wayland_surface_reconfigure_client
+  *
+@@ -883,7 +886,22 @@
+     else /* We can't have a 0x0 destination, use 1x1 instead. */
+         wp_viewport_set_destination(client->wp_viewport, 1, 1);
+ 
+-    client->rect = *client_rect;
++    if (client_rect) client->rect = *client_rect;
++}
++
++/**********************************************************************
++ *          wayland_surface_move_clients
++ *
++ * Puts the client subsurfaces in their place again after the part of the window
++ * that the surface shows has changed. The commit of the surface applies both.
++ */
++static void wayland_surface_move_clients(struct wayland_surface *surface)
++{
++    struct wayland_client_surface *client;
++
++    LIST_FOR_EACH_ENTRY(client, &client_surfaces, struct wayland_client_surface, entry)
++        if (client->wl_subsurface && client->toplevel == surface->hwnd && client->toplevel_id == surface->id)
++            wayland_surface_reconfigure_client(surface, client, NULL);
+ }
+ 
+ /**********************************************************************
+@@ -977,6 +995,7 @@
+ {
+     struct wayland_window_config *window = &surface->window;
+     RECT rect = map_rect_to_surface(surface, surface->window.rect);
++    POINT origin = wayland_surface_content_origin(surface), new_origin;
+ 
+     TRACE("hwnd=%p window=%s,%#x processing=%s,%#x current=%s,%#x\n",
+           surface->hwnd, wine_dbgstr_rect(&rect), window->state,
+@@ -1015,6 +1034,9 @@
+ 
+     wayland_surface_reconfigure_size(surface, rect.right - rect.left, rect.bottom - rect.top);
+ 
++    new_origin = wayland_surface_content_origin(surface);
++    if (new_origin.x != origin.x || new_origin.y != origin.y) wayland_surface_move_clients(surface);
++
+     return TRUE;
+ }
+ 
+@@ -1345,8 +1367,6 @@
+     return point;
+ }
+ 
+-/* all client surfaces of the process, also of windows of other processes, protected by the win_data mutex */
+-static struct list client_surfaces = LIST_INIT(client_surfaces);
+ static UINT64 client_surfaces_serial;
+ 
+ /* Whether another client surface of the same window presented after this

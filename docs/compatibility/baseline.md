@@ -62,8 +62,11 @@ DirectX 12, then the same as in the runs before.
 | AutoCAD | acad-edit | | not run with this list |
 | AutoCAD | pr14-core-7 | 2026-12-27 | Start, drawings, switching and the floating panel right, switching felt better than with acad. **Stands still** for a while: menu A when it is used or closed, Esc, Delete, typing into the command line. A new drawing opens slowly, DIM stutters. White strip, no edge to drag. Closing: "long" and "normal" were both reported |
 | AutoCAD | **step3** | 2026-12-27 | **all right**: DIM, Delete, Esc, menus, windows, Start and switching. Left: white strip at the bottom, the window can't be resized |
+| AutoCAD | step3-bar, step3-frame | 2026-12-27 | the strip at the bottom is **gone**, the rest as step3. Both the same. For the first minutes a white strip at the right at times, or the Start page beside its place. White for a moment when maximized. The edges can't be dragged, the cursor changed at a few places |
 | Inventor | acad | | not run |
 | Inventor | pr14-core-7 | 2026-12-27 | sessions before this list, DirectX 12: Home, rectangle, Finish Sketch, menus right. Dialogs go behind, white strip, edges don't move, the first click after New only wakes the window |
 | Inventor | **step3** | 2026-12-27 | ok, DirectX 12 |
 
 What step3 has over pr14-core-7 is the order, the wait with a limit, A04, A15, A16, A20, A21 and A22. Which of them ends the standing still wasn't separated. menu A and the command line are covered windows that draw, so the wait is the first suspect **[?]**.
+
+To be explained: AutoCAD ended with code 96 twice and with 0 once, closing looked normal each time. The first run of step3-frame had 4480 lines with an error, the others 63; which ones isn't known, l4.sh now names them.

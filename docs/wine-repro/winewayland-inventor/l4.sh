@@ -37,8 +37,8 @@
 # From the environment: L4_SOURCE_PREFIX (~/.wine-inventor2027), L4_PROJECT
 # (~/inventor-on-linux), L4_DIRECTORY (~/winum-l4, for another disk).
 # L4_TRACE=home also records what home-report.py needs, L4_TRACE=windows what
-# window-report.py needs, L4_TRACE=frame counts what the program asks about the
-# taskbar and the composition. Not for timing. L4_TRACE=time records what
+# window-report.py needs, L4_TRACE=frame what the program asks for its frame,
+# and prints it. Not for timing. L4_TRACE=time records what
 # timeline-report.py needs, with little effect on the speed; it needs gcc. L4_EGL=N keeps the setting that the
 # project makes for X11, to see the empty Home page again.
 set -euo pipefail
@@ -95,6 +95,10 @@ case $build in
         expect='e59c3ff8ebda1961  comctl32-edit-rect.patch' ;;
     *) usage ;;
 esac
+# What L4_TRACE=frame writes. None of these calls has a name or a path in it.
+frame_calls='dwmapi;uxtheme.IsCompositionActive;uxtheme.IsThemeActive;uxtheme.IsAppThemed;shell32.SHAppBarMessage;user32.GetSystemMetrics;user32.GetSystemMetricsForDpi'
+frame_calls+=';user32.SystemParametersInfoA;user32.SystemParametersInfoW;user32.SystemParametersInfoForDpi;user32.AdjustWindowRect;user32.AdjustWindowRectEx;user32.AdjustWindowRectExForDpi'
+frame_calls+=';user32.IsZoomed;user32.GetWindowPlacement;user32.MonitorFromWindow;user32.MonitorFromRect;user32.GetMonitorInfoW;user32.SetWindowRgn;user32.DefWindowProcW;user32.DefFrameProcW;kernel32.GetVersionExW;kernelbase.GetVersionExW;kernel32.VerifyVersionInfoW'
 work_rect=${FRAME_WORK_RECT:-}
 if [[ -n $work_rect && ! $work_rect =~ ^[0-9]{1,5}(,[0-9]{1,5}){3}$ ]]; then die "FRAME_WORK_RECT has to be left,top,right,bottom."; fi
 if [[ $build == acad* && -z $work_rect ]]; then die "this build needs FRAME_WORK_RECT, for example 0,0,1920,1040."; fi
@@ -196,6 +200,9 @@ if [[ $trace == home ]]; then arguments+=' --enable-logging --log-file=C:\l4-web
     if [[ $product == autocad || $build == acad* ]]; then
         wine reg add 'HKCU\Control Panel\Desktop\WindowMetrics' /v BorderWidth /t REG_SZ /d 5 /f
     fi
+    if [[ $trace == frame ]]; then
+        wine reg add 'HKCU\Software\Wine\Debug' /v RelayInclude /t REG_SZ /f /d "$frame_calls"
+    fi
     wineserver -k || true
     wineserver -w
 ) >/dev/null
@@ -214,7 +221,7 @@ if [[ $product == autocad ]]; then
 fi
 export WINEDEBUG='err+all,fixme-all,+pid,trace+loaddll,trace+d3dkmt,warn+d3dkmt'
 if [[ $trace == home ]]; then WINEDEBUG+=',+timestamp,trace+wgl,warn+wgl,trace+process,warn+waylanddrv,warn+d3d'; fi
-if [[ $trace == frame ]]; then WINEDEBUG+=',trace+appbar,fixme+appbar,trace+uxtheme,fixme+uxtheme'; fi
+if [[ $trace == frame ]]; then WINEDEBUG+=",fixme+appbar,$program:+relay"; fi
 if [[ $trace == windows ]]; then WINEDEBUG+=',+timestamp,trace+waylanddrv,trace+cursor'; fi
 timeline=()
 if [[ $trace == time ]]; then
@@ -246,11 +253,11 @@ count() { grep -acE "$1" "$log" || true; }
     if [[ $product == inventor ]]; then echo "home arguments kept=$(grep -acF -- "$(printf '%s' "$arguments" | sed 's/\\/\\\\/g')" "$prefix/system.reg" || true)"
     echo "egl=$(sed -n '/^\[Software\\\\Wine\\\\AppDefaults\\\\Inventor.exe\\\\X11 Driver\]/,/^$/s/^"UseEGL"="\(.*\)"/\1/p' "$prefix/user.reg")"; fi
     echo "work_rect=${work_rect:--} border=$(sed -n '/^\[Control Panel\\\\Desktop\\\\WindowMetrics\]/,/^$/s/^"BorderWidth"="\(.*\)"/\1/p' "$prefix/user.reg") dxvk=$(count 'dxvk|DXVK') wined3d=$(count 'wined3d\.dll')"
-    if [[ $trace == frame ]]; then echo "asked: taskbar=$(count 'ABM_GETSTATE') hidden_bar=$(count 'ABM_GETAUTOHIDEBAR') composition=$(count 'IsCompositionActive')"; fi
     echo "loaded winewayland=$(count 'winewayland\.drv') winex11=$(count 'winex11\.drv')"
     echo "remote created=$(count 'd3dkmt_swapchain_create Created') opened=$(count 'd3dkmt_swapchain_open Opened') queued=$(count 'd3dkmt_swapchain_queue_present local') $(released)"
     echo "remote warnings=$(count 'warn:d3dkmt:d3dkmt_swapchain') host_exited=$(count 'Remote swapchain host exited') producer_gone=$(count 'Remote swapchain producer is gone')"
     echo "errors=$(count ':err:') unhandled=$(count 'Unhandled exception')"
-    grep -aoE ':err:[a-z0-9_]+:[A-Za-z0-9_]+' "$log" | sort | uniq -c | sort -rn | sed -n 1,8p || true
+    grep -aoE ':err:[^: ]+:[^ ]+' "$log" | sort | uniq -c | sort -rn | sed -n 1,8p || true
 } | tee "$logs/summary.txt"
+if [[ $trace == frame ]]; then python3 "$here/../winewayland-window-edges/frame-report.py" "$log" | tee "$logs/frame-report.txt" | cut -c1-1500; fi
 echo "logs=$logs"

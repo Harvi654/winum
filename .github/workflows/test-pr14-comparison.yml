@@ -22,8 +22,9 @@ jobs:
         # Run 52143726632 built pr14-core-8, step1 and step1-a16.
         # pr14-core-9: pr14-core-8 with GPU areas in the order of their windows, and without an endless wait. step3: step1 with the same.
         # Run 52148019161 built pr14-core-9 and step3.
+        # Run 52162003056 built step3-bar and step3-frame. step3-fit: step3-frame, and the graphics stay in their place when the window is maximized.
         # step3-bar: step3, and no taskbar that hides itself. step3-frame: that, and IsCompositionActive(). For the strip and the edges of AutoCAD.
-        variant: [step3-bar, step3-frame]
+        variant: [step3-fit]
     runs-on: ubuntu-24.04
     container: archlinux:base-devel
     timeout-minutes: 340
@@ -112,6 +113,10 @@ jobs:
               cp patches/candidates/"$candidate"/*.patch trial/
               cat patches/candidates/"$candidate"/series >> trial/series
             done
+          fi
+          if [[ $VARIANT == step3-fit ]]; then
+            cp patches/candidates/winewayland-crop-moves-clients/*.patch trial/
+            cat patches/candidates/winewayland-crop-moves-clients/series >> trial/series
           fi
           sed -i 's|wine_apply_patches "\$SRC" "\$HERE/patches"|wine_apply_patches "$SRC" "$HERE/trial"|' scripts/build-wine.sh
           grep -F 'wine_apply_patches "$SRC" "$HERE/trial"' scripts/build-wine.sh
