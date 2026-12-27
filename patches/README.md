@@ -20,9 +20,9 @@ is in [AGENTS.md](../AGENTS.md); each patch gets a page in `docs/patches/`.
 | Patches | From | Validated there |
 | --- | --- | --- |
 | the first 27 (`combase-…` to `winex11-xinput-bad-device`) | Autodesk-Inventor-for-Linux, `patches/*.patch` at commit `a41b275`, = its Wine release `wine-11.20-6` | Inventor 2026/2027 since October 2026 (release `wine-11.20-6`) |
-| the next 13 (`server-input-attachment-components` to `win32u-fixed-negative-mat2`) | Solidworks-for-Linux (private for now), its `patches/series` at `work` 2026-11-06 | SOLIDWORKS 2026 since late October 2026 |
-| A, B, C (`win32u-child-topmost-ignore`, `comctl32-themed-checkbox-buffered-paint`, `winex11-stale-map-activation`) | Solidworks-for-Linux, validated candidates (2026-11-02 to 11-05) | SOLIDWORKS 2026 |
-| the 17 `msi-*` feature-selection patches | Solidworks-for-Linux, written by Codex, cross-reviewed by Claude (2026-11-05) | SOLIDWORKS and Inventor installations |
+| the next 13 (`server-input-attachment-components` to `win32u-fixed-negative-mat2`) | Solidworks-on-Linux (private for now), its `patches/series` at `work` 2026-11-06 | SOLIDWORKS 2026 since late October 2026 |
+| A, B, C (`win32u-child-topmost-ignore`, `comctl32-themed-checkbox-buffered-paint`, `winex11-stale-map-activation`) | Solidworks-on-Linux, validated candidates (2026-11-02 to 11-05) | SOLIDWORKS 2026 |
+| the 17 `msi-*` feature-selection patches | Solidworks-on-Linux, written by Codex, cross-reviewed by Claude (2026-11-05) | SOLIDWORKS and Inventor installations |
 | `oleaut32-typelib-keep-released`, `opengl32-window-format-color-bits` | winum candidates (2026-11-06), cross-reviewed by Codex | Inventor 2026/2027 |
 
 Changed here since: `oleaut32-typedesc-pointee.patch` v2 (2026-11-06, no

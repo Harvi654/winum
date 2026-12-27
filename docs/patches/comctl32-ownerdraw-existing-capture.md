@@ -5,7 +5,7 @@
 *Status page. Levels as in winum's AGENTS.md. "Not recorded" means no result was written down, not that the check failed.*
 
 - **DLL:** `comctl32`
-- **Origin:** Solidworks-for-Linux (private for now), `patches/`
+- **Origin:** Solidworks-on-Linux (private for now), `patches/`
 - **In winum:** `patches/series` from winum-11.20-1
 
 ## Problem as the user saw it
@@ -53,13 +53,13 @@ None in the patch.
   2026-11-09. Not analysed yet. To do when SOLIDWORKS is picked up again:
   diff the L4-tested version against v2; check whether another patch of
   the series or a change between Wine 11.20 and 11.22 interferes
-  (`--trace-confirmation` in Solidworks-for-Linux,
+  (`--trace-confirmation` in Solidworks-on-Linux,
   `docs/wine-repro/confirmation-input/`); fix, then a real SOLIDWORKS L4.
   Meanwhile: Enter or the right-click menu confirms.
 
 ## Evidence
 
-Solidworks-for-Linux `docs/wine-repro/confirmation-input/README.md`; overview in `docs/patch-status.md`.
+Solidworks-on-Linux `docs/wine-repro/confirmation-input/README.md`; overview in `docs/patch-status.md`.
 
 ## History
 

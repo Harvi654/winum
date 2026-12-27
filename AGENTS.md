@@ -7,7 +7,7 @@ things are the way they are.
 
 Consumers (each pins a release and its SHA-256):
 - `Harvi654/Autodesk-Inventor-for-Linux` (public);
-- `Harvi654/Solidworks-for-Linux` (private for now).
+- `Harvi654/Solidworks-on-Linux` (private for now).
 Their own AGENTS.md / HANDOFF.md cover the programs; this file covers Wine.
 
 ## Layout (target; filled step by step)

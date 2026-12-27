@@ -5,7 +5,7 @@
 *Status page. Levels as in winum's AGENTS.md. "Not recorded" means no result was written down, not that the check failed.*
 
 - **DLL:** `win32u`
-- **Origin:** Solidworks-for-Linux (private for now), `patches/`
+- **Origin:** Solidworks-on-Linux (private for now), `patches/`
 - **In winum:** `patches/series` from winum-11.20-1
 
 ## Problem as the user saw it
@@ -47,5 +47,5 @@ In SOLIDWORKS series by the maintainer's instruction.
 
 ## Evidence
 
-Solidworks-for-Linux `docs/wine-repro/drawing-text/README.md`; overview in `docs/patch-status.md`.
+Solidworks-on-Linux `docs/wine-repro/drawing-text/README.md`; overview in `docs/patch-status.md`.
 

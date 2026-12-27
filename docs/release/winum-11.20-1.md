@@ -136,7 +136,7 @@ recorded under "Promotion record" below.
 ## After the release
 
 - Consumers: pin `winum-11.20-1` and its SHA-256 in
-  Autodesk-Inventor-for-Linux (and SOLIDWORKS-for-Linux when work there
+  Autodesk-Inventor-for-Linux (and Solidworks-on-Linux when work there
   resumes).
 - Deferred L4: SOLIDWORKS (server input, parseerror, wininet, header,
   owner-draw, mshtml, msi tree) and AutoCAD (urlmon x2).

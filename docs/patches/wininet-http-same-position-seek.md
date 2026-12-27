@@ -5,7 +5,7 @@
 *Status page. Levels as in winum's AGENTS.md. "Not recorded" means no result was written down, not that the check failed.*
 
 - **DLL:** `wininet`
-- **Origin:** Solidworks-for-Linux (private for now), `patches/`
+- **Origin:** Solidworks-on-Linux (private for now), `patches/`
 - **In winum:** `patches/series` from winum-11.20-1
 
 ## Problem as the user saw it
@@ -56,7 +56,7 @@ the candidate or change the production test marker.
 
 ## Evidence
 
-Solidworks-for-Linux `docs/wine-repro/wininet-body/same-position-seek.md`; overview in `docs/patch-status.md`.
+Solidworks-on-Linux `docs/wine-repro/wininet-body/same-position-seek.md`; overview in `docs/patch-status.md`.
 
 ## History
 

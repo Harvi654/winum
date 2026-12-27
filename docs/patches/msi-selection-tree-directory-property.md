@@ -5,7 +5,7 @@
 *Status page. Levels as in winum's AGENTS.md. "Not recorded" means no result was written down, not that the check failed.*
 
 - **DLL:** `msi`
-- **Origin:** Solidworks-for-Linux (private for now), `patches/`
+- **Origin:** Solidworks-on-Linux (private for now), `patches/`
 - **In winum:** `patches/series` from winum-11.20-1
 
 ## Accepted temporary exception (maintainer decision, 2026-11-10)
@@ -73,7 +73,7 @@ See [measurement state](../wine-repro/msi-selection-tree-directory-property/READ
 
 ## Evidence
 
-Solidworks-for-Linux `docs/wine-repro/msi-feature-map/README.md`; overview in `docs/patch-status.md`.
+Solidworks-on-Linux `docs/wine-repro/msi-feature-map/README.md`; overview in `docs/patch-status.md`.
 
 
 ## Original proposal (2026-11-10), now accepted: native UI automation gap
