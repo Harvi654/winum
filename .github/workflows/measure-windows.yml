@@ -4,7 +4,7 @@ on:
     branches: ['topic/compatibility-guide']
     paths:
       - '.github/workflows/measure-windows.yml'
-      - 'docs/wine-repro/windows-measure-frame-2026-12-27/run-measure.bat'
+      - 'docs/wine-repro/windows-measure-border-2026-12-27/run-measure.bat'
       - 'docs/wine-repro/winewayland-window-edges/frame-state.c'
       - 'docs/wine-repro/winewayland-window-shape-input/under-cursor.c'
 permissions:
@@ -25,16 +25,16 @@ jobs:
           mkdir dist
           cd docs/wine-repro
           for arch in x86_64:64 i686:32; do
-            for version in 5 6; do
-              ${arch%:*}-w64-mingw32-gcc -O2 -Wall -Werror -Wl,--major-subsystem-version,$version,--minor-subsystem-version,1 -o ../../dist/frame$version-${arch#*:}.exe winewayland-window-edges/frame-state.c -lgdi32 -lshell32
+            for version in 5.2 6.0 6.1 6.2 10.0; do
+              ${arch%:*}-w64-mingw32-gcc -O2 -Wall -Werror -Wl,--major-subsystem-version,${version%.*},--minor-subsystem-version,${version#*.} -o ../../dist/frame$version-${arch#*:}.exe winewayland-window-edges/frame-state.c -lgdi32 -lshell32
             done
           done
           # Not for Windows: under-cursor.sh runs it next to Inventor.
           x86_64-w64-mingw32-gcc -O2 -Wall -Werror -o ../../dist/under-cursor64.exe winewayland-window-shape-input/under-cursor.c -lgdi32
-          cp windows-measure-frame-2026-12-27/{README.md,run-measure.bat} ../../dist/
+          cp windows-measure-border-2026-12-27/{README.md,run-measure.bat} ../../dist/
           cd ../../dist && sha256sum * > SHA256SUMS && cat SHA256SUMS
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: windows-measure-frame
+          name: windows-measure-border
           path: dist/
           if-no-files-found: error

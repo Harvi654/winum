@@ -41,7 +41,7 @@ build. The answer about the composition is right now, but it isn't what AutoCAD'
 | IsCompositionActive() | yes, the last error isn't touched | no, error 120 | corrected |
 | DwmGetColorizationColor() | succeeds, opaque | E_NOTIMPL | open |
 | frame, program made for Windows XP | SM_CXFRAME 8, padding 0 | 4 and 0 | l4.sh sets 8 for AutoCAD |
-| frame, program made for Windows 7 | SM_CXFRAME 4, padding **4** | 4 and 0 | open: Wine doesn't tell the two apart |
+| frame, program made for Windows 7 | SM_CXFRAME 4, padding **4** | 4 and 0 | on trial, see below |
 | DWMWA_EXTENDED_FRAME_BOUNDS, restored | 7, 0, 7, 7 inside of the window | the whole window | open |
 | taskbar | 40 high, or 32 | 1 high | open |
 | edges of a window whose client area is the whole window | client everywhere | the same | |
@@ -64,11 +64,26 @@ Seen in the same runs: a white strip at the right, or the whole Start page moved
 ## What AutoCAD asks
 
 `L4_TRACE=frame` with [frame-report.py](frame-report.py): from Wine's `+relay`, limited to 24 entries of functions of Windows, for the program only. It prints which of them were called while WM_NCCALCSIZE was handled, what they returned, what WM_NCHITTEST answered,
-and whether a click on an edge became WM_SYSCOMMAND. Tried with edge-drag.exe. The maintainer saw the cursor change at a few places, with no effect of dragging: the last part is for that. AutoCAD: not run yet.
+and whether a click on an edge became WM_SYSCOMMAND. Tried with edge-drag.exe. The maintainer saw the cursor change at a few places, with no effect of dragging: the last part is for that.
+
+**AutoCAD, 2026-12-27, step3-frame.** Its main window, 482 times WM_NCCALCSIZE:
+
+| | calls |
+| --- | --- |
+| restored, 477 times | IsZoomed(), SystemParametersInfoW( SPI_GETNONCLIENTMETRICS ), GetSystemMetrics( SM_CYCAPTION ) |
+| maximized, 3 times | IsZoomed(), GetMonitorInfoW(), SHAppBarMessage( ABM_GETSTATE ), and the same |
+
+- So the strip did depend on ABM_GETSTATE, and only the maximized window asks for it.
+- Nothing of dwmapi, and not IsCompositionActive(). The patch for that one doesn't matter for AutoCAD's frame.
+- WM_NCHITTEST of the main window: client, 94 times, never an edge. No WM_NCLBUTTONDOWN. As its children cover it, as was known.
+- WM_SYSCOMMAND SC_SIZE for the **upper** edge came 8 times, and the window was resized, the maintainer says. That is a child window that has this edge itself, and it explains why Windows has 0 points there.
+
+**The conclusion:** the numbers of SPI_GETNONCLIENTMETRICS are the only ones that can make 4 points out of nothing here. Windows has iPaddedBorderWidth 4, Wine 0 with any setting. [win32u-padded-border](../../../patches/candidates/win32u-padded-border/README.md), build step3-edge.
 
 ## Open
 
-- The edges, see above. The upper one has 0 points in Windows too, how it is dragged there isn't known.
+- The edges, until step3-edge was run. The upper one works, but the maintainer says that it is hard to hit.
+- The first run of the day wrote 4413 lines `d3d12_command_allocator_Release` from vkd3d-proton, no other run did.
 - An owned window without a surface of its own on the desktop (a palette, a shadow) gets its place from the same part of its owner. Whether it stays behind too isn't measured.
 - After maximizing, a white area is seen for a moment.
 - Inventor, 144 DPI.

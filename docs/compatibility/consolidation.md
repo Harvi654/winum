@@ -32,6 +32,7 @@ A21 and A22, pr14-core-7 for Inventor. **One combined build on 11.23 that keeps 
 | step3-bar | as step3 | as -7 | and explorer-taskbar-not-hidden | the white strip at the bottom of AutoCAD |
 | step3-frame | as step3 | as -7 | and uxtheme-composition-active too | and its edges |
 | step3-fit | as step3 | as -7 | as step3-frame, and winewayland-crop-moves-clients | the graphics beside their place after maximizing |
+| step3-edge | as step3 | as -7 | as step3-fit, and win32u-padded-border | the edges of AutoCAD, on trial |
 
 **None of them is the combined build.** pr14-core-7 has 3 of the 22 AutoCAD patches, and the released
 winewayland-client-subsurface-zorder v3 is taken out of it, because B02 and B03 change the same functions. AutoCAD is expected
@@ -90,7 +91,7 @@ Agreed on 2026-12-27. Each step is built and tested by itself, and gets worse th
 | 3 | **One solution for order, visibility and lifetime of GPU surfaces**, from v3, A01, B02, B03 and, if its cases remain, A09 | [rules and questions](surface-ownership.md) written, and a [test](../wine-repro/winewayland-child-order/README.md): **v3 has the order right and B02 the covering, neither has both.** 12 of 80 points are wrong with pr14-core-8, 4 with v3. [First version](../../patches/candidates/winewayland-client-surface-order/README.md) that has both: 3, and these belong to step 4. **Found on the way:** pr14-core-8 hangs when windows change while they draw, and threads that draw into a covered window [stop](../../patches/candidates/winewayland-gl-hidden-swap/README.md). Both corrected in pr14-core-9 and step3, both programs run well with step3. Windows [measured](../wine-repro/windows-measure-order-2026-12-27/README.md). A09 is open |
 | 4 | **Clipping** of OpenGL (A02, A03) and Vulkan (A10, A11), on the same visible region | |
 | 5 | **Owned windows**: popups from B04 with nearest-visible-owner-v3, dialogs with a caption | the dialog has a [reproducer](../wine-repro/winewayland-dialog-owner/README.md) |
-| 6 | **Maximized size, DPI, dragging the edges**, from B10. No size given by hand | taken forward, it is all that is left in AutoCAD. [Two wrong answers of Wine found](../wine-repro/winewayland-window-edges/README.md), a trial for each. **The strip at the bottom is gone** (2026-12-27). A third, graphics beside their place, is corrected in step3-fit. The edges are open |
+| 6 | **Maximized size, DPI, dragging the edges**, from B10. No size given by hand | taken forward, it is all that is left in AutoCAD. [Two wrong answers of Wine found](../wine-repro/winewayland-window-edges/README.md), a trial for each. **The strip at the bottom is gone** (2026-12-27). A third, graphics beside their place, is corrected in step3-fit. The edges: a trial, step3-edge |
 | 7 | **All tests** on KDE/AMD and Hyprland/NVIDIA, both programs | |
 | 8 | **Review of the whole series** by somebody who did not write it | |
 | 9 | **Wine 12.0**, and the tests again. Only then patches/series and a release | |

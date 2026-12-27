@@ -69,4 +69,4 @@ DirectX 12, then the same as in the runs before.
 
 What step3 has over pr14-core-7 is the order, the wait with a limit, A04, A15, A16, A20, A21 and A22. Which of them ends the standing still wasn't separated. menu A and the command line are covered windows that draw, so the wait is the first suspect **[?]**.
 
-To be explained: AutoCAD ended with code 96 twice and with 0 once, closing looked normal each time. The first run of step3-frame had 4480 lines with an error, the others 63; which ones isn't known, l4.sh now names them.
+To be explained: AutoCAD ended with code 96 twice and with 0 once, closing looked normal each time. The first run of step3-frame had 4480 lines with an error, the others 63 to 76. 4413 of them are d3d12_command_allocator_Release of vkd3d-proton.

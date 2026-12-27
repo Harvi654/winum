@@ -1,6 +1,7 @@
 /* Can a window be made larger by dragging each of its edges and corners?
  *
- * edge-drag.exe [standard | own]    standard: frame of the system. own: the program draws its frame, 4 points left, right and bottom, none on top
+ * edge-drag.exe [standard | own | asked]    standard: frame of the system. own: the program draws its frame, 4 points left, right and bottom, none on top
+ *                                           asked: the same, with iPaddedBorderWidth of the system in the place of 4, and the system finds the edges. Only three can be dragged
  *
  * edge-drag.py holds the mouse. For each edge the program prints where to press, waits, and prints how the size has changed.
  *
@@ -9,7 +10,8 @@
 #include <stdio.h>
 #include <string.h>
 
-static BOOL own;
+static BOOL own, asked;
+static int side = 4;
 static int sizing, hittest;
 
 static LRESULT CALLBACK proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
@@ -21,12 +23,12 @@ static LRESULT CALLBACK proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
     {
     case WM_NCCALCSIZE:
         if (!own || !wp || IsZoomed(hwnd)) break;
-        ((NCCALCSIZE_PARAMS *)lp)->rgrc[0].left += 4;
-        ((NCCALCSIZE_PARAMS *)lp)->rgrc[0].right -= 4;
-        ((NCCALCSIZE_PARAMS *)lp)->rgrc[0].bottom -= 4;
+        ((NCCALCSIZE_PARAMS *)lp)->rgrc[0].left += side;
+        ((NCCALCSIZE_PARAMS *)lp)->rgrc[0].right -= side;
+        ((NCCALCSIZE_PARAMS *)lp)->rgrc[0].bottom -= side;
         return 0;
     case WM_NCHITTEST:
-        if (!own || IsZoomed(hwnd)) break;
+        if (!own || asked || IsZoomed(hwnd)) break;
         GetWindowRect(hwnd, &r);
         x = (short)LOWORD(lp) < r.left + 4 ? 0 : (short)LOWORD(lp) >= r.right - 4 ? 2 : 1;
         y = (short)HIWORD(lp) < r.top + 4 ? 0 : (short)HIWORD(lp) >= r.bottom - 4 ? 2 : 1;
@@ -69,7 +71,15 @@ int main(int argc, char **argv)
     int i, bad = 0;
     HWND hwnd;
 
-    own = argc > 1 && !strcmp(argv[1], "own");
+    asked = argc > 1 && !strcmp(argv[1], "asked");
+    own = asked || (argc > 1 && !strcmp(argv[1], "own"));
+    if (asked)
+    {
+        NONCLIENTMETRICSW ncm = {sizeof(ncm)};
+        SystemParametersInfoW(SPI_GETNONCLIENTMETRICS, sizeof(ncm), &ncm, 0);
+        side = ncm.iPaddedBorderWidth;
+        printf("iBorderWidth=%d iPaddedBorderWidth=%d SM_CXFRAME=%d SM_CXPADDEDBORDER=%d\n", ncm.iBorderWidth, side, GetSystemMetrics(SM_CXFRAME), GetSystemMetrics(92));
+    }
     RegisterClassA(&wc);
     hwnd = CreateWindowA("edge-drag", "edge-drag", WS_OVERLAPPEDWINDOW | WS_VISIBLE, 200, 200, 400, 300, 0, 0, 0, 0);
     for (i = 0; i < 8; i++)

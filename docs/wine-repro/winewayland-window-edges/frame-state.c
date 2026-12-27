@@ -18,6 +18,8 @@ static BOOL (WINAPI *pDwmDefWindowProc)(HWND, UINT, WPARAM, LPARAM, LRESULT *);
 static BOOL (WINAPI *pIsCompositionActive)(void);
 static BOOL (WINAPI *pIsAppThemed)(void);
 static BOOL (WINAPI *pIsThemeActive)(void);
+static BOOL (WINAPI *pSystemParametersInfoForDpi)(UINT, UINT, void *, UINT, UINT);
+static int (WINAPI *pGetSystemMetricsForDpi)(int, UINT);
 
 static void pump(DWORD ms)
 {
@@ -81,10 +83,18 @@ static void hits(HWND hwnd)
 }
 
 static BOOL own_frame;
+static int padding; /* the frame of the last kind of window: iPaddedBorderWidth left, right and below */
 
 static LRESULT CALLBACK proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
 {
-    if (own_frame && msg == WM_NCCALCSIZE && wp) return 0;
+    if (own_frame && msg == WM_NCCALCSIZE && wp)
+    {
+        RECT *rect = ((NCCALCSIZE_PARAMS *)lp)->rgrc;
+        rect->left += padding;
+        rect->right -= padding;
+        rect->bottom -= padding;
+        return 0;
+    }
     return DefWindowProcA(hwnd, msg, wp, lp);
 }
 
@@ -107,6 +117,7 @@ int main(void)
     HRESULT hr;
     RECT r;
     UINT i;
+    int padded;
 
     pDwmGetWindowAttribute = (void *)GetProcAddress(dwm, "DwmGetWindowAttribute");
     pDwmIsCompositionEnabled = (void *)GetProcAddress(dwm, "DwmIsCompositionEnabled");
@@ -116,12 +127,27 @@ int main(void)
     pIsCompositionActive = (void *)GetProcAddress(ux, "IsCompositionActive");
     pIsAppThemed = (void *)GetProcAddress(ux, "IsAppThemed");
     pIsThemeActive = (void *)GetProcAddress(ux, "IsThemeActive");
+    pSystemParametersInfoForDpi = (void *)GetProcAddress(GetModuleHandleA("user32.dll"), "SystemParametersInfoForDpi");
+    pGetSystemMetricsForDpi = (void *)GetProcAddress(GetModuleHandleA("user32.dll"), "GetSystemMetricsForDpi");
     SetProcessDPIAware();
 
     printf("subsystem %u.%u, dpi %d\n", nt->OptionalHeader.MajorSubsystemVersion, nt->OptionalHeader.MinorSubsystemVersion, GetDeviceCaps(GetDC(0), LOGPIXELSX));
     for (i = 0; i < ARRAYSIZE(metrics); i++) printf(" %s=%d", metrics[i].name, GetSystemMetrics(metrics[i].index));
     SystemParametersInfoA(SPI_GETNONCLIENTMETRICS, sizeof(ncm), &ncm, 0);
     printf("\n iBorderWidth=%d iPaddedBorderWidth=%d iCaptionHeight=%d\n", ncm.iBorderWidth, ncm.iPaddedBorderWidth, ncm.iCaptionHeight);
+    padded = ncm.iPaddedBorderWidth;
+    ncm.cbSize = sizeof(ncm) - sizeof(int);
+    ncm.iPaddedBorderWidth = 0xcccc;
+    if (SystemParametersInfoA(SPI_GETNONCLIENTMETRICS, ncm.cbSize, &ncm, 0)) printf(" without the last field: iBorderWidth=%d iPaddedBorderWidth=%x\n", ncm.iBorderWidth, ncm.iPaddedBorderWidth);
+    for (i = 96; i <= 192; i += 48)
+    {
+        NONCLIENTMETRICSW ncmw = {sizeof(ncmw)};
+        if (pSystemParametersInfoForDpi && pGetSystemMetricsForDpi && pSystemParametersInfoForDpi(SPI_GETNONCLIENTMETRICS, sizeof(ncmw), &ncmw, 0, i))
+            printf(" for dpi %u: iBorderWidth=%d iPaddedBorderWidth=%d CXFRAME=%d CXPADDEDBORDER=%d CXFIXEDFRAME=%d\n", i, ncmw.iBorderWidth, ncmw.iPaddedBorderWidth,
+                   pGetSystemMetricsForDpi(SM_CXFRAME, i), pGetSystemMetricsForDpi(92, i), pGetSystemMetricsForDpi(SM_CXDLGFRAME, i));
+    }
+    printf(" CXFULLSCREEN=%d CXMIN=%d CYMIN=%d CXMAXTRACK=%d CYMAXTRACK=%d CXVIRTUALSCREEN=%d\n", GetSystemMetrics(SM_CXFULLSCREEN), GetSystemMetrics(SM_CXMIN), GetSystemMetrics(SM_CYMIN),
+           GetSystemMetrics(SM_CXMAXTRACK), GetSystemMetrics(SM_CYMAXTRACK), GetSystemMetrics(SM_CXVIRTUALSCREEN));
     SystemParametersInfoA(SPI_GETWORKAREA, 0, &r, 0);
     printf(" work area %ld,%ld,%ld,%ld\n", r.left, r.top, r.right, r.bottom);
     for (i = 0; i < ARRAYSIZE(styles); i++)
@@ -151,14 +177,15 @@ int main(void)
            bar.hWnd ? "yes" : "no", FindWindowA("Shell_TrayWnd", NULL) ? "yes" : "no");
 
     RegisterClassA(&wc);
-    for (i = 0; i < 4; i++)
+    for (i = 0; i < 5; i++)
     {
-        static const char *names[] = {"thick frame and caption", "the client is the whole window", "the same, frame extended by 1", "popup with a thick frame"};
+        static const char *names[] = {"thick frame and caption", "the client is the whole window", "the same, frame extended by 1", "popup with a thick frame", "iPaddedBorderWidth left, right and below, nothing above"};
         HWND hwnd = CreateWindowA("frame-state", "frame-state", i == 3 ? WS_POPUP | WS_THICKFRAME : WS_OVERLAPPEDWINDOW, 100, 100, 600, 400, 0, 0, 0, 0);
         int margins[4] = {1, 1, 1, 1};
 
         printf("%s\n", names[i]);
-        own_frame = i == 1 || i == 2;
+        own_frame = i == 1 || i == 2 || i == 4;
+        padding = i == 4 ? padded : 0;
         if (i == 2 && pDwmExtendFrameIntoClientArea) pDwmExtendFrameIntoClientArea(hwnd, margins);
         SetWindowPos(hwnd, 0, 0, 0, 0, 0, SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER);
         ShowWindow(hwnd, SW_SHOW);

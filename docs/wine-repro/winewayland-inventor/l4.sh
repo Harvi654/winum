@@ -21,6 +21,7 @@
 #          step3-bar  step3 without the claim that the taskbar hides itself, for the strip at the bottom
 #          step3-frame  the same, and one answer about the composition of the desktop, for the edges
 #          step3-fit  the same, and the graphics stay in their place when the window is maximized
+#          step3-edge  the same, and the frame of a window has the padding that Windows gives it, for the edges
 #          acad       the reference of AutoCAD, 9b6b87c
 #          acad-edit  the same with the two patches for EDIT, 8190ece
 # DRIVER   x11 | wayland
@@ -44,7 +45,7 @@
 # project makes for X11, to see the empty Home page again.
 set -euo pipefail
 umask 077
-usage() { sed -n '4,44p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
+usage() { sed -n '4,45p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
 [[ $# == 4 ]] || usage
 root=$(realpath "$1") build=$2 driver=$3 webview=$4
 [[ $driver == x11 || $driver == wayland ]] || usage
@@ -200,7 +201,11 @@ if [[ $trace == home ]]; then arguments+=' --enable-logging --log-file=C:\l4-web
         wine reg add 'HKCU\Software\Wine\AppDefaults\msedgewebview2.exe\X11 Driver' /v EmulateModeset /t REG_SZ /d n /f
     fi
     # Part of the trial that acad and acad-edit were made in.
-    if [[ $product == autocad || $build == acad* ]]; then
+    if [[ $build == step3-edge ]]; then
+        # This build has the width of the frame of Windows itself.
+        wine reg delete 'HKCU\Control Panel\Desktop\WindowMetrics' /v BorderWidth /f 2>/dev/null || true
+        wine reg delete 'HKCU\Control Panel\Desktop\WindowMetrics' /v PaddedBorderWidth /f 2>/dev/null || true
+    elif [[ $product == autocad || $build == acad* ]]; then
         wine reg add 'HKCU\Control Panel\Desktop\WindowMetrics' /v BorderWidth /t REG_SZ /d 5 /f
     fi
     if [[ $trace == frame ]]; then
