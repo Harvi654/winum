@@ -19,7 +19,7 @@ experiments on 11.23, not all patches in full. That is still needed before any a
 | 9b6b87c (fallback) | A01–A20 | only as A17, A18, A19 | none | reference for AutoCAD |
 | pr14 | A17, A18 (the same files) | B01–B04, B06–B13 | RGB10 | reference for Inventor |
 | core (k1-host-exit-v8) | A01, A09, A17, A19 | B01 (is A17) | core | tests of the core only |
-| pr14-core, -2 to -6 | A17, A18, and A19 inside of the core | B01–B04, B06–B11, B13 | core, RGB10; -2: four fixes; -3: two of them newer; -4: resize v2 and rare failures; -5: windows of another process, own images; -6: leaks and a hang after failures | which presenter is better, in Inventor. **pr14-core-6 is the reference for Inventor**, -5 until it ran |
+| pr14-core, -2 to -6 | A17, A18, and A19 inside of the core | B01–B04, B06–B11, B13 | core, RGB10; -2: four fixes; -3: two of them newer; -4: resize v2 and rare failures; -5: windows of another process, own images; -6: leaks and a hang after failures | which presenter is better, in Inventor. **pr14-core-6 is the reference for Inventor** (2026-12-27: the Home page is right, DirectX 11 and 12) |
 
 **None of them is the combined build.** pr14-core-6 has 3 of the 22 AutoCAD patches, and the released
 winewayland-client-subsurface-zorder v3 is taken out of it, because B02 and B03 change the same functions. AutoCAD is expected
@@ -65,7 +65,7 @@ plan does not change. AutoCAD 2027 is reported to work in Neutron already. First
 
 ## Order of work
 
-1. Finish what runs: pr14-core-6 in Inventor (pr14-core-5 fixed the Home page). Then no new fixes for single symptoms; new findings go on the list.
+1. Done: pr14-core-6 in Inventor, the Home page is right. The stutter of the first rectangle is only being measured. From here no new fixes for single symptoms; new findings go on the list.
 2. Review of C.
 3. Baseline, no code: both references (9b6b87c and pr14-core-6) with **both** programs and the same short list of
    steps. This shows which side solves what, instead of guessing from descriptions.

@@ -22,11 +22,12 @@
 # From the environment: L4_SOURCE_PREFIX (~/.wine-inventor2027), L4_PROJECT
 # (~/inventor-on-linux), L4_DIRECTORY (~/winum-l4, for another disk).
 # L4_TRACE=home also records what home-report.py needs, L4_TRACE=windows what
-# window-report.py needs. Not for timing. L4_EGL=N keeps the setting that the
+# window-report.py needs. Not for timing. L4_TRACE=time records what
+# timeline-report.py needs, with little effect on the speed; it needs gcc. L4_EGL=N keeps the setting that the
 # project makes for X11, to see the empty Home page again.
 set -euo pipefail
 umask 077
-usage() { sed -n '4,26p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
+usage() { sed -n '4,27p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
 [[ $# == 4 ]] || usage
 root=$(realpath "$1") build=$2 driver=$3 webview=$4
 [[ $driver == x11 || $driver == wayland ]] || usage
@@ -38,7 +39,9 @@ source_prefix=${L4_SOURCE_PREFIX:-$HOME/.wine-inventor$year}
 project=${L4_PROJECT:-$HOME/inventor-on-linux}
 base=${L4_DIRECTORY:-$HOME/winum-l4}
 trace=${L4_TRACE:-}
+here=$(dirname "$(realpath "$0")")
 die() { echo "STOP: $*" >&2; exit 1; }
+if [[ $trace == time ]] && ! command -v gcc >/dev/null; then die "L4_TRACE=time needs gcc: sudo pacman -S gcc"; fi
 
 case $build in
     control) ;;
@@ -155,9 +158,15 @@ export WINEDLLOVERRIDES='winemenubuilder.exe=d'  # no menu entries for the copy
 export WINEDEBUG='err+all,fixme-all,+pid,trace+loaddll,trace+d3dkmt,warn+d3dkmt'
 if [[ $trace == home ]]; then WINEDEBUG+=',+timestamp,trace+wgl,warn+wgl,trace+process,warn+waylanddrv,warn+d3d'; fi
 if [[ $trace == windows ]]; then WINEDEBUG+=',+timestamp,trace+waylanddrv,trace+cursor'; fi
+timeline=()
+if [[ $trace == time ]]; then
+    gcc -shared -fPIC -O2 -o "$logs/timeline.so" "$here/timeline.c"
+    timeline=(env "LD_PRELOAD=$logs/timeline.so" TIMELINE_PROGRAM=Inventor.exe "TIMELINE_DIRECTORY=$logs"
+        "TIMELINE_GET_MESSAGE=$(awk '$2 == "get_message" {print $1}' "$here/requests-11.23.txt")")
+fi
 echo "Starting Inventor: build=$build driver=$driver webview=$webview. Close Inventor to finish the test."
 start=$(date +%s) rc=0
-bash "$project/scripts/launch-inventor.sh" > "$logs/launcher.txt" 2>&1 || rc=$?
+"${timeline[@]}" bash "$project/scripts/launch-inventor.sh" > "$logs/launcher.txt" 2>&1 || rc=$?
 
 if [[ -f $page_log ]]; then mv "$page_log" "$logs/webview.log"; fi
 sed -i '/:trace:/d' "$logs/launcher.txt"  # they are in the Inventor log too

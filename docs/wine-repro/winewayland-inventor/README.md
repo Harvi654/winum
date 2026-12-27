@@ -396,6 +396,41 @@ DirectX 12 in both runs, confirmed. KDE Plasma on Wayland, AMD RADV, 144 DPI, `g
   100 ms, and is made again. That it is the same thing in Inventor is a hypothesis.
 - The strip: 1920x1040 from the compositor, the window 1928x1048, as before.
 
+### pr14-core-6, 2026-12-27
+
+KDE Plasma on Wayland, AMD RADV, 144 DPI, `gl`, no trace. Reported by the maintainer: tried with DirectX 11 and with DirectX 12.
+
+| Seconds | Swapchains created / opened | Frames queued / host_release_calls | Result |
+| --- | --- | --- | --- |
+| 311 | 51 / 51 | 547 / 547 | changes between the Home page and a part are right with both |
+| 164 | 18 / 17 | 641 / 641 | **the first rectangle stutters with both**, while its second point is dragged |
+
+So the trace was not the cause of the stutter with pr14-core-5, and neither DirectX 12 nor vkd3d-proton is alone. busy-report.py, 15 s of dragging, twice (vkd3d_queue was there, so
+both with DirectX 12):
+
+| | average | highest half second |
+| --- | --- | --- |
+| main thread of Inventor | 40%, 33% | 70%, 66% |
+| wineserver | 22%, 24% | 33%, 41% |
+| kwin_wayland | 10%, 8% | 16%, 14% |
+| graphics card | about 8% | 16% |
+
+Nothing is at its limit alone, and the graphics card is idle. The main thread waits in about half of the samples. Together, the main thread and wineserver reach 100% in the busiest
+half seconds, as if the one mostly waits for the other. **Hypothesis:** each mouse move makes very many requests to wineserver. timeline-report.py is to show which, and whether they are the stutter
+at all.
+
+### timeline-report.py
+
+    export L4_TRACE=time
+    bash docs/wine-repro/winewayland-inventor/l4.sh WORK_DIRECTORY pr14-core-6 wayland gl
+    python3 docs/wine-repro/winewayland-inventor/timeline-report.py "$L4_DIRECTORY/logs"      in a second terminal, while dragging
+
+[timeline.c](timeline.c) is loaded next to Wine and looks at the clock before and after each request, wait and sleep of the main thread of Inventor. The report splits the time from one
+mouse move to the next one into computing, requests to wineserver by name, and waits, for the steps of 50 ms and longer and for the short ones.
+
+Checked with [timeline-test.c](timeline-test.c), a program with known pauses, in the container: 100 requests a step were counted as 100, a sleep of 80 ms as 80 ms, a wait of 80 ms for a lock as a
+futex of 80 ms, and 80 ms of work as computing. What it does not see: which function of Inventor asked, and other threads.
+
 ### busy-report.py
 
     python3 docs/wine-repro/winewayland-inventor/busy-report.py [SECONDS [DELAY]]
@@ -408,7 +443,7 @@ nobody is, they wait for each other or for the graphics card. It needs no other 
 
 | Problem | Reported | State |
 | --- | --- | --- |
-| The first rectangle of the first sketch stalls under fast mouse moves (pr14, pr14-core) | 2026-12-26 | not seen with pr14-core-3, one run. **Again with pr14-core-5**, slow and stuttering, in a run with a trace. Cause not known, busy-report.py is to measure it |
+| The first rectangle of the first sketch stalls under fast mouse moves (pr14, pr14-core) | 2026-12-26 | not seen with pr14-core-3, one run. **Again with pr14-core-5 and -6**, DirectX 11 and 12, also without a trace. Cause not known, timeline-report.py is to measure it |
 | A cross in the middle of the window for a moment at Extrude and Hole | 2026-12-26 | gone with pr14-core-3 (winewayland-nearest-visible-owner-v2), one run |
 | core only: a rectangle jumps back near 0,0 while drawn | 2026-12-26 | not seen with pr14, not looked at |
 | core only: from a part back to Home the window hangs in between | 2026-12-26 | not reported again since the Home page works |
