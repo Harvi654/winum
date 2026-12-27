@@ -131,8 +131,14 @@ def report_events(path, first, last, steps):
     for pause, own, start, _ in sorted(breaks, reverse=True)[:8]:
         print(f"    at {(start - first) / 1e6:5.1f} s  {pause / 1000:4.0f} ms, by the time of the compositor {own / 1000:.0f} ms")
     slow = [s for s in steps if s[1] >= 50000]
-    print(f"  of the {len(slow)} steps of 50 ms and longer, {sum(between(times, s[0] - s[1] + 5000, s[0] - 5000) <= 1 for s in slow)} had no move from the compositor in between")
-    print("-- new images of each surface")
+    lost = sum(found["D"])
+    if lost or found["P"]:
+        print(f"  steps of 50 ms and longer without a move from the compositor: inconclusive, {lost} lines were lost" + (" and a pointer was not recorded" if found["P"] else ""))
+    else:
+        inside = [between(times, s[0] - s[1] + 5000, s[0] - 5000) for s in slow]
+        print(f"  of the {len(slow)} steps of 50 ms and longer, {inside.count(0)} had no move from the compositor in between, {inside.count(1)} had one, "
+              f"{len(inside) - inside.count(0) - inside.count(1)} had more")
+    print("-- new images that were given to each surface. Whether and when the compositor showed them is not known")
     surfaces = collections.defaultdict(list)
     for when, surface, tid in found["I"]:
         surfaces[surface, tid].append(when)
@@ -153,7 +159,7 @@ def report_events(path, first, last, steps):
     for when, waited, caller, holder, taken, held in sorted(found["L"], key=lambda x: -int(x[1]))[:8]:
         print(f"    at {(when - first) / 1e6:5.1f} s  {int(waited) / 1000:.0f} ms at winewayland.so+{caller}. {thread(holder)} had it for {int(held) / 1000:.0f} ms, from +{taken}")
     if found["D"]:
-        print(f"lost lines={sum(found['D'])} (whole file)")
+        print(f"lost lines={lost} (whole file). The numbers of moves, images and waits above are too low by some of them, and a pause may be one")
 
 
 def report(path, first, last):

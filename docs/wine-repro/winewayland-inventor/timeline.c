@@ -17,6 +17,7 @@
  *   I time surface thread             a surface got a new image. surface: its number, not its name
  *   L time waited caller holder caller held    a thread waited for more than 2 ms for a lock of winewayland.so. holder: the thread that had it,
  *                                     the second caller: where it took it, held: for how long it had it then
+ *   P time                            there is a pointer whose moves are not recorded
  *   D number                          so many lines were lost
  * No text, names or contents of windows are recorded. The layout of the messages is that of Wine 11.23. */
 #define _GNU_SOURCE
@@ -419,7 +420,8 @@ EXPORT int poll( struct pollfd *fds, nfds_t count, int timeout )
     return ret;
 }
 
-/* futexes: critical sections, and waits of vkd3d-proton and DXVK */
+/* futexes: critical sections, and waits of vkd3d-proton and DXVK. How many arguments there are depends on the number. All six are read and passed on, as syscall() of glibc
+ * does it on x86_64: the ones that the caller did not give are whatever is in the registers and in one place of its stack, and the kernel does not look at them. */
 EXPORT long syscall( long number, ... )
 {
     static long (*next)( long, ... );
@@ -464,8 +466,9 @@ static int find_driver( struct dl_phdr_info *info, size_t size, void *address )
     return 1;
 }
 
-/* the functions of wl_pointer_listener: enter, leave, motion, and eight more up to version 9 of the protocol */
-static void (*pointer_listener[11])(void);
+/* The functions of wl_pointer_listener: enter, leave, motion, and eight more up to version 9 of the protocol. A seat can lose its pointer and get another one, the driver uses
+ * the same functions for it. */
+static void (*pointer_listener[11])(void), (*hooked_listener[11])(void);
 
 static void pointer_motion( void *data, void *pointer, unsigned int stamp, int x, int y )
 {
@@ -482,13 +485,17 @@ EXPORT int wl_proxy_add_listener( void *proxy, void (**listener)(void), void *da
 
     if (!next) next = wayland( "wl_proxy_add_listener" );
     if (!get_class) get_class = wayland( "wl_proxy_get_class" );
-    if (state == 2 && !strcmp( get_class( proxy ), "wl_pointer" ) && !pointer_listener[2])
+    if (state == 2 && !strcmp( get_class( proxy ), "wl_pointer" ))
     {
-        dl_iterate_phdr( find_driver, (void *)listener[2] );
-        memcpy( pointer_listener, listener, sizeof(pointer_listener) );
-        listener = malloc( sizeof(pointer_listener) );
-        memcpy( listener, pointer_listener, sizeof(pointer_listener) );
-        listener[2] = (void (*)(void))pointer_motion;
+        if (!pointer_listener[2])
+        {
+            dl_iterate_phdr( find_driver, (void *)listener[2] );
+            memcpy( pointer_listener, listener, sizeof(pointer_listener) );
+            memcpy( hooked_listener, listener, sizeof(pointer_listener) );
+            hooked_listener[2] = (void (*)(void))pointer_motion;
+        }
+        if (!memcmp( listener, pointer_listener, sizeof(pointer_listener) )) listener = hooked_listener;
+        else event( "P %lld\n", now_us() );     /* moves of this one are not seen */
     }
     return next( proxy, listener, data );
 }
@@ -516,44 +523,60 @@ __asm__( ".text\n.globl wl_proxy_marshal_flags\n.type wl_proxy_marshal_flags,@fu
          "popq %rax\npopq %rax\npopq %r9\npopq %r8\npopq %rcx\npopq %rdx\npopq %rsi\npopq %rdi\npopq %rbp\njmp *timeline_marshal(%rip)\n"
          ".size wl_proxy_marshal_flags,.-wl_proxy_marshal_flags\n" );
 
-/* who has the locks of winewayland.so */
-static struct { pthread_mutex_t *mutex; const void *caller; long long time; } locks[256];
+/* Who has the locks of winewayland.so. Each lock keeps the place that it gets first, one that finds it taken by another lock is not recorded. Only the thread that has the
+ * lock writes to its place, others may read at the same time: change is odd while it is written. */
+static struct { pthread_mutex_t *mutex; const void *caller; long long time; unsigned int change; } locks[256];
+
+static void took( unsigned int i, pthread_mutex_t *mutex, const void *caller )
+{
+    pthread_mutex_t *expected = NULL;
+    unsigned int change;
+
+    if (__atomic_load_n( &locks[i].mutex, __ATOMIC_RELAXED ) != mutex
+        && !__atomic_compare_exchange_n( &locks[i].mutex, &expected, mutex, 0, __ATOMIC_RELAXED, __ATOMIC_RELAXED )) return;
+    change = __atomic_load_n( &locks[i].change, __ATOMIC_RELAXED );
+    __atomic_store_n( &locks[i].change, change + 1, __ATOMIC_SEQ_CST );
+    __atomic_store_n( &locks[i].caller, caller, __ATOMIC_SEQ_CST );
+    __atomic_store_n( &locks[i].time, now_us(), __ATOMIC_SEQ_CST );
+    __atomic_store_n( &locks[i].change, change + 2, __ATOMIC_SEQ_CST );
+}
+
+static const void *taken_by( unsigned int i, pthread_mutex_t *mutex, long long *time )
+{
+    unsigned int change = __atomic_load_n( &locks[i].change, __ATOMIC_SEQ_CST );
+    const void *caller = __atomic_load_n( &locks[i].caller, __ATOMIC_SEQ_CST );
+
+    *time = __atomic_load_n( &locks[i].time, __ATOMIC_SEQ_CST );
+    if (!(change % 2) && change == __atomic_load_n( &locks[i].change, __ATOMIC_SEQ_CST ) && __atomic_load_n( &locks[i].mutex, __ATOMIC_RELAXED ) == mutex) return caller;
+    *time = 0;
+    return NULL;
+}
 
 EXPORT int pthread_mutex_lock( pthread_mutex_t *mutex )
 {
     static int (*next)( pthread_mutex_t * );
     unsigned long caller = (unsigned long)CALLER;
     unsigned int i = ((unsigned long)mutex >> 3) % 256;
-    const void *held_by = NULL;
-    long long time, since = 0;
+    const void *held_by;
+    long long time, got, since;
     int ret, holder;
 
     if (!next) next = next_of( "pthread_mutex_lock" );
     if (caller < driver_start || caller >= driver_end) return next( mutex );
     if (!(ret = pthread_mutex_trylock( mutex )))
     {
-        /* taken again by the same thread: the first time counts */
-        if (mutex->__data.__count <= 1)
-        {
-            locks[i].mutex = mutex;
-            locks[i].caller = CALLER;
-            locks[i].time = now_us();
-        }
+        /* Taken again by the same thread: the first time counts. This and __owner below are internals of glibc, there is no other way to ask. */
+        if (mutex->__data.__count <= 1) took( i, mutex, CALLER );
         return ret;
     }
     time = now_us();
-    holder = mutex->__data.__owner;
-    if (locks[i].mutex == mutex)
-    {
-        held_by = locks[i].caller;
-        since = locks[i].time;
-    }
-    ret = next( mutex );
-    locks[i].mutex = mutex;
-    locks[i].caller = CALLER;
-    locks[i].time = now_us();
-    if (locks[i].time - time > 2000)
-        event( "L %lld %lld %lx %d %lx %lld\n", time, locks[i].time - time, caller - driver_start, holder,
-               held_by ? (unsigned long)held_by - driver_start : 0, since ? locks[i].time - since : 0 );
+    holder = __atomic_load_n( &mutex->__data.__owner, __ATOMIC_RELAXED );
+    held_by = taken_by( i, mutex, &since );
+    if ((ret = next( mutex ))) return ret;
+    took( i, mutex, CALLER );
+    got = now_us();
+    if (got - time > 2000)
+        event( "L %lld %lld %lx %d %lx %lld\n", time, got - time, caller - driver_start, holder,
+               held_by ? (unsigned long)held_by - driver_start : 0, since ? got - since : 0 );
     return ret;
 }

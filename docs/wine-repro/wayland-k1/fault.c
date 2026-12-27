@@ -6,7 +6,7 @@
  *   both     the first three presents of the last producer can't be posted, and then it can't lock the mutex to take the image back (R49)
  *   waitfail the presenter in the host can't wait for more than its messages (R39)
  *   export   the last producer asks six times for a swapchain. Its first, second or third image can't be made, twice each (R62)
- * Writes "K1N4 fault X PROCESS:THREAD". The end is an argument of the producer, all other processes are left alone, except
+ * Writes "K1N4 fault X PROCESS:THREAD", with export also the attempt and which of its images it was. The end is an argument of the producer, all other processes are left alone, except
  * with waitfail and export. Build against the headers of the same
  * Wine source, the request numbers change:
  *   gcc -shared -fPIC -O2 -Wall -D__WINESRC__ -DWINE_UNIX_LIB -I$BUILD/include -I$WINE/include -o fault.so fault.c -ldl
@@ -38,17 +38,19 @@ static int is_end( const char *name )
     return 0;
 }
 
-static unsigned int fail( const char *name )
+static unsigned int fail_with( const char *name, const char *more )
 {
     static TEB *(WINAPI *teb)(void);
     char text[80];
 
     if (!teb) teb = dlsym( dlopen( "ntdll.so", RTLD_LAZY | RTLD_NOLOAD ), "NtCurrentTeb" );
-    snprintf( text, sizeof(text), "K1N4 %s %04x:%04x\n", name, HandleToULong( teb()->ClientId.UniqueProcess ),
-              HandleToULong( teb()->ClientId.UniqueThread ) );
+    snprintf( text, sizeof(text), "K1N4 %s %04x:%04x%s\n", name, HandleToULong( teb()->ClientId.UniqueProcess ),
+              HandleToULong( teb()->ClientId.UniqueThread ), more );
     if (write( 2, text, strlen( text ) ) < 0) return STATUS_UNSUCCESSFUL;
     return STATUS_NO_MEMORY;
 }
+
+static unsigned int fail( const char *name ) { return fail_with( name, "" ); }
 
 static __thread int presenter; /* this thread made a swapchain in the host */
 
@@ -88,9 +90,11 @@ unsigned int CDECL wine_server_call( void *ptr )
         presenter = 1;
         if (armed && info->u.req.d3dkmt_object_create_request.type == D3DKMT_RESOURCE && images++ == attempts % 3)
         {
+            char more[40];
+            snprintf( more, sizeof(more), " attempt=%d image=%d", attempts + 1, images );
             images = 0;
             if (++attempts == 6) armed = 0;
-            return fail( "fault export" );
+            return fail_with( "fault export", more );
         }
     }
     /* cycles.c says that the last producer comes */

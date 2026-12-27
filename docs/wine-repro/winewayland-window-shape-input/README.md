@@ -1,6 +1,7 @@
 # The mouse over the parts of a window that can't be seen
 
-For [winewayland-window-shape-input](../../../patches/candidates/winewayland-window-shape-input/README.md).
+For [winewayland-window-shape-input](../../../patches/candidates/winewayland-window-shape-input/README.md) and its
+[v2](../../../patches/candidates/winewayland-window-shape-input-v2/README.md).
 
 ## shape-input.c
 
@@ -43,13 +44,54 @@ One more case: outside of the region again, but with a hidden window between the
 | x86_64 and i686, right half | **NOBODY** gets the move and the click | below |
 
 The compositor sends the mouse to the small window. process_mouse_message() in win32u then sees that the point is outside of its region, and tries the next window in the order, but only if that
-one is its owner. With any window between them, also a hidden one, the message is thrown away. This is what happened in Inventor. The case was not run on Windows; that a region lets the
+one is its owner. With any window between them, also a hidden one, the message is thrown away. In Inventor a dialog with a region of many parts was under the cursor, and v1 of the patch, which only
+changes this, fixed it there. **What was next in the order in Inventor was not recorded** (R75), so that it was this very case is a conclusion. The case was not run on Windows; that a region lets the
 mouse through is measured there.
 
 ## Open
 
 - **Defect in Wine, every driver:** WindowFromPoint(), SetCursorPos() and SendInput() don't know alpha 0 and the color key, and give "top". Windows gives "below".
-- **Defect, also with the patch:** a layered window with alpha 0 as a whole takes the mouse. On Windows it doesn't.
+- **Defect, also with v1 of the patch:** a layered window with alpha 0 as a whole takes the mouse. On Windows it doesn't. Corrected in v2.
+- **Defect in Wine, every driver:** process_mouse_message(), see "order" below. It needs its own patch, after the results from Windows.
+
+## hit-paths.c
+
+Asks for three ways apart (R74): "at" is WindowFromPoint(), "move" and "click" are the messages that arrived. Also points at the edge, in the part that was added to a window, and at its new place.
+Each call is checked, INVALID and exit code 2 if one fails. "nobody" is a result.
+
+    hit-paths.exe [external] [shapes|order|life]
+
+- shapes, 12: region, alpha of each pixel, a ring, a dithered window with a hole, color key, alpha 0 and 1 for the whole window in both ways of setting it.
+- order, 10: a window between the two that is hidden, visible, disabled, on top, of another thread, of another process; capture; HTTRANSPARENT.
+- life, 7: hidden and shown, another owner, the owner hidden, without an owner for a moment, which on Wayland gives it three surfaces one after another.
+
+**Container, 2026-12-27**, "external", pr14-core-7 and v2, x86_64 and i686. Points where not everything is as the picture shows:
+
+| Case | pr14-core-7: at / move / click | with v2 |
+| --- | --- | --- |
+| alpha 0, right half | top / below / below | the same |
+| dithered window, in its hole | top / **top / top** | top / below / below |
+| SetLayeredWindowAttributes() with alpha 0 | top / **top / top** | top / below / below |
+| UpdateLayeredWindow() with a constant alpha of 0 | top / top / top | the same |
+| a disabled window between, both halves | between / nobody / nobody | the same |
+| HTTRANSPARENT, the window behind belongs to another thread, SendInput() | between / nobody / nobody | the same |
+
+Whether the last four are right will be known from [Windows](../windows-measure-order-2026-12-27/README.md). WindowFromPoint() doesn't know alpha 0 with any driver.
+
+- `fail-shape.c`: every second allocation for the parts fails (R70).
+- `region-log.py`: from the output with WAYLAND_DEBUG=1, which region each surface has at each commit with an image (R71).
+
+## shape-rects.c
+
+    bash shape-rects.sh WINE_SOURCE
+
+Takes get_shape_rects() out of the driver and runs it with 6000 random shapes and some difficult ones, with the address and undefined behavior sanitizers. It compares each pixel, also at a
+scale of 1 to 2. Results are on the page of v2.
+
+## region-cost.c
+
+A Wayland program without Wine: how long a region of N parts takes until the compositor has answered. Weston: 1024 parts 1.8 ms, 2048 4.3, 4096 20.8, 8192 52.6, 16384 end the connection. The limit of the
+patch comes from that.
 
 ## under-cursor.c
 
@@ -59,3 +101,6 @@ an invisible window under the cursor when the rectangle of Inventor stands still
     bash docs/wine-repro/winewayland-window-shape-input/under-cursor.sh PACKAGE_DIRECTORY
 
 Inventor has to run, from l4.sh. Ten seconds to get ready, then 15 seconds of looking.
+
+Since 2026-12-27 (R75): for each window with a shape also what is next in the order, hidden or not, whether that is the owner, and whether it belongs to another thread. `under-cursor.sh PACKAGE_DIRECTORY PID` chooses
+the process. If more than one runs, it stops instead of taking the first.

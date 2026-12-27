@@ -1,0 +1,1 @@
+delete-key | docs/wine-repro/winewayland-delete-translation/delete.c | -luser32

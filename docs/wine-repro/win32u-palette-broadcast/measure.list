@@ -1,0 +1,1 @@
+palette | docs/wine-repro/win32u-palette-broadcast/measure.c | -luser32 -lgdi32

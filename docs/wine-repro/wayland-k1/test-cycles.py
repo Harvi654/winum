@@ -57,7 +57,7 @@ def log(end="kill", images=None, handles=None, closed=32, codes=None, edit=None,
             for _ in range(lack):
                 out += request(p, n) + ["wait"]    # the first one, while the presenter starts
                 if end == "export":
-                    out += [host_works(n), "K1N4 fault export 0020:0150", "wait"]
+                    out += [host_works(n), f"K1N4 fault export 0020:0150 attempt={asked[n]} image={(asked[n] - 1) % 3 + 1}", "wait"]
         if end == "open" and tested:
             out.append(f"K1N4 idle handles={idle}")
         # the other thread asks while the first one still waits
@@ -443,6 +443,33 @@ for name in ("kill", "quit", "late"):
 assert "faults" in problems("export", edit=swap("fault export 0020:0150", "fault export 0102:0202"))
 assert "faults" in problems("export", edit=drop("fault export"))
 assert problems("export", handles=[44, 38, 41], closed=41) == ["handles"]
+# R73. The failures have to be in the cycle that is tested, one for each of its first six requests, and each time the next image.
+def faults_first(lines):
+    """As the eleventh review did it: all six before the first cycle ends."""
+    faults = [l for l in lines if "fault export" in l]
+    lines[:] = [l for l in lines if "fault export" not in l]
+    i = next(i for i, l in enumerate(lines) if l.startswith("K1N4 cycle"))
+    lines[i:i] = faults
+def faults_together(lines):
+    """In the right cycle, but all for the first request."""
+    faults = [l for l in lines if "fault export" in l]
+    i = next(i for i, l in enumerate(lines) if "fault export" in l)
+    lines[:] = [l for l in lines if "fault export" not in l]
+    lines[i:i] = faults
+def faults_after(lines):
+    """The host had not begun with the request."""
+    i = next(i for i, l in enumerate(lines) if "fault export" in l)
+    lines[i - 1], lines[i] = lines[i], lines[i - 1]
+for edit in faults_first, faults_together, faults_after, swap("image=2", "image=1"), swap("attempt=4", "attempt=3"), \
+        swap(" attempt=1 image=1", ""):
+    assert "faults" in problems("export", edit=edit), edit
+for name in ("open", "post", "destroy", "both"):
+    def one_first(lines, name=name):
+        faults = [l for l in lines if "K1N4 fault" in l]
+        lines[:] = [l for l in lines if "K1N4 fault" not in l]
+        i = next(i for i, l in enumerate(lines) if l.startswith("K1N4 cycle"))
+        lines[i:i] = faults
+    assert "faults" in problems(name, edit=one_first), name
 # R35. The producer that finds the presenter gone has to be the one that lost it, and only once.
 assert "loss" in problems("allowed", edit=drop("host exited"))
 assert "loss" in problems("kill", edit=swap("returning 0 index 0", "Remote swapchain host exited"))

@@ -26,3 +26,10 @@ Draws into many windows of another process (32), which are then destroyed, and c
 and with four at the same time (R66). It measures, it does not judge.
 
 `run-gpu.sh WORK_DIRECTORY PACKAGE_DIRECTORY BUILD...` runs it with builds that l4.sh has downloaded, on a real graphics card.
+
+## list-race.c
+
+    bash list-race.sh WINE_SOURCE
+
+Takes the functions for the drawables of foreign windows out of the opengl.c of a Wine source and runs them in several threads under ThreadSanitizer (R68), with
+stand-ins for the windows. No Wine is needed. Prints the data races and the drawables that are left. v2 of the patch: 4 races, v3: none.

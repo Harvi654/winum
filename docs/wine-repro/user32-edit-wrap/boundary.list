@@ -1,0 +1,1 @@
+edit-boundary | docs/wine-repro/user32-edit-wrap/boundary.c | -luser32 -lgdi32
