@@ -1,21 +1,31 @@
-/* What the main thread of a program does between two mouse moves. AI-assisted (Claude), original code; LGPL-2.1-or-later.
+/* What a program does between two mouse moves, and how the moves and its images travel. AI-assisted (Claude), original code; LGPL-2.1-or-later.
  *
  *   gcc -shared -fPIC -O2 -Wall -o timeline.so timeline.c
  *   TIMELINE_PROGRAM=Inventor.exe TIMELINE_DIRECTORY=/tmp LD_PRELOAD=$PWD/timeline.so wine Inventor.exe
  *
  * l4.sh does that with L4_TRACE=time. It changes nothing: it looks at the clock before and after the calls with which Wine asks wineserver,
- * waits or sleeps, and passes them on. Only the main thread of that program is recorded, all others go straight through.
+ * waits or sleeps, and passes them on. In timeline-PID.txt only the main thread of that program is recorded.
  * It writes to TIMELINE_DIRECTORY/timeline-PID.txt, times in microseconds of CLOCK_MONOTONIC:
  *   A address file offset             a caller, written once
  *   M time duration cpu age           the program got a new mouse move. duration: since the one before, cpu: how much of that it computed,
  *                                     age: how old the move was, plus a constant
  *   q number caller count time max    in that duration: requests to wineserver (number: see requests-11.23.txt)
  *   w|i|s|n|p number caller count time max    waits for Windows objects from win32u, ioctl (number: its code), syscall, sleep, poll
+ * And to events-PID.txt, from all threads of the program, also CLOCK_MONOTONIC in microseconds:
+ *   E time stamp took                 the compositor sent a mouse move. stamp: its own time in milliseconds, took: how long the driver worked on it
+ *   B time took                       the thread that reads these events was away for more than 3 ms, with all that it had read
+ *   I time surface thread             a surface got a new image. surface: its number, not its name
+ *   L time waited caller holder caller held    a thread waited for more than 2 ms for a lock of winewayland.so. holder: the thread that had it,
+ *                                     the second caller: where it took it, held: for how long it had it then
+ *   D number                          so many lines were lost
  * No text, names or contents of windows are recorded. The layout of the messages is that of Wine 11.23. */
 #define _GNU_SOURCE
 #include <dlfcn.h>
+#include <errno.h>
 #include <fcntl.h>
+#include <link.h>
 #include <poll.h>
+#include <pthread.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -80,6 +90,52 @@ static ssize_t real_read( int fd, void *data, size_t size )
     return next( fd, data, size );
 }
 
+/* The second file. Any thread may write to it, and Windows programs can stop their threads anywhere. So nobody waits
+ * for the lock here: who does not get it loses the line. */
+static char event_buffer[1 << 16], event_path[1024];
+static size_t event_used;
+static long long event_flushed;
+static int event_lock, event_lost;
+static __thread int reads_events;
+static __thread long long reads_since;
+
+static long long now_us(void)
+{
+    struct timespec ts;
+    clock_gettime( CLOCK_MONOTONIC, &ts );
+    return ts.tv_sec * 1000000ll + ts.tv_nsec / 1000;
+}
+
+static void event( const char *format, ... )
+{
+    long long time = now_us();
+    int saved = errno;
+    va_list args;
+
+    if (__atomic_exchange_n( &event_lock, 1, __ATOMIC_ACQUIRE ))
+    {
+        __atomic_add_fetch( &event_lost, 1, __ATOMIC_RELAXED );
+        return;
+    }
+    if (event_lost) event_used += sprintf( event_buffer + event_used, "D %d\n", __atomic_exchange_n( &event_lost, 0, __ATOMIC_RELAXED ) );
+    va_start( args, format );
+    event_used += vsnprintf( event_buffer + event_used, 256, format, args );
+    va_end( args );
+    if (event_used > sizeof(event_buffer) - 1000 || time - event_flushed > 200000)
+    {
+        int fd = open( event_path, O_WRONLY | O_APPEND | O_CLOEXEC );
+        if (fd >= 0)
+        {
+            if (real_write( fd, event_buffer, event_used ) < 0) event_lost++;
+            close( fd );
+        }
+        event_used = 0;
+        event_flushed = time;
+    }
+    __atomic_store_n( &event_lock, 0, __ATOMIC_RELEASE );
+    errno = saved;
+}
+
 static void flush(void)
 {
     size_t done = 0;
@@ -128,6 +184,9 @@ static void start(void)
     if (!found) return;
     snprintf( path, sizeof(path), "%s/timeline-%d.txt", directory, (int)getpid() );
     if ((fd = open( path, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0600 )) < 0) return;
+    close( fd );
+    snprintf( event_path, sizeof(event_path), "%s/events-%d.txt", directory, (int)getpid() );
+    if ((fd = open( event_path, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0600 )) < 0) return;
     close( fd );
     get_message = atoi( number );
     last_move = now( CLOCK_MONOTONIC );
@@ -344,6 +403,14 @@ EXPORT int poll( struct pollfd *fds, nfds_t count, int timeout )
     int ret;
 
     if (!next) next = next_of( "poll" );
+    if (reads_events)
+    {
+        time = now_us();
+        if (reads_since && time - reads_since > 3000) event( "B %lld %lld\n", reads_since, time - reads_since );
+        ret = next( fds, count, timeout );
+        reads_since = now_us();
+        return ret;
+    }
     if (!enter()) return next( fds, count, timeout );
     time = now( CLOCK_MONOTONIC );
     ret = next( fds, count, timeout );
@@ -370,5 +437,123 @@ EXPORT long syscall( long number, ... )
     ret = next( number, a[0], a[1], a[2], a[3], a[4], a[5] );
     add( 's', number, CALLER, now( CLOCK_MONOTONIC ) - time );
     leave();
+    return ret;
+}
+
+/* libwayland-client.so is not there when this file is loaded */
+static void *wayland( const char *name )
+{
+    static void *module;
+    if (!module) module = dlopen( "libwayland-client.so.0", RTLD_LAZY );
+    return module ? dlsym( module, name ) : NULL;
+}
+
+static unsigned long driver_start, driver_end;    /* winewayland.so in memory */
+
+static int find_driver( struct dl_phdr_info *info, size_t size, void *address )
+{
+    unsigned long start = info->dlpi_addr, end = start;
+    int i;
+
+    (void)size;
+    for (i = 0; i < info->dlpi_phnum; i++)
+        if (info->dlpi_phdr[i].p_type == PT_LOAD) end = start + info->dlpi_phdr[i].p_vaddr + info->dlpi_phdr[i].p_memsz;
+    if ((unsigned long)address < start || (unsigned long)address >= end) return 0;
+    driver_end = end;
+    driver_start = start;
+    return 1;
+}
+
+/* the functions of wl_pointer_listener: enter, leave, motion, and eight more up to version 9 of the protocol */
+static void (*pointer_listener[11])(void);
+
+static void pointer_motion( void *data, void *pointer, unsigned int stamp, int x, int y )
+{
+    long long time = now_us();
+    reads_events = 1;
+    ((void (*)( void *, void *, unsigned int, int, int ))pointer_listener[2])( data, pointer, stamp, x, y );
+    event( "E %lld %u %lld\n", time, stamp, now_us() - time );
+}
+
+EXPORT int wl_proxy_add_listener( void *proxy, void (**listener)(void), void *data )
+{
+    static int (*next)( void *, void (**)(void), void * );
+    static const char *(*get_class)( void * );
+
+    if (!next) next = wayland( "wl_proxy_add_listener" );
+    if (!get_class) get_class = wayland( "wl_proxy_get_class" );
+    if (state == 2 && !strcmp( get_class( proxy ), "wl_pointer" ) && !pointer_listener[2])
+    {
+        dl_iterate_phdr( find_driver, (void *)listener[2] );
+        memcpy( pointer_listener, listener, sizeof(pointer_listener) );
+        listener = malloc( sizeof(pointer_listener) );
+        memcpy( listener, pointer_listener, sizeof(pointer_listener) );
+        listener[2] = (void (*)(void))pointer_motion;
+    }
+    return next( proxy, listener, data );
+}
+
+/* wl_proxy_marshal_flags has a variable number of arguments. They are left as they are, only wl_surface.attach (request 1) is looked at. */
+__attribute__((used,visibility("hidden"))) void *timeline_marshal;
+
+__attribute__((used,visibility("hidden"))) void timeline_attach( void *proxy, const void *buffer )
+{
+    static const char *(*get_class)( void * );
+    static unsigned int (*get_id)( void * );
+
+    if (!timeline_marshal) __atomic_store_n( &timeline_marshal, wayland( "wl_proxy_marshal_flags" ), __ATOMIC_RELEASE );
+    if (!buffer || state != 2) return;
+    if (!get_class) get_class = wayland( "wl_proxy_get_class" );
+    if (!get_id) get_id = wayland( "wl_proxy_get_id" );
+    if (!strcmp( get_class( proxy ), "wl_surface" )) event( "I %lld %u %d\n", now_us(), get_id( proxy ), (int)gettid() );
+}
+
+__asm__( ".text\n.globl wl_proxy_marshal_flags\n.type wl_proxy_marshal_flags,@function\nwl_proxy_marshal_flags:\n"
+         "cmpq $0,timeline_marshal(%rip)\nje 1f\ncmpl $1,%esi\nje 1f\njmp *timeline_marshal(%rip)\n"
+         /* the first argument of the request itself is the sixth: the image. Other requests are not named here */
+         "1:\npushq %rbp\nmovq %rsp,%rbp\npushq %rdi\npushq %rsi\npushq %rdx\npushq %rcx\npushq %r8\npushq %r9\npushq %rax\npushq %rax\n"
+         "cmpl $1,%esi\nmovq %r9,%rsi\nje 2f\nxorl %esi,%esi\n2:\ncall timeline_attach\n"
+         "popq %rax\npopq %rax\npopq %r9\npopq %r8\npopq %rcx\npopq %rdx\npopq %rsi\npopq %rdi\npopq %rbp\njmp *timeline_marshal(%rip)\n"
+         ".size wl_proxy_marshal_flags,.-wl_proxy_marshal_flags\n" );
+
+/* who has the locks of winewayland.so */
+static struct { pthread_mutex_t *mutex; const void *caller; long long time; } locks[256];
+
+EXPORT int pthread_mutex_lock( pthread_mutex_t *mutex )
+{
+    static int (*next)( pthread_mutex_t * );
+    unsigned long caller = (unsigned long)CALLER;
+    unsigned int i = ((unsigned long)mutex >> 3) % 256;
+    const void *held_by = NULL;
+    long long time, since = 0;
+    int ret, holder;
+
+    if (!next) next = next_of( "pthread_mutex_lock" );
+    if (caller < driver_start || caller >= driver_end) return next( mutex );
+    if (!(ret = pthread_mutex_trylock( mutex )))
+    {
+        /* taken again by the same thread: the first time counts */
+        if (mutex->__data.__count <= 1)
+        {
+            locks[i].mutex = mutex;
+            locks[i].caller = CALLER;
+            locks[i].time = now_us();
+        }
+        return ret;
+    }
+    time = now_us();
+    holder = mutex->__data.__owner;
+    if (locks[i].mutex == mutex)
+    {
+        held_by = locks[i].caller;
+        since = locks[i].time;
+    }
+    ret = next( mutex );
+    locks[i].mutex = mutex;
+    locks[i].caller = CALLER;
+    locks[i].time = now_us();
+    if (locks[i].time - time > 2000)
+        event( "L %lld %lld %lx %d %lx %lld\n", time, locks[i].time - time, caller - driver_start, holder,
+               held_by ? (unsigned long)held_by - driver_start : 0, since ? locks[i].time - since : 0 );
     return ret;
 }

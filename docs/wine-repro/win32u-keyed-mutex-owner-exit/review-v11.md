@@ -12,8 +12,8 @@ they came from the version with the defects of R65.
 | R62, an image can't be exported | **measured, worse than expected**: the producer hangs | [own images v2](../../../patches/candidates/win32u-swapchain-own-images-v2/README.md) and a new patch, [failed-create](../../../patches/candidates/win32u-d3dkmt-failed-create/README.md) |
 | R63, the judge and `destroy` | right, both traces passed | the chain that is left when all is quiet has to be the new one, and it has shown its frame |
 | R64, cancelled and opened | right | refused for all ends |
-| R65, foreign.c does not check itself | right | each step is checked, INVALID and exit code 2. The Windows build starts on a change of the sources too. **Windows has to be repeated** |
-| R66, cost of the size check | partly measured | [batch.c](../win32u-gl-foreign-window/README.md): several windows and four contexts at once. A real graphics card is open |
+| R65, foreign.c does not check itself | right | each step is checked, INVALID and exit code 2. The Windows build starts on a change of the sources too. Repeated on 2026-12-27: [9 cases, 4 of 4, on Windows 10 and 11](../windows-measure-foreign-2026-12-26/README.md) |
+| R66, cost of the size check | measured | [batch.c](../win32u-gl-foreign-window/README.md): several windows and four contexts at once. On a [real graphics card](../../../patches/candidates/win32u-gl-foreign-window-v2/README.md): 9.5 microseconds with one thread, 14 to 37 with four |
 | R67, `destroy` and the size of the window | right | cycles.c checks 160x90, or it ends with 24 |
 
 ## R62: the failure never arrived

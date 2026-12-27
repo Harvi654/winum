@@ -1,0 +1,68 @@
+
+Microsoft Windows [Version 10.0.19045.6466]
+### foreign64.exe 
+renderer GDI Generic, the window belongs to another process
+same           400x300 swap=1 front=4 00ffff 0000ff 00ff00 ff0000  screen=4 00ffff 0000ff 00ff00 ff0000
+size larger    500x380 swap=1 front=4 0000ff 00ff00 ff0000 00ffff  screen=4 0000ff 00ff00 ff0000 00ffff
+next frame     500x380 swap=1 front=4 00ff00 ff0000 00ffff 0000ff  screen=4 00ff00 ff0000 00ffff 0000ff
+size smaller   400x300 swap=1 front=4 ff0000 00ffff 0000ff 00ff00  screen=4 ff0000 00ffff 0000ff 00ff00
+switch window  400x300 swap=1 front=4 00ffff 0000ff 00ff00 ff0000  screen=4 00ffff 0000ff 00ff00 ff0000
+switch nothing 400x300 swap=1 front=4 0000ff 00ff00 ff0000 00ffff  screen=4 0000ff 00ff00 ff0000 00ffff
+switch size    500x380 swap=1 front=4 ff0000 00ffff 0000ff 00ff00  screen=4 ff0000 00ffff 0000ff 00ff00
+thread         400x300 swap=1 front=4 0000ff 00ff00 ff0000 00ffff  screen=4 0000ff 00ff00 ff0000 00ffff
+nocontext      400x300 swap=1 front=4 00ff00 ff0000 00ffff 0000ff  screen=4 00ff00 ff0000 00ffff 0000ff
+9 cases measured
+exit 0 
+### foreign64.exe own 
+renderer GDI Generic, the window belongs to this process
+same           400x300 swap=1 front=4 00ffff 0000ff 00ff00 ff0000  screen=4 00ffff 0000ff 00ff00 ff0000
+size larger    500x380 swap=1 front=4 0000ff 00ff00 ff0000 00ffff  screen=4 0000ff 00ff00 ff0000 00ffff
+next frame     500x380 swap=1 front=4 00ff00 ff0000 00ffff 0000ff  screen=4 00ff00 ff0000 00ffff 0000ff
+size smaller   400x300 swap=1 front=4 ff0000 00ffff 0000ff 00ff00  screen=4 ff0000 00ffff 0000ff 00ff00
+switch window  400x300 swap=1 front=4 00ffff 0000ff 00ff00 ff0000  screen=4 00ffff 0000ff 00ff00 ff0000
+switch nothing 400x300 swap=1 front=4 0000ff 00ff00 ff0000 00ffff  screen=4 0000ff 00ff00 ff0000 00ffff
+switch size    500x380 swap=1 front=4 ff0000 00ffff 0000ff 00ff00  screen=4 ff0000 00ffff 0000ff 00ff00
+thread         400x300 swap=1 front=4 0000ff 00ff00 ff0000 00ffff  screen=4 0000ff 00ff00 ff0000 00ffff
+nocontext      400x300 swap=1 front=4 00ff00 ff0000 00ffff 0000ff  screen=4 00ff00 ff0000 00ffff 0000ff
+9 cases measured
+exit 0 
+### foreign32.exe 
+renderer GDI Generic, the window belongs to another process
+same           400x300 swap=1 front=4 00ffff 0000ff 00ff00 ff0000  screen=4 00ffff 0000ff 00ff00 ff0000
+size larger    500x380 swap=1 front=4 0000ff 00ff00 ff0000 00ffff  screen=4 0000ff 00ff00 ff0000 00ffff
+next frame     500x380 swap=1 front=4 00ff00 ff0000 00ffff 0000ff  screen=4 00ff00 ff0000 00ffff 0000ff
+size smaller   400x300 swap=1 front=4 ff0000 00ffff 0000ff 00ff00  screen=4 ff0000 00ffff 0000ff 00ff00
+switch window  400x300 swap=1 front=4 00ffff 0000ff 00ff00 ff0000  screen=4 00ffff 0000ff 00ff00 ff0000
+switch nothing 400x300 swap=1 front=4 0000ff 00ff00 ff0000 00ffff  screen=4 0000ff 00ff00 ff0000 00ffff
+switch size    500x380 swap=1 front=4 ff0000 00ffff 0000ff 00ff00  screen=4 ff0000 00ffff 0000ff 00ff00
+thread         400x300 swap=1 front=4 0000ff 00ff00 ff0000 00ffff  screen=4 0000ff 00ff00 ff0000 00ffff
+nocontext      400x300 swap=1 front=4 00ff00 ff0000 00ffff 0000ff  screen=4 00ff00 ff0000 00ffff 0000ff
+9 cases measured
+exit 0 
+### foreign32.exe own 
+renderer GDI Generic, the window belongs to this process
+same           400x300 swap=1 front=4 00ffff 0000ff 00ff00 ff0000  screen=4 00ffff 0000ff 00ff00 ff0000
+size larger    500x380 swap=1 front=4 0000ff 00ff00 ff0000 00ffff  screen=4 0000ff 00ff00 ff0000 00ffff
+next frame     500x380 swap=1 front=4 00ff00 ff0000 00ffff 0000ff  screen=4 00ff00 ff0000 00ffff 0000ff
+size smaller   400x300 swap=1 front=4 ff0000 00ffff 0000ff 00ff00  screen=4 ff0000 00ffff 0000ff 00ff00
+switch window  400x300 swap=1 front=4 00ffff 0000ff 00ff00 ff0000  screen=4 00ffff 0000ff 00ff00 ff0000
+switch nothing 400x300 swap=1 front=4 0000ff 00ff00 ff0000 00ffff  screen=4 0000ff 00ff00 ff0000 00ffff
+switch size    500x380 swap=1 front=4 ff0000 00ffff 0000ff 00ff00  screen=4 ff0000 00ffff 0000ff 00ff00
+thread         400x300 swap=1 front=4 0000ff 00ff00 ff0000 00ffff  screen=4 0000ff 00ff00 ff0000 00ffff
+nocontext      400x300 swap=1 front=4 00ff00 ff0000 00ffff 0000ff  screen=4 00ff00 ff0000 00ffff 0000ff
+9 cases measured
+exit 0 
+### batch64.exe 
+renderer GDI Generic, 32 windows
+handles: before 0, drawn 0, switching 7.9 us, windows destroyed 0, a second later 0, after one more frame 0
+windows of another process, 1 thread(s):  viewport 0.0 us, frame 31 us
+windows of another process, 4 thread(s):  viewport 0.0 us, frame 211 us  viewport 0.0 us, frame 211 us  viewport 0.0 us, frame 209 us  viewport 0.0 us, frame 211 us
+window of this process, 1 thread(s):  viewport 0.0 us, frame 34 us
+exit 0 
+### batch32.exe 
+renderer GDI Generic, 32 windows
+handles: before 0, drawn 0, switching 7.0 us, windows destroyed 0, a second later 0, after one more frame 0
+windows of another process, 1 thread(s):  viewport 0.0 us, frame 28 us
+windows of another process, 4 thread(s):  viewport 0.0 us, frame 164 us  viewport 0.0 us, frame 163 us  viewport 0.0 us, frame 165 us  viewport 0.0 us, frame 164 us
+window of this process, 1 thread(s):  viewport 0.0 us, frame 41 us
+exit 0 

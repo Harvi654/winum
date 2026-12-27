@@ -12,7 +12,7 @@ more** (reported by the maintainer). With pr14-core-4 it was wrong at times in b
 [own images](../win32u-swapchain-own-images-v2/README.md) more, so one of them, or both, are what helped. Which one is not known.
 
 Windows 10 and 11 give the frame of the last draw in all nine cases, as v1 and v2 do.
-[Provisional](../../../docs/wine-repro/windows-measure-gl-2026-12-26/README.md), the program did not check all of its own steps.
+[Measured](../../../docs/wine-repro/windows-measure-foreign-2026-12-26/README.md) with the foreign.c that checks its own steps, GDI Generic, x86_64 and i686.
 
 ## What is new (R61)
 
@@ -33,7 +33,21 @@ each. No request to the server. Inventor's browser has one or two.
 One frame with four such windows: 0.62 ms (v1: 0.75), so no difference that can be measured there, with a software renderer.
 
 glViewport() in such a window, one request to the server: 14 microseconds with one thread, 57 to 62 with four threads that do nothing else at the same time
-(v1: 22, and 86 to 95, while the machine was more loaded). Own window: 0.3. A real graphics card is not measured yet,
-[run-gpu.sh](../../../docs/wine-repro/win32u-gl-foreign-window/README.md) is for that.
+(v1: 22, and 86 to 95, while the machine was more loaded). Own window: 0.3.
 
-<!-- winum-test: pending: the stricter foreign.c has to run on Windows first -->
+**On a real graphics card**, AMD RX 9060 XT, RADV, KDE Wayland, 2026-12-27, one run of
+[run-gpu.sh](../../../docs/wine-repro/win32u-gl-foreign-window/README.md):
+
+| | pr14-core-4 | v1 (pr14-core-5) | v2 (pr14-core-6) |
+| --- | --- | --- | --- |
+| handles: drawn / windows destroyed / after one more frame | 0 / -6 / 0 | 192 / 192 / **192** | 192 / 192 / **0** |
+| to another of 32 windows, microseconds | 166 | 17 | 20 |
+| one thread: glViewport(), frame, microseconds | 0.2, 341 | 8.9, 326 | 9.5, 309 |
+| four threads: glViewport(), microseconds | 0.6 to 0.9 | 18 to 36 | 14 to 37 |
+| four threads: frame, microseconds | 679 to 702 | 688 to 2207 | 632 to 2522 |
+| own window: glViewport(), microseconds | 0.2 | 0.2 | 0.2 |
+
+The handles are as in the container, so R61 holds there too. v2 costs no more than v1. With four threads that only draw, some take up to three times as long for a frame as with
+pr14-core-4. That is one run, and pr14-core-4 did not draw every one of these cases right. Open, not a problem that was seen in a program.
+
+<!-- winum-test: l1 -->

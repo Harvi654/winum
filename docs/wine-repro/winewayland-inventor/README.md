@@ -429,7 +429,30 @@ at all.
 mouse move to the next one into computing, requests to wineserver by name, and waits, for the steps of 50 ms and longer and for the short ones.
 
 Checked with [timeline-test.c](timeline-test.c), a program with known pauses, in the container: 100 requests a step were counted as 100, a sleep of 80 ms as 80 ms, a wait of 80 ms for a lock as a
-futex of 80 ms, and 80 ms of work as computing. What it does not see: which function of Inventor asked, and other threads.
+futex of 80 ms, and 80 ms of work as computing. What it does not see: which function of Inventor asked.
+
+**Result, pr14-core-6, DirectX 12, 2026-12-27**, three times 15 s in one run (595 s, 5 / 4 swapchains, 142 frames, 0 warnings). For which of the rectangles was not noted:
+
+| | 1 | 2 | 3 |
+| --- | --- | --- | --- |
+| steps from one mouse move to the next, a second | 491 | 489 | 439 |
+| steps of 50 ms and longer | 20 | 33 | 19 |
+| the longest, ms | 198 | 456 | 428 |
+| a step of 50 ms and longer takes, ms | 97.6 | 112.8 | 145.6 |
+| of that computing | 0.9 | 0.7 | 4.0 |
+| of that requests to wineserver | 0.7 | 0.7 | 3.0 |
+| of that waiting for the next message | **96.4** | **111.7** | **140.1** |
+
+**The hypothesis above is wrong.** Inventor takes each move within 10 ms and is done with it in 1 to 2 ms. In the long steps it only waits, there is no move for it. So the
+stutter is not many requests, and not the time that Inventor needs. It is also not what A20 (gdi32-empty-fallback, the speed of the DIM text in AutoCAD) is for: that one saves
+computing in the main thread.
+
+What is left: the hand stood still for a moment, the compositor sent nothing, the thread that reads the events was held up, the move went to another window, or the moves are fine and only the
+picture comes late. The report could not tell these apart, so the second part was added.
+
+**Second part**, `events-*.txt`: each move with the time that the compositor gave it, how long the thread that reads the events was away, each new image of each surface, and who waited for a lock of
+winewayland.so and who had it. Checked in the container: Weston was stopped six times for 150 ms while the mouse moved, and the report found six late moves of 152 to 160 ms, with 8 to 9 ms by Weston's
+own time. A native test with a lock held for 30 ms and a reader away for 20 ms gave 30.9 and 20.2 ms, with the right functions. The images of Mesa's OpenGL are seen, Vulkan was not tried.
 
 ### busy-report.py
 
@@ -443,7 +466,7 @@ nobody is, they wait for each other or for the graphics card. It needs no other 
 
 | Problem | Reported | State |
 | --- | --- | --- |
-| The first rectangle of the first sketch stalls under fast mouse moves (pr14, pr14-core) | 2026-12-26 | not seen with pr14-core-3, one run. **Again with pr14-core-5 and -6**, DirectX 11 and 12, also without a trace. Cause not known, timeline-report.py is to measure it |
+| The first rectangle of the first sketch stalls under fast mouse moves (pr14, pr14-core) | 2026-12-26 | not seen with pr14-core-3, one run. **Again with pr14-core-5 and -6**, DirectX 11 and 12, also without a trace. **Not** many requests or computing: Inventor waits for the next move, [measured](#timeline-reportpy). Where the move or the picture is held up is being measured |
 | A cross in the middle of the window for a moment at Extrude and Hole | 2026-12-26 | gone with pr14-core-3 (winewayland-nearest-visible-owner-v2), one run |
 | core only: a rectangle jumps back near 0,0 while drawn | 2026-12-26 | not seen with pr14, not looked at |
 | core only: from a part back to Home the window hangs in between | 2026-12-26 | not reported again since the Home page works |
