@@ -210,6 +210,21 @@ int main( int argc, char **argv )
         }
     }
 
+    if (argc > 2 && !strcmp( argv[2], "between" ))
+    {
+        HWND between;
+
+        /* a hidden window, so that the window below isn't the next one after the small one */
+        if (!(between = CreateWindowExW( WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, L"shape", L"", WS_POPUP, X, Y, W, H, below, 0, 0, 0 ))) fail( "CreateWindowEx" );
+        create( 0 ); region( W / 2 ); show();
+        SetWindowPos( between, top, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE );
+        if (GetWindow( top, GW_HWNDNEXT ) != between || GetWindow( between, GW_HWNDNEXT ) != below) fail( "the order is wrong" );
+        check( "region, hidden one between" );
+        done();
+        printf( "%d cases measured\n", count );
+        return invalid ? 2 : 0;
+    }
+
     create( 0 ); show(); check( "plain" );
     region( W / 2 ); check( "region, set while shown" );
     region( W ); check( "region, made whole" );

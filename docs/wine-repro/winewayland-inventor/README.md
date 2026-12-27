@@ -473,10 +473,32 @@ The recording was measured picture by picture (cursor and yellow point). The poi
 or down, whether that takes 0.03 or 0.6 s. 72 are longer, many of them when the cursor goes back over the rectangle, up to 2.8 s and 320 pixels. So one window of a fixed size at the point can't explain
 all of them.
 
-**Hypothesis:** an invisible window that moves with the point lies under the cursor, and takes the moves and the clicks. When the cursor leaves it, the drawing gets a move, and the window
+**Hypothesis at that time:** an invisible window that moves with the point lies under the cursor, and takes the moves and the clicks. When the cursor leaves it, the drawing gets a move, and the window
 comes after it. For the shorter jumps it would be about 170x110 pixels of the recording. The driver does send the mouse to invisible parts of windows, which winex11 doesn't:
 [winewayland-window-shape-input](../../../patches/candidates/winewayland-window-shape-input/README.md). That this is it in Inventor is not shown yet. pr14-core-7 is pr14-core-6 with this one
-patch, and [under-cursor.sh](../winewayland-window-shape-input/README.md#under-cursorc) shows the windows under the cursor. If it is so, the clicks that only wake a window up (below) may have the same cause.
+patch, and [under-cursor.sh](../winewayland-window-shape-input/README.md#under-cursorc) shows the windows under the cursor. 
+
+**Result, 2026-12-27, DirectX 12.** pr14-core-7: the rectangle follows the mouse without a stutter, and Finish Sketch works with the first click. Home and part, menus and windows as before.
+
+under-cursor.sh with pr14-core-6, while the rectangle stood still: 712 looks, 136 different piles. On top is nearly always a dialog of Inventor (#32770) with a region of many parts, whose size
+changes with the rectangle (186x150 to 536x353), and the cursor is in a part that is cut out. So the window is there, but cut out by a region and not transparent, and it changes its size, which explains
+the longer jumps. Wine threw the moves and clicks over it away: [why](../winewayland-window-shape-input/README.md#why-a-region-worked-here-and-not-in-inventor). The window between the
+dialog and its owner, which that needs, was not looked for in Inventor.
+
+### Dialogs that go behind the main window, 2026-12-27
+
+pr14-core-7. The dialog for constraints in an assembly, the small one with Play of Animate Results in the simulation, and others: a click on a part of the assembly, or anywhere else in the main window, puts
+the dialog **behind** Inventor. It is still there as a window of KDE, and the user has to find it. The maintainer reports it for many dialogs.
+
+Cause, from the source: these are dialogs with a caption and a system menu, so the driver makes them windows of their own (is_window_managed()). A window that has an owner always stays above it on Windows. winex11 tells
+the window manager with XSetTransientForHint(). winewayland never calls xdg_toplevel_set_parent(), which is there for this; vanilla Wine 11.23 and 12.0-rc3 don't either. So KWin sees two windows that have nothing to do
+with each other. Not measured in a test yet.
+
+None of the AutoCAD patches does it: A05 to A08 are for owned windows without a caption, which are parts of the main window. Neutron has a patch for it
+(winewayland-owned-toplevel-set-parent), only its name and purpose were noted. Belongs to the step "owned windows" of [the plan](../../compatibility/consolidation.md).
+
+Also reported: while the dialog of Animate Results is open, the results in the tree on the left (displacement, stress) can't be changed. The dialog has to be closed first. Whether it is the same on Windows is not known.
+Don't mix it with the first problem: a missing parent doesn't explain it.
 
 ### busy-report.py
 
@@ -490,7 +512,9 @@ nobody is, they wait for each other or for the graphics card. It needs no other 
 
 | Problem | Reported | State |
 | --- | --- | --- |
-| The first rectangle of the first sketch stalls under fast mouse moves (pr14, pr14-core) | 2026-12-26 | not seen with pr14-core-3, one run. **Again with pr14-core-5 and -6**, DirectX 11 and 12, also without a trace. **Hypothesis:** an invisible window takes the mouse, [measured](#the-rectangle-that-stands-still-2026-12-27), pr14-core-7 is to show it. **Not** many requests or computing. |
+| The first rectangle of the first sketch stalls (pr14, pr14-core), and a click in that time sets no point | 2026-12-26 | **fixed with pr14-core-7**, one session with DirectX 12: [cause](#the-rectangle-that-stands-still-2026-12-27) |
+| Dialogs with a caption (constraints, Animate Results) go behind the main window with a click into it | 2026-12-27 | [cause known from the source](#dialogs-that-go-behind-the-main-window-2026-12-27), step "owned windows" |
+| While Animate Results is open, other results can't be selected in the tree | 2026-12-27 | not looked at, first compare with Windows |
 | A cross in the middle of the window for a moment at Extrude and Hole | 2026-12-26 | gone with pr14-core-3 (winewayland-nearest-visible-owner-v2), one run |
 | core only: a rectangle jumps back near 0,0 while drawn | 2026-12-26 | not seen with pr14, not looked at |
 | core only: from a part back to Home the window hangs in between | 2026-12-26 | not reported again since the Home page works |
@@ -501,4 +525,4 @@ nobody is, they wait for each other or for the graphics card. It needs no other 
 | After the window is changed for the first time there is a white strip at its bottom, as with AutoCAD | 2026-12-26 | pr14-core-3: after Restore Down and maximizing. 1920x1040 from the compositor, 1928x1048 the window |
 | Test program only: a window that a process draws itself loses its frame when it gets larger (`resize.exe local`) | 2026-12-26 | also with winum-11.23-2, Windows keeps it. Not looked at |
 | The window can't be resized by dragging its edges, as with AutoCAD | 2026-12-26 | window-report.py now counts the requests |
-| After a part has loaded, the first click only wakes the window up: panels do not react to the mouse before it. After the second point of a rectangle, a button such as Finish Sketch needs two clicks. In the Windows VM both work at once | 2026-12-26 | not looked at, a separate problem; the maintainer will describe a case in detail |
+| After a part has loaded (first one from New), the first click only wakes the window up: panels do not react to the mouse before it. In the Windows VM the window is active at once | 2026-12-26 | still so with pr14-core-7, a small thing for the maintainer, not looked at. The second half, Finish Sketch needing two clicks after a rectangle, is **fixed with pr14-core-7** |

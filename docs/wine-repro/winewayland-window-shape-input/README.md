@@ -30,10 +30,26 @@ The left half goes to "top" in each case but the last one. x86_64 and i686, and 
 | the whole window has alpha 128 or 0, SetLayeredWindowAttributes() | top | top | top |
 | WS_EX_LAYERED and WS_EX_TRANSPARENT, both halves | below | below | below |
 
-A region already worked, because user32 looks at it again when it takes the message. For alpha and color key nobody does.
+[Windows 10 and 11](../windows-measure-shape-2026-12-27/README.md) give the same as the column "with the patch", but "below" on both sides if the whole window has alpha 0.
 
-**The server:** window_from_point() doesn't know the shape of a layered window either, so WindowFromPoint(), SetCursorPos() and SendInput() give "top" with
-every driver. Open, and only a defect if Windows gives "below": [the measurement](../windows-measure-shape-2026-12-27/README.md) is to show it.
+### Why a region worked here and not in Inventor
+
+    shape-input.exe external between
+
+One more case: outside of the region again, but with a hidden window between the small and the big one.
+
+| | pr14-core-6 | with the patch |
+| --- | --- | --- |
+| x86_64 and i686, right half | **NOBODY** gets the move and the click | below |
+
+The compositor sends the mouse to the small window. process_mouse_message() in win32u then sees that the point is outside of its region, and tries the next window in the order, but only if that
+one is its owner. With any window between them, also a hidden one, the message is thrown away. This is what happened in Inventor. The case was not run on Windows; that a region lets the
+mouse through is measured there.
+
+## Open
+
+- **Defect in Wine, every driver:** WindowFromPoint(), SetCursorPos() and SendInput() don't know alpha 0 and the color key, and give "top". Windows gives "below".
+- **Defect, also with the patch:** a layered window with alpha 0 as a whole takes the mouse. On Windows it doesn't.
 
 ## under-cursor.c
 

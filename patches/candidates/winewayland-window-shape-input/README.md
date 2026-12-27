@@ -4,14 +4,15 @@ For the builds on pull request 14, pr14-core-7. Not in `patches/series`.
 
 ## Problem
 
-In Inventor the second point of a rectangle stands still while the mouse moves, then it jumps to it. A click in that time sets no point. That this patch fixes it is a
-**hypothesis**, see [the measurements](../../../docs/wine-repro/winewayland-inventor/README.md#the-rectangle-that-stands-still-2026-12-27). The defect below is measured, whatever Inventor does.
+In Inventor the second point of a rectangle stands still while the mouse moves, then it jumps to it. A click in that time sets no point.
+**Fixed with this patch** in Inventor 2027, 2026-12-27, see [the measurements](../../../docs/wine-repro/winewayland-inventor/README.md#the-rectangle-that-stands-still-2026-12-27).
 
 ## Cause
 
 A window can have parts that nobody sees: outside of its region, pixels with alpha 0 (UpdateLayeredWindow()) or of its color key. win32u gives the driver a shape without them.
 winex11 passes it on to the X server, so the mouse goes to the window below. winewayland made these pixels transparent and left the input region of
-the surface whole. The compositor sent moves and clicks to the invisible window. The same in Wine 12.0-rc3, from the source.
+the surface whole. The compositor sent moves and clicks to the invisible window. With alpha 0 it kept them. With a region
+win32u gave them to the window below only if that was the owner and the very next window, otherwise it threw them away. That is the case of Inventor. The same in Wine 12.0-rc3, from the source.
 
 ## The fix
 
@@ -47,8 +48,14 @@ Cost of a layered window of 800x600 that changes its shape in each frame, millis
 
 ## Open
 
-- Windows is not measured yet. Microsoft's documentation says that alpha 0 and the color key let the mouse through.
-- The server's window_from_point() ignores the shape of layered windows, with every driver. Not part of this patch.
+- A layered window with alpha 0 as a whole still takes the mouse. On Windows it doesn't. Not made worse, not fixed.
+- The server's window_from_point() ignores alpha 0 and the color key, with every driver. Windows doesn't. Not part of this patch.
+- Cross review.
 - A window that only OpenGL or Vulkan draws has no shape here, as with winex11.
 
-<!-- winum-test: pending: shape-input.c has to run on Windows first -->
+## Validation
+
+- L1: [Windows 10 and 11](../../../docs/wine-repro/windows-measure-shape-2026-12-27/README.md), 64 and 32 bit. With the patch 15 of the 16 cases are the same, the 16th is the first open point.
+- L4: Inventor 2027 on KDE, AMD, DirectX 12, pr14-core-7, one session of 5 minutes: rectangle, Finish Sketch, Home and part, menus and windows right. AutoCAD not tried.
+
+<!-- winum-test: l1 -->
