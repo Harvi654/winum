@@ -19,7 +19,9 @@ jobs:
         # pr14-core-6: pr14-core-5 with what the tenth review found. Run 51986439350 built pr14-core-5.
         # pr14-core-8: pr14-core-7 with two patches in a newer version, after the eleventh review. Run 52124942200 built pr14-core-7.
         # step1: pr14-core-8 and the patches for AutoCAD that depend on nothing else, step 1 of docs/compatibility/consolidation.md. step1-a16: the same without A15.
-        variant: [pr14-core-8, step1, step1-a16]
+        # Run 52143726632 built pr14-core-8, step1 and step1-a16.
+        # pr14-core-9: pr14-core-8 with GPU areas in the order of their windows, and without an endless wait. step3: step1 with the same.
+        variant: [pr14-core-9, step3]
     runs-on: ubuntu-24.04
     container: archlinux:base-devel
     timeout-minutes: 340
@@ -77,19 +79,25 @@ jobs:
           # The probes need this fix for 10-bit colors, see its README. Both variants get it.
           cp patches/candidates/win32u-rgb10-framebuffer/*.patch trial/
           cat patches/candidates/win32u-rgb10-framebuffer/series >> trial/series
-          if [[ $VARIANT == pr14-core* || $VARIANT == step1* ]]; then
+          if [[ $VARIANT == pr14-core* || $VARIANT == step* ]]; then
             for candidate in server-keyed-mutex-handle-owner-v4 server-keyed-mutex-64bit-key server-d3dkmt-fence-waiters win32u-swapchain-host-exit-v5 win32u-remote-gl-hidden-swap pr14-with-core; do
               cp patches/candidates/"$candidate"/*.patch trial/
             done
             cat patches/candidates/pr14-with-core/series >> trial/series
           fi
-          if [[ $VARIANT == pr14-core-8 || $VARIANT == step1* ]]; then
+          if [[ $VARIANT == pr14-core-[89] || $VARIANT == step* ]]; then
             for candidate in win32u-swapchain-post-failure-v2 win32u-egl-required-driver win32u-swapchain-acquire-context win32u-gl-resize-keeps-frame-v2 winewayland-nearest-visible-owner-v3 win32u-gl-foreign-window-v3 win32u-swapchain-own-images-v2 win32u-d3dkmt-failed-create winewayland-window-shape-input-v2; do
               cp patches/candidates/"$candidate"/*.patch trial/
               cat patches/candidates/"$candidate"/series >> trial/series
             done
           fi
-          if [[ $VARIANT == step1* ]]; then
+          if [[ $VARIANT == pr14-core-9 || $VARIANT == step3 ]]; then
+            for candidate in winewayland-client-surface-order winewayland-gl-hidden-swap; do
+              cp patches/candidates/"$candidate"/*.patch trial/
+              cat patches/candidates/"$candidate"/series >> trial/series
+            done
+          fi
+          if [[ $VARIANT == step* ]]; then
             for candidate in win32u-palette-broadcast winewayland-delete-translation imm32-direct-delete gdi32-empty-fallback comctl32-edit-forced-wrap comctl32-edit-rect; do
               if [[ $VARIANT == step1-a16 && $candidate == winewayland-delete-translation ]]; then continue; fi
               cp patches/candidates/"$candidate"/*.patch trial/

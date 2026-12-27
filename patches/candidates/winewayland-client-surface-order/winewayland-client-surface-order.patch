@@ -1,0 +1,663 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] winewayland.drv: Stack client surfaces in the order of their windows, those of other processes too.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted upstream.
+
+For the core on pull request 14. The order and its generation counter are those of our released
+winewayland-client-subsurface-zorder. What is hidden, and which of several surfaces of one window
+counts, stays as krokosik's work in pull request 14 decides it.
+
+Each update placed a client surface directly above the toplevel's surface, so below all others. Of
+overlapping windows the one that drew last went below. Owned windows stayed in the order in which
+their subsurfaces were made.
+
+Now one function puts all subsurfaces of a toplevel in the order of the windows: client surfaces, and
+owned windows above them. It takes them from the list that pull request 14 keeps for the process, which
+has those of windows of other processes too. That list, the subsurfaces and their order get one lock.
+The driver doesn't hear when a window of another process changes. win32u does, by the message to the
+presenter, and tells it with the next update.
+
+A client surface remembers for which surface of the toplevel its subsurface was made. So no update is
+needed any more while the lock is held, when the toplevel's surface is replaced.
+
+A window that lies partly over a client surface still doesn't cut it.
+---
+diff --git a/dlls/win32u/message.c b/dlls/win32u/message.c
+--- a/dlls/win32u/message.c
++++ b/dlls/win32u/message.c
+@@ -2273,7 +2273,7 @@
+         invalidate_opengl_swapchains_time( hwnd, (HWND)wparam, (DWORD)lparam );
+         /* the window was changed by another process: its client surfaces in
+          * this process may have to be shown or hidden again */
+-        update_client_surfaces( NtUserGetAncestor( (HWND)wparam, GA_ROOT ) );
++        update_client_surfaces_order( NtUserGetAncestor( (HWND)wparam, GA_ROOT ) );
+         return TRUE;
+     case WM_WINE_SWAPCHAIN_CANCEL:
+         cancel_opengl_swapchains( hwnd, (HWND)wparam, lparam );
+diff --git a/dlls/win32u/window.c b/dlls/win32u/window.c
+--- a/dlls/win32u/window.c
++++ b/dlls/win32u/window.c
+@@ -425,6 +425,19 @@
+     pthread_mutex_unlock( &surfaces_lock );
+ }
+ 
++/* like update_client_surfaces, after a window of another process has changed: the driver has not heard of it */
++void update_client_surfaces_order( HWND hwnd )
++{
++    struct client_surface *surface;
++
++    pthread_mutex_lock( &surfaces_lock );
++    LIST_FOR_EACH_ENTRY( surface, &client_surfaces, struct client_surface, entry )
++        if (NtUserGetAncestor( surface->hwnd, GA_ROOT ) == hwnd) surface->order_changed = TRUE;
++    pthread_mutex_unlock( &surfaces_lock );
++
++    update_client_surfaces( hwnd );
++}
++
+ void client_surface_present( struct client_surface *surface )
+ {
+     HDC hdc = 0;
+diff --git a/dlls/win32u/win32u_private.h b/dlls/win32u/win32u_private.h
+--- a/dlls/win32u/win32u_private.h
++++ b/dlls/win32u/win32u_private.h
+@@ -304,6 +304,7 @@
+ extern BOOL is_service_process(void);
+ 
+ /* window.c */
++extern void update_client_surfaces_order( HWND hwnd );
+ struct tagWND;
+ extern BOOL client_to_screen( HWND hwnd, POINT *pt );
+ extern void destroy_thread_windows(void);
+diff --git a/dlls/winewayland.drv/wayland_surface.c b/dlls/winewayland.drv/wayland_surface.c
+--- a/dlls/winewayland.drv/wayland_surface.c
++++ b/dlls/winewayland.drv/wayland_surface.c
+@@ -543,6 +543,10 @@
+     /* Present contents independently of the owner surface. */
+     wl_subsurface_set_desync(surface->wl_subsurface);
+ 
++    /* A new subsurface starts above its siblings; the caller holds the
++     * win_data mutex and restacks the owner after releasing it. */
++    wayland_stacking_changed();
++
+     wl_display_flush(process_wayland.wl_display);
+ 
+     return;
+@@ -870,11 +874,9 @@
+ 
+     TRACE("hwnd=%p rect=%s\n", surface->hwnd, wine_dbgstr_rect(&rect));
+ 
++    /* The stacking order is set by wayland_restack_client_surfaces. */
+     if (client->wl_subsurface)
+-    {
+         wl_subsurface_set_position(client->wl_subsurface, rect.left, rect.top);
+-        wl_subsurface_place_above(client->wl_subsurface, surface->wl_surface);
+-    }
+ 
+     if (rect.left != rect.right && rect.top != rect.bottom)
+         wp_viewport_set_destination(client->wp_viewport, rect.right - rect.left, rect.bottom - rect.top);
+@@ -940,7 +942,9 @@
+     if (!surface->processing.serial || !surface->processing.processed) return;
+     if (!(owner_data = wayland_win_data_get(surface->owner_hwnd))) return;
+ 
+-    if ((owner_surface = owner_data->wayland_surface))
++    /* A subsurface made for an earlier surface of the owner has no parent
++     * any more; it is made again for the new one on the next WindowPosChanged. */
++    if ((owner_surface = owner_data->wayland_surface) && owner_surface->id == surface->owner_id)
+     {
+         RECT rect = surface->window.rect;
+ 
+@@ -953,11 +957,8 @@
+         TRACE("hwnd=%p rect=%s\n", surface->hwnd, wine_dbgstr_rect(&rect));
+ 
+         wl_subsurface_set_position(surface->wl_subsurface, rect.left, rect.top);
+-        /* Keep the stacking order: a new subsurface is placed above its
+-         * siblings, while client surfaces are placed right above the owner
+-         * when they are reconfigured. Placing this surface right above the
+-         * owner here would put it below the client surfaces of the owner's
+-         * child windows (e.g. a 3D view) on every move. */
++        /* Only the position, wayland_restack_client_surfaces keeps owned
++         * windows in their order above the owner's client surfaces. */
+         wl_surface_commit(owner_surface->wl_surface);
+ 
+         memset(&surface->processing, 0, sizeof(surface->processing));
+@@ -1344,8 +1345,7 @@
+     return point;
+ }
+ 
+-/* all client surfaces of the process, also of windows of other processes */
+-static pthread_mutex_t client_surfaces_mutex = PTHREAD_MUTEX_INITIALIZER;
++/* all client surfaces of the process, also of windows of other processes, protected by the win_data mutex */
+ static struct list client_surfaces = LIST_INIT(client_surfaces);
+ static UINT64 client_surfaces_serial;
+ 
+@@ -1353,7 +1353,7 @@
+  * one: a window can have several (e.g. a stale one from an earlier
+  * swapchain), and only the one it presented last is shown. The driver data
+  * of the window can't tell, the window may belong to another process.
+- * Called with client_surfaces_mutex held. */
++ * Called with the win_data mutex held. */
+ static BOOL wayland_client_surface_is_stale(struct wayland_client_surface *surface)
+ {
+     struct wayland_client_surface *other;
+@@ -1366,22 +1366,43 @@
+     return FALSE;
+ }
+ 
++/**********************************************************************
++ *          wayland_client_surface_stack
++ *
++ * Places what a window shows on a toplevel surface above another surface,
++ * and returns the topmost one. The window may belong to another process.
++ * Called with the win_data mutex held.
++ */
++struct wl_surface *wayland_client_surface_stack(struct wayland_surface *surface, HWND hwnd, struct wl_surface *below)
++{
++    struct wayland_client_surface *client;
++
++    LIST_FOR_EACH_ENTRY(client, &client_surfaces, struct wayland_client_surface, entry)
++    {
++        if (client->client.hwnd != hwnd || !client->wl_subsurface) continue;
++        if (client->toplevel != surface->hwnd || client->toplevel_id != surface->id) continue;
++        TRACE("client hwnd=%p above %p\n", hwnd, below);
++        wl_subsurface_place_above(client->wl_subsurface, below);
++        below = client->wl_surface;
++    }
++    return below;
++}
++
+ static void wayland_client_surface_destroy(struct client_surface *client)
+ {
+     struct wayland_client_surface *surface = impl_from_client_surface(client);
+ 
+     TRACE("%s\n", debugstr_client_surface(client));
+ 
+-    pthread_mutex_lock(&client_surfaces_mutex);
++    wayland_win_data_lock();
+     list_remove(&surface->entry);
+-    pthread_mutex_unlock(&client_surfaces_mutex);
+-
+     if (surface->color_management)
+         wp_color_management_surface_v1_destroy(surface->color_management);
+     if (surface->wp_viewport)
+         wp_viewport_destroy(surface->wp_viewport);
+     if (surface->wl_subsurface)
+         wl_subsurface_destroy(surface->wl_subsurface);
++    wayland_win_data_unlock();
+     if (surface->wl_surface)
+         wl_surface_destroy(surface->wl_surface);
+ }
+@@ -1441,12 +1462,17 @@
+ 
+     visible = wayland_client_surface_is_shown(hwnd, toplevel);
+ 
+-    pthread_mutex_lock(&client_surfaces_mutex);
++    wayland_win_data_lock();
++    if (client->order_changed) wayland_stacking_changed();
++    client->order_changed = FALSE;
+     if (visible && wayland_client_surface_is_stale(surface)) visible = FALSE;
+-    pthread_mutex_unlock(&client_surfaces_mutex);
++    wayland_win_data_unlock();
+ 
+     if (toplevel && visible)
++    {
+         wayland_client_surface_attach(surface, toplevel, &client->monitor_rect);
++        wayland_restack_client_surfaces(toplevel);
++    }
+     else
+         wayland_client_surface_attach(surface, NULL, NULL);
+ }
+@@ -1480,14 +1506,14 @@
+     set_client_surface(hwnd, surface);
+ 
+     /* this is now the window's current client surface: hide the others */
+-    pthread_mutex_lock(&client_surfaces_mutex);
++    wayland_win_data_lock();
+     surface->presented = ++client_surfaces_serial;
+     LIST_FOR_EACH_ENTRY(other, &client_surfaces, struct wayland_client_surface, entry)
+     {
+         if (other == surface || other->client.hwnd != hwnd) continue;
+         if (other->wl_subsurface) wayland_client_surface_attach(other, NULL, NULL);
+     }
+-    pthread_mutex_unlock(&client_surfaces_mutex);
++    wayland_win_data_unlock();
+     if (!surface->wl_subsurface) wayland_client_surface_update(client);
+ }
+ 
+@@ -1553,9 +1579,9 @@
+ 
+     if (!(client = client_surface_create(&wayland_client_surface_funcs, hwnd, pixel_format, raw))) return NULL;
+ 
+-    pthread_mutex_lock(&client_surfaces_mutex);
++    wayland_win_data_lock();
+     list_add_tail(&client_surfaces, &client->entry);
+-    pthread_mutex_unlock(&client_surfaces_mutex);
++    wayland_win_data_unlock();
+ 
+     client->wl_surface =
+         wl_compositor_create_surface(process_wayland.wl_compositor);
+@@ -1594,31 +1620,31 @@
+ 
+ void wayland_client_surface_attach(struct wayland_client_surface *client, HWND toplevel, const RECT *rect)
+ {
+-    struct wayland_win_data *toplevel_data;
+-    struct wayland_surface *surface;
++    struct wayland_win_data *toplevel_data = NULL;
++    struct wayland_surface *surface = NULL;
++
++    /* The subsurface is made, stacked and destroyed under the win_data mutex
++     * only, so that wayland_restack_client_surfaces never uses a stale one. */
++    wayland_win_data_lock();
++
++    if (toplevel && (toplevel_data = wayland_win_data_get(toplevel)))
++        surface = toplevel_data->wayland_surface;
+ 
+-    if (!toplevel)
++    /* A new surface of the same toplevel needs a new subsurface too. */
++    if (!surface || client->toplevel != toplevel || client->toplevel_id != surface->id)
+     {
+         if (client->wl_subsurface)
+         {
+             wl_subsurface_destroy(client->wl_subsurface);
+             client->wl_subsurface = NULL;
++            wayland_stacking_changed();
+         }
+-
+         client->toplevel = 0;
+-        return;
++        client->toplevel_id = 0;
+     }
+ 
+-    if (!(toplevel_data = wayland_win_data_get(toplevel)) || !(surface = toplevel_data->wayland_surface))
++    if (surface && !client->wl_subsurface)
+     {
+-        if (toplevel_data) wayland_win_data_release(toplevel_data);
+-        return wayland_client_surface_attach(client, NULL, NULL);
+-    }
+-
+-    if (client->toplevel != toplevel)
+-    {
+-        wayland_client_surface_attach(client, NULL, NULL);
+-
+         client->wl_subsurface =
+             wl_subcompositor_get_subsurface(process_wayland.wl_subcompositor,
+                                             client->wl_surface,
+@@ -1629,14 +1655,20 @@
+         wl_subsurface_set_desync(client->wl_subsurface);
+ 
+         client->toplevel = toplevel;
++        client->toplevel_id = surface->id;
++        wayland_stacking_changed();
+     }
+ 
+-    wayland_surface_reconfigure_client(surface, client, rect);
+-    /* Commit to apply subsurface positioning. */
+-    wl_surface_commit(surface->wl_surface);
++    if (surface)
++    {
++        wayland_surface_reconfigure_client(surface, client, rect);
++        /* Commit to apply subsurface positioning. */
++        wl_surface_commit(surface->wl_surface);
++    }
+ 
+ done:
+-    wayland_win_data_release(toplevel_data);
++    if (toplevel_data) wayland_win_data_release(toplevel_data);
++    wayland_win_data_unlock();
+ }
+ 
+ static void dummy_buffer_release(void *data, struct wl_buffer *buffer)
+diff --git a/dlls/winewayland.drv/waylanddrv.h b/dlls/winewayland.drv/waylanddrv.h
+--- a/dlls/winewayland.drv/waylanddrv.h
++++ b/dlls/winewayland.drv/waylanddrv.h
+@@ -257,6 +257,7 @@
+     struct list entry;  /* in the process's list of client surfaces */
+     UINT64 presented;   /* serial of its last present, 0 if none */
+     HWND toplevel;
++    unsigned int toplevel_id; /* id of the wayland_surface the subsurface was made for */
+     RECT rect;
+     struct wl_surface *wl_surface;
+     struct wl_subsurface *wl_subsurface;
+@@ -306,6 +307,7 @@
+             unsigned int owner_id;
+         };
+     };
++    LONG stacking_serial; /* generation its subsurfaces were last stacked for */
+     struct wp_alpha_modifier_surface_v1 *wp_alpha_modifier_surface_v1;
+ 
+     struct wayland_surface_config pending, requested, processing, current;
+@@ -363,6 +365,7 @@
+ POINT map_point_from_surface(struct wayland_surface *surface, POINT point);
+ void wayland_client_surface_attach(struct wayland_client_surface *client, HWND toplevel, const RECT *rect);
+ BOOL wayland_client_surface_is_shown(HWND hwnd, HWND toplevel);
++struct wl_surface *wayland_client_surface_stack(struct wayland_surface *surface, HWND hwnd, struct wl_surface *below);
+ void wayland_surface_set_title(struct wayland_surface *surface, LPCWSTR title);
+ void wayland_surface_assign_icon(struct wayland_surface *surface);
+ void wayland_surface_set_icon_buffer(struct wayland_surface *surface, UINT type, const ICONINFO *ii);
+@@ -424,9 +427,14 @@
+ 
+ struct wayland_win_data *wayland_win_data_get(HWND hwnd);
+ void wayland_win_data_release(struct wayland_win_data *data);
++void wayland_win_data_lock(void);
++void wayland_win_data_unlock(void);
+ 
+ struct wayland_client_surface *get_client_surface(HWND hwnd);
+ void set_client_surface(HWND hwnd, struct wayland_client_surface *client);
++/* with the win_data mutex held, after the change */
++void wayland_stacking_changed(void);
++void wayland_restack_client_surfaces(HWND toplevel);
+ BOOL set_window_surface_contents(HWND hwnd, struct wayland_shm_buffer *shm_buffer, HRGN damage_region);
+ struct wayland_shm_buffer *get_window_surface_contents(HWND hwnd);
+ void set_window_input_rects(HWND hwnd, RECT *rects, UINT count);
+diff --git a/dlls/winewayland.drv/window.c b/dlls/winewayland.drv/window.c
+--- a/dlls/winewayland.drv/window.c
++++ b/dlls/winewayland.drv/window.c
+@@ -133,6 +133,22 @@
+     pthread_mutex_unlock(&win_data_mutex);
+ }
+ 
++/***********************************************************************
++ *           wayland_win_data_lock
++ *
++ * Lock the win data of all windows, for state that is not tied to one
++ * window's data (the client surfaces and their subsurfaces).
++ */
++void wayland_win_data_lock(void)
++{
++    pthread_mutex_lock(&win_data_mutex);
++}
++
++void wayland_win_data_unlock(void)
++{
++    pthread_mutex_unlock(&win_data_mutex);
++}
++
+ static void wayland_win_data_get_config(struct wayland_win_data *data,
+                                         struct wayland_window_config *conf)
+ {
+@@ -293,11 +309,12 @@
+     /* we can temporarily clear the role of a surface but cannot assign a different one after it's set */
+     if ((surface = data->wayland_surface) && role && surface->role && surface->role != role)
+     {
+-        /* Make sure any attached client surface is detached before we destroy the surface.
+-         * They will be reattached when win32u updates them again after WindowPosChanged.
+-         */
++        /* Client subsurfaces made for this surface are never used again (their
++         * toplevel_id differs from the new surface's id) and are made again
++         * when win32u updates the client surfaces after WindowPosChanged.
++         * Updating them here, under the win_data mutex, would take win32u's
++         * surfaces lock in the reverse order of a presenting thread. */
+         data->wayland_surface = NULL;
+-        update_client_surfaces(data->hwnd);
+         wayland_surface_destroy(surface);
+     }
+ 
+@@ -487,6 +504,182 @@
+     return owner;
+ }
+ 
++/* The stacking generation. It is raised, with the win_data mutex held and
++ * after the change, whenever the Win32 z-order or the set of client or owned
++ * subsurfaces of a toplevel may have changed; whoever raises it restacks the
++ * toplevel concerned once the mutex is released. A toplevel surface restacks
++ * its subsurfaces when the generation it was last stacked for is not the
++ * current one. */
++static LONG stacking_serial = 1;
++
++void wayland_stacking_changed(void)
++{
++    InterlockedIncrement(&stacking_serial);
++}
++
++static LONG get_stacking_serial(void)
++{
++    return InterlockedCompareExchange(&stacking_serial, 0, 0);
++}
++
++/* Returns the toplevel and all its descendants in the order they are painted
++ * on Windows: a window below its own children, siblings bottom first. NULL if
++ * the window tree changed while it was read; the caller tries again later. */
++static HWND *build_painter_order(HWND toplevel, UINT *count)
++{
++    HWND *list, *order = NULL, parent;
++    UINT *stack = NULL, *first, *next, *last, i, size, top = 0, node, child;
++    ULONG len = 128;
++    NTSTATUS status;
++
++    /* All descendants, siblings top first, each one followed by its own. */
++    for (;;)
++    {
++        if (!(list = malloc(len * sizeof(*list)))) return NULL;
++        status = NtUserBuildHwndList(0, toplevel, TRUE, 0, 0, len, list, &len);
++        if (!status) break;
++        free(list);
++        if (status != STATUS_BUFFER_TOO_SMALL) return NULL;
++    }
++    size = len - 1; /* without the HWND_BOTTOM terminator */
++
++    /* Node 0 is the toplevel, node i the window list[i - 1]; each node gets
++     * the list of its children, top first. */
++    if (!(stack = calloc(4 * (size + 1), sizeof(*stack))) ||
++        !(order = malloc((size + 1) * sizeof(*order))))
++        goto failed;
++    first = stack + (size + 1);
++    next = first + (size + 1);
++    last = next + (size + 1);
++
++    for (i = 1; i <= size; i++)
++    {
++        parent = NtUserGetAncestor(list[i - 1], GA_PARENT);
++        while (top && list[stack[top] - 1] != parent) top--;
++        if (!top && parent != toplevel) goto failed;
++        node = stack[top];
++        if (last[node]) next[last[node]] = i;
++        else first[node] = i;
++        last[node] = i;
++        stack[++top] = i;
++    }
++
++    /* A window, then its children from the bottom up: pushed top first, the
++     * bottom child is taken first. */
++    *count = 0;
++    top = 0;
++    stack[top++] = 0;
++    while (top)
++    {
++        node = stack[--top];
++        order[(*count)++] = node ? list[node - 1] : toplevel;
++        for (child = first[node]; child; child = next[child]) stack[top++] = child;
++    }
++
++    free(stack);
++    free(list);
++    return order;
++
++failed:
++    free(order);
++    free(stack);
++    free(list);
++    return NULL;
++}
++
++/***********************************************************************
++ *           wayland_restack_client_surfaces
++ *
++ * Stacks the client subsurfaces of a toplevel window in the Win32 z-order
++ * of their windows, and the subsurfaces of its owned windows above them.
++ * Must be called without holding the win_data mutex, as it queries win32u.
++ */
++void wayland_restack_client_surfaces(HWND toplevel)
++{
++    struct wayland_win_data *data, *child;
++    struct wayland_surface *surface, *owned;
++    HWND *order, *popups;
++    struct wl_surface *below;
++    unsigned int surface_id;
++    LONG serial;
++    UINT i, count, tries;
++    BOOL needed;
++
++    /* The window lists are read before the win_data mutex is taken, and are
++     * applied only if the generation is still the one they were read in.
++     * The window tree can change while they are read; the driver hears of
++     * such a change later (WindowPosChanged), raises the generation then
++     * and restacks again. A newer generation means another try. */
++    for (tries = 0; tries < 4; tries++)
++    {
++        serial = get_stacking_serial();
++        if (!(data = wayland_win_data_get(toplevel))) return;
++        needed = (surface = data->wayland_surface) && surface->stacking_serial != serial;
++        surface_id = needed ? surface->id : 0;
++        wayland_win_data_release(data);
++        if (!needed) return;
++
++        /* If either list is missing, the generation stays unapplied and the
++         * next update tries again. */
++        popups = NULL;
++        if (!(order = build_painter_order(toplevel, &count)) || !(popups = build_hwnd_list()))
++        {
++            free(order);
++            return;
++        }
++
++        if (!(data = wayland_win_data_get(toplevel)))
++        {
++            free(popups);
++            free(order);
++            return;
++        }
++        if (get_stacking_serial() == serial && (surface = data->wayland_surface) &&
++            surface->id == surface_id)
++            break;
++        /* A new surface is stacked by whoever made it. */
++        needed = (surface = data->wayland_surface) && surface->id == surface_id;
++        wayland_win_data_release(data);
++        free(popups);
++        free(order);
++        if (!needed) return;
++    }
++    if (tries == 4)
++    {
++        TRACE("hwnd=%p generation kept changing, left to the next update\n", toplevel);
++        return;
++    }
++
++    TRACE("hwnd=%p serial=%d windows=%u\n", toplevel, (int)serial, count);
++
++    below = surface->wl_surface;
++    for (i = 0; i < count; i++) below = wayland_client_surface_stack(surface, order[i], below);
++
++    /* Owned windows, bottom first, above the topmost client subsurface. */
++    for (i = 0; popups[i] != HWND_BOTTOM; i++) {}
++    while (i--)
++    {
++        if (!(child = wayland_win_data_get(popups[i]))) continue;
++        if ((owned = child->wayland_surface) && owned->role == WAYLAND_SURFACE_ROLE_SUBSURFACE &&
++            owned->wl_subsurface && owned->owner_hwnd == toplevel && owned->owner_id == surface->id)
++        {
++            TRACE("owned hwnd=%p above %p\n", popups[i], below);
++            wl_subsurface_place_above(owned->wl_subsurface, below);
++            below = owned->wl_surface;
++        }
++        wayland_win_data_release(child);
++    }
++
++    surface->stacking_serial = serial;
++    /* Subsurface stacking is applied on the parent's commit. */
++    wl_surface_commit(surface->wl_surface);
++    wl_display_flush(process_wayland.wl_display);
++
++    wayland_win_data_release(data);
++    free(popups);
++    free(order);
++}
++
+ /***********************************************************************
+  *		update_owned_windows
+  *
+@@ -593,7 +786,8 @@
+     HWND owner = NtUserGetAncestor(hwnd, GA_ROOT), visible_owner;
+     struct wayland_surface *owner_surface;
+     struct wayland_win_data *data, *owner_data;
+-    BOOL managed, fullscreen = swp_flags & WINE_SWP_FULLSCREEN, expose = FALSE;
++    BOOL managed, restack, fullscreen = swp_flags & WINE_SWP_FULLSCREEN, expose = FALSE;
++    LONG serial;
+     unsigned int old_id, old_owner, new_id = 0;
+ 
+     TRACE("hwnd %p new_rects %s after %p flags %08x\n", hwnd, debugstr_window_rects(new_rects), insert_after, swp_flags);
+@@ -611,6 +805,7 @@
+     if (!(data = wayland_win_data_get(hwnd))) return;
+     owner_data = owner && owner != hwnd ? wayland_win_data_get(owner) : NULL;
+     owner_surface = owner_data ? owner_data->wayland_surface : NULL;
++    serial = get_stacking_serial();
+ 
+     data->rects = *new_rects;
+     data->is_fullscreen = fullscreen;
+@@ -650,9 +845,18 @@
+         }
+     }
+ 
++    /* The generation is raised after the surface changes above, which may
++     * have made a new owned subsurface (it raises it too). win32u updates
++     * the client surfaces of the toplevel next, which restacks them; the
++     * owner, or the root of a child window, is restacked below. */
++    if (!(swp_flags & SWP_NOZORDER) || (swp_flags & (SWP_SHOWWINDOW | SWP_HIDEWINDOW)))
++        wayland_stacking_changed();
++    restack = get_stacking_serial() != serial;
++
+     if (owner_data) wayland_win_data_release(owner_data);
+     wayland_win_data_release(data);
+ 
++    if (restack && owner && owner != hwnd) wayland_restack_client_surfaces(owner);
+     if (expose) NtUserExposeWindowSurface(hwnd, 0, NULL);
+     /* the windows on the old surface have to go to the new one */
+     if (swp_flags & (SWP_SHOWWINDOW|SWP_HIDEWINDOW) || (old_id && old_id != new_id)) update_owned_windows(hwnd);
+@@ -1104,14 +1308,14 @@
+     RECT rect = new_client->client.monitor_rect;
+     struct wayland_client_surface *old_client;
+     struct wayland_win_data *data;
+-    BOOL visible;
++    BOOL visible, changed;
+ 
+     /* ownership is shared with the callers, the last caller to release
+      * its reference will also destroy it and clear our pointer. */
+     visible = wayland_client_surface_is_shown(hwnd, toplevel);
+     if (!(data = wayland_win_data_get(hwnd))) return;
+ 
+-    if (new_client != data->client_surface)
++    if ((changed = new_client != data->client_surface))
+     {
+         if ((old_client = data->client_surface))
+             wayland_client_surface_attach(old_client, NULL, NULL);
+@@ -1123,9 +1327,12 @@
+             else
+                 wayland_client_surface_attach(new_client, NULL, NULL);
+         }
++        wayland_stacking_changed();
+     }
+ 
+     wayland_win_data_release(data);
++
++    if (changed && visible) wayland_restack_client_surfaces(toplevel);
+ }
+ 
+ BOOL set_window_surface_contents(HWND hwnd, struct wayland_shm_buffer *shm_buffer, HRGN damage_region)
+diff --git a/include/wine/gdi_driver.h b/include/wine/gdi_driver.h
+--- a/include/wine/gdi_driver.h
++++ b/include/wine/gdi_driver.h
+@@ -224,7 +224,7 @@
+ };
+ 
+ /* increment this when you change the DC function table */
+-#define WINE_GDI_DRIVER_VERSION 110
++#define WINE_GDI_DRIVER_VERSION 111
+ 
+ #define GDI_PRIORITY_NULL_DRV        0  /* null driver */
+ #define GDI_PRIORITY_FONT_DRV      100  /* any font driver */
+@@ -280,6 +280,7 @@
+     RECT                               virtual_rect;   /* virtual size and position in the toplevel ancestor, relative to its visible rect */
+     RECT                               monitor_rect;   /* raw physical size and position in the toplevel ancestor, relative to its visible rect */
+     BOOL                               raw;            /* use the raw physical position and size for the host client surface */
++    BOOL                               order_changed;  /* the order of the windows may have changed without the driver knowing */
+ };
+ 
+ W32KAPI void *client_surface_create( const struct client_surface_funcs *funcs, HWND hwnd, int format, BOOL raw );

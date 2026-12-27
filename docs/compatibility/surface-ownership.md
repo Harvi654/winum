@@ -58,7 +58,7 @@ flowchart TB
 | --- | --- | --- | --- |
 | Top-level against top-level | order of the windows; an owner is always below what it owns | the compositor, which is not told who owns whom. **A dialog goes behind its owner [M]** [dialog-owner](../wine-repro/winewayland-dialog-owner/README.md) | the compositor, told with `xdg_toplevel_set_parent()` |
 | Owned popup, menu, shadow against the main window | above it | a subsurface of the nearest visible owner, above by the order of creation (B04) | one function that orders all children of a surface |
-| Child against child, GPU against GPU | order of the siblings | **the order of the last update, not that of the windows**: each update puts the surface directly above its parent, so below its siblings. **Whichever drew last goes below [M]** [child-order](../wine-repro/winewayland-child-order/README.md). The released v3 and A01 are right in the same test, and are not in this build | the same function |
+| Child against child, GPU against GPU | order of the siblings | **the order of the last update, not that of the windows**: each update puts the surface directly above its parent, so below its siblings. **Whichever drew last goes below [M]** [child-order](../wine-repro/winewayland-child-order/README.md). The released v3 and A01 are right in the same test, and are not in this build | the same function, now written: [client-surface-order](../../patches/candidates/winewayland-client-surface-order/README.md) |
 | Fully covered | not seen | removed: `wayland_client_surface_is_shown()` looks whether the visible region is empty (B02) **[M]**. v3 doesn't do that **[M]** | the same function, in one step with the order |
 | Partly covered by a panel | cut | **not cut**, the GPU area lies over the panel, with v3 too **[M]**. A02, A03, A10, A11 do it for AutoCAD | a clip, taken from the same visible region |
 | Hidden window | not drawn | removed at the change of the window. In another process after a message to the presenter **[S]** | as now |
@@ -79,6 +79,7 @@ The images between two processes are the only ones with two owners. The rules th
 
 | What happens | Then | Known from |
 | --- | --- | --- |
+| The window is hidden or covered, and the program goes on drawing | its thread waited for the compositor forever. With [gl-hidden-swap](../../patches/candidates/winewayland-gl-hidden-swap/README.md) at most 100 ms. Vulkan: open | **[M]** order-race.c |
 | No new frame comes | the last picture stays. The compositor owns it, Wine need not do anything. The exception is a window whose **size** changed: the picture is scaled to the new size until the next frame **[S]** | |
 | The producer ends normally | DESTROY for each swapchain, the host frees it | **[M]** cycles.c, 22 ends |
 | The producer is killed | the presenter waits for the processes themselves, and frees after a message that it posts to itself, so frames already sent are still shown | **[M]** `kill` and others in cycles.c |
@@ -120,6 +121,9 @@ The two K1 rows matter: Windows with the generic OpenGL shows **left-over pixels
 result must be that of Windows; before that, the order of the windows counts and nothing black or scrambled may appear.
 
 ## What the one solution has to decide **[?]**
+
+**State on 2026-12-27:** points 1, 4 and 5 are written as a candidate, [winewayland-client-surface-order](../../patches/candidates/winewayland-client-surface-order/README.md), and measured in the container. The rule of the locks that it uses:
+win32u's lock of the client surfaces first, then the driver's lock of the windows, and nothing is asked of win32u under the second. The list of client surfaces has no lock of its own any more. Points 2 (cut) and 3 are open.
 
 For the review before it is written:
 

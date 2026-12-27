@@ -27,6 +27,8 @@ A21 and A22, pr14-core-7 for Inventor. **One combined build on 11.23 that keeps 
 | pr14-core-8 | as -7 | as -7 | -7 with newer versions of two patches, after the eleventh review | base for the next steps |
 | step1 | and A04, A15, A16, A20, A21, A22 | as -7 | as -8 | first step with AutoCAD, run 52143726632 |
 | step1-a16 | the same without A15 | as -7 | as -8 | whether A15 is needed |
+| pr14-core-9 | as -7, and the order of v3 and A01 | as -7 | as -8, and a wait that ended never | **new base.** -7 and -8 can hang, see step 3 |
+| step3 | as step1 and pr14-core-9 | as -7 | as pr14-core-9 | the first build that is meant for both programs |
 
 **None of them is the combined build.** pr14-core-7 has 3 of the 22 AutoCAD patches, and the released
 winewayland-client-subsurface-zorder v3 is taken out of it, because B02 and B03 change the same functions. AutoCAD is expected
@@ -60,7 +62,7 @@ to be worse with it than with 9b6b87c. Don't use it to judge AutoCAD.
 
 C, needed whatever is chosen above: server-keyed-mutex-handle-owner-v4, server-keyed-mutex-64bit-key, server-d3dkmt-fence-waiters,
 win32u-swapchain-host-exit-v5, win32u-swapchain-orphans-v6, win32u-swapchain-post-failure-v2, win32u-remote-gl-hidden-swap, win32u-rgb10-framebuffer,
-win32u-egl-required-driver, win32u-swapchain-acquire-context, win32u-gl-resize-keeps-frame-v2, win32u-gl-foreign-window-v3, win32u-swapchain-own-images-v2, win32u-d3dkmt-failed-create, winewayland-window-shape-input-v2. winewayland-nearest-visible-owner-v3 goes with B04.
+win32u-egl-required-driver, win32u-swapchain-acquire-context, win32u-gl-resize-keeps-frame-v2, win32u-gl-foreign-window-v3, win32u-swapchain-own-images-v2, win32u-d3dkmt-failed-create, winewayland-window-shape-input-v2, winewayland-client-surface-order, winewayland-gl-hidden-swap. winewayland-nearest-visible-owner-v3 goes with B04.
 
 Dry run on pr14-core-8 with zero fuzz, one after another: A04, A13, A15, A16, A20, A21 and then A22 apply. A17 and A18 are in it, A19 is replaced. A01 to A03, A05 to A11 don't apply and need work by hand.
 A13 changes nothing without a setting that is given by hand, so it is left out.
@@ -82,7 +84,7 @@ Agreed on 2026-12-27. Each step is built and tested by itself, and gets worse th
 | --- | --- | --- |
 | 1 | **Baseline and a stable core.** Both programs on both references with [the same list](baseline.md). The findings of the eleventh review | core: pr14-core-8, [answers](../wine-repro/win32u-keyed-mutex-owner-exit/review-v12.md). Baseline: l4.sh is ready, the runs are to be made |
 | 2 | **AutoCAD patches that depend on nothing else**: A04, A15 with A16, A20, A21 with A22 | [read and measured in the container](review-autocad-step1.md) one by one, built together as step1. AutoCAD is to be run |
-| 3 | **One solution for order, visibility and lifetime of GPU surfaces**, from v3, A01, B02, B03 and, if its cases remain, A09 | [rules and questions](surface-ownership.md) written, and a [test](../wine-repro/winewayland-child-order/README.md): **v3 has the order right and B02 the covering, neither has both.** 12 of 80 points are wrong with pr14-core-8, 4 with v3. Code not begun |
+| 3 | **One solution for order, visibility and lifetime of GPU surfaces**, from v3, A01, B02, B03 and, if its cases remain, A09 | [rules and questions](surface-ownership.md) written, and a [test](../wine-repro/winewayland-child-order/README.md): **v3 has the order right and B02 the covering, neither has both.** 12 of 80 points are wrong with pr14-core-8, 4 with v3. [First version](../../patches/candidates/winewayland-client-surface-order/README.md) that has both: 3, and these belong to step 4. **Found on the way:** pr14-core-8 hangs when windows change while they draw, and threads that draw into a covered window [stop](../../patches/candidates/winewayland-gl-hidden-swap/README.md). Both corrected in pr14-core-9 and step3. Neither program was run with them yet. A09 is open |
 | 4 | **Clipping** of OpenGL (A02, A03) and Vulkan (A10, A11), on the same visible region | |
 | 5 | **Owned windows**: popups from B04 with nearest-visible-owner-v3, dialogs with a caption | the dialog has a [reproducer](../wine-repro/winewayland-dialog-owner/README.md) |
 | 6 | **Maximized size, DPI, dragging the edges**, from B10. No size given by hand | |
@@ -92,7 +94,7 @@ Agreed on 2026-12-27. Each step is built and tested by itself, and gets worse th
 
 B07, B08, B09, B13 are in the base already.
 
-**After each step**, x86_64 and i686: K1 local and remote with hiding and repainting, cycles.c with its 22 ends, foreign.c, resize.c, owners.c, shape-input.c and hit-paths.c, dialog-owner.c, child-order.c, the probes of the patches that came in, then a short run of
+**After each step**, x86_64 and i686: K1 local and remote with hiding and repainting, cycles.c with its 22 ends, foreign.c, resize.c, owners.c, shape-input.c and hit-paths.c, dialog-owner.c, child-order.c and order-race.c, the probes of the patches that came in, then a short run of
 AutoCAD and of Inventor. What fails already before a step is written down first (`resize.exe local`, child-order.c until step 4, dialog-owner.c until step 5), so it isn't taken for new.
 
 **What stops a step:** a finding that a picture is lost or belongs to another window, a hang, a leak that grows, or one of the two programs worse than its reference.

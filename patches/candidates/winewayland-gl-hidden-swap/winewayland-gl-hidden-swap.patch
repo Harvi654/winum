@@ -1,0 +1,154 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] winewayland.drv: Don't let SwapBuffers wait forever for a window that isn't shown.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted upstream.
+
+With a swap interval, which is the default, EGL waits before each frame until the compositor has shown
+the one before. The compositor says nothing about a surface that it doesn't show. So the second
+SwapBuffers in a hidden window never came back, and since pull request 14 hides what is covered, neither
+did one in a window that another one covers as a whole.
+
+Turn the wait of EGL off, and do the same here with a limit: 100 ms, and as long as nothing is shown
+17 ms for each frame, so that the program goes on at about the pace of a display. After a second without
+an answer ask again, the surface may have lost its place on the display in between.
+
+Vulkan has the same wait in its own library and is not changed.
+---
+diff --git a/dlls/winewayland.drv/opengl.c b/dlls/winewayland.drv/opengl.c
+--- a/dlls/winewayland.drv/opengl.c
++++ b/dlls/winewayland.drv/opengl.c
+@@ -27,6 +27,8 @@
+ #include <assert.h>
+ #include <dlfcn.h>
+ #include <stdlib.h>
++#include <poll.h>
++#include <pthread.h>
+ #include <string.h>
+ 
+ #include "ntstatus.h"
+@@ -50,6 +52,13 @@
+ {
+     struct opengl_drawable base;
+     struct wl_egl_window *wl_egl_window;
++    /* the wait for the display, when the program asked for a swap interval */
++    pthread_mutex_t frame_mutex;
++    struct wl_event_queue *frame_queue;
++    struct wl_surface *frame_surface;   /* wrapper of the client surface, for the queue */
++    struct wl_callback *frame_callback; /* the display has not shown the last frame yet */
++    DWORD frame_requested;
++    BOOL frame_late;                    /* the display doesn't show the surface at the moment */
+ };
+ 
+ static struct wayland_gl_drawable *impl_from_opengl_drawable(struct opengl_drawable *base)
+@@ -61,6 +70,69 @@
+ {
+     struct wayland_gl_drawable *gl = impl_from_opengl_drawable(base);
+     if (gl->wl_egl_window) wl_egl_window_destroy(gl->wl_egl_window);
++    if (gl->frame_callback) wl_callback_destroy(gl->frame_callback);
++    if (gl->frame_surface) wl_proxy_wrapper_destroy(gl->frame_surface);
++    if (gl->frame_queue) wl_event_queue_destroy(gl->frame_queue);
++    pthread_mutex_destroy(&gl->frame_mutex);
++}
++
++static void frame_callback_done(void *data, struct wl_callback *callback, uint32_t time)
++{
++    struct wayland_gl_drawable *gl = data;
++
++    wl_callback_destroy(callback);
++    gl->frame_callback = NULL;
++    gl->frame_late = FALSE;
++}
++
++static const struct wl_callback_listener frame_callback_listener = { frame_callback_done };
++
++/* Waits until the display has shown the last frame. EGL would wait forever if
++ * the window is hidden or covered, and SwapBuffers has to return then too. */
++static void wayland_drawable_wait_frame(struct wayland_gl_drawable *gl)
++{
++    DWORD start = NtGetTickCount(), timeout = gl->frame_late ? 17 : 100, elapsed;
++    struct pollfd pfd = {.fd = wl_display_get_fd(process_wayland.wl_display), .events = POLLIN};
++
++    while (gl->frame_callback)
++    {
++        while (wl_display_prepare_read_queue(process_wayland.wl_display, gl->frame_queue) == -1)
++            if (wl_display_dispatch_queue_pending(process_wayland.wl_display, gl->frame_queue) == -1) return;
++
++        elapsed = NtGetTickCount() - start;
++        if (!gl->frame_callback || elapsed >= timeout)
++        {
++            wl_display_cancel_read(process_wayland.wl_display);
++            break;
++        }
++
++        wl_display_flush(process_wayland.wl_display);
++        if (poll(&pfd, 1, timeout - elapsed) > 0) wl_display_read_events(process_wayland.wl_display);
++        else wl_display_cancel_read(process_wayland.wl_display);
++        if (wl_display_dispatch_queue_pending(process_wayland.wl_display, gl->frame_queue) == -1) return;
++    }
++
++    if (gl->frame_callback && !gl->frame_late)
++    {
++        TRACE("%s is not shown\n", debugstr_opengl_drawable(&gl->base));
++        gl->frame_late = TRUE;
++    }
++}
++
++/* Asks to be told when the display shows the frame that is committed next. */
++static void wayland_drawable_request_frame(struct wayland_gl_drawable *gl)
++{
++    if (gl->frame_callback)
++    {
++        /* Still waiting for an earlier one. Don't rely on it forever, its
++         * surface may have lost its place on the display in between. */
++        if (NtGetTickCount() - gl->frame_requested < 1000) return;
++        wl_callback_destroy(gl->frame_callback);
++    }
++
++    if ((gl->frame_callback = wl_surface_frame(gl->frame_surface)))
++        wl_callback_add_listener(gl->frame_callback, &frame_callback_listener, gl);
++    gl->frame_requested = NtGetTickCount();
+ }
+ 
+ static EGLConfig egl_config_for_format(int format)
+@@ -98,6 +170,11 @@
+ 
+     if (!(gl = opengl_drawable_create(&wayland_drawable_funcs, format, client, NULL))) return FALSE;
+     size = client->raw ? gl->base.monitor_size : gl->base.virtual_size;
++    pthread_mutex_init(&gl->frame_mutex, NULL);
++
++    if (!(gl->frame_queue = wl_display_create_queue(process_wayland.wl_display))) goto err;
++    if (!(gl->frame_surface = wl_proxy_create_wrapper(surface->wl_surface))) goto err;
++    wl_proxy_set_queue((struct wl_proxy *)gl->frame_surface, gl->frame_queue);
+ 
+     opengl_drawable_map_buffer(&gl->base, GL_FRONT_LEFT, GL_BACK_LEFT);
+     opengl_drawable_map_buffer(&gl->base, GL_FRONT, GL_BACK);
+@@ -133,7 +210,8 @@
+ 
+     TRACE("drawable %s, flags %#x\n", debugstr_opengl_drawable(base), flags);
+ 
+-    if (flags & GL_FLUSH_INTERVAL) funcs->p_eglSwapInterval(egl->display, abs(base->interval));
++    /* wayland_drawable_swap waits instead */
++    if (flags & GL_FLUSH_INTERVAL) funcs->p_eglSwapInterval(egl->display, 0);
+ 
+     /* Since context_flush is called from operations that may latch the native size,
+      * perform any pending resizes before calling them. */
+@@ -144,8 +222,19 @@
+ {
+     struct wayland_gl_drawable *gl = impl_from_opengl_drawable(base);
+ 
++    if (!base->interval)
++    {
++        client_surface_present(base->client);
++        funcs->p_eglSwapBuffers(egl->display, gl->base.surface);
++        return TRUE;
++    }
++
++    pthread_mutex_lock(&gl->frame_mutex);
++    wayland_drawable_wait_frame(gl);
+     client_surface_present(base->client);
++    wayland_drawable_request_frame(gl);
+     funcs->p_eglSwapBuffers(egl->display, gl->base.surface);
++    pthread_mutex_unlock(&gl->frame_mutex);
+ 
+     return TRUE;
+ }

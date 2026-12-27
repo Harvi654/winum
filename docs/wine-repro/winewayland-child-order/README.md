@@ -28,7 +28,24 @@ No graphics card, x86_64. pr14-core-8 also as i686: the same.
 In plain words: the released patch (v3) puts the areas in the right order, but doesn't know when one is covered. The two from pull request 14 (B02, B03) know when one is covered as a whole, but have no order. None of them cuts. **So neither
 replaces the other, and step 3 needs both.** With them only the three cases of the panel over a part should be left, for step 4.
 
+**With both, the same day:** [winewayland-client-surface-order](../../../patches/candidates/winewayland-client-surface-order/README.md) has 3 of 80 points wrong, x86_64 and i686, and they are these three.
+
 With programs that draw all the time the wrong order would change with each frame. That Inventor doesn't show it means that its areas don't overlap, or that the upper one draws first.
+
+## While everything changes: order-race.c
+
+    order-race.exe 12 storm     raise, lower, move, hide, show, other parent, while four threads and another process draw
+    order-race.exe 12 still     nothing changes, two of the four windows are covered by a panel
+
+It ends with `ok` and the frames per second, or with `HANG` and where. x86_64, without a graphics card:
+
+| | storm | still |
+| --- | --- | --- |
+| pr14-core-8 | **hangs while the windows change**, 3 of 3 | **the covered windows stop after one frame** |
+| and the order | goes on, but the covered windows stop, 2 of 2 | the same |
+| and [winewayland-gl-hidden-swap](../../../patches/candidates/winewayland-gl-hidden-swap/README.md) | ok, 2 of 2, i686 1 of 1 | ok, i686 too |
+
+Two different defects, explained in the READMEs of the two patches.
 
 **Limits.** Without a graphics card the images of the other process arrive black. `CHILD_ORDER_BLACK=cyan` takes black for that window, so its place is measured and its contents are not.
 Windows: not run yet, [package](../windows-measure-order-2026-12-27/README.md).
