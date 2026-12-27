@@ -4,8 +4,8 @@ on:
     branches: ['topic/compatibility-guide']
     paths:
       - '.github/workflows/measure-windows.yml'
-      - 'docs/wine-repro/windows-measure-foreign-2026-12-26/run-measure.bat'
-      - 'docs/wine-repro/win32u-gl-foreign-window/*.c'
+      - 'docs/wine-repro/windows-measure-shape-2026-12-27/run-measure.bat'
+      - 'docs/wine-repro/winewayland-window-shape-input/*.c'
 permissions:
   contents: read
 jobs:
@@ -24,14 +24,14 @@ jobs:
           mkdir dist
           cd docs/wine-repro
           for arch in x86_64:64 i686:32; do
-            for name in foreign batch; do
-              ${arch%:*}-w64-mingw32-gcc -O2 -Wall -Werror -o ../../dist/$name${arch#*:}.exe win32u-gl-foreign-window/$name.c -lopengl32 -lgdi32
-            done
+            ${arch%:*}-w64-mingw32-gcc -O2 -Wall -Werror -o ../../dist/shape${arch#*:}.exe winewayland-window-shape-input/shape-input.c -lgdi32
           done
-          cp windows-measure-foreign-2026-12-26/{README.md,run-measure.bat} ../../dist/
+          # Not for Windows: under-cursor.sh runs it next to Inventor.
+          x86_64-w64-mingw32-gcc -O2 -Wall -Werror -o ../../dist/under-cursor64.exe winewayland-window-shape-input/under-cursor.c -lgdi32
+          cp windows-measure-shape-2026-12-27/{README.md,run-measure.bat} ../../dist/
           cd ../../dist && sha256sum * > SHA256SUMS && cat SHA256SUMS
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: windows-measure-foreign
+          name: windows-measure-shape
           path: dist/
           if-no-files-found: error

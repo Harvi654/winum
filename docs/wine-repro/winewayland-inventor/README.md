@@ -454,6 +454,30 @@ picture comes late. The report could not tell these apart, so the second part wa
 winewayland.so and who had it. Checked in the container: Weston was stopped six times for 150 ms while the mouse moved, and the report found six late moves of 152 to 160 ms, with 8 to 9 ms by Weston's
 own time. A native test with a lock held for 30 ms and a reader away for 20 ms gave 30.9 and 20.2 ms, with the right functions. The images of Mesa's OpenGL are seen, Vulkan was not tried.
 
+### The rectangle that stands still, 2026-12-27
+
+pr14-core-6, DirectX 12, three runs of the report and a screen recording of 62 s. Reported by the maintainer: also with a slow mouse, the second point of the rectangle doesn't stay at the cursor.
+It stands still at certain places and jumps to it when the cursor is some millimetres away. **A click in that time sets no point.**
+
+| | no command, only moving | first rectangle | first rectangle, again |
+| --- | --- | --- | --- |
+| moves from the compositor, a second | 917 | 797 | 393 |
+| moves that came late | 0 | 0 | 0 |
+| reader of the events away, waits for a lock of the driver | 0, 0 | 0, 0 | 0, 0 |
+| new image of the drawing under a moving mouse after more than 50 ms | not counted | 26, up to 0.62 s | 70, up to 1.08 s |
+
+Without a command there is nothing to draw but every 96 ms. The mouse is right: moves come in time and the main thread takes them. Inventor just doesn't do anything with them. In the recording the
+coordinates in the status bar stand still together with the point.
+
+The recording was measured picture by picture (cursor and yellow point). The point doesn't jump after a time but after a **distance**: 110 of the 211 jumps of 30 pixels and more are 78 to 97 pixels to the side or 52 to 62 up
+or down, whether that takes 0.03 or 0.6 s. 72 are longer, many of them when the cursor goes back over the rectangle, up to 2.8 s and 320 pixels. So one window of a fixed size at the point can't explain
+all of them.
+
+**Hypothesis:** an invisible window that moves with the point lies under the cursor, and takes the moves and the clicks. When the cursor leaves it, the drawing gets a move, and the window
+comes after it. For the shorter jumps it would be about 170x110 pixels of the recording. The driver does send the mouse to invisible parts of windows, which winex11 doesn't:
+[winewayland-window-shape-input](../../../patches/candidates/winewayland-window-shape-input/README.md). That this is it in Inventor is not shown yet. pr14-core-7 is pr14-core-6 with this one
+patch, and [under-cursor.sh](../winewayland-window-shape-input/README.md#under-cursorc) shows the windows under the cursor. If it is so, the clicks that only wake a window up (below) may have the same cause.
+
 ### busy-report.py
 
     python3 docs/wine-repro/winewayland-inventor/busy-report.py [SECONDS [DELAY]]
@@ -466,7 +490,7 @@ nobody is, they wait for each other or for the graphics card. It needs no other 
 
 | Problem | Reported | State |
 | --- | --- | --- |
-| The first rectangle of the first sketch stalls under fast mouse moves (pr14, pr14-core) | 2026-12-26 | not seen with pr14-core-3, one run. **Again with pr14-core-5 and -6**, DirectX 11 and 12, also without a trace. **Not** many requests or computing: Inventor waits for the next move, [measured](#timeline-reportpy). Where the move or the picture is held up is being measured |
+| The first rectangle of the first sketch stalls under fast mouse moves (pr14, pr14-core) | 2026-12-26 | not seen with pr14-core-3, one run. **Again with pr14-core-5 and -6**, DirectX 11 and 12, also without a trace. **Hypothesis:** an invisible window takes the mouse, [measured](#the-rectangle-that-stands-still-2026-12-27), pr14-core-7 is to show it. **Not** many requests or computing. |
 | A cross in the middle of the window for a moment at Extrude and Hole | 2026-12-26 | gone with pr14-core-3 (winewayland-nearest-visible-owner-v2), one run |
 | core only: a rectangle jumps back near 0,0 while drawn | 2026-12-26 | not seen with pr14, not looked at |
 | core only: from a part back to Home the window hangs in between | 2026-12-26 | not reported again since the Home page works |

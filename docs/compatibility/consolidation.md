@@ -65,7 +65,7 @@ plan does not change. AutoCAD 2027 is reported to work in Neutron already. First
 
 ## Order of work
 
-1. Done: pr14-core-6 in Inventor, the Home page is right. The stutter of the first rectangle is only being measured. From here no new fixes for single symptoms; new findings go on the list.
+1. Done: pr14-core-6 in Inventor, the Home page is right. The stutter of the first rectangle is measured. pr14-core-7 has one more patch for it, winewayland-window-shape-input: a general defect of the driver, with a test. From here no new fixes for single symptoms; new findings go on the list.
 2. Review of C.
 3. Baseline, no code: both references (9b6b87c and pr14-core-6) with **both** programs and the same short list of
    steps. This shows which side solves what, instead of guessing from descriptions.
