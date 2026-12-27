@@ -20,6 +20,7 @@
 #          step3      step1 with the same: the first build that is meant for both programs
 #          step3-bar  step3 without the claim that the taskbar hides itself, for the strip at the bottom
 #          step3-frame  the same, and one answer about the composition of the desktop, for the edges
+#          step3-fit  the same, and the graphics stay in their place when the window is maximized
 #          acad       the reference of AutoCAD, 9b6b87c
 #          acad-edit  the same with the two patches for EDIT, 8190ece
 # DRIVER   x11 | wayland
@@ -43,7 +44,7 @@
 # project makes for X11, to see the empty Home page again.
 set -euo pipefail
 umask 077
-usage() { sed -n '4,43p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
+usage() { sed -n '4,44p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
 [[ $# == 4 ]] || usage
 root=$(realpath "$1") build=$2 driver=$3 webview=$4
 [[ $driver == x11 || $driver == wayland ]] || usage
@@ -88,6 +89,8 @@ case $build in
     pr14-core-9|step3) run=52148019161 revision=620d9094805c1f9b57f711ef69c368a0861a707c workflow=test-pr14-comparison.yml artifact=$build
         expect="trial-variant: $build" ;;
     step3-bar|step3-frame) run=52162003056 revision=018b825d07577c16263d99e6bb5741e7d945b987 workflow=test-pr14-comparison.yml artifact=$build
+        expect="trial-variant: $build" ;;
+    step3-fit) run=52172222930 revision=0edb3035dd9a506c72771143085804aeddedf2dd workflow=test-pr14-comparison.yml artifact=$build
         expect="trial-variant: $build" ;;
     acad) run=51082554554 revision=9b6b87c29c1a283162895fe6fc2f6cd854b1b633 workflow=test-empty-fallback.yml artifact=empty-fallback
         expect='bd985c6a6e100228  gdi32-empty-fallback.patch' ;;
