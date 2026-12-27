@@ -82,7 +82,7 @@ Agreed on 2026-12-27. Each step is built and tested by itself, and gets worse th
 | --- | --- | --- |
 | 1 | **Baseline and a stable core.** Both programs on both references with [the same list](baseline.md). The findings of the eleventh review | core: pr14-core-8, [answers](../wine-repro/win32u-keyed-mutex-owner-exit/review-v12.md). Baseline: l4.sh is ready, the runs are to be made |
 | 2 | **AutoCAD patches that depend on nothing else**: A04, A15 with A16, A20, A21 with A22 | [read and measured in the container](review-autocad-step1.md) one by one, built together as step1. AutoCAD is to be run |
-| 3 | **One solution for order, visibility and lifetime of GPU surfaces**, from v3, A01, B02, B03 and, if its cases remain, A09 | [rules and questions](surface-ownership.md) written, code not begun |
+| 3 | **One solution for order, visibility and lifetime of GPU surfaces**, from v3, A01, B02, B03 and, if its cases remain, A09 | [rules and questions](surface-ownership.md) written, and a [test](../wine-repro/winewayland-child-order/README.md): **v3 has the order right and B02 the covering, neither has both.** 12 of 80 points are wrong with pr14-core-8, 4 with v3. Code not begun |
 | 4 | **Clipping** of OpenGL (A02, A03) and Vulkan (A10, A11), on the same visible region | |
 | 5 | **Owned windows**: popups from B04 with nearest-visible-owner-v3, dialogs with a caption | the dialog has a [reproducer](../wine-repro/winewayland-dialog-owner/README.md) |
 | 6 | **Maximized size, DPI, dragging the edges**, from B10. No size given by hand | |
@@ -92,8 +92,8 @@ Agreed on 2026-12-27. Each step is built and tested by itself, and gets worse th
 
 B07, B08, B09, B13 are in the base already.
 
-**After each step**, x86_64 and i686: K1 local and remote with hiding and repainting, cycles.c with its 22 ends, foreign.c, resize.c, owners.c, shape-input.c and hit-paths.c, dialog-owner.c, the probes of the patches that came in, then a short run of
-AutoCAD and of Inventor. What fails already before a step is written down first (`resize.exe local`, dialog-owner.c until step 5), so it isn't taken for new.
+**After each step**, x86_64 and i686: K1 local and remote with hiding and repainting, cycles.c with its 22 ends, foreign.c, resize.c, owners.c, shape-input.c and hit-paths.c, dialog-owner.c, child-order.c, the probes of the patches that came in, then a short run of
+AutoCAD and of Inventor. What fails already before a step is written down first (`resize.exe local`, child-order.c until step 4, dialog-owner.c until step 5), so it isn't taken for new.
 
 **What stops a step:** a finding that a picture is lost or belongs to another window, a hang, a leak that grows, or one of the two programs worse than its reference.
 

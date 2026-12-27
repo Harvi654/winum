@@ -44,13 +44,14 @@ through the flush, which also works in all cases that were tried. So v2 is a saf
 
 - **Dialogs behind their owner, measured without a CAD program:** 100% visible before, 6% and 0% after a click on the owner, while Wine says "above" ([dialog-owner](../winewayland-dialog-owner/README.md)). Step 5.
 - **AutoCAD, first step:** the six patches that stand alone were [read and measured](../../compatibility/review-autocad-step1.md).
-- **[Who owns which picture](../../compatibility/surface-ownership.md)**: asked for before step 3. Two things came up while it was written, both from the source:
-  - in this build the order of GPU areas of one window follows their last update, not the order of the windows, because v3 is not in it;
-  - the host gives an image back when its swap returns. Whether the graphics card has read it by then depends on the driver. A question for NVIDIA, not tested.
+- **[Who owns which picture](../../compatibility/surface-ownership.md)**: asked for before step 3. Two things came up while it was written:
+  - **measured then, a defect of every pr14 build:** overlapping GPU areas are not in the order of the windows, whichever drew last goes below ([child-order](../winewayland-child-order/README.md)). The released winum-11.23-2 has them right.
+    So the reference for Inventor is worse there than the release. v3 on the other hand doesn't hide what is covered. Step 3 needs both;
+  - the host gives an image back when its swap returns. Whether the graphics card has read it by then depends on the driver. From the source, a question for NVIDIA, not tested.
 
 ## Other runs with pr14-core-8
 
-foreign.c 9 cases, 4 of 4 each. resize.c `race` 0 of 497 bad. owners.c `chain` and `hidden` as before. `resize.exe local` still loses frames.
+cycles.c 22 ends, also with step1, x86_64 and i686, all fine. foreign.c 9 cases, 4 of 4 each. resize.c `race` 0 of 497 bad. owners.c `chain` and `hidden` as before. `resize.exe local` still loses frames.
 
 **Not run:** Inventor and AutoCAD, KWin, a real graphics card, Chromium with v3, the cost of the shape in v2 with the old measuring program.
 

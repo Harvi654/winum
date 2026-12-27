@@ -8,6 +8,7 @@ on:
       - 'docs/wine-repro/winewayland-window-shape-input/hit-paths.c'
       - 'docs/wine-repro/winewayland-window-shape-input/under-cursor.c'
       - 'docs/wine-repro/winewayland-dialog-owner/dialog-owner.c'
+      - 'docs/wine-repro/winewayland-child-order/child-order.c'
 permissions:
   contents: read
 jobs:
@@ -28,6 +29,7 @@ jobs:
           for arch in x86_64:64 i686:32; do
             ${arch%:*}-w64-mingw32-gcc -O2 -Wall -Werror -o ../../dist/hit${arch#*:}.exe winewayland-window-shape-input/hit-paths.c -lgdi32
             ${arch%:*}-w64-mingw32-gcc -O2 -Wall -Werror -o ../../dist/dialog${arch#*:}.exe winewayland-dialog-owner/dialog-owner.c -lgdi32
+            ${arch%:*}-w64-mingw32-gcc -O2 -Wall -Werror -o ../../dist/child${arch#*:}.exe winewayland-child-order/child-order.c -lopengl32 -lgdi32
           done
           # Not for Windows: under-cursor.sh runs it next to Inventor.
           x86_64-w64-mingw32-gcc -O2 -Wall -Werror -o ../../dist/under-cursor64.exe winewayland-window-shape-input/under-cursor.c -lgdi32

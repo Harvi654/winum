@@ -58,9 +58,9 @@ flowchart TB
 | --- | --- | --- | --- |
 | Top-level against top-level | order of the windows; an owner is always below what it owns | the compositor, which is not told who owns whom. **A dialog goes behind its owner [M]** [dialog-owner](../wine-repro/winewayland-dialog-owner/README.md) | the compositor, told with `xdg_toplevel_set_parent()` |
 | Owned popup, menu, shadow against the main window | above it | a subsurface of the nearest visible owner, above by the order of creation (B04) | one function that orders all children of a surface |
-| Child against child, GPU against GPU | order of the siblings | **the order of the last update, not that of the windows**: each update puts the surface directly above its parent, so below its siblings **[S]**. The released v3, A01 and A09 did order them, and are not in this build | the same function |
-| Fully covered | not seen | removed: `wayland_client_surface_is_shown()` looks whether the visible region is empty (B02) **[S]** | the same function, in one step with the order |
-| Partly covered by a panel | cut | **not cut**, the GPU area lies over the panel **[S]**. A02, A03, A10, A11 do it for AutoCAD | a clip, taken from the same visible region |
+| Child against child, GPU against GPU | order of the siblings | **the order of the last update, not that of the windows**: each update puts the surface directly above its parent, so below its siblings. **Whichever drew last goes below [M]** [child-order](../wine-repro/winewayland-child-order/README.md). The released v3 and A01 are right in the same test, and are not in this build | the same function |
+| Fully covered | not seen | removed: `wayland_client_surface_is_shown()` looks whether the visible region is empty (B02) **[M]**. v3 doesn't do that **[M]** | the same function, in one step with the order |
+| Partly covered by a panel | cut | **not cut**, the GPU area lies over the panel, with v3 too **[M]**. A02, A03, A10, A11 do it for AutoCAD | a clip, taken from the same visible region |
 | Hidden window | not drawn | removed at the change of the window. In another process after a message to the presenter **[S]** | as now |
 | Window invisible by alpha or region | drawn accordingly, and the mouse goes through **[M]** [shape](../wine-repro/windows-measure-shape-2026-12-27/README.md) | input region of the `wl_surface` ([v2](../../patches/candidates/winewayland-window-shape-input-v2/README.md)). A client surface has an empty input region, its window takes the mouse | as now |
 
@@ -114,6 +114,7 @@ NVIDIA does the same for these images is not known, and no test looks for it. A 
 | The mouse goes through a region, alpha 0 and the color key | [shape-input.c](../wine-repro/windows-measure-shape-2026-12-27/README.md) |
 | A dialog and a click on its owner; windows between a shape and its owner | not yet: [package](../wine-repro/windows-measure-order-2026-12-27/README.md) |
 | All of these with the driver of a graphics card | **not measured**, except where the K1 page says so. The desktop composition may differ |
+| Overlapping OpenGL windows, a GDI panel, a popup and another process, after all have drawn | not yet: the same [package](../wine-repro/windows-measure-order-2026-12-27/README.md) |
 
 The two K1 rows matter: Windows with the generic OpenGL shows **left-over pixels** where Wayland shows the right order at once. Not every difference to that is a defect. The rule that is proposed: after both windows have drawn again, the
 result must be that of Windows; before that, the order of the windows counts and nothing black or scrambled may appear.
