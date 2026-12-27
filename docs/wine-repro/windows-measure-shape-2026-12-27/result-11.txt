@@ -1,0 +1,40 @@
+
+Microsoft Windows [Version 10.0.26300.10251]
+### shape64.exe 
+plain                        left: move=top click=top right: move=top click=top
+region, set while shown      left: move=top click=top right: move=below click=below
+region, made whole           left: move=top click=top right: move=top click=top
+region, taken away           left: move=top click=top right: move=top click=top
+region, set before shown     left: move=top click=top right: move=below click=below
+region, window made higher   left: move=top click=top right: move=below click=below
+region, window moved         left: move=top click=top right: move=below click=below
+region, hidden and shown     left: move=top click=top right: move=below click=below
+alpha 255 and 255            left: move=top click=top right: move=top click=top
+alpha 255 and 0              left: move=top click=top right: move=below click=below
+alpha 255 and 1              left: move=top click=top right: move=top click=top
+alpha 255, region            left: move=top click=top right: move=below click=below
+color key                    left: move=top click=top right: move=below click=below
+whole window, alpha 128      left: move=top click=top right: move=top click=top
+whole window, alpha 0        left: move=below click=below right: move=below click=below
+layered and transparent      left: move=below click=below right: move=below click=below
+16 cases measured
+exit 0 
+### shape32.exe 
+plain                        left: move=top click=top right: move=top click=top
+region, set while shown      left: move=top click=top right: move=below click=below
+region, made whole           left: move=top click=top right: move=top click=top
+region, taken away           left: move=top click=top right: move=top click=top
+region, set before shown     left: move=top click=top right: move=below click=below
+region, window made higher   left: move=top click=top right: move=below click=below
+region, window moved         left: move=top click=top right: move=below click=below
+region, hidden and shown     left: move=top click=top right: move=below click=below
+alpha 255 and 255            left: move=top click=top right: move=top click=top
+alpha 255 and 0              left: move=top click=top right: move=below click=below
+alpha 255 and 1              left: move=top click=top right: move=top click=top
+alpha 255, region            left: move=top click=top right: move=below click=below
+color key                    left: move=top click=top right: move=below click=below
+whole window, alpha 128      left: move=top click=top right: move=top click=top
+whole window, alpha 0        left: move=below click=below right: move=below click=below
+layered and transparent      left: move=below click=below right: move=below click=below
+16 cases measured
+exit 0 
