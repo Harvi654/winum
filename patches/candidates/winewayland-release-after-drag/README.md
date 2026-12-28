@@ -17,12 +17,13 @@ Found with a line added to edge-drag.exe, then measured with [drag-release](../.
 
 hit-paths, child-order, frame-switch, ancestor-clip and edge-drag as before.
 
-**[?]** Inventor with step4: the maintainer has to click once near an edge before the cursor for dragging appears. A button that stayed down fits that after a window was dragged, not before. Not measured there.
+**Inventor with step5, 2026-12-28:** the click near an edge isn't needed any more after the window was dragged. In the first document of a session one click is still needed, in the later ones not. So that one has another cause, not known.
 
 ## Open
 
-- The window gets one WM_LBUTTONUP or WM_NCLBUTTONUP for it. winex11 does the same, Wine's own loop doesn't.
-- While a window gets larger at the right, it gets WM_MOUSEMOVE with the button, as the pointer stays at its old place for Wine. As before.
+- The window gets one WM_LBUTTONUP or WM_NCLBUTTONUP for it. winex11 does the same. **Windows and Wine's own loop don't.**
+- While a window gets larger at the right, it gets WM_MOUSEMOVE with the button, as the pointer stays at its old place for Wine. As before. **Windows gives none.**
 - If the mouse doesn't come back to a window of the program after a move, the button stays down until it does.
 - WM_SYSCOMMAND returns while the window is still being dragged. On Windows it returns at the end. As before.
-- L1: the patch is in the Wayland driver. What Windows does is asked by [a package](../../../docs/wine-repro/windows-measure-drag-2026-12-28/README.md), no result yet.
+- Moving gives no WM_ENTERSIZEMOVE and WM_EXITSIZEMOVE on Wayland, on Windows it does. As before.
+- L1: the patch is in the Wayland driver. [Windows 10 and 11](../../../docs/wine-repro/windows-measure-drag-2026-12-28/README.md): down during the drag, up at WM_EXITSIZEMOVE and after. The patch gives the same. The three lines above are what still differs.

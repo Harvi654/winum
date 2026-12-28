@@ -15,6 +15,6 @@ x86_64 and i686 are the same. For the three that change the size:
 | step4, Weston | down | down | **down** | **down** | 0 |
 | with [winewayland-release-after-drag](../../../patches/candidates/winewayland-release-after-drag/README.md) | down | down | up | up | 1 |
 | Wine's own loop: winum-11.23-2, winex11, Managed=N, x86_64 only | down | down | up | up | 0 |
-| Windows | [asked](../windows-measure-drag-2026-12-28/README.md) | | | | |
+| [Windows 10 and 11](../windows-measure-drag-2026-12-28/README.md) | down | down | up | up | 0 |
 
-The caption: down after the release with step4, up with the patch and in Wine's own loop. On Wayland a move gives no WM_ENTERSIZEMOVE.
+The caption: down after the release with step4, up with the patch and in Wine's own loop. On Wayland a move gives no WM_ENTERSIZEMOVE, on Windows and in Wine's own loop it does.

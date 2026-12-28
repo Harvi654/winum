@@ -1,0 +1,18 @@
+
+Microsoft Windows [Version 10.0.19045.6466]
+### drag-release64.exe 
+states: first letter GetAsyncKeyState, second GetKeyState, D is down
+right         size +18 x +0, enter DD, during DD, exit uu, WM_SYSCOMMAND returned uu, after uu; WM_LBUTTONUP 0, WM_NCLBUTTONUP 0, WM_MOUSEMOVE with the button 0, without yes
+left          size +18 x +0, enter DD, during DD, exit uu, WM_SYSCOMMAND returned uu, after uu; WM_LBUTTONUP 0, WM_NCLBUTTONUP 0, WM_MOUSEMOVE with the button 0, without yes
+bottom right  size +18 x +18, enter DD, during DD, exit uu, WM_SYSCOMMAND returned uu, after uu; WM_LBUTTONUP 0, WM_NCLBUTTONUP 0, WM_MOUSEMOVE with the button 0, without no
+caption       size +0 x +0, enter DD, during DD, exit uu, WM_SYSCOMMAND returned uu, after uu; WM_LBUTTONUP 0, WM_NCLBUTTONUP 0, WM_MOUSEMOVE with the button 0, without yes
+4 drags, the button stays down after 0
+exit 0 
+### drag-release32.exe 
+states: first letter GetAsyncKeyState, second GetKeyState, D is down
+right         size +18 x +0, enter DD, during DD, exit uu, WM_SYSCOMMAND returned uu, after uu; WM_LBUTTONUP 0, WM_NCLBUTTONUP 0, WM_MOUSEMOVE with the button 0, without yes
+left          size +18 x +0, enter DD, during DD, exit uu, WM_SYSCOMMAND returned uu, after uu; WM_LBUTTONUP 0, WM_NCLBUTTONUP 0, WM_MOUSEMOVE with the button 0, without yes
+bottom right  size +18 x +18, enter DD, during DD, exit uu, WM_SYSCOMMAND returned uu, after uu; WM_LBUTTONUP 0, WM_NCLBUTTONUP 0, WM_MOUSEMOVE with the button 0, without no
+caption       size +0 x +0, enter DD, during DD, exit uu, WM_SYSCOMMAND returned uu, after uu; WM_LBUTTONUP 0, WM_NCLBUTTONUP 0, WM_MOUSEMOVE with the button 0, without yes
+4 drags, the button stays down after 0
+exit 0 

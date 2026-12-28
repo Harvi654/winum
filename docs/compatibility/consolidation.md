@@ -34,7 +34,7 @@ A21 and A22, pr14-core-7 for Inventor. **One combined build on 11.23 that keeps 
 | step3-fit | as step3 | as -7 | as step3-frame, and winewayland-crop-moves-clients | the graphics beside their place after maximizing |
 | step3-edge | as step3 | as -7 | as step3-fit, and win32u-padded-border | the edges of AutoCAD, 2026-12-28: five of eight work |
 | step4 | as step3 | as -7 | as step3-edge, and winewayland-window-on-screen and winewayland-client-clip | the other three edges, and the graphics that stand out of the window: both right in AutoCAD, 2026-12-28 |
-| step5 | as step3 | as -7 | as step4, and winewayland-release-after-drag and winewayland-dialog-parent | the button after dragging, and the dialogs that go behind |
+| step5 | as step3 | as -7 | as step4, and winewayland-release-after-drag and winewayland-dialog-parent | the button after dragging, and the dialogs that go behind: both right, 2026-12-28 |
 
 **None of them is the combined build.** pr14-core-7 has 3 of the 22 AutoCAD patches, and the released
 winewayland-client-subsurface-zorder v3 is taken out of it, because B02 and B03 change the same functions. AutoCAD is expected
@@ -92,10 +92,10 @@ Agreed on 2026-12-27. Each step is built and tested by itself, and gets worse th
 | 2 | **AutoCAD patches that depend on nothing else**: A04, A15 with A16, A20, A21 with A22 | [read and measured in the container](review-autocad-step1.md) one by one, built together as step1. In step3 AutoCAD has no trouble left with Delete, DIM and the command line |
 | 3 | **One solution for order, visibility and lifetime of GPU surfaces**, from v3, A01, B02, B03 and, if its cases remain, A09 | [rules and questions](surface-ownership.md) written, and a [test](../wine-repro/winewayland-child-order/README.md): **v3 has the order right and B02 the covering, neither has both.** 12 of 80 points are wrong with pr14-core-8, 4 with v3. [First version](../../patches/candidates/winewayland-client-surface-order/README.md) that has both: 3, and these belong to step 4. **Found on the way:** pr14-core-8 hangs when windows change while they draw, and threads that draw into a covered window [stop](../../patches/candidates/winewayland-gl-hidden-swap/README.md). Both corrected in pr14-core-9 and step3, both programs run well with step3. Windows [measured](../wine-repro/windows-measure-order-2026-12-27/README.md). A09 is open |
 | 4 | **Clipping** of OpenGL (A02, A03) and Vulkan (A10, A11), on the same visible region | right in AutoCAD with step4, one [patch](../../patches/candidates/winewayland-client-clip/README.md) for all four, with a [test](../wine-repro/winewayland-ancestor-clip/README.md): 11 of 18 cases were wrong, now 0. One rectangle: a panel over the middle isn't solved |
-| 5 | **Owned windows**: popups from B04 with nearest-visible-owner-v3, dialogs with a caption | the dialog has a [reproducer](../wine-repro/winewayland-dialog-owner/README.md) and a [patch](../../patches/candidates/winewayland-dialog-parent/README.md), on trial in step5: as on Windows in each case with an owner |
+| 5 | **Owned windows**: popups from B04 with nearest-visible-owner-v3, dialogs with a caption | the dialog has a [reproducer](../wine-repro/winewayland-dialog-owner/README.md) and a [patch](../../patches/candidates/winewayland-dialog-parent/README.md), **right in Inventor with step5**: as on Windows in each case with an owner |
 | 6 | **Maximized size, DPI, dragging the edges**, from B10. No size given by hand | taken forward, it is all that is left in AutoCAD. [Two wrong answers of Wine found](../wine-repro/winewayland-window-edges/README.md), a trial for each. **The strip at the bottom is gone** (2026-12-27). A third, graphics beside their place, is corrected in step3-fit. The edges: five of eight with step3-edge, the others [need the position of the window](../../patches/candidates/winewayland-window-on-screen/README.md): **all of them work with step4** |
 | 7 | **All tests** on KDE/AMD and Hyprland/NVIDIA, both programs | |
-| 8 | **Review of the whole series** by somebody who did not write it | |
+| 8 | **Review of the whole series** by somebody who did not write it | [asked](review-request-step5.md) for the patches of steps 4 to 6 |
 | 9 | **Wine 12.0**, and the tests again. Only then patches/series and a release | |
 
 B07, B08, B09, B13 are in the base already.

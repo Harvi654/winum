@@ -23,9 +23,11 @@ Weston went on with them, the protocol allows a compositor to end the program.
 
 hit-paths, child-order, frame-switch, ancestor-clip and edge-drag as before. L1: the driver has no counterpart on Windows. What Windows shows in the same cases [was measured](../../../docs/wine-repro/windows-measure-order-2026-12-27/README.md).
 
+**Inventor with step5, KDE, 2026-12-28, DirectX 11 and 12: the dialogs stay in front.** AutoCAD: all right too.
+
 ## Open
 
-- **KWin and Hyprland.** KWin may put a dialog with a parent in the middle of it, and leave it out of the task bar.
+- **Hyprland.** KWin may put a dialog with a parent in the middle of it, and leave it out of the task bar.
 - An owner in another process is passed over. xdg-foreign could name it.
 - A click raises a window on the screen, but not in the order that Wine knows (the row "no owner").
 - The desktop isn't told that a dialog is modal.
