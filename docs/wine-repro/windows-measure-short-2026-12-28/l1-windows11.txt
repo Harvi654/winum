@@ -1,0 +1,14 @@
+
+Microsoft Windows [Version 10.0.26300.10251]
+### padded-border5.2-x86_64.exe 
+19a0:sysparams: 525 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+exit 0 
+### padded-border6.0-x86_64.exe 
+1820:sysparams: 525 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+exit 0 
+### padded-border5.2-i686.exe 
+2a88:sysparams: 525 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+exit 0 
+### padded-border6.0-i686.exe 
+2b04:sysparams: 525 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+exit 0 

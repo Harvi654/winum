@@ -19,7 +19,7 @@ Each case starts from numbers that the program sets itself, and what comes out i
 
 ## What Windows 11 says, 2026-12-28
 
-[All of it](result-windows11.txt). Windows 10 didn't run, the maintainer couldn't start it again; why isn't known yet. In the first package 10 and 11 had the same answers, and the [test of the patch](build-l1.sh) asks both again.
+[All of it](result-windows11.txt). There is no result of this program from Windows 10, it seemed not to run. In the first package 10 and 11 had the same answers, and the test of the patch, below, passed on both.
 
 These rules give each of the 1344 numbers of part 2 and the 312 of part 3, for all four builds:
 
@@ -31,6 +31,12 @@ These rules give each of the 1344 numbers of part 2 and the 312 of part 3, for a
 - SM_CXMIN was 136 at first and 178 after the same numbers had been set, with a caption button of 36 both times. So the button isn't the reason, as was thought. **[?]**
 
 What it shows besides: the first package had changed numbers for the session only. The registry still had 4 and 17, and this run began with 1/4. A restart of Windows is enough to be rid of them.
+
+## The test of the patch on Windows, 2026-12-28
+
+[build-l1.sh](build-l1.sh) builds the function that the patch adds to user32/tests/sysparams.c. [Windows 10](l1-windows10.txt) (19045) and [Windows 11](l1-windows11.txt) (26300), subsystem 5.2 and 6.0, x86_64 and i686: **525 checks each, 0 failures**.
+
+It took seconds on Windows 11 and about 15 minutes on Windows 10, where the windows moved now and then. On 11 they went on moving for a while after the end. Each of about 400 changes makes Windows lay out all windows again. Why 10 is so much slower wasn't measured **[?]**; a window that answers slowly could do it. short.c makes about eight times as many changes, so on Windows 10 it may only have been slow, not stopped **[?]**. A next program should change less.
 
 ## Here
 

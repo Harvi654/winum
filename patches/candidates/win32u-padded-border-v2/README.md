@@ -1,6 +1,6 @@
 # The frame of a window has its padding, and it is set as on Windows
 
-Status: **trial**, waits for review and for Windows 10. Not in patches/series. In step7, in the place of [the first one](../win32u-padded-border/README.md), which has the reasons and what else it changes. Frozen as reviewed there.
+Status: **trial**, L1 passed, waits for review and for L4. Not in patches/series. In step7, in the place of [the first one](../win32u-padded-border/README.md), which has the reasons and what else it changes. Frozen as reviewed there.
 
 In plain words: a window edge has two parts, a border and a padding. Some programs tell Windows only one number. Windows takes that for both together. Wine either forgot the padding or kept too much of it, and that is for all programs, not only the one that asked.
 
@@ -19,7 +19,7 @@ user32 passes the short size on instead of filling in a padding of 0, and win32u
 | Level | |
 | --- | --- |
 | L0 | the changed DLLs build here. The whole build is step7 |
-| L1 | a test in user32/tests/sysparams.c, 525 checks. Its numbers are from Windows 11. [Built for 5.2 and 6.0](../../../docs/wine-repro/windows-measure-short-2026-12-28/build-l1.sh), **not run on Windows yet** |
+| L1 | a test in user32/tests/sysparams.c, 525 checks. Its numbers were measured on Windows 11. [Built for 5.2 and 6.0](../../../docs/wine-repro/windows-measure-short-2026-12-28/build-l1.sh), **passed on Windows 10 and 11**, 2026-12-28, x86_64 and i686, [results](../../../docs/wine-repro/windows-measure-short-2026-12-28/README.md#the-test-of-the-patch-on-windows-2026-12-28) |
 | L2 | user32/tests/sysparams.c for 5.2 and 6.0: the same lines as step6. win.c doesn't come to its end here, with or without the patch |
 | L3 | the test: step6 156 (5.2) and 29 (6.0) failures, **with this 0**, x86_64 and i686. short.c: all 1344 numbers of part 2 as on Windows 11. edge-drag 8 of 8, drag-release 4 of 4 |
 | L4 | not yet |
