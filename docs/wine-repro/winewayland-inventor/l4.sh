@@ -23,6 +23,7 @@
 #          step3-fit  the same, and the graphics stay in their place when the window is maximized
 #          step3-edge  the same, and the frame of a window has the padding that Windows gives it, for the edges
 #          step4      the same, and the graphics are cut at the edges of the window, and its left and upper edge get the mouse
+#          step5      the same, and dialogs stay above their window, and the button is released after a window was dragged
 #          acad       the reference of AutoCAD, 9b6b87c
 #          acad-edit  the same with the two patches for EDIT, 8190ece
 # DRIVER   x11 | wayland
@@ -206,7 +207,7 @@ if [[ $trace == home ]]; then arguments+=' --enable-logging --log-file=C:\l4-web
         wine reg add 'HKCU\Software\Wine\AppDefaults\msedgewebview2.exe\X11 Driver' /v EmulateModeset /t REG_SZ /d n /f
     fi
     # Part of the trial that acad and acad-edit were made in.
-    if [[ $build == step3-edge || $build == step4 ]]; then
+    if [[ $build == step3-edge || $build == step[45] ]]; then
         # This build has the width of the frame of Windows itself.
         wine reg delete 'HKCU\Control Panel\Desktop\WindowMetrics' /v BorderWidth /f 2>/dev/null || true
         wine reg delete 'HKCU\Control Panel\Desktop\WindowMetrics' /v PaddedBorderWidth /f 2>/dev/null || true

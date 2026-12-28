@@ -1,0 +1,20 @@
+# Is the button released after a window was dragged?
+
+[drag-release.c](drag-release.c) drags a window at its right edge, its left edge, its right lower corner and its caption. It prints what GetAsyncKeyState() and GetKeyState() say at the messages of the drag and 0.4 seconds after the release, and which messages of the button came.
+
+    x86_64-w64-mingw32-gcc -O2 -Wall -o drag-release.exe drag-release.c -lgdi32
+    drag-release.exe self                                                       on Windows, it moves the mouse itself
+    DISPLAY=:N ../winewayland-window-edges/edge-drag.py wine drag-release.exe   on Wayland, in a Weston that runs in the X server :N
+
+## Results, 2026-12-28
+
+x86_64 and i686 are the same. For the three that change the size:
+
+| | WM_ENTERSIZEMOVE | during | WM_EXITSIZEMOVE | 0.4 s after | WM_(NC)LBUTTONUP |
+| --- | --- | --- | --- | --- | --- |
+| step4, Weston | down | down | **down** | **down** | 0 |
+| with [winewayland-release-after-drag](../../../patches/candidates/winewayland-release-after-drag/README.md) | down | down | up | up | 1 |
+| Wine's own loop: winum-11.23-2, winex11, Managed=N, x86_64 only | down | down | up | up | 0 |
+| Windows | [asked](../windows-measure-drag-2026-12-28/README.md) | | | | |
+
+The caption: down after the release with step4, up with the patch and in Wine's own loop. On Wayland a move gives no WM_ENTERSIZEMOVE.

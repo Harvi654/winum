@@ -1,6 +1,6 @@
 # The graphics are cut where other windows cut them
 
-Status: **trial**, waits for review. Not in patches/series. In step4. After winewayland-window-on-screen. Step 4 of the [plan](../../../docs/compatibility/consolidation.md), in the place of A02, A03, A10 and A11.
+Status: **trial**, waits for review. Not in patches/series. In step4 and step5. **AutoCAD, 2026-12-28: nothing stands out of the window any more.** After winewayland-window-on-screen. Step 4 of the [plan](../../../docs/compatibility/consolidation.md), in the place of A02, A03, A10 and A11.
 
 In plain words: an area from the graphics card is a picture of its own that the desktop lays over the window. On Windows a child can't stand out of its parent. The desktop doesn't know this rule, so when AutoCAD's window was made smaller, the drawing stood out of it, and the Start page below the drawing too.
 

@@ -85,7 +85,7 @@ and whether a click on an edge became WM_SYSCOMMAND. Tried with edge-drag.exe. T
 step3-edge in AutoCAD, the maintainer's KDE: the right and the lower edge and three corners can be dragged. **The left edge, the left upper corner and the upper edge can't.** So the padding was the right number.
 
 A video shows why the others don't: the crosshair of AutoCAD stops 7 to 8 points before the edge of the window, while the mouse goes on. For Wine the window is at -8, -8, where it was while maximized, and the server holds the pointer at 0.
-edge-drag.exe with the window at -8, -8 and `asked` fails for the same three, Weston, x86_64. [winewayland-window-on-screen](../../../patches/candidates/winewayland-window-on-screen/README.md) corrects it, in build step4.
+edge-drag.exe with the window at -8, -8 and `asked` fails for the same three, Weston, x86_64. [winewayland-window-on-screen](../../../patches/candidates/winewayland-window-on-screen/README.md) corrects it, in build step4. **2026-12-28, AutoCAD with step4: all edges and corners work.**
 
 `standard -8 -8` stops at the fifth case: the pointer that is held at 0 hits the icon of the window, and a menu opens.
 
@@ -93,8 +93,9 @@ The same video shows graphics that stand out of the window while it is resized: 
 
 ## Open
 
-- **After a window was dragged, the left button stays pressed for Wine** until the next click. Measured, see [winewayland-window-on-screen](../../../patches/candidates/winewayland-window-on-screen/README.md#open).
-- White areas and copies of the title bar while the window is dragged, until AutoCAD draws again. To be looked at again with step4.
+- After a window was dragged, the left button stayed pressed for Wine: [winewayland-release-after-drag](../../../patches/candidates/winewayland-release-after-drag/README.md), in step5.
+- Inventor: one click near an edge is needed before the cursor for dragging appears.
+- While the window is dragged, only its inside is drawn again (step4, the maintainer). Nothing outside of it.
 
 - The first run of the day wrote 4413 lines `d3d12_command_allocator_Release` from vkd3d-proton, no other run did.
 - An owned window without a surface of its own on the desktop (a palette, a shadow) gets its place from the same part of its owner. Whether it stays behind too isn't measured.

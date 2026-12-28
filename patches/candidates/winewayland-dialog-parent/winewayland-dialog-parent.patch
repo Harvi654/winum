@@ -1,0 +1,278 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] winewayland: Tell the compositor which toplevel a dialog belongs to.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted upstream.
+For krokosik's pull request 14.
+
+On Windows an owned window is always above its owner. A window with a caption is a toplevel of its own on
+Wayland, and only the compositor puts toplevels above each other. It wasn't told about the owner, so a dialog
+went behind the main window when that was clicked.
+
+Set the nearest visible owner that is a toplevel as the parent. An owner that is a subsurface stands for the
+toplevel it lies on. A hidden owner and one of another process, for which this connection has no object, are
+passed over for their own owners.
+
+The compositor takes only a parent that has contents, so the children are set when a toplevel gets its first
+ones. When a toplevel goes away, the compositor would give its children to its parent. They are unset before, so
+that the driver knows the parent of each. That is needed because a circle is a protocol error that ends the
+program: when two windows exchange their places, the old link is taken away first.
+
+win32u updates a visible window when its owner is changed with SetWindowLongPtr(). Posted, as programs take the
+owner away for a moment and give it back.
+---
+diff --git a/dlls/win32u/window.c b/dlls/win32u/window.c
+--- a/dlls/win32u/window.c
++++ b/dlls/win32u/window.c
+@@ -1581,6 +1581,7 @@
+ {
+     WND *win = get_win_ptr( hwnd );
+     HWND ret = 0;
++    BOOL changed = FALSE;
+ 
+     if (!win || win == WND_DESKTOP) return 0;
+     if (win == WND_OTHER_PROCESS)
+@@ -1596,10 +1597,13 @@
+         {
+             win->owner = wine_server_ptr_handle( reply->full_owner );
+             ret = wine_server_ptr_handle( reply->prev_owner );
++            changed = win->owner != ret && (win->dwStyle & WS_VISIBLE);
+         }
+     }
+     SERVER_END_REQ;
+     release_win_ptr( win );
++    /* later, the owner may be changed only for a moment */
++    if (changed) NtUserPostMessage( hwnd, WM_WINE_UPDATEWINDOWSTATE, 0, 0 );
+     return ret;
+ }
+ 
+diff --git a/dlls/winewayland.drv/wayland_surface.c b/dlls/winewayland.drv/wayland_surface.c
+--- a/dlls/winewayland.drv/wayland_surface.c
++++ b/dlls/winewayland.drv/wayland_surface.c
+@@ -591,6 +591,9 @@
+             surface->xdg_toplevel_icon = NULL;
+         }
+ 
++        wayland_surface_unset_children(surface);
++        surface->parent = NULL;
++
+         if (surface->xdg_toplevel)
+         {
+             xdg_toplevel_destroy(surface->xdg_toplevel);
+@@ -1938,8 +1941,11 @@
+ 
+     if (wayland_win_data_reconfigure_surface(data))
+     {
++        BOOL mapped = !surface->content_width;
++
+         wayland_surface_attach_shm(surface, dummy_shm_buffer, damage);
+         wl_surface_commit(surface->wl_surface);
++        if (mapped) wayland_win_data_mapped(data);
+     }
+ 
+     wayland_shm_buffer_unref(dummy_shm_buffer);
+diff --git a/dlls/winewayland.drv/waylanddrv.h b/dlls/winewayland.drv/waylanddrv.h
+--- a/dlls/winewayland.drv/waylanddrv.h
++++ b/dlls/winewayland.drv/waylanddrv.h
+@@ -312,6 +312,7 @@
+             struct xdg_surface *xdg_surface;
+             struct xdg_toplevel *xdg_toplevel;
+             struct xdg_toplevel_icon_v1 *xdg_toplevel_icon;
++            struct wayland_surface *parent; /* toplevel that this one has to stay above */
+         };
+         struct
+         {
+@@ -443,6 +444,7 @@
+     struct window_rects rects;
+     BOOL is_fullscreen;
+     BOOL resizeable;
++    HWND toplevel_owner; /* nearest owner that is a toplevel */
+     BOOL managed;
+     BOOL layered_attribs_set;
+ };
+@@ -451,6 +453,8 @@
+ void wayland_win_data_release(struct wayland_win_data *data);
+ void wayland_win_data_lock(void);
+ void wayland_win_data_unlock(void);
++void wayland_win_data_mapped(struct wayland_win_data *data);
++void wayland_surface_unset_children(struct wayland_surface *surface);
+ 
+ struct wayland_client_surface *get_client_surface(HWND hwnd);
+ void set_client_surface(HWND hwnd, struct wayland_client_surface *client);
+diff --git a/dlls/winewayland.drv/window.c b/dlls/winewayland.drv/window.c
+--- a/dlls/winewayland.drv/window.c
++++ b/dlls/winewayland.drv/window.c
+@@ -149,6 +149,78 @@
+     pthread_mutex_unlock(&win_data_mutex);
+ }
+ 
++/***********************************************************************
++ *           wayland_win_data_update_parent
++ *
++ * Tell the compositor above which toplevel this one has to stay. Has to be
++ * called with the win data locked.
++ */
++static void wayland_win_data_update_parent(struct wayland_win_data *data)
++{
++    struct wayland_surface *surface = data->wayland_surface, *parent = NULL, *other;
++    struct rb_entry *entry;
++
++    if (!surface || !wayland_surface_is_toplevel(surface)) return;
++
++    if (data->toplevel_owner && data->toplevel_owner != data->hwnd &&
++        (entry = rb_get(&win_data_rb, data->toplevel_owner)))
++        parent = RB_ENTRY_VALUE(entry, struct wayland_win_data, entry)->wayland_surface;
++    /* A toplevel without contents can't have children, they are set when it gets some. */
++    if (parent && (!wayland_surface_is_toplevel(parent) || !parent->content_width)) parent = NULL;
++    if (parent == surface->parent) return;
++
++    /* The owners may have changed places. A circle is a protocol error. */
++    for (other = parent; other; other = other->parent)
++    {
++        if (other->parent != surface) continue;
++        xdg_toplevel_set_parent(other->xdg_toplevel, NULL);
++        other->parent = NULL;
++    }
++
++    TRACE("hwnd=%p parent=%p\n", data->hwnd, parent ? parent->hwnd : NULL);
++
++    xdg_toplevel_set_parent(surface->xdg_toplevel, parent ? parent->xdg_toplevel : NULL);
++    surface->parent = parent;
++}
++
++/***********************************************************************
++ *           wayland_win_data_mapped
++ *
++ * The surface has its first contents. The toplevels that it owns can be put
++ * above it now.
++ */
++void wayland_win_data_mapped(struct wayland_win_data *data)
++{
++    struct wayland_win_data *owned;
++
++    if (!wayland_surface_is_toplevel(data->wayland_surface)) return;
++
++    RB_FOR_EACH_ENTRY(owned, &win_data_rb, struct wayland_win_data, entry)
++        if (owned->toplevel_owner == data->hwnd) wayland_win_data_update_parent(owned);
++}
++
++/***********************************************************************
++ *           wayland_surface_unset_children
++ *
++ * The compositor gives the children of a toplevel that goes away to its
++ * parent. Do it ourselves, so that we know which parent each one has.
++ */
++void wayland_surface_unset_children(struct wayland_surface *surface)
++{
++    struct wayland_win_data *data;
++    struct wayland_surface *child;
++
++    wayland_win_data_lock();
++    RB_FOR_EACH_ENTRY(data, &win_data_rb, struct wayland_win_data, entry)
++    {
++        if (!(child = data->wayland_surface) || !wayland_surface_is_toplevel(child)) continue;
++        if (child->parent != surface) continue;
++        xdg_toplevel_set_parent(child->xdg_toplevel, NULL);
++        child->parent = NULL;
++    }
++    wayland_win_data_unlock();
++}
++
+ static void wayland_win_data_get_config(struct wayland_win_data *data,
+                                         struct wayland_window_config *conf)
+ {
+@@ -504,6 +576,41 @@
+     return owner;
+ }
+ 
++/***********************************************************************
++ *		get_toplevel_owner
++ *
++ * Get the nearest owner that the compositor knows as a toplevel. An owner that
++ * is a subsurface lies on one. One of another process has no surface here.
++ */
++static HWND get_toplevel_owner(HWND hwnd)
++{
++    struct wayland_win_data *data;
++    enum wayland_surface_role role;
++    HWND owner = hwnd, parent;
++    int depth = 0;
++
++    /* the limit is for owners that go in a circle */
++    while (depth++ < 64 && (owner = NtUserGetWindowRelative(owner, GW_OWNER)))
++    {
++        owner = NtUserGetAncestor(owner, GA_ROOT);
++
++        for (parent = owner; parent && depth++ < 64;)
++        {
++            if (!NtUserIsWindowVisible(parent) || !(data = wayland_win_data_get(parent))) break;
++            role = data->wayland_surface ? data->wayland_surface->role : WAYLAND_SURFACE_ROLE_NONE;
++            if (role == WAYLAND_SURFACE_ROLE_TOPLEVEL)
++            {
++                wayland_win_data_release(data);
++                return parent;
++            }
++            parent = role == WAYLAND_SURFACE_ROLE_SUBSURFACE ? data->wayland_surface->owner_hwnd : NULL;
++            wayland_win_data_release(data);
++        }
++    }
++
++    return NULL;
++}
++
+ /* The stacking generation. It is raised, with the win_data mutex held and
+  * after the change, whenever the Win32 z-order or the set of client or owned
+  * subsurfaces of a toplevel may have changed; whoever raises it restacks the
+@@ -783,7 +890,7 @@
+ void WAYLAND_WindowPosChanged(HWND hwnd, HWND insert_after, HWND owner_hint, UINT swp_flags,
+                               const struct window_rects *new_rects, struct window_surface *surface)
+ {
+-    HWND owner = NtUserGetAncestor(hwnd, GA_ROOT), visible_owner;
++    HWND owner = NtUserGetAncestor(hwnd, GA_ROOT), visible_owner, toplevel_owner = NULL;
+     struct wayland_surface *owner_surface;
+     struct wayland_win_data *data, *owner_data;
+     BOOL managed, restack, fullscreen = swp_flags & WINE_SWP_FULLSCREEN, expose = FALSE;
+@@ -802,6 +909,8 @@
+         if (owner && !NtUserIsWindowVisible(owner) && (visible_owner = get_visible_owner(hwnd))) owner = visible_owner;
+     }
+ 
++    if (surface && NtUserGetAncestor(hwnd, GA_ROOT) == hwnd) toplevel_owner = get_toplevel_owner(hwnd);
++
+     if (!(data = wayland_win_data_get(hwnd))) return;
+     owner_data = owner && owner != hwnd ? wayland_win_data_get(owner) : NULL;
+     owner_surface = owner_data ? owner_data->wayland_surface : NULL;
+@@ -811,6 +920,7 @@
+     data->is_fullscreen = fullscreen;
+     data->resizeable = swp_flags & WINE_SWP_RESIZABLE;
+     data->managed = managed;
++    data->toplevel_owner = toplevel_owner;
+ 
+     old_id = data->wayland_surface ? data->wayland_surface->id : 0;
+     old_owner = old_id && data->wayland_surface->role == WAYLAND_SURFACE_ROLE_SUBSURFACE ? data->wayland_surface->owner_id : 0;
+@@ -832,6 +942,7 @@
+         new_id = wayland_surface->id;
+         expose = old_id && (old_id != new_id || old_owner != new_owner);
+ 
++        wayland_win_data_update_parent(data);
+         wayland_win_data_update_wayland_state(data);
+ 
+         /* A moved window isn't always repainted, so apply the new position
+@@ -1397,7 +1508,7 @@
+ {
+     struct wayland_surface *wayland_surface;
+     struct wayland_win_data *data;
+-    BOOL committed = FALSE;
++    BOOL committed = FALSE, mapped;
+ 
+     if (!(data = wayland_win_data_get(hwnd))) return FALSE;
+ 
+@@ -1405,8 +1516,10 @@
+     {
+         if (wayland_win_data_reconfigure_surface(data))
+         {
++            mapped = !wayland_surface->content_width;
+             wayland_surface_attach_shm(wayland_surface, shm_buffer, damage_region);
+             wl_surface_commit(wayland_surface->wl_surface);
++            if (mapped) wayland_win_data_mapped(data);
+             committed = TRUE;
+         }
+         else

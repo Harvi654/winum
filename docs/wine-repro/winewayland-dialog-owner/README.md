@@ -35,5 +35,7 @@ So the defect is **measured**, without a CAD program. No call of `set_parent` is
 - In Wine the order says "above" in the row "no owner", although the main window was clicked. A second defect: a click brings the window up on the screen, but not in the order that Wine knows.
 - KWin and Hyprland are not measured.
 
+**Corrected on 2026-12-28 by [winewayland-dialog-parent](../../../patches/candidates/winewayland-dialog-parent/README.md), in step5: 100% in each row with an owner**, on trial. [owner-stress.c](owner-stress.c) with [owner-stress.py](owner-stress.py) changes owners at random and checks the log of WAYLAND_DEBUG=1 for circles.
+
 The fix is step 5 of [the consolidation](../../compatibility/consolidation.md). It has to work for an owner that is hidden, changed or destroyed, for an owner that is a subsurface (the toplevel below it counts), and for one in another process
 (there is no object of this connection for it).
