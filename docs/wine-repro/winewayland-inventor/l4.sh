@@ -25,6 +25,7 @@
 #          step4      the same, and the graphics are cut at the edges of the window, and its left and upper edge get the mouse
 #          step5      the same, and dialogs stay above their window, and the button is released after a window was dragged
 #          step6      the same after the review: no hang with windows in several threads, no graphics beside the window after an error
+#          step7      the same, and the frame of windows is set as on Windows
 #          acad       the reference of AutoCAD, 9b6b87c
 #          acad-edit  the same with the two patches for EDIT, 8190ece
 # DRIVER   x11 | wayland
@@ -101,6 +102,8 @@ case $build in
     step4) run=52213985445 revision=2ada94836775931d1cd34d764af8f07d6ac6e770 workflow=test-pr14-comparison.yml artifact=$build
         expect="trial-variant: $build" ;;
     step5) run=52306244522 revision=7b359dc2a15a94a2688f83153bf9e2c657bb9440 workflow=test-pr14-comparison.yml artifact=$build
+        expect="trial-variant: $build" ;;
+    step7) run=52368856382 revision=7c9f2b25233fe69d3e0c34a5338bceeb363cb4eb workflow=test-pr14-comparison.yml artifact=$build
         expect="trial-variant: $build" ;;
     step6) run=52361427956 revision=57afe52ec5977e78c548ecfed1d6e377aefac4f6 workflow=test-pr14-comparison.yml artifact=$build
         expect="trial-variant: $build" ;;
