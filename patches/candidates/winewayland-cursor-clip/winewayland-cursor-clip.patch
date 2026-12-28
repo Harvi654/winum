@@ -1,0 +1,241 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] winewayland: Confine the pointer only if the window takes it in all of the clip rectangle.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted upstream.
+Made for krokosik's pull request 14 and winewayland-window-shape-input-v2.
+
+ClipCursor() limits the mouse to a rectangle of the screen, whatever windows are in it. Wine also clips it to
+the monitor when the foreground window has the size of the monitor. A Wayland compositor can hold the pointer only
+in a surface, and there only where the surface takes input. The driver asked for the common part of the rectangle and
+the foreground window. If the window is smaller than the rectangle, or has a shape, that is less than what Windows
+allows: the mouse couldn't leave the drawn parts of a layered window of the size of the screen, nor a dialog whose
+program had clipped the mouse to its main window.
+
+Confine a visible pointer only if the window takes the mouse everywhere in the rectangle. If not, the pointer can move
+out of the rectangle on the screen, but the positions that the program gets stay inside, the server sees to that. A
+hidden pointer is locked as before, it can't be seen where it is.
+
+The shape of a window can change after ClipCursor(), so remember the rectangle and decide again when the input region
+is set. That happens in a flush, with the lock of the window surface held, so win32u isn't asked for anything.
+
+---
+diff -urN a/dlls/winewayland.drv/wayland_pointer.c b/dlls/winewayland.drv/wayland_pointer.c
+--- a/dlls/winewayland.drv/wayland_pointer.c
++++ b/dlls/winewayland.drv/wayland_pointer.c
+@@ -993,13 +993,50 @@
+ }
+ 
+ /***********************************************************************
++ *           wayland_win_data_takes_mouse
++ *
++ * Whether the window takes the mouse everywhere in the clip rectangle (in
++ * screen coords). The compositor can hold the mouse only where a surface takes
++ * it, so with a larger clip rectangle it would hold it in a smaller area than
++ * Windows does.
++ */
++static BOOL wayland_win_data_takes_mouse(struct wayland_win_data *data, const RECT *clip)
++{
++    const RECT *window = &data->wayland_surface->window.rect;
++    LONGLONG area = 0;
++    RECT rect;
++    UINT i;
++
++    if (data->input_transparent || data->input_no_opacity) return FALSE;
++
++    if (!data->input_rects)
++    {
++        /* the frame around the visible part of the window isn't in the surface */
++        rect = data->rects.window;
++        return clip->left >= min(rect.left, window->left) && clip->top >= min(rect.top, window->top) &&
++               clip->right <= max(rect.right, window->right) && clip->bottom <= max(rect.bottom, window->bottom);
++    }
++
++    /* the parts don't overlap */
++    for (i = 0; i < data->input_rects_count; i++)
++    {
++        rect = data->input_rects[i];
++        OffsetRect(&rect, window->left, window->top);
++        if (intersect_rect(&rect, &rect, clip))
++            area += (LONGLONG)(rect.right - rect.left) * (rect.bottom - rect.top);
++    }
++    return area == (LONGLONG)(clip->right - clip->left) * (clip->bottom - clip->top);
++}
++
++/***********************************************************************
+  *           wayland_pointer_update_constraint
+  *
+- *  Enables/disables pointer confinement.
++ *  Enables/disables pointer confinement. A visible pointer is confined only
++ *  if can_confine is set, a hidden one is locked.
+  */
+ static void wayland_pointer_update_constraint(struct wl_surface *wl_surface,
+                                               RECT *confine_rect,
+-                                              BOOL force_lock)
++                                              BOOL can_confine, BOOL force_lock)
+ {
+     struct wayland_pointer *pointer = &process_wayland.pointer;
+     BOOL needs_relative, needs_lock, needs_confine, is_visible;
+@@ -1016,7 +1053,7 @@
+     needs_lock = wl_surface &&
+                  ((confine_rect && !is_visible) || force_lock) &&
+                  pointer->wl_pointer;
+-    needs_confine = wl_surface && confine_rect && is_visible && !force_lock &&
++    needs_confine = wl_surface && confine_rect && can_confine && is_visible && !force_lock &&
+                     pointer->wl_pointer;
+ 
+     if (!needs_confine && pointer->zwp_confined_pointer_v1)
+@@ -1110,7 +1147,30 @@
+ 
+ void wayland_pointer_clear_constraint(void)
+ {
+-    wayland_pointer_update_constraint(NULL, NULL, FALSE);
++    wayland_pointer_update_constraint(NULL, NULL, FALSE, FALSE);
++}
++
++/***********************************************************************
++ *           wayland_pointer_input_region_changed
++ *
++ * The parts of a window that take the mouse have changed, and with them
++ * whether the compositor can hold the mouse in the clip rectangle. May be
++ * called with the lock of a window surface held.
++ */
++void wayland_pointer_input_region_changed(struct wayland_win_data *data)
++{
++    struct wayland_pointer *pointer = &process_wayland.pointer;
++    struct wayland_surface *surface = data->wayland_surface;
++    RECT confine_rect;
++
++    pthread_mutex_lock(&pointer->mutex);
++    if (pointer->clip_hwnd == data->hwnd)
++    {
++        wayland_surface_calc_confine(surface, &pointer->clip, &confine_rect);
++        wayland_pointer_update_constraint(surface->wl_surface, &confine_rect,
++                                          wayland_win_data_takes_mouse(data, &pointer->clip), FALSE);
++    }
++    pthread_mutex_unlock(&pointer->mutex);
+ }
+ 
+ /***********************************************************************
+@@ -1155,6 +1215,7 @@
+     struct wayland_surface *surface = NULL;
+     struct wayland_win_data *data;
+     RECT confine_rect;
++    BOOL can_confine = FALSE;
+     POINT cursor_pos, warp;
+ 
+     TRACE("clip=%s reset=%d\n", wine_dbgstr_rect(clip), reset);
+@@ -1162,18 +1223,32 @@
+     NtUserGetCursorPos(&cursor_pos);
+     hwnd = NtUserGetForegroundWindow();
+ 
+-    if (!(data = wayland_win_data_get(hwnd))) return FALSE;
++    if (!(data = wayland_win_data_get(hwnd)))
++    {
++        pthread_mutex_lock(&pointer->mutex);
++        pointer->clip_hwnd = NULL;
++        pthread_mutex_unlock(&pointer->mutex);
++        return FALSE;
++    }
+     if ((surface = data->wayland_surface))
+     {
+         wl_surface = surface->wl_surface;
+-        if (clip) wayland_surface_calc_confine(surface, clip, &confine_rect);
++        if (clip)
++        {
++            wayland_surface_calc_confine(surface, clip, &confine_rect);
++            can_confine = wayland_win_data_takes_mouse(data, clip);
++            if (!can_confine) TRACE("hwnd=%p doesn't take the mouse in all of the clip rect\n", hwnd);
++        }
+         warp.x = cursor_pos.x - surface->window.rect.left - wayland_surface_content_origin(surface).x;
+         warp.y = cursor_pos.y - surface->window.rect.top - wayland_surface_content_origin(surface).y;
+         warp = map_point_to_surface(surface, warp);
+     }
+-    wayland_win_data_release(data);
+ 
++    /* keep the data until the end, the input region must not change in between */
+     pthread_mutex_lock(&pointer->mutex);
++    pointer->clip_hwnd = (clip && wl_surface) ? hwnd : NULL;
++    if (clip) pointer->clip = *clip;
++
+     if (wl_surface && pointer->pending_warp)
+     {
+         if (process_wayland.wp_pointer_warp_v1)
+@@ -1190,7 +1265,7 @@
+         }
+         else
+         {
+-            wayland_pointer_update_constraint(wl_surface, NULL, TRUE);
++            wayland_pointer_update_constraint(wl_surface, NULL, FALSE, TRUE);
+         }
+         pointer->pending_warp = FALSE;
+     }
+@@ -1201,23 +1276,16 @@
+                 pointer->zwp_locked_pointer_v1,
+                 wl_fixed_from_int(warp.x),
+                 wl_fixed_from_int(warp.y));
+-        pthread_mutex_unlock(&pointer->mutex);
+-
+-        data = wayland_win_data_get(hwnd);
+         wl_surface_commit(wl_surface);
+-        wayland_win_data_release(data);
+         TRACE("position hint hwnd=%p wayland_xy=%s screen_xy=%s\n",
+                 hwnd, wine_dbgstr_point(&warp), wine_dbgstr_point(&cursor_pos));
+-        pthread_mutex_lock(&pointer->mutex);
+     }
+ 
+-   /* Since we are running in the context of the foreground thread we know
+-    * that the wl_surface of the foreground HWND will not be invalidated,
+-    * so we can access it without having the win data lock. */
+     wayland_pointer_update_constraint(wl_surface,
+                                       (clip && wl_surface) ? &confine_rect : NULL,
+-                                      FALSE);
++                                      can_confine, FALSE);
+     pthread_mutex_unlock(&pointer->mutex);
++    wayland_win_data_release(data);
+ 
+     wl_display_flush(process_wayland.wl_display);
+ 
+diff -urN a/dlls/winewayland.drv/wayland_surface.c b/dlls/winewayland.drv/wayland_surface.c
+--- a/dlls/winewayland.drv/wayland_surface.c
++++ b/dlls/winewayland.drv/wayland_surface.c
+@@ -383,6 +383,8 @@
+     }
+     if (process_wayland.pointer.constraint_hwnd == surface->hwnd)
+         wayland_pointer_clear_constraint();
++    if (process_wayland.pointer.clip_hwnd == surface->hwnd)
++        process_wayland.pointer.clip_hwnd = NULL;
+     pthread_mutex_unlock(&process_wayland.pointer.mutex);
+ 
+     pthread_mutex_lock(&process_wayland.keyboard.mutex);
+diff -urN a/dlls/winewayland.drv/waylanddrv.h b/dlls/winewayland.drv/waylanddrv.h
+--- a/dlls/winewayland.drv/waylanddrv.h
++++ b/dlls/winewayland.drv/waylanddrv.h
+@@ -118,6 +118,8 @@
+     HWND off_screen_hwnd; /* has been asked to move on the screen */
+     wl_fixed_t surface_x, surface_y; /* last position in the focused surface */
+     HWND constraint_hwnd;
++    HWND clip_hwnd; /* window that the clip rectangle was applied to, NULL without one */
++    RECT clip; /* the rectangle, in screen coordinates */
+     BOOL relative_mode;
+     BOOL pending_warp;
+     uint32_t enter_serial;
+@@ -507,6 +509,7 @@
+ void wayland_pointer_init(struct wl_pointer *wl_pointer);
+ void wayland_pointer_deinit(void);
+ void wayland_pointer_clear_constraint(void);
++void wayland_pointer_input_region_changed(struct wayland_win_data *data);
+ BOOL wayland_pointer_get_movable(HWND hwnd, POINT *screen);
+ void wayland_pointer_window_moved(HWND hwnd);
+ void wayland_pointer_release_grab(HWND hwnd);
+diff -urN a/dlls/winewayland.drv/window.c b/dlls/winewayland.drv/window.c
+--- a/dlls/winewayland.drv/window.c
++++ b/dlls/winewayland.drv/window.c
+@@ -374,6 +374,8 @@
+     surface->input_region_valid = TRUE;
+     surface->input_region_scale = surface->window.scale;
+     surface->input_region_origin = origin;
++
++    wayland_pointer_input_region_changed(data);
+ }
+ 
+ /***********************************************************************

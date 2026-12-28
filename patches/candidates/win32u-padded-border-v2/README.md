@@ -22,7 +22,7 @@ user32 passes the short size on instead of filling in a padding of 0, and win32u
 | L1 | a test in user32/tests/sysparams.c, 525 checks. Its numbers were measured on Windows 11. [Built for 5.2 and 6.0](../../../docs/wine-repro/windows-measure-short-2026-12-28/build-l1.sh), **passed on Windows 10 and 11**, 2026-12-28, x86_64 and i686, [results](../../../docs/wine-repro/windows-measure-short-2026-12-28/README.md#the-test-of-the-patch-on-windows-2026-12-28) |
 | L2 | user32/tests/sysparams.c for 5.2 and 6.0: the same lines as step6. win.c doesn't come to its end here, with or without the patch |
 | L3 | the test: step6 156 (5.2) and 29 (6.0) failures, **with this 0**, x86_64 and i686. short.c: all 1344 numbers of part 2 as on Windows 11. edge-drag 8 of 8, drag-release 4 of 4 |
-| L4 | not yet |
+| L4 | 2026-12-28, step7: Inventor 2027 twice and AutoCAD 2027, no problem with the frame reported, without BorderWidth set by hand. The graphics driver of the Inventor runs wasn't written down |
 
 Three lines of sysparams.c about a message rectangle come and go by themselves, in step6 (3 of 4 runs) and with this (3 of 4). They have nothing to do with it.
 

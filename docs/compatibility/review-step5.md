@@ -69,11 +69,23 @@ Agreed with the review, in this order. No new large feature before A is closed.
 
 | | What | State |
 | --- | --- | --- |
-| **A** | **Close step5.** Answers, tests, then a last stable build on 11.23. step5 stays as the reference | step7 is step6 with the padding corrected. Its test passed on Windows. Left: both programs with step7, a second reading |
+| **A** | **Close step5.** Answers, tests, then a last stable build on 11.23. step5 stays as the reference | step7 is step6 with the padding corrected. Its test passed on Windows. Both programs were run with it on 2026-12-28 (below). Left: step8, which is step7 with [winewayland-cursor-clip](../../patches/candidates/winewayland-cursor-clip/README.md), in both programs, and a second reading of step6 to step8 |
 | **B** | **NVIDIA and Hyprland**, with krokosik, who has both. Through the maintainer | not asked yet. There: R79 with two queues, R88, the attached size of EGL, dialogs, scales 1.25 and 1.5 |
 | **C** | **Clean up.** Which patch replaced which, old READMEs, traces apart, old ways into the archive, X11 apart from Wayland. One patch for each responsibility, below. Branches are deleted only when nothing in them exists nowhere else, by the maintainer | |
 | **D** | **Wine 12.0.** Compare with upstream, drop what it has solved, move each part, L0 to L3, L4 in both programs with the same drivers, an independent review, a week of use. Then patches/series and a release | |
 | **E** | **SOLIDWORKS 2026** becomes the third primary program: the whole Wayland list, and its own fixes | after D, first unchanged. Experimental tests go on meanwhile |
+
+### step7 in both programs, 2026-12-28
+
+KDE Plasma on Wayland, AMD. No BorderWidth set by hand. The graphics driver of the two Inventor runs wasn't written down **[?]**.
+
+| | Seconds | Exit code | Images of the GL process: created, queued, given back | Unhandled exceptions | What was seen |
+| --- | --- | --- | --- | --- | --- |
+| Inventor 2027, run 1 | 458 | 0 | 125, 932, 932 | 0 | the menu of the right mouse button holds the mouse, [corrected in step8](../../patches/candidates/winewayland-cursor-clip/README.md). Nothing else reported |
+| Inventor 2027, run 2 | 103 | 0 | 103, 699, 698 | 0 | nothing else reported |
+| AutoCAD 2027 | 321 | 96, as always, unexplained | 94, 1215, 1214 | 0 | nothing reported |
+
+The menu isn't new in step7: the two parts that cause it are in all builds since pr14-core-7.
 
 ### One patch for each responsibility
 

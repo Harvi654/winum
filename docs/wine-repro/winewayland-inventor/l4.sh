@@ -26,6 +26,7 @@
 #          step5      the same, and dialogs stay above their window, and the button is released after a window was dragged
 #          step6      the same after the review: no hang with windows in several threads, no graphics beside the window after an error
 #          step7      the same, and the frame of windows is set as on Windows
+#          step8      the same, and the mouse isn't locked up in a menu
 #          acad       the reference of AutoCAD, 9b6b87c
 #          acad-edit  the same with the two patches for EDIT, 8190ece
 # DRIVER   x11 | wayland
@@ -197,7 +198,7 @@ if [[ $webview == gl ]]; then arguments='--no-sandbox --ignore-gpu-blocklist --u
 egl=N
 # Since pr14-core-2 the builds have win32u-egl-required-driver. They are tested with the setting as the project makes it.
 case $build in
-    pr14-core-[2-9]|step[1-7]*) ;;
+    pr14-core-[2-9]|step[1-8]*) ;;
     *) if [[ $driver == wayland ]]; then egl=${L4_EGL:-Y}; fi ;;
 esac
 page_log="$prefix/drive_c/l4-webview.log"
@@ -215,7 +216,7 @@ if [[ $trace == home ]]; then arguments+=' --enable-logging --log-file=C:\l4-web
         wine reg add 'HKCU\Software\Wine\AppDefaults\msedgewebview2.exe\X11 Driver' /v EmulateModeset /t REG_SZ /d n /f
     fi
     # Part of the trial that acad and acad-edit were made in.
-    if [[ $build == step3-edge || $build == step[4-7] ]]; then
+    if [[ $build == step3-edge || $build == step[4-8] ]]; then
         # This build has the width of the frame of Windows itself.
         wine reg delete 'HKCU\Control Panel\Desktop\WindowMetrics' /v BorderWidth /f 2>/dev/null || true
         wine reg delete 'HKCU\Control Panel\Desktop\WindowMetrics' /v PaddedBorderWidth /f 2>/dev/null || true
