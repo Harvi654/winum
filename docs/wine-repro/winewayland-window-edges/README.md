@@ -93,6 +93,7 @@ The same video shows graphics that stand out of the window while it is resized: 
 
 ## Open
 
+- **After a window was dragged, the left button stays pressed for Wine** until the next click. Measured, see [winewayland-window-on-screen](../../../patches/candidates/winewayland-window-on-screen/README.md#open).
 - White areas and copies of the title bar while the window is dragged, until AutoCAD draws again. To be looked at again with step4.
 
 - The first run of the day wrote 4413 lines `d3d12_command_allocator_Release` from vkd3d-proton, no other run did.

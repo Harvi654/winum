@@ -23,5 +23,5 @@ Now a window that has the mouse where the screen can't be is moved back on it.
 
 - An owned window that has no surface of its own on the desktop keeps its position, so it moves by the same distance against its owner. Windows does that too when a program moves the owner alone.
 - A window that hangs out of the screen and isn't a toplevel, a palette for example, isn't moved.
-- After the compositor has moved or resized a window, Wine doesn't get the release of the button. The patch forgets its serial. Whether GetAsyncKeyState() still says that it is pressed isn't measured.
+- After the compositor has moved or resized a window, Wine doesn't get the release of the button. The patch forgets its serial, and that is all. **GetAsyncKeyState( VK_LBUTTON ) still says that it is pressed**, 8 of 8 times 0.4 seconds after the release, with step3-edge too (edge-drag.exe own, with a line for it, Weston). A defect of its own, to be corrected separately: a program that asks for the button may think that something is being dragged. Windows takes the release in its own loop, so the program must not get a WM_LBUTTONUP for it.
 - A program that refuses to be moved is asked again with each movement of the mouse there.
