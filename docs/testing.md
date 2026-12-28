@@ -17,8 +17,39 @@ themselves are defined in `AGENTS.md`; this file does not change them.
 | Smoke test in the real program | **L4**, by the maintainer, in Inventor (and SOLIDWORKS when the DLL is shared) | per patch page |
 | Soak testing | **L5**: a week of normal use | per patch page |
 | Rule that every change has a test | `scripts/check-series.sh`, enforced for release tags | `AGENTS.md` |
+| GUI / end-to-end test of window behaviour | **Wayland harness**: a synthetic Win32 program in a nested Hyprland, driven with `hyprctl`, screenshots checked by script (frame pixels at each edge, OpenGL child drawn or black); no vendor files, about 25 s per scenario | `tools/wayland-harness/` |
 
-## Worth adding (in order of value for effort)
+## Testing the Wayland driver without a person at the screen
+
+Added 2026-12-18. Window problems on Wayland (frame stripes, contents cut
+off, a WebView going black after maximize) were first fixed by building,
+asking the maintainer to try Inventor and waiting for a description. A
+round took about an hour, and "a white bar at the top" doesn't say which
+pixel row or which state. The harness in `tools/wayland-harness/`
+replaces most of those rounds:
+
+- **Reproduce with a synthetic program, not the vendor's.** `frametest`
+  imitates only the behaviour that matters (client laid out from the
+  work area like Inventor's custom frame, an OpenGL child drawn from a
+  second process that redraws only on changes, like WebView2). It is
+  ours, runs anywhere, and can be published with a bug report.
+- **Drive the compositor, not the mouse.** A nested Hyprland with the
+  maintainer's scale (1.25) and mode, stepped through tiled, maximized
+  and floating with `hyprctl`; window boxes come from `hyprctl clients`.
+- **Numbers decide.** A script counts non-client pixel rows/columns at
+  each window edge and the drawn share of the GL child in a screenshot;
+  "left=0 top=0 right=0 bottom=0 gl_blue=1.0" is a pass. Screenshots are
+  looked at only to understand a failure.
+- **Count rare failures.** Loop the scenario and report "black in 2 of
+  10" before and "0 of 12" after; a single green run proves little.
+- **Fast iterations.** A Wine build tree with only the touched DLLs
+  rebuilt (about a minute), pointed at directly.
+- **The maintainer checks the result once,** in Inventor, after the
+  harness passes (L4 stays theirs).
+
+It runs on a desktop with a GPU, not in CI.
+
+ (in order of value for effort)
 
 1. **CI smoke run of the built Wine.** After the build, without any vendor
    files: `wineboot`, our MEASURE programs and reproducers that do not need

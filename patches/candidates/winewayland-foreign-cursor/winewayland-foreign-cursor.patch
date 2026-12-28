@@ -1,0 +1,50 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] winewayland: Use the default cursor shape for cursors of other processes.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted
+upstream.
+Contributed by krokosik (Wayland driver work for Inventor 2027 on
+Hyprland, winum pull request from krokosik/winum).
+
+When the pointer is over a child window of another process (WebView2's
+"Chrome Legacy Window" inside the host's toplevel), the cursor change
+reaches the toplevel's process with a cursor handle of the other process.
+Its image can't be read there, and the pointer was left without a cursor.
+Show the default shape instead, as winex11 does.
+
+Original code, written with AI help.
+---
+diff --git a/dlls/winewayland.drv/wayland_pointer.c b/dlls/winewayland.drv/wayland_pointer.c
+index 0c190a9a..a1755b0b 100644
+--- a/dlls/winewayland.drv/wayland_pointer.c
++++ b/dlls/winewayland.drv/wayland_pointer.c
+@@ -734,13 +734,23 @@ static BOOL wayland_pointer_set_cursor_shape(HCURSOR hcursor)
+ 
+     if (!process_wayland.wp_cursor_shape_manager_v1) return FALSE;
+     if (!hcursor) return FALSE;
+-    if (!get_icon_info(hcursor, &info)) return FALSE;
+-    proto_version = wp_cursor_shape_manager_v1_get_version(
+-        process_wayland.wp_cursor_shape_manager_v1);
+-    shape = cursor_shape_from_info(&info, proto_version);
++    if (get_icon_info(hcursor, &info))
++    {
++        proto_version = wp_cursor_shape_manager_v1_get_version(
++            process_wayland.wp_cursor_shape_manager_v1);
++        shape = cursor_shape_from_info(&info, proto_version);
+ 
+-    if (info.hbmColor) NtGdiDeleteObjectApp(info.hbmColor);
+-    if (info.hbmMask) NtGdiDeleteObjectApp(info.hbmMask);
++        if (info.hbmColor) NtGdiDeleteObjectApp(info.hbmColor);
++        if (info.hbmMask) NtGdiDeleteObjectApp(info.hbmMask);
++    }
++    else
++    {
++        /* The cursor was set by another process (e.g. over a child window
++         * it owns), so its image can't be read here; show the default
++         * pointer instead of none. */
++        TRACE("cursor %p not readable, using default shape\n", hcursor);
++        shape = WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_DEFAULT;
++    }
+ 
+     if (!shape) return FALSE;
+ 

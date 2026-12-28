@@ -1,0 +1,65 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] win32u: Present GL drawing into another process's window remotely.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted
+upstream.
+Contributed by krokosik (Wayland driver work for Inventor 2027 on
+Hyprland, winum pull request from krokosik/winum).
+
+A process that draws with OpenGL into a window whose toplevel belongs to
+another process (WebView2 and other Chromium/CEF hosts: the browser's GPU
+process draws into a child of the host application's window) showed
+nothing on the Wayland driver. The driver attaches the client surface as a
+subsurface of the toplevel's wl_surface, and that surface lives on the
+other process's Wayland connection.
+
+wine-11.23 has remote presentation for framebuffer surfaces: with a
+target drawable, blit_framebuffer_surface() acquires d3dkmt swapchain
+images created in the toplevel's process and queues them there
+(present_opengl_swapchain()). It is only used when display mode changes
+are emulated. Use a framebuffer surface around the driver drawable also
+when the window's toplevel belongs to another process, so the images are
+presented by the process that owns the toplevel.
+
+v1 (2026-12-16) called the EGL driver's surface_create from winewayland
+instead; that framebuffer surface has no target, so its images were never
+presented.
+
+Problem, cause and validation:
+patches/candidates/winewayland-gl-other-process/README.md
+
+diff --git a/dlls/win32u/opengl.c b/dlls/win32u/opengl.c
+index 10682863..c96285c0 100644
+--- a/dlls/win32u/opengl.c
++++ b/dlls/win32u/opengl.c
+@@ -2324,6 +2324,16 @@ static struct opengl_drawable *get_window_current_drawable( HWND hwnd )
+     return drawable;
+ }
+ 
++/* The window's toplevel belongs to another process: the drivers cannot
++ * always show a client surface there (a Wayland surface belongs to one
++ * connection), so render to a framebuffer surface and present its images
++ * remotely, in the process that owns the toplevel. */
++static BOOL is_remote_toplevel( HWND hwnd )
++{
++    DWORD pid;
++    return NtUserGetWindowThread( NtUserGetAncestor( hwnd, GA_ROOT ), &pid ) && pid != GetCurrentProcessId();
++}
++
+ static struct opengl_drawable *get_window_unused_drawable( HWND hwnd, int format, BOOL raw )
+ {
+     struct opengl_drawable *drawable = NULL;
+@@ -2357,6 +2367,13 @@ static struct opengl_drawable *get_window_unused_drawable( HWND hwnd, int format
+         {
+             if (!(driver_funcs->p_surface_create( client, format, &drawable )))
+                 WARN( "Failed to create a drawable for window %p, format %d\n", hwnd, format );
++            else if (!raw && drawable->funcs != &framebuffer_surface_funcs && is_remote_toplevel( hwnd ))
++            {
++                struct opengl_drawable *framebuffer = framebuffer_surface_create( format, client, NULL, drawable );
++                opengl_drawable_release( drawable );
++                drawable = framebuffer;
++                TRACE( "Window %p toplevel belongs to another process, presenting remotely\n", hwnd );
++            }
+             else if (!raw && emulate_modeset && drawable->funcs != &framebuffer_surface_funcs)
+             {
+                 struct opengl_drawable *framebuffer = framebuffer_surface_create( format, client, NULL, drawable );

@@ -1,0 +1,116 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] win32u: Keep the contents of an UpdateLayeredWindow surface when it is re-created.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted
+upstream.
+Contributed by krokosik (Wayland driver work for Inventor 2027 on
+Hyprland, winum pull request from krokosik/winum).
+
+The surface of a window is re-created when its size changes past the
+rounded surface rect. For a window drawn with UpdateLayeredWindow,
+SetWindowPos then created an opaque surface (the window has no
+SetLayeredWindowAttributes attributes), copied the old premultiplied
+pixels into it and dropped the alpha mask. The window showed solid
+black where it had translucent pixels, and white (the initial fill)
+where the new size reached past the old contents, until the next
+UpdateLayeredWindow call. Inventor's WPF panel shadows (6 pixel wide
+UpdateLayeredWindow strips around the Extrude panel) turned into black
+bars this way when the panel grew.
+
+Create the new surface layered as well, copy the old contents into it
+with the rest transparent, and keep the colour key and alpha mask.
+
+Original code, written with AI help.
+---
+diff --git a/dlls/win32u/window.c b/dlls/win32u/window.c
+index 557b8b97..fbfeffda 100644
+--- a/dlls/win32u/window.c
++++ b/dlls/win32u/window.c
+@@ -2235,12 +2235,53 @@ static BOOL get_default_window_surface( HWND hwnd, const RECT *surface_rect, str
+     return TRUE;
+ }
+ 
++/* return the current surface of a window which was last updated with UpdateLayeredWindow */
++static struct window_surface *get_ulw_window_surface( HWND hwnd )
++{
++    struct window_surface *surface = NULL;
++    WND *win;
++
++    if (!(win = get_win_ptr( hwnd )) || win == WND_DESKTOP || win == WND_OTHER_PROCESS) return NULL;
++    if (win->surface && win->surface->alpha_mask) window_surface_add_ref( (surface = win->surface) );
++    release_win_ptr( win );
++    return surface;
++}
++
++/* copy the contents of a layered surface into a new one, leaving the rest transparent */
++static void copy_layered_surface( struct window_surface *dst, struct window_surface *src )
++{
++    int width = min( src->rect.right - src->rect.left, dst->rect.right - dst->rect.left );
++    int height = min( src->rect.bottom - src->rect.top, dst->rect.bottom - dst->rect.top );
++    RECT rect = {0, 0, dst->rect.right - dst->rect.left, dst->rect.bottom - dst->rect.top};
++    HDC hdc_dst, hdc_src;
++
++    if (!(hdc_dst = NtGdiCreateCompatibleDC( 0 ))) return;
++    if (!(hdc_src = NtGdiCreateCompatibleDC( 0 )))
++    {
++        NtGdiDeleteObjectApp( hdc_dst );
++        return;
++    }
++
++    window_surface_lock( dst );
++    window_surface_lock( src );
++    NtGdiSelectBitmap( hdc_dst, dst->color_bitmap );
++    NtGdiSelectBitmap( hdc_src, src->color_bitmap );
++    NtGdiPatBlt( hdc_dst, 0, 0, rect.right, rect.bottom, BLACKNESS );
++    NtGdiBitBlt( hdc_dst, 0, 0, width, height, hdc_src, 0, 0, SRCCOPY, 0, 0 );
++    add_bounds_rect( &dst->bounds, &rect );
++    window_surface_unlock( src );
++    window_surface_unlock( dst );
++
++    NtGdiDeleteObjectApp( hdc_src );
++    NtGdiDeleteObjectApp( hdc_dst );
++}
++
+ static struct window_surface *get_window_surface( HWND hwnd, UINT swp_flags, BOOL create_layered,
+                                                   struct window_rects *rects, RECT *surface_rect )
+ {
+     BOOL shaped, needs_surface, create_opaque, is_layered, is_child;
+     HWND parent = NtUserGetAncestor( hwnd, GA_PARENT );
+-    struct window_surface *new_surface;
++    struct window_surface *new_surface, *ulw_surface = NULL;
+     struct window_rects monitor_rects;
+     struct ratio scale;
+     UINT style, ex_style;
+@@ -2274,6 +2315,10 @@ static struct window_surface *get_window_surface( HWND hwnd, UINT swp_flags, BOO
+     is_layered = new_surface && new_surface->alpha_mask;
+     create_opaque = !(get_window_long( hwnd, GWL_EXSTYLE ) & WS_EX_LAYERED);
+ 
++    /* keep the contents of an UpdateLayeredWindow surface when it has to be re-created */
++    if (!create_opaque && !create_layered && !is_layered && (ulw_surface = get_ulw_window_surface( hwnd )))
++        create_layered = TRUE;
++
+     if ((create_opaque && is_layered) || (create_layered && !is_layered))
+     {
+         if (new_surface) window_surface_release( new_surface );
+@@ -2292,7 +2337,12 @@ static struct window_surface *get_window_surface( HWND hwnd, UINT swp_flags, BOO
+         window_surface_add_ref( (new_surface = &dummy_surface) );
+     }
+ 
+-    if (new_surface && new_surface != &dummy_surface && !is_layered)
++    if (ulw_surface && new_surface && new_surface != &dummy_surface && new_surface != ulw_surface && !is_layered)
++    {
++        copy_layered_surface( new_surface, ulw_surface );
++        window_surface_set_layered( new_surface, ulw_surface->color_key, -1, ulw_surface->alpha_mask );
++    }
++    else if (new_surface && new_surface != &dummy_surface && !is_layered)
+     {
+         DWORD lwa_flags = 0, alpha_bits = -1;
+         COLORREF key;
+@@ -2304,6 +2354,7 @@ static struct window_surface *get_window_surface( HWND hwnd, UINT swp_flags, BOO
+         window_surface_set_layered( new_surface, key, alpha_bits, 0 );
+     }
+ 
++    if (ulw_surface) window_surface_release( ulw_surface );
+     return new_surface;
+ }
+ 
