@@ -128,6 +128,7 @@ Every patch of the series has a Wine test that passed on Windows 10 or a
 recorded exception (`check-series.sh`, 90 of 90). L5 is the maintainer's
 confirmation after a week of use; rows marked **confirm** wait for it.
 SOLIDWORKS and AutoCAD L4 are recorded as deferred where the program was
-not being worked on. Open measurements and follow-ups are on each page and
+not being worked on; AutoCAD's is mandatory again since 2026-12-28
+(`AGENTS.md`, "Programs and their validation"). Open measurements and follow-ups are on each page and
 under "Open after the release" in the release notes; the list of
 2026-11-06 is in the archived copy named above.

@@ -14,7 +14,7 @@ themselves are defined in `AGENTS.md`; this file does not change them.
 | Differential / oracle testing | **MEASURE programs and L1**: the same program on Windows 10 and on Wine; Windows' answer is the expected value, never documentation | `docs/wine-repro/*/`, `scripts/build-l1-*.sh` |
 | Minimal reproducer (for Wine bug reports) | reproducers without vendor code, in words in the report | `docs/wine-repro/*/` |
 | Fuzzing / sequence tests | **L3** for complex logic (MSI feature states, ole32 storage threads, input attachment) | per patch page |
-| Smoke test in the real program | **L4**, by the maintainer, in Inventor (and SOLIDWORKS when the DLL is shared) | per patch page |
+| Smoke test in the real program | **L4**, by the maintainer, in Inventor and AutoCAD; SOLIDWORKS is experimental (`AGENTS.md`, "Programs and their validation") | per patch page |
 | Soak testing | **L5**: a week of normal use | per patch page |
 | Rule that every change has a test | `scripts/check-series.sh`, enforced for release tags | `AGENTS.md` |
 

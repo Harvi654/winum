@@ -7,7 +7,8 @@ things are the way they are.
 
 Consumers (each pins a release and its SHA-256):
 - `Harvi654/Autodesk-Inventor-for-Linux` (public);
-- `Harvi654/Solidworks-for-Linux` (private for now).
+- `Harvi654/Solidworks-for-Linux` (private for now);
+- `Harvi654/Autodesk-AutoCAD-on-Linux` (private for now).
 Their own AGENTS.md / HANDOFF.md cover the programs; this file covers Wine.
 
 ## Layout (target; filled step by step)
@@ -119,11 +120,29 @@ Their own AGENTS.md / HANDOFF.md cover the programs; this file covers Wine.
   builds are compared only with the same setup (maintainer, 2026-12-03:
   a DirectX 12 repaint problem in Inventor's Frame Analysis looked like
   a regression of Wine 11.23 because the 11.22 prefix ran DirectX 11).
-  When the program that needed the patch is not being worked on
-  (SOLIDWORKS and AutoCAD since 2026-11-09), its L4 is recorded as
-  deferred; the patch stays in the series with its L1 and L2, and it
-  must not change what vanilla Wine already does like Windows.
+  Which programs this means is under "Programs and their validation".
+  When the program that needed the patch has no mandatory L4 at the time,
+  its L4 is recorded as deferred; the patch stays in the series with its
+  L1 and L2, and it must not change what vanilla Wine already does like
+  Windows.
 - **L5** a week of normal use.
+
+### Programs and their validation (maintainer, 2026-12-28)
+**Mandatory** L4: a patch for the program or for a DLL it shares, and every
+release, waits for it. **Experimental**: the program is run with winum
+builds and its results are recorded, but no patch or release waits for it.
+- **Inventor 2027** - mandatory, primary; DirectX 11 and 12.
+- **AutoCAD 2027** - mandatory, primary.
+- **SOLIDWORKS 2026** - experimental, active: Installation Manager, native
+  .NET Framework, WebView2, start and first graphics diagnostics are tested
+  in its own repository. The full Wayland regression run and fixes of its
+  own come after the AutoCAD and Inventor consolidation, the clean-up and
+  the Wine 12.0 rebase. With that phase it becomes the third primary
+  program and its L4 mandatory.
+- **Revit 2027** - preliminary compatibility tests done, further work
+  deferred.
+From 2026-11-09 to 2026-12-28 the L4 of SOLIDWORKS and AutoCAD was
+deferred; patch pages from that time say so and stay as they are.
 
 ## Clean room
 - The maintainer's Windows VM: measurements (L1 tests, MEASURE programs,
