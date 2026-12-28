@@ -13,16 +13,16 @@ The twelfth independent review (Codex, read only, step5 at de64877) has fourteen
 | --- | --- | --- | --- |
 | R79 | two images on their way at once | **Source: right. Not reached.** With valid calls it needs an old and a new swapchain on two queues, or a second thread after a failed OpenGL swap: with an interval, frame_mutex lets one swap through at a time. Mesa refuses the image of the old swapchain. NVIDIA unknown | they are counted, and with different sizes the whole buffer is shown, which is valid for each: [client-clip-v2](../../patches/candidates/winewayland-client-clip-v2/README.md) |
 | R80 | a failed image leaves a wrong viewport | **Measured:** 45000 to 48000 points outside of the parent | the same patch, 0 points |
-| R81 | the short ANSI structure sets the padding to 0 | **Source and measured in Wine:** 4 becomes 0, for all programs. The other three ways keep it. **Windows: not known yet** | the [Windows package](../wine-repro/windows-measure-metrics-2026-12-28/README.md) is ready. The fix waits for it |
+| R81 | the short ANSI structure sets the padding to 0 | **Measured on Windows and in Wine, 2026-12-28.** ANSI is wrong, and **so are Unicode and old programs in the full size**, which the finding didn't have. Windows takes the short number for border and padding together: 2 from 5/7 gives 1/1. [Table](../wine-repro/windows-measure-metrics-2026-12-28/README.md#what-windows-says-2026-12-28) | two rules fit the numbers. [A small second package](../wine-repro/windows-measure-short-2026-12-28/README.md) decides, then v2 of the patch |
 | R82 | a window is moved after an old request | **Measured:** 3 of 3 old requests moved it, and a program that refuses was asked 14 times | [window-on-screen-v2](../../patches/candidates/winewayland-window-on-screen-v2/README.md), 8 of 8 |
 | R83 | a large window jumps, monitors in an L | **Source.** It moves once each time the pointer crosses to the other side, not by itself. A corner without a monitor needs no move, as Wine's server lets the pointer in there. Neither was measured | written down as a limit |
 | R84 | another way to change the viewport during an image | **Measured:** 3 of 3 changes during an image were wrong until the next one. The test also found that the correction was never sent to the compositor | client-clip-v2, 9 of 9. Only the position may change during an image |
-| R85 | the dialog loses its owner when one in between changes | **Not confirmed:** five new cases, step5 has all of them right | [dialog-parent-v2](../../patches/candidates/winewayland-dialog-parent-v2/README.md) finds the owner again each time, so that it doesn't depend on luck |
+| R85 | the dialog loses its owner when one in between changes | **Not reproduced under the tested conditions:** five new cases, step5 has all of them right, and Windows gives the same order | [dialog-parent-v2](../../patches/candidates/winewayland-dialog-parent-v2/README.md) finds the owner again each time, so that it doesn't depend on luck |
 | R86 | pointers to a parent that is destroyed by another thread | **Source: right,** no crash seen. The test that was asked for found **two older defects, measured:** exchanged owners end the program, and windows in several threads lock each other up | dialog-parent-v2, and [window-info](../../patches/candidates/winewayland-window-info/README.md): 8 of 8 runs right, before 0 of 7 |
 | R87 | one more button-up message after a drag | **Measured, accepted.** Windows sends none | stays, see [release-after-drag-v2](../../patches/candidates/winewayland-release-after-drag-v2/README.md). A more exact way after the rebase |
-| R88 | swap intervals 2 and 3 are treated as 1 | **Contrary evidence, for Mesa:** EGL_MAX_SWAP_INTERVAL is 1 on Wayland, for all 50 configurations here. eglSwapInterval() cuts a larger number to that, so nothing is lost. Another driver may allow more: unknown for NVIDIA | nothing. To be asked again on NVIDIA |
+| R88 | swap intervals 2 and 3 are treated as 1 | **Verified for Mesa, nothing is lost:** EGL_MAX_SWAP_INTERVAL is 1 on Wayland, for all 50 configurations here, and eglSwapInterval() cuts a larger number to that. **NVIDIA is open** | nothing. To be asked on NVIDIA |
 | R89 | tests can pass without a measurement | **Source: right** | [cases.py](../wine-repro/common/README.md): an incomplete run is INVALID. All results for step6 were made with it. child-order and hit-paths still count for themselves |
-| R90 | the six new failures of sysparams | below | five are explained, one is open |
+| R90 | the six new failures of sysparams | below | all six are explained. Windows' own caption sizes remain, with or without the patch |
 | R91 | IsCompositionActive() needs its own reason | **Agreed.** The reason is that Windows says TRUE, and nothing else. It didn't help the edges of AutoCAD | [the README](../../patches/candidates/uxtheme-composition-active/README.md) says so, and names the risk. Its own decision before patches/series |
 | R92 | documents that are behind | **Agreed for the candidates.** The README of the repository is not wrong: it is the same on main, and what is released there is for the maintainer to say. AGENTS.md: see below | corrected |
 
@@ -39,7 +39,7 @@ user32/tests/sysparams.c for subsystem 6.0, Weston 1280x800, pr14-core-9 against
 | 2927 SM_CXMAXTRACK | 1284 to 1292 | 1300, the screen and 20 | 1940, the screen and 20 | the test is wrong |
 | 2930 SM_CYMAXTRACK | 804 to 812 | 820, the screen and 20 | 1100, the screen and 20 | the test is wrong |
 | 2860 SM_CYMIN | 34 | 42, the caption 26 and 16 | 39, the caption 23 and 16 | the rule is right, the caption isn't, with or without the patch |
-| 2858 SM_CXMIN | 119 | 127 | **136** | **open.** Nearer than before, and not right. The Windows package measures it with six pairs of border and padding |
+| 2858 SM_CXMIN | 119 | 127 | 136, and 178 after any SET | the two frames in it are right, [measured with six pairs](../wine-repro/windows-measure-metrics-2026-12-28/README.md). The caption button and font aren't, with or without the patch |
 
 For 5.2: one new line, 843, "Cannot reliably restore border width": the test gives up by itself if there is padding. The three lines about a message rectangle that differ there belong to another part of the test, and why they are gone wasn't looked at **[?]**.
 
@@ -47,12 +47,21 @@ user32/tests/win.c still doesn't come to its end in the container, with or witho
 
 ### Found on the way, and open
 
-- One run of child-order in nine had no graphics in its first case with step6. It didn't come again in 143 runs of that case, and never with step5 **[?]**.
+- **Not explained, stays here until it is:** one run of child-order in nine had no graphics in its first case with step6. It didn't come again in 143 runs of that case, and never with step5 **[?]**.
 - ancestor-clip with another process and Vulkan: 2 of 18, the same since step4.
 
-### For the maintainer to decide
+- New from Windows: a window with a caption and without a sizing frame has the frame of a sizing one if there is a padding, 8 instead of 3, for new programs. Not in step6, a patch of its own later.
 
-AGENTS.md says that the L4 of SOLIDWORKS and AutoCAD is deferred "since 2026-11-09", as nobody works on them. AutoCAD is worked on again. Proposed: name only SOLIDWORKS there until its baseline is made.
+### Which programs are tested
+
+The maintainer, 2026-12-28. **Mandatory** = a release waits for its L4. **Experimental** = it is run with winum builds and what it shows is written down, no release waits for it. The rule is in [AGENTS.md](../../AGENTS.md).
+
+| | State | |
+| --- | --- | --- |
+| Inventor 2027 | **mandatory**, primary | DirectX 11 and 12 |
+| AutoCAD 2027 | **mandatory**, primary | |
+| SOLIDWORKS 2026 | **experimental**, active | Installation Manager, native .NET Framework, WebView2, start and first graphics diagnostics, in its own repository. It becomes the third primary program when phase E begins |
+| Revit 2027 | preliminary tests done, further work deferred | |
 
 ## What comes next
 
@@ -60,11 +69,11 @@ Agreed with the review, in this order. No new large feature before A is closed.
 
 | | What | State |
 | --- | --- | --- |
-| **A** | **Close step5.** Answers, tests, then a last stable build on 11.23. step5 stays as the reference | step6 is built. Left: the Windows package, the padding after it, both programs with step6, a second reading |
+| **A** | **Close step5.** Answers, tests, then a last stable build on 11.23. step5 stays as the reference | step6 is built. Left: the second Windows package, the padding after it, both programs with step6, a second reading |
 | **B** | **NVIDIA and Hyprland**, with krokosik, who has both. Through the maintainer | not asked yet. There: R79 with two queues, R88, the attached size of EGL, dialogs, scales 1.25 and 1.5 |
 | **C** | **Clean up.** Which patch replaced which, old READMEs, traces apart, old ways into the archive, X11 apart from Wayland. One patch for each responsibility, below. Branches are deleted only when nothing in them exists nowhere else, by the maintainer | |
 | **D** | **Wine 12.0.** Compare with upstream, drop what it has solved, move each part, L0 to L3, L4 in both programs with the same drivers, an independent review, a week of use. Then patches/series and a release | |
-| **E** | **SOLIDWORKS 2026**, the third reference program | after D, first unchanged |
+| **E** | **SOLIDWORKS 2026** becomes the third primary program: the whole Wayland list, and its own fixes | after D, first unchanged. Experimental tests go on meanwhile |
 
 ### One patch for each responsibility
 
@@ -92,7 +101,7 @@ At eac7111. The build takes his files from there and checks their SHA-256. He st
 
 It is there to ask whether the Wayland parts are general. Seen so far are only **loaded modules**: OpenGL, Direct3D 9 and 11, WPF, GDI+, and Chromium in a process of its own (swCefSubProc.exe). That doesn't say what draws. Known from before: panels that can't be seen and take clicks, and Enhanced Graphics Performance that differs between EGL and GLX.
 
-1. No change of Wine for it before A to D are done.
+1. No change of Wine for it before A to D are done. What is tested now, in its own repository, doesn't hold up a release.
 2. Then a baseline on that unchanged build: start, panels, PropertyManager, FeatureManager, sketch and selection, turning and zooming, OpenGL with and without Enhanced Graphics Performance, Chromium, order of windows, maximizing and resizing, save and open.
 3. Only then corrections, general ones.
 

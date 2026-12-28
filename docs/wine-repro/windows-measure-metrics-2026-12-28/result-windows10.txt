@@ -1,0 +1,1426 @@
+
+Microsoft Windows [Version 10.0.19045.6466]
+### metrics5.2-64.exe 
+1. As it is
+    start                              border 5 padding 0 scroll 17 caption 22 | CXFRAME 8 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 136 CYMIN 39
+      seen by the other build          border 1 padding 4 scroll 17 caption 22 | CXFRAME 4 CXPADDEDBORDER 4 CXDLGFRAME 3 CXMIN 136 CYMIN 39
+2. GET. A number that wasn't written is 1515870810
+    Unicode full  uiParam cbSize ret 1 error 0xdeadbeef border 5 scroll 17 padding 0
+    Unicode full  uiParam 0      ret 1 error 0xdeadbeef border 5 scroll 17 padding 0
+    Unicode short uiParam cbSize ret 1 error 0xdeadbeef border 5 scroll 17 padding 1515870810
+    Unicode short uiParam 0      ret 1 error 0xdeadbeef border 5 scroll 17 padding 1515870810
+    ANSI full     uiParam cbSize ret 1 error 0xdeadbeef border 5 scroll 17 padding 0
+    ANSI full     uiParam 0      ret 1 error 0xdeadbeef border 5 scroll 17 padding 0
+    ANSI short    uiParam cbSize ret 1 error 0xdeadbeef border 5 scroll 17 padding 1515870810
+    ANSI short    uiParam 0      ret 1 error 0xdeadbeef border 5 scroll 17 padding 1515870810
+    ForDpi Unicode full   96 ret 1 error 0xdeadbeef border 1 scroll 17 caption 22 padding 4
+    ForDpi Unicode full  120 ret 1 error 0 border 1 scroll 21 caption 28 padding 5
+    ForDpi Unicode full  144 ret 1 error 0 border 2 scroll 26 caption 33 padding 6
+    ForDpi Unicode full  192 ret 1 error 0 border 2 scroll 34 caption 44 padding 8
+    ForDpi Unicode short  96 ret 0 error 0x57 border 1515870810 scroll 1515870810 caption 1515870810 padding 1515870810
+    ForDpi Unicode short 120 ret 0 error 0x57 border 1515870810 scroll 1515870810 caption 1515870810 padding 1515870810
+    ForDpi Unicode short 144 ret 0 error 0x57 border 1515870810 scroll 1515870810 caption 1515870810 padding 1515870810
+    ForDpi Unicode short 192 ret 0 error 0x57 border 1515870810 scroll 1515870810 caption 1515870810 padding 1515870810
+3. SET of another number (scroll + 1). Does the padding stay?
+  Unicode full ret 1 error 0xdeadbeef
+    after it                           border 5 padding 0 scroll 18 caption 22 | CXFRAME 8 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 178 CYMIN 39
+      seen by the other build          border 5 padding 0 scroll 18 caption 22 | CXFRAME 8 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 178 CYMIN 39
+  Unicode short ret 1 error 0xdeadbeef
+    after it                           border 5 padding 0 scroll 18 caption 22 | CXFRAME 8 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 178 CYMIN 39
+      seen by the other build          border 5 padding 0 scroll 18 caption 22 | CXFRAME 8 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 178 CYMIN 39
+  ANSI full ret 1 error 0xdeadbeef
+    after it                           border 5 padding 0 scroll 18 caption 22 | CXFRAME 8 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 178 CYMIN 39
+      seen by the other build          border 5 padding 0 scroll 18 caption 22 | CXFRAME 8 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 178 CYMIN 39
+  ANSI short ret 1 error 0xdeadbeef
+    after it                           border 5 padding 0 scroll 18 caption 22 | CXFRAME 8 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 178 CYMIN 39
+      seen by the other build          border 5 padding 0 scroll 18 caption 22 | CXFRAME 8 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 178 CYMIN 39
+4. SET of padding 7 with the full size, then of border 2 in each way
+  Unicode full, padding 7 ret 1
+    after padding 7                    border 12 padding 0 scroll 17 caption 22 | CXFRAME 15 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 192 CYMIN 53
+      seen by the other build          border 5 padding 7 scroll 17 caption 22 | CXFRAME 8 CXPADDEDBORDER 7 CXDLGFRAME 3 CXMIN 192 CYMIN 53
+   border 2 ret 1 error 0xdeadbeef
+    after border 2                     border 2 padding 0 scroll 17 caption 22 | CXFRAME 5 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 172 CYMIN 33
+      seen by the other build          border 2 padding 0 scroll 17 caption 22 | CXFRAME 5 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 172 CYMIN 33
+  Unicode short, padding 7 ret 1
+    after padding 7                    border 12 padding 0 scroll 17 caption 22 | CXFRAME 15 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 192 CYMIN 53
+      seen by the other build          border 5 padding 7 scroll 17 caption 22 | CXFRAME 8 CXPADDEDBORDER 7 CXDLGFRAME 3 CXMIN 192 CYMIN 53
+   border 2 ret 1 error 0xdeadbeef
+    after border 2                     border 2 padding 0 scroll 17 caption 22 | CXFRAME 5 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 172 CYMIN 33
+      seen by the other build          border 1 padding 1 scroll 17 caption 22 | CXFRAME 4 CXPADDEDBORDER 1 CXDLGFRAME 3 CXMIN 172 CYMIN 33
+  ANSI full, padding 7 ret 1
+    after padding 7                    border 12 padding 0 scroll 17 caption 22 | CXFRAME 15 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 192 CYMIN 53
+      seen by the other build          border 5 padding 7 scroll 17 caption 22 | CXFRAME 8 CXPADDEDBORDER 7 CXDLGFRAME 3 CXMIN 192 CYMIN 53
+   border 2 ret 1 error 0xdeadbeef
+    after border 2                     border 2 padding 0 scroll 17 caption 22 | CXFRAME 5 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 172 CYMIN 33
+      seen by the other build          border 2 padding 0 scroll 17 caption 22 | CXFRAME 5 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 172 CYMIN 33
+  ANSI short, padding 7 ret 1
+    after padding 7                    border 12 padding 0 scroll 17 caption 22 | CXFRAME 15 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 192 CYMIN 53
+      seen by the other build          border 5 padding 7 scroll 17 caption 22 | CXFRAME 8 CXPADDEDBORDER 7 CXDLGFRAME 3 CXMIN 192 CYMIN 53
+   border 2 ret 1 error 0xdeadbeef
+    after border 2                     border 2 padding 0 scroll 17 caption 22 | CXFRAME 5 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 172 CYMIN 33
+      seen by the other build          border 1 padding 1 scroll 17 caption 22 | CXFRAME 4 CXPADDEDBORDER 1 CXDLGFRAME 3 CXMIN 172 CYMIN 33
+5. SPI_SETBORDER
+  1: ret 1
+    SPI_GETBORDER 1
+    after it                           border 5 padding 0 scroll 17 caption 22 | CXFRAME 8 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 136 CYMIN 39
+      seen by the other build          border 1 padding 4 scroll 17 caption 22 | CXFRAME 4 CXPADDEDBORDER 4 CXDLGFRAME 3 CXMIN 136 CYMIN 39
+  3: ret 1
+    SPI_GETBORDER 3
+    after it                           border 7 padding 0 scroll 17 caption 22 | CXFRAME 10 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 140 CYMIN 43
+      seen by the other build          border 3 padding 4 scroll 17 caption 22 | CXFRAME 6 CXPADDEDBORDER 4 CXDLGFRAME 3 CXMIN 140 CYMIN 43
+  5: ret 1
+    SPI_GETBORDER 5
+    after it                           border 5 padding 0 scroll 17 caption 22 | CXFRAME 8 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 178 CYMIN 39
+      seen by the other build          border 5 padding 0 scroll 17 caption 22 | CXFRAME 8 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 178 CYMIN 39
+6. The sizes, and the frames left,top,right,bottom
+    SM_CXFRAME             8   at 96     8  120     9  144    11  192    13
+    SM_CYFRAME             8   at 96     8  120     9  144    11  192    13
+    SM_CXPADDEDBORDER      0   at 96     0  120     0  144     0  192     0
+    SM_CXDLGFRAME          3   at 96     3  120     3  144     3  192     3
+    SM_CYDLGFRAME          3   at 96     3  120     3  144     3  192     3
+    SM_CXBORDER            1   at 96     1  120     1  144     1  192     1
+    SM_CXEDGE              2   at 96     2  120     2  144     2  192     2
+    SM_CXSIZE             36   at 96    36  120    46  144    54  192    72
+    SM_CYSIZE             22   at 96    22  120    28  144    33  192    44
+    SM_CXSMSIZE           22   at 96    22  120    28  144    33  192    44
+    SM_CYSMSIZE           22   at 96    22  120    28  144    33  192    44
+    SM_CYCAPTION          23   at 96    23  120    29  144    34  192    45
+    SM_CYSMCAPTION        23   at 96    23  120    29  144    34  192    45
+    SM_CXMIN             178   at 96   178  120   217  144   261  192   342
+    SM_CYMIN              39   at 96    39  120    47  144    56  192    71
+    SM_CXMINTRACK        178   at 96   178  120   217  144   261  192   342
+    SM_CYMINTRACK         39   at 96    39  120    47  144    56  192    71
+    SM_CXMAXTRACK       1940   at 96  1940  120  1940  144  1940  192  1940
+    SM_CYMAXTRACK       1100   at 96  1100  120  1100  144  1100  192  1100
+    SM_CXMAXIMIZED      1936   at 96  1936  120  1936  144  1936  192  1936
+    SM_CYMAXIMIZED      1056   at 96  1056  120  1056  144  1056  192  1056
+    SM_CXFULLSCREEN     1920   at 96  1920  120  1920  144  1920  192  1920
+    SM_CYFULLSCREEN     1017   at 96  1017  120  1017  144  1017  192  1017
+    SM_CYMENU             20   at 96    20  120    25  144    30  192    39
+    SM_CXVSCROLL          17   at 96    17  120    21  144    26  192    34
+    SM_CXSCREEN         1920   at 96  1920  120  1920  144  1920  192  1920
+    SM_CYSCREEN         1080   at 96  1080  120  1080  144  1080  192  1080
+    overlapped window                -8,-31,8,8   at 96 -8,-31,8,8   at 120 -9,-38,9,9   at 144 -11,-45,11,11   at 192 -13,-58,13,13   window -8,-31,8,8
+    caption, no sizing frame         -3,-26,3,3   at 96 -3,-26,3,3   at 120 -3,-32,3,3   at 144 -3,-37,3,3   at 192 -3,-48,3,3   window -3,-26,3,3
+    dialog, modal frame              -3,-26,3,3   at 96 -3,-26,3,3   at 120 -3,-32,3,3   at 144 -3,-37,3,3   at 192 -3,-48,3,3   window -3,-26,3,3
+    dialog, WS_EX_DLGMODALFRAME      -3,-26,3,3   at 96 -3,-26,3,3   at 120 -3,-32,3,3   at 144 -3,-37,3,3   at 192 -3,-48,3,3   window -3,-26,3,3
+    tool window                      -3,-26,3,3   at 96 -3,-26,3,3   at 120 -3,-32,3,3   at 144 -3,-37,3,3   at 192 -3,-48,3,3   window -3,-26,3,3
+    tool window with a sizing frame  -8,-31,8,8   at 96 -8,-31,8,8   at 120 -9,-38,9,9   at 144 -11,-45,11,11   at 192 -13,-58,13,13   window -8,-31,8,8
+    sizing frame, no caption         -7,-7,7,7   at 96 -7,-7,7,7   at 120 -8,-8,8,8   at 144 -10,-10,10,10   at 192 -12,-12,12,12   window -7,-7,7,7
+    WS_DLGFRAME                      -3,-3,3,3   at 96 -3,-3,3,3   at 120 -3,-3,3,3   at 144 -3,-3,3,3   at 192 -3,-3,3,3   window -3,-3,3,3
+    WS_BORDER                        -1,-1,1,1   at 96 -1,-1,1,1   at 120 -1,-1,1,1   at 144 -1,-1,1,1   at 192 -1,-1,1,1   window -1,-1,1,1
+  set border 1 padding 0 ret 1
+    after it                           border 1 padding 0 scroll 17 caption 22 | CXFRAME 4 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 170 CYMIN 31
+      seen by the other build          border 1 padding 0 scroll 17 caption 22 | CXFRAME 4 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 170 CYMIN 31
+    SM_CXFRAME             4   at 96     4  120     4  144     5  192     5
+    SM_CYFRAME             4   at 96     4  120     4  144     5  192     5
+    SM_CXPADDEDBORDER      0   at 96     0  120     0  144     0  192     0
+    SM_CXDLGFRAME          3   at 96     3  120     3  144     3  192     3
+    SM_CYDLGFRAME          3   at 96     3  120     3  144     3  192     3
+    SM_CXBORDER            1   at 96     1  120     1  144     1  192     1
+    SM_CXEDGE              2   at 96     2  120     2  144     2  192     2
+    SM_CXSIZE             36   at 96    36  120    46  144    54  192    72
+    SM_CYSIZE             22   at 96    22  120    28  144    33  192    44
+    SM_CXSMSIZE           22   at 96    22  120    28  144    33  192    44
+    SM_CYSMSIZE           22   at 96    22  120    28  144    33  192    44
+    SM_CYCAPTION          23   at 96    23  120    29  144    34  192    45
+    SM_CYSMCAPTION        23   at 96    23  120    29  144    34  192    45
+    SM_CXMIN             170   at 96   170  120   207  144   249  192   326
+    SM_CYMIN              31   at 96    31  120    37  144    44  192    55
+    SM_CXMINTRACK        170   at 96   170  120   207  144   249  192   326
+    SM_CYMINTRACK         31   at 96    31  120    37  144    44  192    55
+    SM_CXMAXTRACK       1932   at 96  1932  120  1932  144  1932  192  1932
+    SM_CYMAXTRACK       1092   at 96  1092  120  1092  144  1092  192  1092
+    SM_CXMAXIMIZED      1928   at 96  1928  120  1928  144  1928  192  1928
+    SM_CYMAXIMIZED      1048   at 96  1048  120  1048  144  1048  192  1048
+    SM_CXFULLSCREEN     1920   at 96  1920  120  1920  144  1920  192  1920
+    SM_CYFULLSCREEN     1017   at 96  1017  120  1017  144  1017  192  1017
+    SM_CYMENU             20   at 96    20  120    25  144    30  192    39
+    SM_CXVSCROLL          17   at 96    17  120    21  144    26  192    34
+    SM_CXSCREEN         1920   at 96  1920  120  1920  144  1920  192  1920
+    SM_CYSCREEN         1080   at 96  1080  120  1080  144  1080  192  1080
+    overlapped window                -4,-27,4,4   at 96 -4,-27,4,4   at 120 -4,-33,4,4   at 144 -5,-39,5,5   at 192 -5,-50,5,5
+    caption, no sizing frame         -3,-26,3,3   at 96 -3,-26,3,3   at 120 -3,-32,3,3   at 144 -3,-37,3,3   at 192 -3,-48,3,3
+    dialog, modal frame              -3,-26,3,3   at 96 -3,-26,3,3   at 120 -3,-32,3,3   at 144 -3,-37,3,3   at 192 -3,-48,3,3
+    dialog, WS_EX_DLGMODALFRAME      -3,-26,3,3   at 96 -3,-26,3,3   at 120 -3,-32,3,3   at 144 -3,-37,3,3   at 192 -3,-48,3,3
+    tool window                      -3,-26,3,3   at 96 -3,-26,3,3   at 120 -3,-32,3,3   at 144 -3,-37,3,3   at 192 -3,-48,3,3
+    tool window with a sizing frame  -4,-27,4,4   at 96 -4,-27,4,4   at 120 -4,-33,4,4   at 144 -5,-39,5,5   at 192 -5,-50,5,5
+    sizing frame, no caption         -3,-3,3,3   at 96 -3,-3,3,3   at 120 -3,-3,3,3   at 144 -4,-4,4,4   at 192 -4,-4,4,4
+    WS_DLGFRAME                      -3,-3,3,3   at 96 -3,-3,3,3   at 120 -3,-3,3,3   at 144 -3,-3,3,3   at 192 -3,-3,3,3
+    WS_BORDER                        -1,-1,1,1   at 96 -1,-1,1,1   at 120 -1,-1,1,1   at 144 -1,-1,1,1   at 192 -1,-1,1,1
+  set border 1 padding 4 ret 1
+    after it                           border 5 padding 0 scroll 17 caption 22 | CXFRAME 8 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 178 CYMIN 39
+      seen by the other build          border 1 padding 4 scroll 17 caption 22 | CXFRAME 4 CXPADDEDBORDER 4 CXDLGFRAME 3 CXMIN 178 CYMIN 39
+    SM_CXFRAME             8   at 96     4  120     4  144     5  192     5
+    SM_CYFRAME             8   at 96     4  120     4  144     5  192     5
+    SM_CXPADDEDBORDER      0   at 96     4  120     5  144     6  192     8
+    SM_CXDLGFRAME          3   at 96     3  120     3  144     3  192     3
+    SM_CYDLGFRAME          3   at 96     3  120     3  144     3  192     3
+    SM_CXBORDER            1   at 96     1  120     1  144     1  192     1
+    SM_CXEDGE              2   at 96     2  120     2  144     2  192     2
+    SM_CXSIZE             36   at 96    36  120    46  144    54  192    72
+    SM_CYSIZE             22   at 96    22  120    28  144    33  192    44
+    SM_CXSMSIZE           22   at 96    22  120    28  144    33  192    44
+    SM_CYSMSIZE           22   at 96    22  120    28  144    33  192    44
+    SM_CYCAPTION          23   at 96    23  120    29  144    34  192    45
+    SM_CYSMCAPTION        23   at 96    23  120    29  144    34  192    45
+    SM_CXMIN             178   at 96   178  120   217  144   261  192   342
+    SM_CYMIN              39   at 96    39  120    47  144    56  192    71
+    SM_CXMINTRACK        178   at 96   178  120   217  144   261  192   342
+    SM_CYMINTRACK         39   at 96    39  120    47  144    56  192    71
+    SM_CXMAXTRACK       1940   at 96  1940  120  1940  144  1940  192  1940
+    SM_CYMAXTRACK       1100   at 96  1100  120  1100  144  1100  192  1100
+    SM_CXMAXIMIZED      1936   at 96  1936  120  1936  144  1936  192  1936
+    SM_CYMAXIMIZED      1056   at 96  1056  120  1056  144  1056  192  1056
+    SM_CXFULLSCREEN     1920   at 96  1920  120  1920  144  1920  192  1920
+    SM_CYFULLSCREEN     1017   at 96  1017  120  1017  144  1017  192  1017
+    SM_CYMENU             20   at 96    20  120    25  144    30  192    39
+    SM_CXVSCROLL          17   at 96    17  120    21  144    26  192    34
+    SM_CXSCREEN         1920   at 96  1920  120  1920  144  1920  192  1920
+    SM_CYSCREEN         1080   at 96  1080  120  1080  144  1080  192  1080
+    overlapped window                -8,-31,8,8   at 96 -8,-31,8,8   at 120 -9,-38,9,9   at 144 -11,-45,11,11   at 192 -13,-58,13,13
+    caption, no sizing frame         -3,-26,3,3   at 96 -3,-26,3,3   at 120 -3,-32,3,3   at 144 -3,-37,3,3   at 192 -3,-48,3,3
+    dialog, modal frame              -3,-26,3,3   at 96 -3,-26,3,3   at 120 -3,-32,3,3   at 144 -3,-37,3,3   at 192 -3,-48,3,3
+    dialog, WS_EX_DLGMODALFRAME      -3,-26,3,3   at 96 -3,-26,3,3   at 120 -3,-32,3,3   at 144 -3,-37,3,3   at 192 -3,-48,3,3
+    tool window                      -3,-26,3,3   at 96 -3,-26,3,3   at 120 -3,-32,3,3   at 144 -3,-37,3,3   at 192 -3,-48,3,3
+    tool window with a sizing frame  -8,-31,8,8   at 96 -8,-31,8,8   at 120 -9,-38,9,9   at 144 -11,-45,11,11   at 192 -13,-58,13,13
+    sizing frame, no caption         -7,-7,7,7   at 96 -7,-7,7,7   at 120 -8,-8,8,8   at 144 -10,-10,10,10   at 192 -12,-12,12,12
+    WS_DLGFRAME                      -3,-3,3,3   at 96 -3,-3,3,3   at 120 -3,-3,3,3   at 144 -3,-3,3,3   at 192 -3,-3,3,3
+    WS_BORDER                        -1,-1,1,1   at 96 -1,-1,1,1   at 120 -1,-1,1,1   at 144 -1,-1,1,1   at 192 -1,-1,1,1
+  set border 1 padding 10 ret 1
+    after it                           border 11 padding 0 scroll 17 caption 22 | CXFRAME 14 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 190 CYMIN 51
+      seen by the other build          border 1 padding 10 scroll 17 caption 22 | CXFRAME 4 CXPADDEDBORDER 10 CXDLGFRAME 3 CXMIN 190 CYMIN 51
+    SM_CXFRAME            14   at 96     4  120     4  144     5  192     5
+    SM_CYFRAME            14   at 96     4  120     4  144     5  192     5
+    SM_CXPADDEDBORDER      0   at 96    10  120    13  144    15  192    20
+    SM_CXDLGFRAME          3   at 96     3  120     3  144     3  192     3
+    SM_CYDLGFRAME          3   at 96     3  120     3  144     3  192     3
+    SM_CXBORDER            1   at 96     1  120     1  144     1  192     1
+    SM_CXEDGE              2   at 96     2  120     2  144     2  192     2
+    SM_CXSIZE             36   at 96    36  120    46  144    54  192    72
+    SM_CYSIZE             22   at 96    22  120    28  144    33  192    44
+    SM_CXSMSIZE           22   at 96    22  120    28  144    33  192    44
+    SM_CYSMSIZE           22   at 96    22  120    28  144    33  192    44
+    SM_CYCAPTION          23   at 96    23  120    29  144    34  192    45
+    SM_CYSMCAPTION        23   at 96    23  120    29  144    34  192    45
+    SM_CXMIN             190   at 96   190  120   233  144   279  192   366
+    SM_CYMIN              51   at 96    51  120    63  144    74  192    95
+    SM_CXMINTRACK        190   at 96   190  120   233  144   279  192   366
+    SM_CYMINTRACK         51   at 96    51  120    63  144    74  192    95
+    SM_CXMAXTRACK       1952   at 96  1952  120  1952  144  1952  192  1952
+    SM_CYMAXTRACK       1112   at 96  1112  120  1112  144  1112  192  1112
+    SM_CXMAXIMIZED      1948   at 96  1948  120  1948  144  1948  192  1948
+    SM_CYMAXIMIZED      1068   at 96  1068  120  1068  144  1068  192  1068
+    SM_CXFULLSCREEN     1920   at 96  1920  120  1920  144  1920  192  1920
+    SM_CYFULLSCREEN     1017   at 96  1017  120  1017  144  1017  192  1017
+    SM_CYMENU             20   at 96    20  120    25  144    30  192    39
+    SM_CXVSCROLL          17   at 96    17  120    21  144    26  192    34
+    SM_CXSCREEN         1920   at 96  1920  120  1920  144  1920  192  1920
+    SM_CYSCREEN         1080   at 96  1080  120  1080  144  1080  192  1080
+    overlapped window                -14,-37,14,14   at 96 -14,-37,14,14   at 120 -17,-46,17,17   at 144 -20,-54,20,20   at 192 -25,-70,25,25
+    caption, no sizing frame         -3,-26,3,3   at 96 -3,-26,3,3   at 120 -3,-32,3,3   at 144 -3,-37,3,3   at 192 -3,-48,3,3
+    dialog, modal frame              -3,-26,3,3   at 96 -3,-26,3,3   at 120 -3,-32,3,3   at 144 -3,-37,3,3   at 192 -3,-48,3,3
+    dialog, WS_EX_DLGMODALFRAME      -3,-26,3,3   at 96 -3,-26,3,3   at 120 -3,-32,3,3   at 144 -3,-37,3,3   at 192 -3,-48,3,3
+    tool window                      -3,-26,3,3   at 96 -3,-26,3,3   at 120 -3,-32,3,3   at 144 -3,-37,3,3   at 192 -3,-48,3,3
+    tool window with a sizing frame  -14,-37,14,14   at 96 -14,-37,14,14   at 120 -17,-46,17,17   at 144 -20,-54,20,20   at 192 -25,-70,25,25
+    sizing frame, no caption         -13,-13,13,13   at 96 -13,-13,13,13   at 120 -16,-16,16,16   at 144 -19,-19,19,19   at 192 -24,-24,24,24
+    WS_DLGFRAME                      -3,-3,3,3   at 96 -3,-3,3,3   at 120 -3,-3,3,3   at 144 -3,-3,3,3   at 192 -3,-3,3,3
+    WS_BORDER                        -1,-1,1,1   at 96 -1,-1,1,1   at 120 -1,-1,1,1   at 144 -1,-1,1,1   at 192 -1,-1,1,1
+  set border 3 padding 0 ret 1
+    after it                           border 3 padding 0 scroll 17 caption 22 | CXFRAME 6 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 174 CYMIN 35
+      seen by the other build          border 3 padding 0 scroll 17 caption 22 | CXFRAME 6 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 174 CYMIN 35
+    SM_CXFRAME             6   at 96     6  120     7  144     8  192     9
+    SM_CYFRAME             6   at 96     6  120     7  144     8  192     9
+    SM_CXPADDEDBORDER      0   at 96     0  120     0  144     0  192     0
+    SM_CXDLGFRAME          3   at 96     3  120     3  144     3  192     3
+    SM_CYDLGFRAME          3   at 96     3  120     3  144     3  192     3
+    SM_CXBORDER            1   at 96     1  120     1  144     1  192     1
+    SM_CXEDGE              2   at 96     2  120     2  144     2  192     2
+    SM_CXSIZE             36   at 96    36  120    46  144    54  192    72
+    SM_CYSIZE             22   at 96    22  120    28  144    33  192    44
+    SM_CXSMSIZE           22   at 96    22  120    28  144    33  192    44
+    SM_CYSMSIZE           22   at 96    22  120    28  144    33  192    44
+    SM_CYCAPTION          23   at 96    23  120    29  144    34  192    45
+    SM_CYSMCAPTION        23   at 96    23  120    29  144    34  192    45
+    SM_CXMIN             174   at 96   174  120   213  144   255  192   334
+    SM_CYMIN              35   at 96    35  120    43  144    50  192    63
+    SM_CXMINTRACK        174   at 96   174  120   213  144   255  192   334
+    SM_CYMINTRACK         35   at 96    35  120    43  144    50  192    63
+    SM_CXMAXTRACK       1936   at 96  1936  120  1936  144  1936  192  1936
+    SM_CYMAXTRACK       1096   at 96  1096  120  1096  144  1096  192  1096
+    SM_CXMAXIMIZED      1932   at 96  1932  120  1932  144  1932  192  1932
+    SM_CYMAXIMIZED      1052   at 96  1052  120  1052  144  1052  192  1052
+    SM_CXFULLSCREEN     1920   at 96  1920  120  1920  144  1920  192  1920
+    SM_CYFULLSCREEN     1017   at 96  1017  120  1017  144  1017  192  1017
+    SM_CYMENU             20   at 96    20  120    25  144    30  192    39
+    SM_CXVSCROLL          17   at 96    17  120    21  144    26  192    34
+    SM_CXSCREEN         1920   at 96  1920  120  1920  144  1920  192  1920
+    SM_CYSCREEN         1080   at 96  1080  120  1080  144  1080  192  1080
+    overlapped window                -6,-29,6,6   at 96 -6,-29,6,6   at 120 -7,-36,7,7   at 144 -8,-42,8,8   at 192 -9,-54,9,9
+    caption, no sizing frame         -3,-26,3,3   at 96 -3,-26,3,3   at 120 -3,-32,3,3   at 144 -3,-37,3,3   at 192 -3,-48,3,3
+    dialog, modal frame              -3,-26,3,3   at 96 -3,-26,3,3   at 120 -3,-32,3,3   at 144 -3,-37,3,3   at 192 -3,-48,3,3
+    dialog, WS_EX_DLGMODALFRAME      -3,-26,3,3   at 96 -3,-26,3,3   at 120 -3,-32,3,3   at 144 -3,-37,3,3   at 192 -3,-48,3,3
+    tool window                      -3,-26,3,3   at 96 -3,-26,3,3   at 120 -3,-32,3,3   at 144 -3,-37,3,3   at 192 -3,-48,3,3
+    tool window with a sizing frame  -6,-29,6,6   at 96 -6,-29,6,6   at 120 -7,-36,7,7   at 144 -8,-42,8,8   at 192 -9,-54,9,9
+    sizing frame, no caption         -5,-5,5,5   at 96 -5,-5,5,5   at 120 -6,-6,6,6   at 144 -7,-7,7,7   at 192 -8,-8,8,8
+    WS_DLGFRAME                      -3,-3,3,3   at 96 -3,-3,3,3   at 120 -3,-3,3,3   at 144 -3,-3,3,3   at 192 -3,-3,3,3
+    WS_BORDER                        -1,-1,1,1   at 96 -1,-1,1,1   at 120 -1,-1,1,1   at 144 -1,-1,1,1   at 192 -1,-1,1,1
+  set border 3 padding 4 ret 1
+    after it                           border 7 padding 0 scroll 17 caption 22 | CXFRAME 10 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 182 CYMIN 43
+      seen by the other build          border 3 padding 4 scroll 17 caption 22 | CXFRAME 6 CXPADDEDBORDER 4 CXDLGFRAME 3 CXMIN 182 CYMIN 43
+    SM_CXFRAME            10   at 96     6  120     7  144     8  192     9
+    SM_CYFRAME            10   at 96     6  120     7  144     8  192     9
+    SM_CXPADDEDBORDER      0   at 96     4  120     5  144     6  192     8
+    SM_CXDLGFRAME          3   at 96     3  120     3  144     3  192     3
+    SM_CYDLGFRAME          3   at 96     3  120     3  144     3  192     3
+    SM_CXBORDER            1   at 96     1  120     1  144     1  192     1
+    SM_CXEDGE              2   at 96     2  120     2  144     2  192     2
+    SM_CXSIZE             36   at 96    36  120    46  144    54  192    72
+    SM_CYSIZE             22   at 96    22  120    28  144    33  192    44
+    SM_CXSMSIZE           22   at 96    22  120    28  144    33  192    44
+    SM_CYSMSIZE           22   at 96    22  120    28  144    33  192    44
+    SM_CYCAPTION          23   at 96    23  120    29  144    34  192    45
+    SM_CYSMCAPTION        23   at 96    23  120    29  144    34  192    45
+    SM_CXMIN             182   at 96   182  120   223  144   267  192   350
+    SM_CYMIN              43   at 96    43  120    53  144    62  192    79
+    SM_CXMINTRACK        182   at 96   182  120   223  144   267  192   350
+    SM_CYMINTRACK         43   at 96    43  120    53  144    62  192    79
+    SM_CXMAXTRACK       1944   at 96  1944  120  1944  144  1944  192  1944
+    SM_CYMAXTRACK       1104   at 96  1104  120  1104  144  1104  192  1104
+    SM_CXMAXIMIZED      1940   at 96  1940  120  1940  144  1940  192  1940
+    SM_CYMAXIMIZED      1060   at 96  1060  120  1060  144  1060  192  1060
+    SM_CXFULLSCREEN     1920   at 96  1920  120  1920  144  1920  192  1920
+    SM_CYFULLSCREEN     1017   at 96  1017  120  1017  144  1017  192  1017
+    SM_CYMENU             20   at 96    20  120    25  144    30  192    39
+    SM_CXVSCROLL          17   at 96    17  120    21  144    26  192    34
+    SM_CXSCREEN         1920   at 96  1920  120  1920  144  1920  192  1920
+    SM_CYSCREEN         1080   at 96  1080  120  1080  144  1080  192  1080
+    overlapped window                -10,-33,10,10   at 96 -10,-33,10,10   at 120 -12,-41,12,12   at 144 -14,-48,14,14   at 192 -17,-62,17,17
+    caption, no sizing frame         -3,-26,3,3   at 96 -3,-26,3,3   at 120 -3,-32,3,3   at 144 -3,-37,3,3   at 192 -3,-48,3,3
+    dialog, modal frame              -3,-26,3,3   at 96 -3,-26,3,3   at 120 -3,-32,3,3   at 144 -3,-37,3,3   at 192 -3,-48,3,3
+    dialog, WS_EX_DLGMODALFRAME      -3,-26,3,3   at 96 -3,-26,3,3   at 120 -3,-32,3,3   at 144 -3,-37,3,3   at 192 -3,-48,3,3
+    tool window                      -3,-26,3,3   at 96 -3,-26,3,3   at 120 -3,-32,3,3   at 144 -3,-37,3,3   at 192 -3,-48,3,3
+    tool window with a sizing frame  -10,-33,10,10   at 96 -10,-33,10,10   at 120 -12,-41,12,12   at 144 -14,-48,14,14   at 192 -17,-62,17,17
+    sizing frame, no caption         -9,-9,9,9   at 96 -9,-9,9,9   at 120 -11,-11,11,11   at 144 -13,-13,13,13   at 192 -16,-16,16,16
+    WS_DLGFRAME                      -3,-3,3,3   at 96 -3,-3,3,3   at 120 -3,-3,3,3   at 144 -3,-3,3,3   at 192 -3,-3,3,3
+    WS_BORDER                        -1,-1,1,1   at 96 -1,-1,1,1   at 120 -1,-1,1,1   at 144 -1,-1,1,1   at 192 -1,-1,1,1
+  set border 5 padding 0 ret 1
+    after it                           border 5 padding 0 scroll 17 caption 22 | CXFRAME 8 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 178 CYMIN 39
+      seen by the other build          border 5 padding 0 scroll 17 caption 22 | CXFRAME 8 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 178 CYMIN 39
+    SM_CXFRAME             8   at 96     8  120     9  144    11  192    13
+    SM_CYFRAME             8   at 96     8  120     9  144    11  192    13
+    SM_CXPADDEDBORDER      0   at 96     0  120     0  144     0  192     0
+    SM_CXDLGFRAME          3   at 96     3  120     3  144     3  192     3
+    SM_CYDLGFRAME          3   at 96     3  120     3  144     3  192     3
+    SM_CXBORDER            1   at 96     1  120     1  144     1  192     1
+    SM_CXEDGE              2   at 96     2  120     2  144     2  192     2
+    SM_CXSIZE             36   at 96    36  120    46  144    54  192    72
+    SM_CYSIZE             22   at 96    22  120    28  144    33  192    44
+    SM_CXSMSIZE           22   at 96    22  120    28  144    33  192    44
+    SM_CYSMSIZE           22   at 96    22  120    28  144    33  192    44
+    SM_CYCAPTION          23   at 96    23  120    29  144    34  192    45
+    SM_CYSMCAPTION        23   at 96    23  120    29  144    34  192    45
+    SM_CXMIN             178   at 96   178  120   217  144   261  192   342
+    SM_CYMIN              39   at 96    39  120    47  144    56  192    71
+    SM_CXMINTRACK        178   at 96   178  120   217  144   261  192   342
+    SM_CYMINTRACK         39   at 96    39  120    47  144    56  192    71
+    SM_CXMAXTRACK       1940   at 96  1940  120  1940  144  1940  192  1940
+    SM_CYMAXTRACK       1100   at 96  1100  120  1100  144  1100  192  1100
+    SM_CXMAXIMIZED      1936   at 96  1936  120  1936  144  1936  192  1936
+    SM_CYMAXIMIZED      1056   at 96  1056  120  1056  144  1056  192  1056
+    SM_CXFULLSCREEN     1920   at 96  1920  120  1920  144  1920  192  1920
+    SM_CYFULLSCREEN     1017   at 96  1017  120  1017  144  1017  192  1017
+    SM_CYMENU             20   at 96    20  120    25  144    30  192    39
+    SM_CXVSCROLL          17   at 96    17  120    21  144    26  192    34
+    SM_CXSCREEN         1920   at 96  1920  120  1920  144  1920  192  1920
+    SM_CYSCREEN         1080   at 96  1080  120  1080  144  1080  192  1080
+    overlapped window                -8,-31,8,8   at 96 -8,-31,8,8   at 120 -9,-38,9,9   at 144 -11,-45,11,11   at 192 -13,-58,13,13
+    caption, no sizing frame         -3,-26,3,3   at 96 -3,-26,3,3   at 120 -3,-32,3,3   at 144 -3,-37,3,3   at 192 -3,-48,3,3
+    dialog, modal frame              -3,-26,3,3   at 96 -3,-26,3,3   at 120 -3,-32,3,3   at 144 -3,-37,3,3   at 192 -3,-48,3,3
+    dialog, WS_EX_DLGMODALFRAME      -3,-26,3,3   at 96 -3,-26,3,3   at 120 -3,-32,3,3   at 144 -3,-37,3,3   at 192 -3,-48,3,3
+    tool window                      -3,-26,3,3   at 96 -3,-26,3,3   at 120 -3,-32,3,3   at 144 -3,-37,3,3   at 192 -3,-48,3,3
+    tool window with a sizing frame  -8,-31,8,8   at 96 -8,-31,8,8   at 120 -9,-38,9,9   at 144 -11,-45,11,11   at 192 -13,-58,13,13
+    sizing frame, no caption         -7,-7,7,7   at 96 -7,-7,7,7   at 120 -8,-8,8,8   at 144 -10,-10,10,10   at 192 -12,-12,12,12
+    WS_DLGFRAME                      -3,-3,3,3   at 96 -3,-3,3,3   at 120 -3,-3,3,3   at 144 -3,-3,3,3   at 192 -3,-3,3,3
+    WS_BORDER                        -1,-1,1,1   at 96 -1,-1,1,1   at 120 -1,-1,1,1   at 144 -1,-1,1,1   at 192 -1,-1,1,1
+7. At the end
+    end                                border 5 padding 0 scroll 17 caption 22 | CXFRAME 8 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 178 CYMIN 39
+      seen by the other build          border 5 padding 0 scroll 17 caption 22 | CXFRAME 8 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 178 CYMIN 39
+everything is set back
+exit 0 
+### metrics6.0-64.exe 
+1. As it is
+    start                              border 5 padding 0 scroll 17 caption 22 | CXFRAME 8 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 178 CYMIN 39
+      seen by the other build          border 5 padding 0 scroll 17 caption 22 | CXFRAME 8 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 178 CYMIN 39
+2. GET. A number that wasn't written is 1515870810
+    Unicode full  uiParam cbSize ret 1 error 0xdeadbeef border 5 scroll 17 padding 0
+    Unicode full  uiParam 0      ret 1 error 0xdeadbeef border 5 scroll 17 padding 0
+    Unicode short uiParam cbSize ret 1 error 0xdeadbeef border 5 scroll 17 padding 1515870810
+    Unicode short uiParam 0      ret 1 error 0xdeadbeef border 5 scroll 17 padding 1515870810
+    ANSI full     uiParam cbSize ret 1 error 0xdeadbeef border 5 scroll 17 padding 0
+    ANSI full     uiParam 0      ret 1 error 0xdeadbeef border 5 scroll 17 padding 0
+    ANSI short    uiParam cbSize ret 1 error 0xdeadbeef border 5 scroll 17 padding 1515870810
+    ANSI short    uiParam 0      ret 1 error 0xdeadbeef border 5 scroll 17 padding 1515870810
+    ForDpi Unicode full   96 ret 1 error 0xdeadbeef border 5 scroll 17 caption 22 padding 0
+    ForDpi Unicode full  120 ret 1 error 0 border 6 scroll 21 caption 28 padding 0
+    ForDpi Unicode full  144 ret 1 error 0 border 8 scroll 26 caption 33 padding 0
+    ForDpi Unicode full  192 ret 1 error 0 border 10 scroll 34 caption 44 padding 0
+    ForDpi Unicode short  96 ret 0 error 0x57 border 1515870810 scroll 1515870810 caption 1515870810 padding 1515870810
+    ForDpi Unicode short 120 ret 0 error 0x57 border 1515870810 scroll 1515870810 caption 1515870810 padding 1515870810
+    ForDpi Unicode short 144 ret 0 error 0x57 border 1515870810 scroll 1515870810 caption 1515870810 padding 1515870810
+    ForDpi Unicode short 192 ret 0 error 0x57 border 1515870810 scroll 1515870810 caption 1515870810 padding 1515870810
+3. SET of another number (scroll + 1). Does the padding stay?
+  Unicode full ret 1 error 0xdeadbeef
+    after it                           border 5 padding 0 scroll 18 caption 22 | CXFRAME 8 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 178 CYMIN 39
+      seen by the other build          border 5 padding 0 scroll 18 caption 22 | CXFRAME 8 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 178 CYMIN 39
+  Unicode short ret 1 error 0xdeadbeef
+    after it                           border 5 padding 0 scroll 18 caption 22 | CXFRAME 8 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 178 CYMIN 39
+      seen by the other build          border 5 padding 0 scroll 18 caption 22 | CXFRAME 8 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 178 CYMIN 39
+  ANSI full ret 1 error 0xdeadbeef
+    after it                           border 5 padding 0 scroll 18 caption 22 | CXFRAME 8 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 178 CYMIN 39
+      seen by the other build          border 5 padding 0 scroll 18 caption 22 | CXFRAME 8 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 178 CYMIN 39
+  ANSI short ret 1 error 0xdeadbeef
+    after it                           border 5 padding 0 scroll 18 caption 22 | CXFRAME 8 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 178 CYMIN 39
+      seen by the other build          border 5 padding 0 scroll 18 caption 22 | CXFRAME 8 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 178 CYMIN 39
+4. SET of padding 7 with the full size, then of border 2 in each way
+  Unicode full, padding 7 ret 1
+    after padding 7                    border 5 padding 7 scroll 17 caption 22 | CXFRAME 8 CXPADDEDBORDER 7 CXDLGFRAME 3 CXMIN 192 CYMIN 53
+      seen by the other build          border 12 padding 0 scroll 17 caption 22 | CXFRAME 15 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 192 CYMIN 53
+   border 2 ret 1 error 0xdeadbeef
+    after border 2                     border 2 padding 7 scroll 17 caption 22 | CXFRAME 5 CXPADDEDBORDER 7 CXDLGFRAME 3 CXMIN 186 CYMIN 47
+      seen by the other build          border 9 padding 0 scroll 17 caption 22 | CXFRAME 12 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 186 CYMIN 47
+  Unicode short, padding 7 ret 1
+    after padding 7                    border 5 padding 7 scroll 17 caption 22 | CXFRAME 8 CXPADDEDBORDER 7 CXDLGFRAME 3 CXMIN 192 CYMIN 53
+      seen by the other build          border 12 padding 0 scroll 17 caption 22 | CXFRAME 15 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 192 CYMIN 53
+   border 2 ret 1 error 0xdeadbeef
+    after border 2                     border 1 padding 1 scroll 17 caption 22 | CXFRAME 4 CXPADDEDBORDER 1 CXDLGFRAME 3 CXMIN 172 CYMIN 33
+      seen by the other build          border 2 padding 0 scroll 17 caption 22 | CXFRAME 5 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 172 CYMIN 33
+  ANSI full, padding 7 ret 1
+    after padding 7                    border 5 padding 7 scroll 17 caption 22 | CXFRAME 8 CXPADDEDBORDER 7 CXDLGFRAME 3 CXMIN 192 CYMIN 53
+      seen by the other build          border 12 padding 0 scroll 17 caption 22 | CXFRAME 15 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 192 CYMIN 53
+   border 2 ret 1 error 0xdeadbeef
+    after border 2                     border 2 padding 7 scroll 17 caption 22 | CXFRAME 5 CXPADDEDBORDER 7 CXDLGFRAME 3 CXMIN 186 CYMIN 47
+      seen by the other build          border 9 padding 0 scroll 17 caption 22 | CXFRAME 12 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 186 CYMIN 47
+  ANSI short, padding 7 ret 1
+    after padding 7                    border 5 padding 7 scroll 17 caption 22 | CXFRAME 8 CXPADDEDBORDER 7 CXDLGFRAME 3 CXMIN 192 CYMIN 53
+      seen by the other build          border 12 padding 0 scroll 17 caption 22 | CXFRAME 15 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 192 CYMIN 53
+   border 2 ret 1 error 0xdeadbeef
+    after border 2                     border 1 padding 1 scroll 17 caption 22 | CXFRAME 4 CXPADDEDBORDER 1 CXDLGFRAME 3 CXMIN 172 CYMIN 33
+      seen by the other build          border 2 padding 0 scroll 17 caption 22 | CXFRAME 5 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 172 CYMIN 33
+5. SPI_SETBORDER
+  1: ret 1
+    SPI_GETBORDER 1
+    after it                           border 1 padding 4 scroll 17 caption 22 | CXFRAME 4 CXPADDEDBORDER 4 CXDLGFRAME 3 CXMIN 136 CYMIN 39
+      seen by the other build          border 5 padding 0 scroll 17 caption 22 | CXFRAME 8 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 136 CYMIN 39
+  3: ret 1
+    SPI_GETBORDER 3
+    after it                           border 3 padding 4 scroll 17 caption 22 | CXFRAME 6 CXPADDEDBORDER 4 CXDLGFRAME 3 CXMIN 140 CYMIN 43
+      seen by the other build          border 7 padding 0 scroll 17 caption 22 | CXFRAME 10 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 140 CYMIN 43
+  5: ret 1
+    SPI_GETBORDER 5
+    after it                           border 5 padding 0 scroll 17 caption 22 | CXFRAME 8 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 178 CYMIN 39
+      seen by the other build          border 5 padding 0 scroll 17 caption 22 | CXFRAME 8 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 178 CYMIN 39
+6. The sizes, and the frames left,top,right,bottom
+    SM_CXFRAME             8   at 96     8  120     9  144    11  192    13
+    SM_CYFRAME             8   at 96     8  120     9  144    11  192    13
+    SM_CXPADDEDBORDER      0   at 96     0  120     0  144     0  192     0
+    SM_CXDLGFRAME          3   at 96     3  120     3  144     3  192     3
+    SM_CYDLGFRAME          3   at 96     3  120     3  144     3  192     3
+    SM_CXBORDER            1   at 96     1  120     1  144     1  192     1
+    SM_CXEDGE              2   at 96     2  120     2  144     2  192     2
+    SM_CXSIZE             36   at 96    36  120    46  144    54  192    72
+    SM_CYSIZE             22   at 96    22  120    28  144    33  192    44
+    SM_CXSMSIZE           22   at 96    22  120    28  144    33  192    44
+    SM_CYSMSIZE           22   at 96    22  120    28  144    33  192    44
+    SM_CYCAPTION          23   at 96    23  120    29  144    34  192    45
+    SM_CYSMCAPTION        23   at 96    23  120    29  144    34  192    45
+    SM_CXMIN             178   at 96   178  120   217  144   261  192   342
+    SM_CYMIN              39   at 96    39  120    47  144    56  192    71
+    SM_CXMINTRACK        178   at 96   178  120   217  144   261  192   342
+    SM_CYMINTRACK         39   at 96    39  120    47  144    56  192    71
+    SM_CXMAXTRACK       1940   at 96  1940  120  1940  144  1940  192  1940
+    SM_CYMAXTRACK       1100   at 96  1100  120  1100  144  1100  192  1100
+    SM_CXMAXIMIZED      1936   at 96  1936  120  1936  144  1936  192  1936
+    SM_CYMAXIMIZED      1056   at 96  1056  120  1056  144  1056  192  1056
+    SM_CXFULLSCREEN     1920   at 96  1920  120  1920  144  1920  192  1920
+    SM_CYFULLSCREEN     1017   at 96  1017  120  1017  144  1017  192  1017
+    SM_CYMENU             20   at 96    20  120    25  144    30  192    39
+    SM_CXVSCROLL          17   at 96    17  120    21  144    26  192    34
+    SM_CXSCREEN         1920   at 96  1920  120  1920  144  1920  192  1920
+    SM_CYSCREEN         1080   at 96  1080  120  1080  144  1080  192  1080
+    overlapped window                -8,-31,8,8   at 96 -8,-31,8,8   at 120 -9,-38,9,9   at 144 -11,-45,11,11   at 192 -13,-58,13,13   window -8,-31,8,8
+    caption, no sizing frame         -3,-26,3,3   at 96 -3,-26,3,3   at 120 -3,-32,3,3   at 144 -3,-37,3,3   at 192 -3,-48,3,3   window -3,-26,3,3
+    dialog, modal frame              -3,-26,3,3   at 96 -3,-26,3,3   at 120 -3,-32,3,3   at 144 -3,-37,3,3   at 192 -3,-48,3,3   window -3,-26,3,3
+    dialog, WS_EX_DLGMODALFRAME      -3,-26,3,3   at 96 -3,-26,3,3   at 120 -3,-32,3,3   at 144 -3,-37,3,3   at 192 -3,-48,3,3   window -3,-26,3,3
+    tool window                      -3,-26,3,3   at 96 -3,-26,3,3   at 120 -3,-32,3,3   at 144 -3,-37,3,3   at 192 -3,-48,3,3   window -3,-26,3,3
+    tool window with a sizing frame  -8,-31,8,8   at 96 -8,-31,8,8   at 120 -9,-38,9,9   at 144 -11,-45,11,11   at 192 -13,-58,13,13   window -8,-31,8,8
+    sizing frame, no caption         -7,-7,7,7   at 96 -7,-7,7,7   at 120 -8,-8,8,8   at 144 -10,-10,10,10   at 192 -12,-12,12,12   window -7,-7,7,7
+    WS_DLGFRAME                      -3,-3,3,3   at 96 -3,-3,3,3   at 120 -3,-3,3,3   at 144 -3,-3,3,3   at 192 -3,-3,3,3   window -3,-3,3,3
+    WS_BORDER                        -1,-1,1,1   at 96 -1,-1,1,1   at 120 -1,-1,1,1   at 144 -1,-1,1,1   at 192 -1,-1,1,1   window -1,-1,1,1
+  set border 1 padding 0 ret 1
+    after it                           border 1 padding 0 scroll 17 caption 22 | CXFRAME 4 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 170 CYMIN 31
+      seen by the other build          border 1 padding 0 scroll 17 caption 22 | CXFRAME 4 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 170 CYMIN 31
+    SM_CXFRAME             4   at 96     4  120     4  144     5  192     5
+    SM_CYFRAME             4   at 96     4  120     4  144     5  192     5
+    SM_CXPADDEDBORDER      0   at 96     0  120     0  144     0  192     0
+    SM_CXDLGFRAME          3   at 96     3  120     3  144     3  192     3
+    SM_CYDLGFRAME          3   at 96     3  120     3  144     3  192     3
+    SM_CXBORDER            1   at 96     1  120     1  144     1  192     1
+    SM_CXEDGE              2   at 96     2  120     2  144     2  192     2
+    SM_CXSIZE             36   at 96    36  120    46  144    54  192    72
+    SM_CYSIZE             22   at 96    22  120    28  144    33  192    44
+    SM_CXSMSIZE           22   at 96    22  120    28  144    33  192    44
+    SM_CYSMSIZE           22   at 96    22  120    28  144    33  192    44
+    SM_CYCAPTION          23   at 96    23  120    29  144    34  192    45
+    SM_CYSMCAPTION        23   at 96    23  120    29  144    34  192    45
+    SM_CXMIN             170   at 96   170  120   207  144   249  192   326
+    SM_CYMIN              31   at 96    31  120    37  144    44  192    55
+    SM_CXMINTRACK        170   at 96   170  120   207  144   249  192   326
+    SM_CYMINTRACK         31   at 96    31  120    37  144    44  192    55
+    SM_CXMAXTRACK       1932   at 96  1932  120  1932  144  1932  192  1932
+    SM_CYMAXTRACK       1092   at 96  1092  120  1092  144  1092  192  1092
+    SM_CXMAXIMIZED      1928   at 96  1928  120  1928  144  1928  192  1928
+    SM_CYMAXIMIZED      1048   at 96  1048  120  1048  144  1048  192  1048
+    SM_CXFULLSCREEN     1920   at 96  1920  120  1920  144  1920  192  1920
+    SM_CYFULLSCREEN     1017   at 96  1017  120  1017  144  1017  192  1017
+    SM_CYMENU             20   at 96    20  120    25  144    30  192    39
+    SM_CXVSCROLL          17   at 96    17  120    21  144    26  192    34
+    SM_CXSCREEN         1920   at 96  1920  120  1920  144  1920  192  1920
+    SM_CYSCREEN         1080   at 96  1080  120  1080  144  1080  192  1080
+    overlapped window                -4,-27,4,4   at 96 -4,-27,4,4   at 120 -4,-33,4,4   at 144 -5,-39,5,5   at 192 -5,-50,5,5
+    caption, no sizing frame         -3,-26,3,3   at 96 -3,-26,3,3   at 120 -3,-32,3,3   at 144 -3,-37,3,3   at 192 -3,-48,3,3
+    dialog, modal frame              -3,-26,3,3   at 96 -3,-26,3,3   at 120 -3,-32,3,3   at 144 -3,-37,3,3   at 192 -3,-48,3,3
+    dialog, WS_EX_DLGMODALFRAME      -3,-26,3,3   at 96 -3,-26,3,3   at 120 -3,-32,3,3   at 144 -3,-37,3,3   at 192 -3,-48,3,3
+    tool window                      -3,-26,3,3   at 96 -3,-26,3,3   at 120 -3,-32,3,3   at 144 -3,-37,3,3   at 192 -3,-48,3,3
+    tool window with a sizing frame  -4,-27,4,4   at 96 -4,-27,4,4   at 120 -4,-33,4,4   at 144 -5,-39,5,5   at 192 -5,-50,5,5
+    sizing frame, no caption         -3,-3,3,3   at 96 -3,-3,3,3   at 120 -3,-3,3,3   at 144 -4,-4,4,4   at 192 -4,-4,4,4
+    WS_DLGFRAME                      -3,-3,3,3   at 96 -3,-3,3,3   at 120 -3,-3,3,3   at 144 -3,-3,3,3   at 192 -3,-3,3,3
+    WS_BORDER                        -1,-1,1,1   at 96 -1,-1,1,1   at 120 -1,-1,1,1   at 144 -1,-1,1,1   at 192 -1,-1,1,1
+  set border 1 padding 4 ret 1
+    after it                           border 1 padding 4 scroll 17 caption 22 | CXFRAME 4 CXPADDEDBORDER 4 CXDLGFRAME 3 CXMIN 178 CYMIN 39
+      seen by the other build          border 5 padding 0 scroll 17 caption 22 | CXFRAME 8 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 178 CYMIN 39
+    SM_CXFRAME             4   at 96     4  120     4  144     5  192     5
+    SM_CYFRAME             4   at 96     4  120     4  144     5  192     5
+    SM_CXPADDEDBORDER      4   at 96     4  120     5  144     6  192     8
+    SM_CXDLGFRAME          3   at 96     3  120     3  144     3  192     3
+    SM_CYDLGFRAME          3   at 96     3  120     3  144     3  192     3
+    SM_CXBORDER            1   at 96     1  120     1  144     1  192     1
+    SM_CXEDGE              2   at 96     2  120     2  144     2  192     2
+    SM_CXSIZE             36   at 96    36  120    46  144    54  192    72
+    SM_CYSIZE             22   at 96    22  120    28  144    33  192    44
+    SM_CXSMSIZE           22   at 96    22  120    28  144    33  192    44
+    SM_CYSMSIZE           22   at 96    22  120    28  144    33  192    44
+    SM_CYCAPTION          23   at 96    23  120    29  144    34  192    45
+    SM_CYSMCAPTION        23   at 96    23  120    29  144    34  192    45
+    SM_CXMIN             178   at 96   178  120   217  144   261  192   342
+    SM_CYMIN              39   at 96    39  120    47  144    56  192    71
+    SM_CXMINTRACK        178   at 96   178  120   217  144   261  192   342
+    SM_CYMINTRACK         39   at 96    39  120    47  144    56  192    71
+    SM_CXMAXTRACK       1940   at 96  1940  120  1940  144  1940  192  1940
+    SM_CYMAXTRACK       1100   at 96  1100  120  1100  144  1100  192  1100
+    SM_CXMAXIMIZED      1936   at 96  1936  120  1936  144  1936  192  1936
+    SM_CYMAXIMIZED      1056   at 96  1056  120  1056  144  1056  192  1056
+    SM_CXFULLSCREEN     1920   at 96  1920  120  1920  144  1920  192  1920
+    SM_CYFULLSCREEN     1017   at 96  1017  120  1017  144  1017  192  1017
+    SM_CYMENU             20   at 96    20  120    25  144    30  192    39
+    SM_CXVSCROLL          17   at 96    17  120    21  144    26  192    34
+    SM_CXSCREEN         1920   at 96  1920  120  1920  144  1920  192  1920
+    SM_CYSCREEN         1080   at 96  1080  120  1080  144  1080  192  1080
+    overlapped window                -8,-31,8,8   at 96 -8,-31,8,8   at 120 -9,-38,9,9   at 144 -11,-45,11,11   at 192 -13,-58,13,13
+    caption, no sizing frame         -8,-31,8,8   at 96 -8,-31,8,8   at 120 -9,-38,9,9   at 144 -11,-45,11,11   at 192 -13,-58,13,13
+    dialog, modal frame              -8,-31,8,8   at 96 -8,-31,8,8   at 120 -9,-38,9,9   at 144 -11,-45,11,11   at 192 -13,-58,13,13
+    dialog, WS_EX_DLGMODALFRAME      -8,-31,8,8   at 96 -8,-31,8,8   at 120 -9,-38,9,9   at 144 -11,-45,11,11   at 192 -13,-58,13,13
+    tool window                      -8,-31,8,8   at 96 -8,-31,8,8   at 120 -9,-38,9,9   at 144 -11,-45,11,11   at 192 -13,-58,13,13
+    tool window with a sizing frame  -8,-31,8,8   at 96 -8,-31,8,8   at 120 -9,-38,9,9   at 144 -11,-45,11,11   at 192 -13,-58,13,13
+    sizing frame, no caption         -7,-7,7,7   at 96 -7,-7,7,7   at 120 -8,-8,8,8   at 144 -10,-10,10,10   at 192 -12,-12,12,12
+    WS_DLGFRAME                      -3,-3,3,3   at 96 -3,-3,3,3   at 120 -3,-3,3,3   at 144 -3,-3,3,3   at 192 -3,-3,3,3
+    WS_BORDER                        -1,-1,1,1   at 96 -1,-1,1,1   at 120 -1,-1,1,1   at 144 -1,-1,1,1   at 192 -1,-1,1,1
+  set border 1 padding 10 ret 1
+    after it                           border 1 padding 10 scroll 17 caption 22 | CXFRAME 4 CXPADDEDBORDER 10 CXDLGFRAME 3 CXMIN 190 CYMIN 51
+      seen by the other build          border 11 padding 0 scroll 17 caption 22 | CXFRAME 14 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 190 CYMIN 51
+    SM_CXFRAME             4   at 96     4  120     4  144     5  192     5
+    SM_CYFRAME             4   at 96     4  120     4  144     5  192     5
+    SM_CXPADDEDBORDER     10   at 96    10  120    13  144    15  192    20
+    SM_CXDLGFRAME          3   at 96     3  120     3  144     3  192     3
+    SM_CYDLGFRAME          3   at 96     3  120     3  144     3  192     3
+    SM_CXBORDER            1   at 96     1  120     1  144     1  192     1
+    SM_CXEDGE              2   at 96     2  120     2  144     2  192     2
+    SM_CXSIZE             36   at 96    36  120    46  144    54  192    72
+    SM_CYSIZE             22   at 96    22  120    28  144    33  192    44
+    SM_CXSMSIZE           22   at 96    22  120    28  144    33  192    44
+    SM_CYSMSIZE           22   at 96    22  120    28  144    33  192    44
+    SM_CYCAPTION          23   at 96    23  120    29  144    34  192    45
+    SM_CYSMCAPTION        23   at 96    23  120    29  144    34  192    45
+    SM_CXMIN             190   at 96   190  120   233  144   279  192   366
+    SM_CYMIN              51   at 96    51  120    63  144    74  192    95
+    SM_CXMINTRACK        190   at 96   190  120   233  144   279  192   366
+    SM_CYMINTRACK         51   at 96    51  120    63  144    74  192    95
+    SM_CXMAXTRACK       1952   at 96  1952  120  1952  144  1952  192  1952
+    SM_CYMAXTRACK       1112   at 96  1112  120  1112  144  1112  192  1112
+    SM_CXMAXIMIZED      1948   at 96  1948  120  1948  144  1948  192  1948
+    SM_CYMAXIMIZED      1068   at 96  1068  120  1068  144  1068  192  1068
+    SM_CXFULLSCREEN     1920   at 96  1920  120  1920  144  1920  192  1920
+    SM_CYFULLSCREEN     1017   at 96  1017  120  1017  144  1017  192  1017
+    SM_CYMENU             20   at 96    20  120    25  144    30  192    39
+    SM_CXVSCROLL          17   at 96    17  120    21  144    26  192    34
+    SM_CXSCREEN         1920   at 96  1920  120  1920  144  1920  192  1920
+    SM_CYSCREEN         1080   at 96  1080  120  1080  144  1080  192  1080
+    overlapped window                -14,-37,14,14   at 96 -14,-37,14,14   at 120 -17,-46,17,17   at 144 -20,-54,20,20   at 192 -25,-70,25,25
+    caption, no sizing frame         -14,-37,14,14   at 96 -14,-37,14,14   at 120 -17,-46,17,17   at 144 -20,-54,20,20   at 192 -25,-70,25,25
+    dialog, modal frame              -14,-37,14,14   at 96 -14,-37,14,14   at 120 -17,-46,17,17   at 144 -20,-54,20,20   at 192 -25,-70,25,25
+    dialog, WS_EX_DLGMODALFRAME      -14,-37,14,14   at 96 -14,-37,14,14   at 120 -17,-46,17,17   at 144 -20,-54,20,20   at 192 -25,-70,25,25
+    tool window                      -14,-37,14,14   at 96 -14,-37,14,14   at 120 -17,-46,17,17   at 144 -20,-54,20,20   at 192 -25,-70,25,25
+    tool window with a sizing frame  -14,-37,14,14   at 96 -14,-37,14,14   at 120 -17,-46,17,17   at 144 -20,-54,20,20   at 192 -25,-70,25,25
+    sizing frame, no caption         -13,-13,13,13   at 96 -13,-13,13,13   at 120 -16,-16,16,16   at 144 -19,-19,19,19   at 192 -24,-24,24,24
+    WS_DLGFRAME                      -3,-3,3,3   at 96 -3,-3,3,3   at 120 -3,-3,3,3   at 144 -3,-3,3,3   at 192 -3,-3,3,3
+    WS_BORDER                        -1,-1,1,1   at 96 -1,-1,1,1   at 120 -1,-1,1,1   at 144 -1,-1,1,1   at 192 -1,-1,1,1
+  set border 3 padding 0 ret 1
+    after it                           border 3 padding 0 scroll 17 caption 22 | CXFRAME 6 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 174 CYMIN 35
+      seen by the other build          border 3 padding 0 scroll 17 caption 22 | CXFRAME 6 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 174 CYMIN 35
+    SM_CXFRAME             6   at 96     6  120     7  144     8  192     9
+    SM_CYFRAME             6   at 96     6  120     7  144     8  192     9
+    SM_CXPADDEDBORDER      0   at 96     0  120     0  144     0  192     0
+    SM_CXDLGFRAME          3   at 96     3  120     3  144     3  192     3
+    SM_CYDLGFRAME          3   at 96     3  120     3  144     3  192     3
+    SM_CXBORDER            1   at 96     1  120     1  144     1  192     1
+    SM_CXEDGE              2   at 96     2  120     2  144     2  192     2
+    SM_CXSIZE             36   at 96    36  120    46  144    54  192    72
+    SM_CYSIZE             22   at 96    22  120    28  144    33  192    44
+    SM_CXSMSIZE           22   at 96    22  120    28  144    33  192    44
+    SM_CYSMSIZE           22   at 96    22  120    28  144    33  192    44
+    SM_CYCAPTION          23   at 96    23  120    29  144    34  192    45
+    SM_CYSMCAPTION        23   at 96    23  120    29  144    34  192    45
+    SM_CXMIN             174   at 96   174  120   213  144   255  192   334
+    SM_CYMIN              35   at 96    35  120    43  144    50  192    63
+    SM_CXMINTRACK        174   at 96   174  120   213  144   255  192   334
+    SM_CYMINTRACK         35   at 96    35  120    43  144    50  192    63
+    SM_CXMAXTRACK       1936   at 96  1936  120  1936  144  1936  192  1936
+    SM_CYMAXTRACK       1096   at 96  1096  120  1096  144  1096  192  1096
+    SM_CXMAXIMIZED      1932   at 96  1932  120  1932  144  1932  192  1932
+    SM_CYMAXIMIZED      1052   at 96  1052  120  1052  144  1052  192  1052
+    SM_CXFULLSCREEN     1920   at 96  1920  120  1920  144  1920  192  1920
+    SM_CYFULLSCREEN     1017   at 96  1017  120  1017  144  1017  192  1017
+    SM_CYMENU             20   at 96    20  120    25  144    30  192    39
+    SM_CXVSCROLL          17   at 96    17  120    21  144    26  192    34
+    SM_CXSCREEN         1920   at 96  1920  120  1920  144  1920  192  1920
+    SM_CYSCREEN         1080   at 96  1080  120  1080  144  1080  192  1080
+    overlapped window                -6,-29,6,6   at 96 -6,-29,6,6   at 120 -7,-36,7,7   at 144 -8,-42,8,8   at 192 -9,-54,9,9
+    caption, no sizing frame         -3,-26,3,3   at 96 -3,-26,3,3   at 120 -3,-32,3,3   at 144 -3,-37,3,3   at 192 -3,-48,3,3
+    dialog, modal frame              -3,-26,3,3   at 96 -3,-26,3,3   at 120 -3,-32,3,3   at 144 -3,-37,3,3   at 192 -3,-48,3,3
+    dialog, WS_EX_DLGMODALFRAME      -3,-26,3,3   at 96 -3,-26,3,3   at 120 -3,-32,3,3   at 144 -3,-37,3,3   at 192 -3,-48,3,3
+    tool window                      -3,-26,3,3   at 96 -3,-26,3,3   at 120 -3,-32,3,3   at 144 -3,-37,3,3   at 192 -3,-48,3,3
+    tool window with a sizing frame  -6,-29,6,6   at 96 -6,-29,6,6   at 120 -7,-36,7,7   at 144 -8,-42,8,8   at 192 -9,-54,9,9
+    sizing frame, no caption         -5,-5,5,5   at 96 -5,-5,5,5   at 120 -6,-6,6,6   at 144 -7,-7,7,7   at 192 -8,-8,8,8
+    WS_DLGFRAME                      -3,-3,3,3   at 96 -3,-3,3,3   at 120 -3,-3,3,3   at 144 -3,-3,3,3   at 192 -3,-3,3,3
+    WS_BORDER                        -1,-1,1,1   at 96 -1,-1,1,1   at 120 -1,-1,1,1   at 144 -1,-1,1,1   at 192 -1,-1,1,1
+  set border 3 padding 4 ret 1
+    after it                           border 3 padding 4 scroll 17 caption 22 | CXFRAME 6 CXPADDEDBORDER 4 CXDLGFRAME 3 CXMIN 182 CYMIN 43
+      seen by the other build          border 7 padding 0 scroll 17 caption 22 | CXFRAME 10 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 182 CYMIN 43
+    SM_CXFRAME             6   at 96     6  120     7  144     8  192     9
+    SM_CYFRAME             6   at 96     6  120     7  144     8  192     9
+    SM_CXPADDEDBORDER      4   at 96     4  120     5  144     6  192     8
+    SM_CXDLGFRAME          3   at 96     3  120     3  144     3  192     3
+    SM_CYDLGFRAME          3   at 96     3  120     3  144     3  192     3
+    SM_CXBORDER            1   at 96     1  120     1  144     1  192     1
+    SM_CXEDGE              2   at 96     2  120     2  144     2  192     2
+    SM_CXSIZE             36   at 96    36  120    46  144    54  192    72
+    SM_CYSIZE             22   at 96    22  120    28  144    33  192    44
+    SM_CXSMSIZE           22   at 96    22  120    28  144    33  192    44
+    SM_CYSMSIZE           22   at 96    22  120    28  144    33  192    44
+    SM_CYCAPTION          23   at 96    23  120    29  144    34  192    45
+    SM_CYSMCAPTION        23   at 96    23  120    29  144    34  192    45
+    SM_CXMIN             182   at 96   182  120   223  144   267  192   350
+    SM_CYMIN              43   at 96    43  120    53  144    62  192    79
+    SM_CXMINTRACK        182   at 96   182  120   223  144   267  192   350
+    SM_CYMINTRACK         43   at 96    43  120    53  144    62  192    79
+    SM_CXMAXTRACK       1944   at 96  1944  120  1944  144  1944  192  1944
+    SM_CYMAXTRACK       1104   at 96  1104  120  1104  144  1104  192  1104
+    SM_CXMAXIMIZED      1940   at 96  1940  120  1940  144  1940  192  1940
+    SM_CYMAXIMIZED      1060   at 96  1060  120  1060  144  1060  192  1060
+    SM_CXFULLSCREEN     1920   at 96  1920  120  1920  144  1920  192  1920
+    SM_CYFULLSCREEN     1017   at 96  1017  120  1017  144  1017  192  1017
+    SM_CYMENU             20   at 96    20  120    25  144    30  192    39
+    SM_CXVSCROLL          17   at 96    17  120    21  144    26  192    34
+    SM_CXSCREEN         1920   at 96  1920  120  1920  144  1920  192  1920
+    SM_CYSCREEN         1080   at 96  1080  120  1080  144  1080  192  1080
+    overlapped window                -10,-33,10,10   at 96 -10,-33,10,10   at 120 -12,-41,12,12   at 144 -14,-48,14,14   at 192 -17,-62,17,17
+    caption, no sizing frame         -10,-33,10,10   at 96 -10,-33,10,10   at 120 -12,-41,12,12   at 144 -14,-48,14,14   at 192 -17,-62,17,17
+    dialog, modal frame              -10,-33,10,10   at 96 -10,-33,10,10   at 120 -12,-41,12,12   at 144 -14,-48,14,14   at 192 -17,-62,17,17
+    dialog, WS_EX_DLGMODALFRAME      -10,-33,10,10   at 96 -10,-33,10,10   at 120 -12,-41,12,12   at 144 -14,-48,14,14   at 192 -17,-62,17,17
+    tool window                      -10,-33,10,10   at 96 -10,-33,10,10   at 120 -12,-41,12,12   at 144 -14,-48,14,14   at 192 -17,-62,17,17
+    tool window with a sizing frame  -10,-33,10,10   at 96 -10,-33,10,10   at 120 -12,-41,12,12   at 144 -14,-48,14,14   at 192 -17,-62,17,17
+    sizing frame, no caption         -9,-9,9,9   at 96 -9,-9,9,9   at 120 -11,-11,11,11   at 144 -13,-13,13,13   at 192 -16,-16,16,16
+    WS_DLGFRAME                      -3,-3,3,3   at 96 -3,-3,3,3   at 120 -3,-3,3,3   at 144 -3,-3,3,3   at 192 -3,-3,3,3
+    WS_BORDER                        -1,-1,1,1   at 96 -1,-1,1,1   at 120 -1,-1,1,1   at 144 -1,-1,1,1   at 192 -1,-1,1,1
+  set border 5 padding 0 ret 1
+    after it                           border 5 padding 0 scroll 17 caption 22 | CXFRAME 8 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 178 CYMIN 39
+      seen by the other build          border 5 padding 0 scroll 17 caption 22 | CXFRAME 8 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 178 CYMIN 39
+    SM_CXFRAME             8   at 96     8  120     9  144    11  192    13
+    SM_CYFRAME             8   at 96     8  120     9  144    11  192    13
+    SM_CXPADDEDBORDER      0   at 96     0  120     0  144     0  192     0
+    SM_CXDLGFRAME          3   at 96     3  120     3  144     3  192     3
+    SM_CYDLGFRAME          3   at 96     3  120     3  144     3  192     3
+    SM_CXBORDER            1   at 96     1  120     1  144     1  192     1
+    SM_CXEDGE              2   at 96     2  120     2  144     2  192     2
+    SM_CXSIZE             36   at 96    36  120    46  144    54  192    72
+    SM_CYSIZE             22   at 96    22  120    28  144    33  192    44
+    SM_CXSMSIZE           22   at 96    22  120    28  144    33  192    44
+    SM_CYSMSIZE           22   at 96    22  120    28  144    33  192    44
+    SM_CYCAPTION          23   at 96    23  120    29  144    34  192    45
+    SM_CYSMCAPTION        23   at 96    23  120    29  144    34  192    45
+    SM_CXMIN             178   at 96   178  120   217  144   261  192   342
+    SM_CYMIN              39   at 96    39  120    47  144    56  192    71
+    SM_CXMINTRACK        178   at 96   178  120   217  144   261  192   342
+    SM_CYMINTRACK         39   at 96    39  120    47  144    56  192    71
+    SM_CXMAXTRACK       1940   at 96  1940  120  1940  144  1940  192  1940
+    SM_CYMAXTRACK       1100   at 96  1100  120  1100  144  1100  192  1100
+    SM_CXMAXIMIZED      1936   at 96  1936  120  1936  144  1936  192  1936
+    SM_CYMAXIMIZED      1056   at 96  1056  120  1056  144  1056  192  1056
+    SM_CXFULLSCREEN     1920   at 96  1920  120  1920  144  1920  192  1920
+    SM_CYFULLSCREEN     1017   at 96  1017  120  1017  144  1017  192  1017
+    SM_CYMENU             20   at 96    20  120    25  144    30  192    39
+    SM_CXVSCROLL          17   at 96    17  120    21  144    26  192    34
+    SM_CXSCREEN         1920   at 96  1920  120  1920  144  1920  192  1920
+    SM_CYSCREEN         1080   at 96  1080  120  1080  144  1080  192  1080
+    overlapped window                -8,-31,8,8   at 96 -8,-31,8,8   at 120 -9,-38,9,9   at 144 -11,-45,11,11   at 192 -13,-58,13,13
+    caption, no sizing frame         -3,-26,3,3   at 96 -3,-26,3,3   at 120 -3,-32,3,3   at 144 -3,-37,3,3   at 192 -3,-48,3,3
+    dialog, modal frame              -3,-26,3,3   at 96 -3,-26,3,3   at 120 -3,-32,3,3   at 144 -3,-37,3,3   at 192 -3,-48,3,3
+    dialog, WS_EX_DLGMODALFRAME      -3,-26,3,3   at 96 -3,-26,3,3   at 120 -3,-32,3,3   at 144 -3,-37,3,3   at 192 -3,-48,3,3
+    tool window                      -3,-26,3,3   at 96 -3,-26,3,3   at 120 -3,-32,3,3   at 144 -3,-37,3,3   at 192 -3,-48,3,3
+    tool window with a sizing frame  -8,-31,8,8   at 96 -8,-31,8,8   at 120 -9,-38,9,9   at 144 -11,-45,11,11   at 192 -13,-58,13,13
+    sizing frame, no caption         -7,-7,7,7   at 96 -7,-7,7,7   at 120 -8,-8,8,8   at 144 -10,-10,10,10   at 192 -12,-12,12,12
+    WS_DLGFRAME                      -3,-3,3,3   at 96 -3,-3,3,3   at 120 -3,-3,3,3   at 144 -3,-3,3,3   at 192 -3,-3,3,3
+    WS_BORDER                        -1,-1,1,1   at 96 -1,-1,1,1   at 120 -1,-1,1,1   at 144 -1,-1,1,1   at 192 -1,-1,1,1
+7. At the end
+    end                                border 5 padding 0 scroll 17 caption 22 | CXFRAME 8 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 178 CYMIN 39
+      seen by the other build          border 5 padding 0 scroll 17 caption 22 | CXFRAME 8 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 178 CYMIN 39
+everything is set back
+exit 0 
+### metrics5.2-32.exe 
+1. As it is
+    start                              border 5 padding 0 scroll 17 caption 22 | CXFRAME 8 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 178 CYMIN 39
+      seen by the other build          border 5 padding 0 scroll 17 caption 22 | CXFRAME 8 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 178 CYMIN 39
+2. GET. A number that wasn't written is 1515870810
+    Unicode full  uiParam cbSize ret 1 error 0xdeadbeef border 5 scroll 17 padding 0
+    Unicode full  uiParam 0      ret 1 error 0xdeadbeef border 5 scroll 17 padding 0
+    Unicode short uiParam cbSize ret 1 error 0xdeadbeef border 5 scroll 17 padding 1515870810
+    Unicode short uiParam 0      ret 1 error 0xdeadbeef border 5 scroll 17 padding 1515870810
+    ANSI full     uiParam cbSize ret 1 error 0xdeadbeef border 5 scroll 17 padding 0
+    ANSI full     uiParam 0      ret 1 error 0xdeadbeef border 5 scroll 17 padding 0
+    ANSI short    uiParam cbSize ret 1 error 0xdeadbeef border 5 scroll 17 padding 1515870810
+    ANSI short    uiParam 0      ret 1 error 0xdeadbeef border 5 scroll 17 padding 1515870810
+    ForDpi Unicode full   96 ret 1 error 0xdeadbeef border 5 scroll 17 caption 22 padding 0
+    ForDpi Unicode full  120 ret 1 error 0 border 6 scroll 21 caption 28 padding 0
+    ForDpi Unicode full  144 ret 1 error 0 border 8 scroll 26 caption 33 padding 0
+    ForDpi Unicode full  192 ret 1 error 0 border 10 scroll 34 caption 44 padding 0
+    ForDpi Unicode short  96 ret 0 error 0x57 border 1515870810 scroll 1515870810 caption 1515870810 padding 1515870810
+    ForDpi Unicode short 120 ret 0 error 0x57 border 1515870810 scroll 1515870810 caption 1515870810 padding 1515870810
+    ForDpi Unicode short 144 ret 0 error 0x57 border 1515870810 scroll 1515870810 caption 1515870810 padding 1515870810
+    ForDpi Unicode short 192 ret 0 error 0x57 border 1515870810 scroll 1515870810 caption 1515870810 padding 1515870810
+3. SET of another number (scroll + 1). Does the padding stay?
+  Unicode full ret 1 error 0xdeadbeef
+    after it                           border 5 padding 0 scroll 18 caption 22 | CXFRAME 8 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 178 CYMIN 39
+      seen by the other build          border 5 padding 0 scroll 18 caption 22 | CXFRAME 8 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 178 CYMIN 39
+  Unicode short ret 1 error 0xdeadbeef
+    after it                           border 5 padding 0 scroll 18 caption 22 | CXFRAME 8 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 178 CYMIN 39
+      seen by the other build          border 5 padding 0 scroll 18 caption 22 | CXFRAME 8 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 178 CYMIN 39
+  ANSI full ret 1 error 0xdeadbeef
+    after it                           border 5 padding 0 scroll 18 caption 22 | CXFRAME 8 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 178 CYMIN 39
+      seen by the other build          border 5 padding 0 scroll 18 caption 22 | CXFRAME 8 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 178 CYMIN 39
+  ANSI short ret 1 error 0xdeadbeef
+    after it                           border 5 padding 0 scroll 18 caption 22 | CXFRAME 8 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 178 CYMIN 39
+      seen by the other build          border 5 padding 0 scroll 18 caption 22 | CXFRAME 8 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 178 CYMIN 39
+4. SET of padding 7 with the full size, then of border 2 in each way
+  Unicode full, padding 7 ret 1
+    after padding 7                    border 12 padding 0 scroll 17 caption 22 | CXFRAME 15 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 192 CYMIN 53
+      seen by the other build          border 5 padding 7 scroll 17 caption 22 | CXFRAME 8 CXPADDEDBORDER 7 CXDLGFRAME 3 CXMIN 192 CYMIN 53
+   border 2 ret 1 error 0xdeadbeef
+    after border 2                     border 2 padding 0 scroll 17 caption 22 | CXFRAME 5 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 172 CYMIN 33
+      seen by the other build          border 2 padding 0 scroll 17 caption 22 | CXFRAME 5 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 172 CYMIN 33
+  Unicode short, padding 7 ret 1
+    after padding 7                    border 12 padding 0 scroll 17 caption 22 | CXFRAME 15 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 192 CYMIN 53
+      seen by the other build          border 5 padding 7 scroll 17 caption 22 | CXFRAME 8 CXPADDEDBORDER 7 CXDLGFRAME 3 CXMIN 192 CYMIN 53
+   border 2 ret 1 error 0xdeadbeef
+    after border 2                     border 2 padding 0 scroll 17 caption 22 | CXFRAME 5 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 172 CYMIN 33
+      seen by the other build          border 1 padding 1 scroll 17 caption 22 | CXFRAME 4 CXPADDEDBORDER 1 CXDLGFRAME 3 CXMIN 172 CYMIN 33
+  ANSI full, padding 7 ret 1
+    after padding 7                    border 12 padding 0 scroll 17 caption 22 | CXFRAME 15 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 192 CYMIN 53
+      seen by the other build          border 5 padding 7 scroll 17 caption 22 | CXFRAME 8 CXPADDEDBORDER 7 CXDLGFRAME 3 CXMIN 192 CYMIN 53
+   border 2 ret 1 error 0xdeadbeef
+    after border 2                     border 2 padding 0 scroll 17 caption 22 | CXFRAME 5 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 172 CYMIN 33
+      seen by the other build          border 2 padding 0 scroll 17 caption 22 | CXFRAME 5 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 172 CYMIN 33
+  ANSI short, padding 7 ret 1
+    after padding 7                    border 12 padding 0 scroll 17 caption 22 | CXFRAME 15 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 192 CYMIN 53
+      seen by the other build          border 5 padding 7 scroll 17 caption 22 | CXFRAME 8 CXPADDEDBORDER 7 CXDLGFRAME 3 CXMIN 192 CYMIN 53
+   border 2 ret 1 error 0xdeadbeef
+    after border 2                     border 2 padding 0 scroll 17 caption 22 | CXFRAME 5 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 172 CYMIN 33
+      seen by the other build          border 1 padding 1 scroll 17 caption 22 | CXFRAME 4 CXPADDEDBORDER 1 CXDLGFRAME 3 CXMIN 172 CYMIN 33
+5. SPI_SETBORDER
+  1: ret 1
+    SPI_GETBORDER 1
+    after it                           border 5 padding 0 scroll 17 caption 22 | CXFRAME 8 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 136 CYMIN 39
+      seen by the other build          border 1 padding 4 scroll 17 caption 22 | CXFRAME 4 CXPADDEDBORDER 4 CXDLGFRAME 3 CXMIN 136 CYMIN 39
+  3: ret 1
+    SPI_GETBORDER 3
+    after it                           border 7 padding 0 scroll 17 caption 22 | CXFRAME 10 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 140 CYMIN 43
+      seen by the other build          border 3 padding 4 scroll 17 caption 22 | CXFRAME 6 CXPADDEDBORDER 4 CXDLGFRAME 3 CXMIN 140 CYMIN 43
+  5: ret 1
+    SPI_GETBORDER 5
+    after it                           border 5 padding 0 scroll 17 caption 22 | CXFRAME 8 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 178 CYMIN 39
+      seen by the other build          border 5 padding 0 scroll 17 caption 22 | CXFRAME 8 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 178 CYMIN 39
+6. The sizes, and the frames left,top,right,bottom
+    SM_CXFRAME             8   at 96     8  120     9  144    11  192    13
+    SM_CYFRAME             8   at 96     8  120     9  144    11  192    13
+    SM_CXPADDEDBORDER      0   at 96     0  120     0  144     0  192     0
+    SM_CXDLGFRAME          3   at 96     3  120     3  144     3  192     3
+    SM_CYDLGFRAME          3   at 96     3  120     3  144     3  192     3
+    SM_CXBORDER            1   at 96     1  120     1  144     1  192     1
+    SM_CXEDGE              2   at 96     2  120     2  144     2  192     2
+    SM_CXSIZE             36   at 96    36  120    46  144    54  192    72
+    SM_CYSIZE             22   at 96    22  120    28  144    33  192    44
+    SM_CXSMSIZE           22   at 96    22  120    28  144    33  192    44
+    SM_CYSMSIZE           22   at 96    22  120    28  144    33  192    44
+    SM_CYCAPTION          23   at 96    23  120    29  144    34  192    45
+    SM_CYSMCAPTION        23   at 96    23  120    29  144    34  192    45
+    SM_CXMIN             178   at 96   178  120   217  144   261  192   342
+    SM_CYMIN              39   at 96    39  120    47  144    56  192    71
+    SM_CXMINTRACK        178   at 96   178  120   217  144   261  192   342
+    SM_CYMINTRACK         39   at 96    39  120    47  144    56  192    71
+    SM_CXMAXTRACK       1940   at 96  1940  120  1940  144  1940  192  1940
+    SM_CYMAXTRACK       1100   at 96  1100  120  1100  144  1100  192  1100
+    SM_CXMAXIMIZED      1936   at 96  1936  120  1936  144  1936  192  1936
+    SM_CYMAXIMIZED      1056   at 96  1056  120  1056  144  1056  192  1056
+    SM_CXFULLSCREEN     1920   at 96  1920  120  1920  144  1920  192  1920
+    SM_CYFULLSCREEN     1017   at 96  1017  120  1017  144  1017  192  1017
+    SM_CYMENU             20   at 96    20  120    25  144    30  192    39
+    SM_CXVSCROLL          17   at 96    17  120    21  144    26  192    34
+    SM_CXSCREEN         1920   at 96  1920  120  1920  144  1920  192  1920
+    SM_CYSCREEN         1080   at 96  1080  120  1080  144  1080  192  1080
+    overlapped window                -8,-31,8,8   at 96 -8,-31,8,8   at 120 -9,-38,9,9   at 144 -11,-45,11,11   at 192 -13,-58,13,13   window -8,-31,8,8
+    caption, no sizing frame         -3,-26,3,3   at 96 -3,-26,3,3   at 120 -3,-32,3,3   at 144 -3,-37,3,3   at 192 -3,-48,3,3   window -3,-26,3,3
+    dialog, modal frame              -3,-26,3,3   at 96 -3,-26,3,3   at 120 -3,-32,3,3   at 144 -3,-37,3,3   at 192 -3,-48,3,3   window -3,-26,3,3
+    dialog, WS_EX_DLGMODALFRAME      -3,-26,3,3   at 96 -3,-26,3,3   at 120 -3,-32,3,3   at 144 -3,-37,3,3   at 192 -3,-48,3,3   window -3,-26,3,3
+    tool window                      -3,-26,3,3   at 96 -3,-26,3,3   at 120 -3,-32,3,3   at 144 -3,-37,3,3   at 192 -3,-48,3,3   window -3,-26,3,3
+    tool window with a sizing frame  -8,-31,8,8   at 96 -8,-31,8,8   at 120 -9,-38,9,9   at 144 -11,-45,11,11   at 192 -13,-58,13,13   window -8,-31,8,8
+    sizing frame, no caption         -7,-7,7,7   at 96 -7,-7,7,7   at 120 -8,-8,8,8   at 144 -10,-10,10,10   at 192 -12,-12,12,12   window -7,-7,7,7
+    WS_DLGFRAME                      -3,-3,3,3   at 96 -3,-3,3,3   at 120 -3,-3,3,3   at 144 -3,-3,3,3   at 192 -3,-3,3,3   window -3,-3,3,3
+    WS_BORDER                        -1,-1,1,1   at 96 -1,-1,1,1   at 120 -1,-1,1,1   at 144 -1,-1,1,1   at 192 -1,-1,1,1   window -1,-1,1,1
+  set border 1 padding 0 ret 1
+    after it                           border 1 padding 0 scroll 17 caption 22 | CXFRAME 4 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 170 CYMIN 31
+      seen by the other build          border 1 padding 0 scroll 17 caption 22 | CXFRAME 4 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 170 CYMIN 31
+    SM_CXFRAME             4   at 96     4  120     4  144     5  192     5
+    SM_CYFRAME             4   at 96     4  120     4  144     5  192     5
+    SM_CXPADDEDBORDER      0   at 96     0  120     0  144     0  192     0
+    SM_CXDLGFRAME          3   at 96     3  120     3  144     3  192     3
+    SM_CYDLGFRAME          3   at 96     3  120     3  144     3  192     3
+    SM_CXBORDER            1   at 96     1  120     1  144     1  192     1
+    SM_CXEDGE              2   at 96     2  120     2  144     2  192     2
+    SM_CXSIZE             36   at 96    36  120    46  144    54  192    72
+    SM_CYSIZE             22   at 96    22  120    28  144    33  192    44
+    SM_CXSMSIZE           22   at 96    22  120    28  144    33  192    44
+    SM_CYSMSIZE           22   at 96    22  120    28  144    33  192    44
+    SM_CYCAPTION          23   at 96    23  120    29  144    34  192    45
+    SM_CYSMCAPTION        23   at 96    23  120    29  144    34  192    45
+    SM_CXMIN             170   at 96   170  120   207  144   249  192   326
+    SM_CYMIN              31   at 96    31  120    37  144    44  192    55
+    SM_CXMINTRACK        170   at 96   170  120   207  144   249  192   326
+    SM_CYMINTRACK         31   at 96    31  120    37  144    44  192    55
+    SM_CXMAXTRACK       1932   at 96  1932  120  1932  144  1932  192  1932
+    SM_CYMAXTRACK       1092   at 96  1092  120  1092  144  1092  192  1092
+    SM_CXMAXIMIZED      1928   at 96  1928  120  1928  144  1928  192  1928
+    SM_CYMAXIMIZED      1048   at 96  1048  120  1048  144  1048  192  1048
+    SM_CXFULLSCREEN     1920   at 96  1920  120  1920  144  1920  192  1920
+    SM_CYFULLSCREEN     1017   at 96  1017  120  1017  144  1017  192  1017
+    SM_CYMENU             20   at 96    20  120    25  144    30  192    39
+    SM_CXVSCROLL          17   at 96    17  120    21  144    26  192    34
+    SM_CXSCREEN         1920   at 96  1920  120  1920  144  1920  192  1920
+    SM_CYSCREEN         1080   at 96  1080  120  1080  144  1080  192  1080
+    overlapped window                -4,-27,4,4   at 96 -4,-27,4,4   at 120 -4,-33,4,4   at 144 -5,-39,5,5   at 192 -5,-50,5,5
+    caption, no sizing frame         -3,-26,3,3   at 96 -3,-26,3,3   at 120 -3,-32,3,3   at 144 -3,-37,3,3   at 192 -3,-48,3,3
+    dialog, modal frame              -3,-26,3,3   at 96 -3,-26,3,3   at 120 -3,-32,3,3   at 144 -3,-37,3,3   at 192 -3,-48,3,3
+    dialog, WS_EX_DLGMODALFRAME      -3,-26,3,3   at 96 -3,-26,3,3   at 120 -3,-32,3,3   at 144 -3,-37,3,3   at 192 -3,-48,3,3
+    tool window                      -3,-26,3,3   at 96 -3,-26,3,3   at 120 -3,-32,3,3   at 144 -3,-37,3,3   at 192 -3,-48,3,3
+    tool window with a sizing frame  -4,-27,4,4   at 96 -4,-27,4,4   at 120 -4,-33,4,4   at 144 -5,-39,5,5   at 192 -5,-50,5,5
+    sizing frame, no caption         -3,-3,3,3   at 96 -3,-3,3,3   at 120 -3,-3,3,3   at 144 -4,-4,4,4   at 192 -4,-4,4,4
+    WS_DLGFRAME                      -3,-3,3,3   at 96 -3,-3,3,3   at 120 -3,-3,3,3   at 144 -3,-3,3,3   at 192 -3,-3,3,3
+    WS_BORDER                        -1,-1,1,1   at 96 -1,-1,1,1   at 120 -1,-1,1,1   at 144 -1,-1,1,1   at 192 -1,-1,1,1
+  set border 1 padding 4 ret 1
+    after it                           border 5 padding 0 scroll 17 caption 22 | CXFRAME 8 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 178 CYMIN 39
+      seen by the other build          border 1 padding 4 scroll 17 caption 22 | CXFRAME 4 CXPADDEDBORDER 4 CXDLGFRAME 3 CXMIN 178 CYMIN 39
+    SM_CXFRAME             8   at 96     4  120     4  144     5  192     5
+    SM_CYFRAME             8   at 96     4  120     4  144     5  192     5
+    SM_CXPADDEDBORDER      0   at 96     4  120     5  144     6  192     8
+    SM_CXDLGFRAME          3   at 96     3  120     3  144     3  192     3
+    SM_CYDLGFRAME          3   at 96     3  120     3  144     3  192     3
+    SM_CXBORDER            1   at 96     1  120     1  144     1  192     1
+    SM_CXEDGE              2   at 96     2  120     2  144     2  192     2
+    SM_CXSIZE             36   at 96    36  120    46  144    54  192    72
+    SM_CYSIZE             22   at 96    22  120    28  144    33  192    44
+    SM_CXSMSIZE           22   at 96    22  120    28  144    33  192    44
+    SM_CYSMSIZE           22   at 96    22  120    28  144    33  192    44
+    SM_CYCAPTION          23   at 96    23  120    29  144    34  192    45
+    SM_CYSMCAPTION        23   at 96    23  120    29  144    34  192    45
+    SM_CXMIN             178   at 96   178  120   217  144   261  192   342
+    SM_CYMIN              39   at 96    39  120    47  144    56  192    71
+    SM_CXMINTRACK        178   at 96   178  120   217  144   261  192   342
+    SM_CYMINTRACK         39   at 96    39  120    47  144    56  192    71
+    SM_CXMAXTRACK       1940   at 96  1940  120  1940  144  1940  192  1940
+    SM_CYMAXTRACK       1100   at 96  1100  120  1100  144  1100  192  1100
+    SM_CXMAXIMIZED      1936   at 96  1936  120  1936  144  1936  192  1936
+    SM_CYMAXIMIZED      1056   at 96  1056  120  1056  144  1056  192  1056
+    SM_CXFULLSCREEN     1920   at 96  1920  120  1920  144  1920  192  1920
+    SM_CYFULLSCREEN     1017   at 96  1017  120  1017  144  1017  192  1017
+    SM_CYMENU             20   at 96    20  120    25  144    30  192    39
+    SM_CXVSCROLL          17   at 96    17  120    21  144    26  192    34
+    SM_CXSCREEN         1920   at 96  1920  120  1920  144  1920  192  1920
+    SM_CYSCREEN         1080   at 96  1080  120  1080  144  1080  192  1080
+    overlapped window                -8,-31,8,8   at 96 -8,-31,8,8   at 120 -9,-38,9,9   at 144 -11,-45,11,11   at 192 -13,-58,13,13
+    caption, no sizing frame         -3,-26,3,3   at 96 -3,-26,3,3   at 120 -3,-32,3,3   at 144 -3,-37,3,3   at 192 -3,-48,3,3
+    dialog, modal frame              -3,-26,3,3   at 96 -3,-26,3,3   at 120 -3,-32,3,3   at 144 -3,-37,3,3   at 192 -3,-48,3,3
+    dialog, WS_EX_DLGMODALFRAME      -3,-26,3,3   at 96 -3,-26,3,3   at 120 -3,-32,3,3   at 144 -3,-37,3,3   at 192 -3,-48,3,3
+    tool window                      -3,-26,3,3   at 96 -3,-26,3,3   at 120 -3,-32,3,3   at 144 -3,-37,3,3   at 192 -3,-48,3,3
+    tool window with a sizing frame  -8,-31,8,8   at 96 -8,-31,8,8   at 120 -9,-38,9,9   at 144 -11,-45,11,11   at 192 -13,-58,13,13
+    sizing frame, no caption         -7,-7,7,7   at 96 -7,-7,7,7   at 120 -8,-8,8,8   at 144 -10,-10,10,10   at 192 -12,-12,12,12
+    WS_DLGFRAME                      -3,-3,3,3   at 96 -3,-3,3,3   at 120 -3,-3,3,3   at 144 -3,-3,3,3   at 192 -3,-3,3,3
+    WS_BORDER                        -1,-1,1,1   at 96 -1,-1,1,1   at 120 -1,-1,1,1   at 144 -1,-1,1,1   at 192 -1,-1,1,1
+  set border 1 padding 10 ret 1
+    after it                           border 11 padding 0 scroll 17 caption 22 | CXFRAME 14 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 190 CYMIN 51
+      seen by the other build          border 1 padding 10 scroll 17 caption 22 | CXFRAME 4 CXPADDEDBORDER 10 CXDLGFRAME 3 CXMIN 190 CYMIN 51
+    SM_CXFRAME            14   at 96     4  120     4  144     5  192     5
+    SM_CYFRAME            14   at 96     4  120     4  144     5  192     5
+    SM_CXPADDEDBORDER      0   at 96    10  120    13  144    15  192    20
+    SM_CXDLGFRAME          3   at 96     3  120     3  144     3  192     3
+    SM_CYDLGFRAME          3   at 96     3  120     3  144     3  192     3
+    SM_CXBORDER            1   at 96     1  120     1  144     1  192     1
+    SM_CXEDGE              2   at 96     2  120     2  144     2  192     2
+    SM_CXSIZE             36   at 96    36  120    46  144    54  192    72
+    SM_CYSIZE             22   at 96    22  120    28  144    33  192    44
+    SM_CXSMSIZE           22   at 96    22  120    28  144    33  192    44
+    SM_CYSMSIZE           22   at 96    22  120    28  144    33  192    44
+    SM_CYCAPTION          23   at 96    23  120    29  144    34  192    45
+    SM_CYSMCAPTION        23   at 96    23  120    29  144    34  192    45
+    SM_CXMIN             190   at 96   190  120   233  144   279  192   366
+    SM_CYMIN              51   at 96    51  120    63  144    74  192    95
+    SM_CXMINTRACK        190   at 96   190  120   233  144   279  192   366
+    SM_CYMINTRACK         51   at 96    51  120    63  144    74  192    95
+    SM_CXMAXTRACK       1952   at 96  1952  120  1952  144  1952  192  1952
+    SM_CYMAXTRACK       1112   at 96  1112  120  1112  144  1112  192  1112
+    SM_CXMAXIMIZED      1948   at 96  1948  120  1948  144  1948  192  1948
+    SM_CYMAXIMIZED      1068   at 96  1068  120  1068  144  1068  192  1068
+    SM_CXFULLSCREEN     1920   at 96  1920  120  1920  144  1920  192  1920
+    SM_CYFULLSCREEN     1017   at 96  1017  120  1017  144  1017  192  1017
+    SM_CYMENU             20   at 96    20  120    25  144    30  192    39
+    SM_CXVSCROLL          17   at 96    17  120    21  144    26  192    34
+    SM_CXSCREEN         1920   at 96  1920  120  1920  144  1920  192  1920
+    SM_CYSCREEN         1080   at 96  1080  120  1080  144  1080  192  1080
+    overlapped window                -14,-37,14,14   at 96 -14,-37,14,14   at 120 -17,-46,17,17   at 144 -20,-54,20,20   at 192 -25,-70,25,25
+    caption, no sizing frame         -3,-26,3,3   at 96 -3,-26,3,3   at 120 -3,-32,3,3   at 144 -3,-37,3,3   at 192 -3,-48,3,3
+    dialog, modal frame              -3,-26,3,3   at 96 -3,-26,3,3   at 120 -3,-32,3,3   at 144 -3,-37,3,3   at 192 -3,-48,3,3
+    dialog, WS_EX_DLGMODALFRAME      -3,-26,3,3   at 96 -3,-26,3,3   at 120 -3,-32,3,3   at 144 -3,-37,3,3   at 192 -3,-48,3,3
+    tool window                      -3,-26,3,3   at 96 -3,-26,3,3   at 120 -3,-32,3,3   at 144 -3,-37,3,3   at 192 -3,-48,3,3
+    tool window with a sizing frame  -14,-37,14,14   at 96 -14,-37,14,14   at 120 -17,-46,17,17   at 144 -20,-54,20,20   at 192 -25,-70,25,25
+    sizing frame, no caption         -13,-13,13,13   at 96 -13,-13,13,13   at 120 -16,-16,16,16   at 144 -19,-19,19,19   at 192 -24,-24,24,24
+    WS_DLGFRAME                      -3,-3,3,3   at 96 -3,-3,3,3   at 120 -3,-3,3,3   at 144 -3,-3,3,3   at 192 -3,-3,3,3
+    WS_BORDER                        -1,-1,1,1   at 96 -1,-1,1,1   at 120 -1,-1,1,1   at 144 -1,-1,1,1   at 192 -1,-1,1,1
+  set border 3 padding 0 ret 1
+    after it                           border 3 padding 0 scroll 17 caption 22 | CXFRAME 6 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 174 CYMIN 35
+      seen by the other build          border 3 padding 0 scroll 17 caption 22 | CXFRAME 6 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 174 CYMIN 35
+    SM_CXFRAME             6   at 96     6  120     7  144     8  192     9
+    SM_CYFRAME             6   at 96     6  120     7  144     8  192     9
+    SM_CXPADDEDBORDER      0   at 96     0  120     0  144     0  192     0
+    SM_CXDLGFRAME          3   at 96     3  120     3  144     3  192     3
+    SM_CYDLGFRAME          3   at 96     3  120     3  144     3  192     3
+    SM_CXBORDER            1   at 96     1  120     1  144     1  192     1
+    SM_CXEDGE              2   at 96     2  120     2  144     2  192     2
+    SM_CXSIZE             36   at 96    36  120    46  144    54  192    72
+    SM_CYSIZE             22   at 96    22  120    28  144    33  192    44
+    SM_CXSMSIZE           22   at 96    22  120    28  144    33  192    44
+    SM_CYSMSIZE           22   at 96    22  120    28  144    33  192    44
+    SM_CYCAPTION          23   at 96    23  120    29  144    34  192    45
+    SM_CYSMCAPTION        23   at 96    23  120    29  144    34  192    45
+    SM_CXMIN             174   at 96   174  120   213  144   255  192   334
+    SM_CYMIN              35   at 96    35  120    43  144    50  192    63
+    SM_CXMINTRACK        174   at 96   174  120   213  144   255  192   334
+    SM_CYMINTRACK         35   at 96    35  120    43  144    50  192    63
+    SM_CXMAXTRACK       1936   at 96  1936  120  1936  144  1936  192  1936
+    SM_CYMAXTRACK       1096   at 96  1096  120  1096  144  1096  192  1096
+    SM_CXMAXIMIZED      1932   at 96  1932  120  1932  144  1932  192  1932
+    SM_CYMAXIMIZED      1052   at 96  1052  120  1052  144  1052  192  1052
+    SM_CXFULLSCREEN     1920   at 96  1920  120  1920  144  1920  192  1920
+    SM_CYFULLSCREEN     1017   at 96  1017  120  1017  144  1017  192  1017
+    SM_CYMENU             20   at 96    20  120    25  144    30  192    39
+    SM_CXVSCROLL          17   at 96    17  120    21  144    26  192    34
+    SM_CXSCREEN         1920   at 96  1920  120  1920  144  1920  192  1920
+    SM_CYSCREEN         1080   at 96  1080  120  1080  144  1080  192  1080
+    overlapped window                -6,-29,6,6   at 96 -6,-29,6,6   at 120 -7,-36,7,7   at 144 -8,-42,8,8   at 192 -9,-54,9,9
+    caption, no sizing frame         -3,-26,3,3   at 96 -3,-26,3,3   at 120 -3,-32,3,3   at 144 -3,-37,3,3   at 192 -3,-48,3,3
+    dialog, modal frame              -3,-26,3,3   at 96 -3,-26,3,3   at 120 -3,-32,3,3   at 144 -3,-37,3,3   at 192 -3,-48,3,3
+    dialog, WS_EX_DLGMODALFRAME      -3,-26,3,3   at 96 -3,-26,3,3   at 120 -3,-32,3,3   at 144 -3,-37,3,3   at 192 -3,-48,3,3
+    tool window                      -3,-26,3,3   at 96 -3,-26,3,3   at 120 -3,-32,3,3   at 144 -3,-37,3,3   at 192 -3,-48,3,3
+    tool window with a sizing frame  -6,-29,6,6   at 96 -6,-29,6,6   at 120 -7,-36,7,7   at 144 -8,-42,8,8   at 192 -9,-54,9,9
+    sizing frame, no caption         -5,-5,5,5   at 96 -5,-5,5,5   at 120 -6,-6,6,6   at 144 -7,-7,7,7   at 192 -8,-8,8,8
+    WS_DLGFRAME                      -3,-3,3,3   at 96 -3,-3,3,3   at 120 -3,-3,3,3   at 144 -3,-3,3,3   at 192 -3,-3,3,3
+    WS_BORDER                        -1,-1,1,1   at 96 -1,-1,1,1   at 120 -1,-1,1,1   at 144 -1,-1,1,1   at 192 -1,-1,1,1
+  set border 3 padding 4 ret 1
+    after it                           border 7 padding 0 scroll 17 caption 22 | CXFRAME 10 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 182 CYMIN 43
+      seen by the other build          border 3 padding 4 scroll 17 caption 22 | CXFRAME 6 CXPADDEDBORDER 4 CXDLGFRAME 3 CXMIN 182 CYMIN 43
+    SM_CXFRAME            10   at 96     6  120     7  144     8  192     9
+    SM_CYFRAME            10   at 96     6  120     7  144     8  192     9
+    SM_CXPADDEDBORDER      0   at 96     4  120     5  144     6  192     8
+    SM_CXDLGFRAME          3   at 96     3  120     3  144     3  192     3
+    SM_CYDLGFRAME          3   at 96     3  120     3  144     3  192     3
+    SM_CXBORDER            1   at 96     1  120     1  144     1  192     1
+    SM_CXEDGE              2   at 96     2  120     2  144     2  192     2
+    SM_CXSIZE             36   at 96    36  120    46  144    54  192    72
+    SM_CYSIZE             22   at 96    22  120    28  144    33  192    44
+    SM_CXSMSIZE           22   at 96    22  120    28  144    33  192    44
+    SM_CYSMSIZE           22   at 96    22  120    28  144    33  192    44
+    SM_CYCAPTION          23   at 96    23  120    29  144    34  192    45
+    SM_CYSMCAPTION        23   at 96    23  120    29  144    34  192    45
+    SM_CXMIN             182   at 96   182  120   223  144   267  192   350
+    SM_CYMIN              43   at 96    43  120    53  144    62  192    79
+    SM_CXMINTRACK        182   at 96   182  120   223  144   267  192   350
+    SM_CYMINTRACK         43   at 96    43  120    53  144    62  192    79
+    SM_CXMAXTRACK       1944   at 96  1944  120  1944  144  1944  192  1944
+    SM_CYMAXTRACK       1104   at 96  1104  120  1104  144  1104  192  1104
+    SM_CXMAXIMIZED      1940   at 96  1940  120  1940  144  1940  192  1940
+    SM_CYMAXIMIZED      1060   at 96  1060  120  1060  144  1060  192  1060
+    SM_CXFULLSCREEN     1920   at 96  1920  120  1920  144  1920  192  1920
+    SM_CYFULLSCREEN     1017   at 96  1017  120  1017  144  1017  192  1017
+    SM_CYMENU             20   at 96    20  120    25  144    30  192    39
+    SM_CXVSCROLL          17   at 96    17  120    21  144    26  192    34
+    SM_CXSCREEN         1920   at 96  1920  120  1920  144  1920  192  1920
+    SM_CYSCREEN         1080   at 96  1080  120  1080  144  1080  192  1080
+    overlapped window                -10,-33,10,10   at 96 -10,-33,10,10   at 120 -12,-41,12,12   at 144 -14,-48,14,14   at 192 -17,-62,17,17
+    caption, no sizing frame         -3,-26,3,3   at 96 -3,-26,3,3   at 120 -3,-32,3,3   at 144 -3,-37,3,3   at 192 -3,-48,3,3
+    dialog, modal frame              -3,-26,3,3   at 96 -3,-26,3,3   at 120 -3,-32,3,3   at 144 -3,-37,3,3   at 192 -3,-48,3,3
+    dialog, WS_EX_DLGMODALFRAME      -3,-26,3,3   at 96 -3,-26,3,3   at 120 -3,-32,3,3   at 144 -3,-37,3,3   at 192 -3,-48,3,3
+    tool window                      -3,-26,3,3   at 96 -3,-26,3,3   at 120 -3,-32,3,3   at 144 -3,-37,3,3   at 192 -3,-48,3,3
+    tool window with a sizing frame  -10,-33,10,10   at 96 -10,-33,10,10   at 120 -12,-41,12,12   at 144 -14,-48,14,14   at 192 -17,-62,17,17
+    sizing frame, no caption         -9,-9,9,9   at 96 -9,-9,9,9   at 120 -11,-11,11,11   at 144 -13,-13,13,13   at 192 -16,-16,16,16
+    WS_DLGFRAME                      -3,-3,3,3   at 96 -3,-3,3,3   at 120 -3,-3,3,3   at 144 -3,-3,3,3   at 192 -3,-3,3,3
+    WS_BORDER                        -1,-1,1,1   at 96 -1,-1,1,1   at 120 -1,-1,1,1   at 144 -1,-1,1,1   at 192 -1,-1,1,1
+  set border 5 padding 0 ret 1
+    after it                           border 5 padding 0 scroll 17 caption 22 | CXFRAME 8 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 178 CYMIN 39
+      seen by the other build          border 5 padding 0 scroll 17 caption 22 | CXFRAME 8 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 178 CYMIN 39
+    SM_CXFRAME             8   at 96     8  120     9  144    11  192    13
+    SM_CYFRAME             8   at 96     8  120     9  144    11  192    13
+    SM_CXPADDEDBORDER      0   at 96     0  120     0  144     0  192     0
+    SM_CXDLGFRAME          3   at 96     3  120     3  144     3  192     3
+    SM_CYDLGFRAME          3   at 96     3  120     3  144     3  192     3
+    SM_CXBORDER            1   at 96     1  120     1  144     1  192     1
+    SM_CXEDGE              2   at 96     2  120     2  144     2  192     2
+    SM_CXSIZE             36   at 96    36  120    46  144    54  192    72
+    SM_CYSIZE             22   at 96    22  120    28  144    33  192    44
+    SM_CXSMSIZE           22   at 96    22  120    28  144    33  192    44
+    SM_CYSMSIZE           22   at 96    22  120    28  144    33  192    44
+    SM_CYCAPTION          23   at 96    23  120    29  144    34  192    45
+    SM_CYSMCAPTION        23   at 96    23  120    29  144    34  192    45
+    SM_CXMIN             178   at 96   178  120   217  144   261  192   342
+    SM_CYMIN              39   at 96    39  120    47  144    56  192    71
+    SM_CXMINTRACK        178   at 96   178  120   217  144   261  192   342
+    SM_CYMINTRACK         39   at 96    39  120    47  144    56  192    71
+    SM_CXMAXTRACK       1940   at 96  1940  120  1940  144  1940  192  1940
+    SM_CYMAXTRACK       1100   at 96  1100  120  1100  144  1100  192  1100
+    SM_CXMAXIMIZED      1936   at 96  1936  120  1936  144  1936  192  1936
+    SM_CYMAXIMIZED      1056   at 96  1056  120  1056  144  1056  192  1056
+    SM_CXFULLSCREEN     1920   at 96  1920  120  1920  144  1920  192  1920
+    SM_CYFULLSCREEN     1017   at 96  1017  120  1017  144  1017  192  1017
+    SM_CYMENU             20   at 96    20  120    25  144    30  192    39
+    SM_CXVSCROLL          17   at 96    17  120    21  144    26  192    34
+    SM_CXSCREEN         1920   at 96  1920  120  1920  144  1920  192  1920
+    SM_CYSCREEN         1080   at 96  1080  120  1080  144  1080  192  1080
+    overlapped window                -8,-31,8,8   at 96 -8,-31,8,8   at 120 -9,-38,9,9   at 144 -11,-45,11,11   at 192 -13,-58,13,13
+    caption, no sizing frame         -3,-26,3,3   at 96 -3,-26,3,3   at 120 -3,-32,3,3   at 144 -3,-37,3,3   at 192 -3,-48,3,3
+    dialog, modal frame              -3,-26,3,3   at 96 -3,-26,3,3   at 120 -3,-32,3,3   at 144 -3,-37,3,3   at 192 -3,-48,3,3
+    dialog, WS_EX_DLGMODALFRAME      -3,-26,3,3   at 96 -3,-26,3,3   at 120 -3,-32,3,3   at 144 -3,-37,3,3   at 192 -3,-48,3,3
+    tool window                      -3,-26,3,3   at 96 -3,-26,3,3   at 120 -3,-32,3,3   at 144 -3,-37,3,3   at 192 -3,-48,3,3
+    tool window with a sizing frame  -8,-31,8,8   at 96 -8,-31,8,8   at 120 -9,-38,9,9   at 144 -11,-45,11,11   at 192 -13,-58,13,13
+    sizing frame, no caption         -7,-7,7,7   at 96 -7,-7,7,7   at 120 -8,-8,8,8   at 144 -10,-10,10,10   at 192 -12,-12,12,12
+    WS_DLGFRAME                      -3,-3,3,3   at 96 -3,-3,3,3   at 120 -3,-3,3,3   at 144 -3,-3,3,3   at 192 -3,-3,3,3
+    WS_BORDER                        -1,-1,1,1   at 96 -1,-1,1,1   at 120 -1,-1,1,1   at 144 -1,-1,1,1   at 192 -1,-1,1,1
+7. At the end
+    end                                border 5 padding 0 scroll 17 caption 22 | CXFRAME 8 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 178 CYMIN 39
+      seen by the other build          border 5 padding 0 scroll 17 caption 22 | CXFRAME 8 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 178 CYMIN 39
+everything is set back
+exit 0 
+### metrics6.0-32.exe 
+1. As it is
+    start                              border 5 padding 0 scroll 17 caption 22 | CXFRAME 8 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 178 CYMIN 39
+      seen by the other build          border 5 padding 0 scroll 17 caption 22 | CXFRAME 8 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 178 CYMIN 39
+2. GET. A number that wasn't written is 1515870810
+    Unicode full  uiParam cbSize ret 1 error 0xdeadbeef border 5 scroll 17 padding 0
+    Unicode full  uiParam 0      ret 1 error 0xdeadbeef border 5 scroll 17 padding 0
+    Unicode short uiParam cbSize ret 1 error 0xdeadbeef border 5 scroll 17 padding 1515870810
+    Unicode short uiParam 0      ret 1 error 0xdeadbeef border 5 scroll 17 padding 1515870810
+    ANSI full     uiParam cbSize ret 1 error 0xdeadbeef border 5 scroll 17 padding 0
+    ANSI full     uiParam 0      ret 1 error 0xdeadbeef border 5 scroll 17 padding 0
+    ANSI short    uiParam cbSize ret 1 error 0xdeadbeef border 5 scroll 17 padding 1515870810
+    ANSI short    uiParam 0      ret 1 error 0xdeadbeef border 5 scroll 17 padding 1515870810
+    ForDpi Unicode full   96 ret 1 error 0xdeadbeef border 5 scroll 17 caption 22 padding 0
+    ForDpi Unicode full  120 ret 1 error 0 border 6 scroll 21 caption 28 padding 0
+    ForDpi Unicode full  144 ret 1 error 0 border 8 scroll 26 caption 33 padding 0
+    ForDpi Unicode full  192 ret 1 error 0 border 10 scroll 34 caption 44 padding 0
+    ForDpi Unicode short  96 ret 0 error 0x57 border 1515870810 scroll 1515870810 caption 1515870810 padding 1515870810
+    ForDpi Unicode short 120 ret 0 error 0x57 border 1515870810 scroll 1515870810 caption 1515870810 padding 1515870810
+    ForDpi Unicode short 144 ret 0 error 0x57 border 1515870810 scroll 1515870810 caption 1515870810 padding 1515870810
+    ForDpi Unicode short 192 ret 0 error 0x57 border 1515870810 scroll 1515870810 caption 1515870810 padding 1515870810
+3. SET of another number (scroll + 1). Does the padding stay?
+  Unicode full ret 1 error 0xdeadbeef
+    after it                           border 5 padding 0 scroll 18 caption 22 | CXFRAME 8 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 178 CYMIN 39
+      seen by the other build          border 5 padding 0 scroll 18 caption 22 | CXFRAME 8 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 178 CYMIN 39
+  Unicode short ret 1 error 0xdeadbeef
+    after it                           border 5 padding 0 scroll 18 caption 22 | CXFRAME 8 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 178 CYMIN 39
+      seen by the other build          border 5 padding 0 scroll 18 caption 22 | CXFRAME 8 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 178 CYMIN 39
+  ANSI full ret 1 error 0xdeadbeef
+    after it                           border 5 padding 0 scroll 18 caption 22 | CXFRAME 8 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 178 CYMIN 39
+      seen by the other build          border 5 padding 0 scroll 18 caption 22 | CXFRAME 8 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 178 CYMIN 39
+  ANSI short ret 1 error 0xdeadbeef
+    after it                           border 5 padding 0 scroll 18 caption 22 | CXFRAME 8 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 178 CYMIN 39
+      seen by the other build          border 5 padding 0 scroll 18 caption 22 | CXFRAME 8 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 178 CYMIN 39
+4. SET of padding 7 with the full size, then of border 2 in each way
+  Unicode full, padding 7 ret 1
+    after padding 7                    border 5 padding 7 scroll 17 caption 22 | CXFRAME 8 CXPADDEDBORDER 7 CXDLGFRAME 3 CXMIN 192 CYMIN 53
+      seen by the other build          border 12 padding 0 scroll 17 caption 22 | CXFRAME 15 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 192 CYMIN 53
+   border 2 ret 1 error 0xdeadbeef
+    after border 2                     border 2 padding 7 scroll 17 caption 22 | CXFRAME 5 CXPADDEDBORDER 7 CXDLGFRAME 3 CXMIN 186 CYMIN 47
+      seen by the other build          border 9 padding 0 scroll 17 caption 22 | CXFRAME 12 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 186 CYMIN 47
+  Unicode short, padding 7 ret 1
+    after padding 7                    border 5 padding 7 scroll 17 caption 22 | CXFRAME 8 CXPADDEDBORDER 7 CXDLGFRAME 3 CXMIN 192 CYMIN 53
+      seen by the other build          border 12 padding 0 scroll 17 caption 22 | CXFRAME 15 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 192 CYMIN 53
+   border 2 ret 1 error 0xdeadbeef
+    after border 2                     border 1 padding 1 scroll 17 caption 22 | CXFRAME 4 CXPADDEDBORDER 1 CXDLGFRAME 3 CXMIN 172 CYMIN 33
+      seen by the other build          border 2 padding 0 scroll 17 caption 22 | CXFRAME 5 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 172 CYMIN 33
+  ANSI full, padding 7 ret 1
+    after padding 7                    border 5 padding 7 scroll 17 caption 22 | CXFRAME 8 CXPADDEDBORDER 7 CXDLGFRAME 3 CXMIN 192 CYMIN 53
+      seen by the other build          border 12 padding 0 scroll 17 caption 22 | CXFRAME 15 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 192 CYMIN 53
+   border 2 ret 1 error 0xdeadbeef
+    after border 2                     border 2 padding 7 scroll 17 caption 22 | CXFRAME 5 CXPADDEDBORDER 7 CXDLGFRAME 3 CXMIN 186 CYMIN 47
+      seen by the other build          border 9 padding 0 scroll 17 caption 22 | CXFRAME 12 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 186 CYMIN 47
+  ANSI short, padding 7 ret 1
+    after padding 7                    border 5 padding 7 scroll 17 caption 22 | CXFRAME 8 CXPADDEDBORDER 7 CXDLGFRAME 3 CXMIN 192 CYMIN 53
+      seen by the other build          border 12 padding 0 scroll 17 caption 22 | CXFRAME 15 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 192 CYMIN 53
+   border 2 ret 1 error 0xdeadbeef
+    after border 2                     border 1 padding 1 scroll 17 caption 22 | CXFRAME 4 CXPADDEDBORDER 1 CXDLGFRAME 3 CXMIN 172 CYMIN 33
+      seen by the other build          border 2 padding 0 scroll 17 caption 22 | CXFRAME 5 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 172 CYMIN 33
+5. SPI_SETBORDER
+  1: ret 1
+    SPI_GETBORDER 1
+    after it                           border 1 padding 4 scroll 17 caption 22 | CXFRAME 4 CXPADDEDBORDER 4 CXDLGFRAME 3 CXMIN 136 CYMIN 39
+      seen by the other build          border 5 padding 0 scroll 17 caption 22 | CXFRAME 8 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 136 CYMIN 39
+  3: ret 1
+    SPI_GETBORDER 3
+    after it                           border 3 padding 4 scroll 17 caption 22 | CXFRAME 6 CXPADDEDBORDER 4 CXDLGFRAME 3 CXMIN 140 CYMIN 43
+      seen by the other build          border 7 padding 0 scroll 17 caption 22 | CXFRAME 10 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 140 CYMIN 43
+  5: ret 1
+    SPI_GETBORDER 5
+    after it                           border 5 padding 0 scroll 17 caption 22 | CXFRAME 8 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 178 CYMIN 39
+      seen by the other build          border 5 padding 0 scroll 17 caption 22 | CXFRAME 8 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 178 CYMIN 39
+6. The sizes, and the frames left,top,right,bottom
+    SM_CXFRAME             8   at 96     8  120     9  144    11  192    13
+    SM_CYFRAME             8   at 96     8  120     9  144    11  192    13
+    SM_CXPADDEDBORDER      0   at 96     0  120     0  144     0  192     0
+    SM_CXDLGFRAME          3   at 96     3  120     3  144     3  192     3
+    SM_CYDLGFRAME          3   at 96     3  120     3  144     3  192     3
+    SM_CXBORDER            1   at 96     1  120     1  144     1  192     1
+    SM_CXEDGE              2   at 96     2  120     2  144     2  192     2
+    SM_CXSIZE             36   at 96    36  120    46  144    54  192    72
+    SM_CYSIZE             22   at 96    22  120    28  144    33  192    44
+    SM_CXSMSIZE           22   at 96    22  120    28  144    33  192    44
+    SM_CYSMSIZE           22   at 96    22  120    28  144    33  192    44
+    SM_CYCAPTION          23   at 96    23  120    29  144    34  192    45
+    SM_CYSMCAPTION        23   at 96    23  120    29  144    34  192    45
+    SM_CXMIN             178   at 96   178  120   217  144   261  192   342
+    SM_CYMIN              39   at 96    39  120    47  144    56  192    71
+    SM_CXMINTRACK        178   at 96   178  120   217  144   261  192   342
+    SM_CYMINTRACK         39   at 96    39  120    47  144    56  192    71
+    SM_CXMAXTRACK       1940   at 96  1940  120  1940  144  1940  192  1940
+    SM_CYMAXTRACK       1100   at 96  1100  120  1100  144  1100  192  1100
+    SM_CXMAXIMIZED      1936   at 96  1936  120  1936  144  1936  192  1936
+    SM_CYMAXIMIZED      1056   at 96  1056  120  1056  144  1056  192  1056
+    SM_CXFULLSCREEN     1920   at 96  1920  120  1920  144  1920  192  1920
+    SM_CYFULLSCREEN     1017   at 96  1017  120  1017  144  1017  192  1017
+    SM_CYMENU             20   at 96    20  120    25  144    30  192    39
+    SM_CXVSCROLL          17   at 96    17  120    21  144    26  192    34
+    SM_CXSCREEN         1920   at 96  1920  120  1920  144  1920  192  1920
+    SM_CYSCREEN         1080   at 96  1080  120  1080  144  1080  192  1080
+    overlapped window                -8,-31,8,8   at 96 -8,-31,8,8   at 120 -9,-38,9,9   at 144 -11,-45,11,11   at 192 -13,-58,13,13   window -8,-31,8,8
+    caption, no sizing frame         -3,-26,3,3   at 96 -3,-26,3,3   at 120 -3,-32,3,3   at 144 -3,-37,3,3   at 192 -3,-48,3,3   window -3,-26,3,3
+    dialog, modal frame              -3,-26,3,3   at 96 -3,-26,3,3   at 120 -3,-32,3,3   at 144 -3,-37,3,3   at 192 -3,-48,3,3   window -3,-26,3,3
+    dialog, WS_EX_DLGMODALFRAME      -3,-26,3,3   at 96 -3,-26,3,3   at 120 -3,-32,3,3   at 144 -3,-37,3,3   at 192 -3,-48,3,3   window -3,-26,3,3
+    tool window                      -3,-26,3,3   at 96 -3,-26,3,3   at 120 -3,-32,3,3   at 144 -3,-37,3,3   at 192 -3,-48,3,3   window -3,-26,3,3
+    tool window with a sizing frame  -8,-31,8,8   at 96 -8,-31,8,8   at 120 -9,-38,9,9   at 144 -11,-45,11,11   at 192 -13,-58,13,13   window -8,-31,8,8
+    sizing frame, no caption         -7,-7,7,7   at 96 -7,-7,7,7   at 120 -8,-8,8,8   at 144 -10,-10,10,10   at 192 -12,-12,12,12   window -7,-7,7,7
+    WS_DLGFRAME                      -3,-3,3,3   at 96 -3,-3,3,3   at 120 -3,-3,3,3   at 144 -3,-3,3,3   at 192 -3,-3,3,3   window -3,-3,3,3
+    WS_BORDER                        -1,-1,1,1   at 96 -1,-1,1,1   at 120 -1,-1,1,1   at 144 -1,-1,1,1   at 192 -1,-1,1,1   window -1,-1,1,1
+  set border 1 padding 0 ret 1
+    after it                           border 1 padding 0 scroll 17 caption 22 | CXFRAME 4 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 170 CYMIN 31
+      seen by the other build          border 1 padding 0 scroll 17 caption 22 | CXFRAME 4 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 170 CYMIN 31
+    SM_CXFRAME             4   at 96     4  120     4  144     5  192     5
+    SM_CYFRAME             4   at 96     4  120     4  144     5  192     5
+    SM_CXPADDEDBORDER      0   at 96     0  120     0  144     0  192     0
+    SM_CXDLGFRAME          3   at 96     3  120     3  144     3  192     3
+    SM_CYDLGFRAME          3   at 96     3  120     3  144     3  192     3
+    SM_CXBORDER            1   at 96     1  120     1  144     1  192     1
+    SM_CXEDGE              2   at 96     2  120     2  144     2  192     2
+    SM_CXSIZE             36   at 96    36  120    46  144    54  192    72
+    SM_CYSIZE             22   at 96    22  120    28  144    33  192    44
+    SM_CXSMSIZE           22   at 96    22  120    28  144    33  192    44
+    SM_CYSMSIZE           22   at 96    22  120    28  144    33  192    44
+    SM_CYCAPTION          23   at 96    23  120    29  144    34  192    45
+    SM_CYSMCAPTION        23   at 96    23  120    29  144    34  192    45
+    SM_CXMIN             170   at 96   170  120   207  144   249  192   326
+    SM_CYMIN              31   at 96    31  120    37  144    44  192    55
+    SM_CXMINTRACK        170   at 96   170  120   207  144   249  192   326
+    SM_CYMINTRACK         31   at 96    31  120    37  144    44  192    55
+    SM_CXMAXTRACK       1932   at 96  1932  120  1932  144  1932  192  1932
+    SM_CYMAXTRACK       1092   at 96  1092  120  1092  144  1092  192  1092
+    SM_CXMAXIMIZED      1928   at 96  1928  120  1928  144  1928  192  1928
+    SM_CYMAXIMIZED      1048   at 96  1048  120  1048  144  1048  192  1048
+    SM_CXFULLSCREEN     1920   at 96  1920  120  1920  144  1920  192  1920
+    SM_CYFULLSCREEN     1017   at 96  1017  120  1017  144  1017  192  1017
+    SM_CYMENU             20   at 96    20  120    25  144    30  192    39
+    SM_CXVSCROLL          17   at 96    17  120    21  144    26  192    34
+    SM_CXSCREEN         1920   at 96  1920  120  1920  144  1920  192  1920
+    SM_CYSCREEN         1080   at 96  1080  120  1080  144  1080  192  1080
+    overlapped window                -4,-27,4,4   at 96 -4,-27,4,4   at 120 -4,-33,4,4   at 144 -5,-39,5,5   at 192 -5,-50,5,5
+    caption, no sizing frame         -3,-26,3,3   at 96 -3,-26,3,3   at 120 -3,-32,3,3   at 144 -3,-37,3,3   at 192 -3,-48,3,3
+    dialog, modal frame              -3,-26,3,3   at 96 -3,-26,3,3   at 120 -3,-32,3,3   at 144 -3,-37,3,3   at 192 -3,-48,3,3
+    dialog, WS_EX_DLGMODALFRAME      -3,-26,3,3   at 96 -3,-26,3,3   at 120 -3,-32,3,3   at 144 -3,-37,3,3   at 192 -3,-48,3,3
+    tool window                      -3,-26,3,3   at 96 -3,-26,3,3   at 120 -3,-32,3,3   at 144 -3,-37,3,3   at 192 -3,-48,3,3
+    tool window with a sizing frame  -4,-27,4,4   at 96 -4,-27,4,4   at 120 -4,-33,4,4   at 144 -5,-39,5,5   at 192 -5,-50,5,5
+    sizing frame, no caption         -3,-3,3,3   at 96 -3,-3,3,3   at 120 -3,-3,3,3   at 144 -4,-4,4,4   at 192 -4,-4,4,4
+    WS_DLGFRAME                      -3,-3,3,3   at 96 -3,-3,3,3   at 120 -3,-3,3,3   at 144 -3,-3,3,3   at 192 -3,-3,3,3
+    WS_BORDER                        -1,-1,1,1   at 96 -1,-1,1,1   at 120 -1,-1,1,1   at 144 -1,-1,1,1   at 192 -1,-1,1,1
+  set border 1 padding 4 ret 1
+    after it                           border 1 padding 4 scroll 17 caption 22 | CXFRAME 4 CXPADDEDBORDER 4 CXDLGFRAME 3 CXMIN 178 CYMIN 39
+      seen by the other build          border 5 padding 0 scroll 17 caption 22 | CXFRAME 8 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 178 CYMIN 39
+    SM_CXFRAME             4   at 96     4  120     4  144     5  192     5
+    SM_CYFRAME             4   at 96     4  120     4  144     5  192     5
+    SM_CXPADDEDBORDER      4   at 96     4  120     5  144     6  192     8
+    SM_CXDLGFRAME          3   at 96     3  120     3  144     3  192     3
+    SM_CYDLGFRAME          3   at 96     3  120     3  144     3  192     3
+    SM_CXBORDER            1   at 96     1  120     1  144     1  192     1
+    SM_CXEDGE              2   at 96     2  120     2  144     2  192     2
+    SM_CXSIZE             36   at 96    36  120    46  144    54  192    72
+    SM_CYSIZE             22   at 96    22  120    28  144    33  192    44
+    SM_CXSMSIZE           22   at 96    22  120    28  144    33  192    44
+    SM_CYSMSIZE           22   at 96    22  120    28  144    33  192    44
+    SM_CYCAPTION          23   at 96    23  120    29  144    34  192    45
+    SM_CYSMCAPTION        23   at 96    23  120    29  144    34  192    45
+    SM_CXMIN             178   at 96   178  120   217  144   261  192   342
+    SM_CYMIN              39   at 96    39  120    47  144    56  192    71
+    SM_CXMINTRACK        178   at 96   178  120   217  144   261  192   342
+    SM_CYMINTRACK         39   at 96    39  120    47  144    56  192    71
+    SM_CXMAXTRACK       1940   at 96  1940  120  1940  144  1940  192  1940
+    SM_CYMAXTRACK       1100   at 96  1100  120  1100  144  1100  192  1100
+    SM_CXMAXIMIZED      1936   at 96  1936  120  1936  144  1936  192  1936
+    SM_CYMAXIMIZED      1056   at 96  1056  120  1056  144  1056  192  1056
+    SM_CXFULLSCREEN     1920   at 96  1920  120  1920  144  1920  192  1920
+    SM_CYFULLSCREEN     1017   at 96  1017  120  1017  144  1017  192  1017
+    SM_CYMENU             20   at 96    20  120    25  144    30  192    39
+    SM_CXVSCROLL          17   at 96    17  120    21  144    26  192    34
+    SM_CXSCREEN         1920   at 96  1920  120  1920  144  1920  192  1920
+    SM_CYSCREEN         1080   at 96  1080  120  1080  144  1080  192  1080
+    overlapped window                -8,-31,8,8   at 96 -8,-31,8,8   at 120 -9,-38,9,9   at 144 -11,-45,11,11   at 192 -13,-58,13,13
+    caption, no sizing frame         -8,-31,8,8   at 96 -8,-31,8,8   at 120 -9,-38,9,9   at 144 -11,-45,11,11   at 192 -13,-58,13,13
+    dialog, modal frame              -8,-31,8,8   at 96 -8,-31,8,8   at 120 -9,-38,9,9   at 144 -11,-45,11,11   at 192 -13,-58,13,13
+    dialog, WS_EX_DLGMODALFRAME      -8,-31,8,8   at 96 -8,-31,8,8   at 120 -9,-38,9,9   at 144 -11,-45,11,11   at 192 -13,-58,13,13
+    tool window                      -8,-31,8,8   at 96 -8,-31,8,8   at 120 -9,-38,9,9   at 144 -11,-45,11,11   at 192 -13,-58,13,13
+    tool window with a sizing frame  -8,-31,8,8   at 96 -8,-31,8,8   at 120 -9,-38,9,9   at 144 -11,-45,11,11   at 192 -13,-58,13,13
+    sizing frame, no caption         -7,-7,7,7   at 96 -7,-7,7,7   at 120 -8,-8,8,8   at 144 -10,-10,10,10   at 192 -12,-12,12,12
+    WS_DLGFRAME                      -3,-3,3,3   at 96 -3,-3,3,3   at 120 -3,-3,3,3   at 144 -3,-3,3,3   at 192 -3,-3,3,3
+    WS_BORDER                        -1,-1,1,1   at 96 -1,-1,1,1   at 120 -1,-1,1,1   at 144 -1,-1,1,1   at 192 -1,-1,1,1
+  set border 1 padding 10 ret 1
+    after it                           border 1 padding 10 scroll 17 caption 22 | CXFRAME 4 CXPADDEDBORDER 10 CXDLGFRAME 3 CXMIN 190 CYMIN 51
+      seen by the other build          border 11 padding 0 scroll 17 caption 22 | CXFRAME 14 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 190 CYMIN 51
+    SM_CXFRAME             4   at 96     4  120     4  144     5  192     5
+    SM_CYFRAME             4   at 96     4  120     4  144     5  192     5
+    SM_CXPADDEDBORDER     10   at 96    10  120    13  144    15  192    20
+    SM_CXDLGFRAME          3   at 96     3  120     3  144     3  192     3
+    SM_CYDLGFRAME          3   at 96     3  120     3  144     3  192     3
+    SM_CXBORDER            1   at 96     1  120     1  144     1  192     1
+    SM_CXEDGE              2   at 96     2  120     2  144     2  192     2
+    SM_CXSIZE             36   at 96    36  120    46  144    54  192    72
+    SM_CYSIZE             22   at 96    22  120    28  144    33  192    44
+    SM_CXSMSIZE           22   at 96    22  120    28  144    33  192    44
+    SM_CYSMSIZE           22   at 96    22  120    28  144    33  192    44
+    SM_CYCAPTION          23   at 96    23  120    29  144    34  192    45
+    SM_CYSMCAPTION        23   at 96    23  120    29  144    34  192    45
+    SM_CXMIN             190   at 96   190  120   233  144   279  192   366
+    SM_CYMIN              51   at 96    51  120    63  144    74  192    95
+    SM_CXMINTRACK        190   at 96   190  120   233  144   279  192   366
+    SM_CYMINTRACK         51   at 96    51  120    63  144    74  192    95
+    SM_CXMAXTRACK       1952   at 96  1952  120  1952  144  1952  192  1952
+    SM_CYMAXTRACK       1112   at 96  1112  120  1112  144  1112  192  1112
+    SM_CXMAXIMIZED      1948   at 96  1948  120  1948  144  1948  192  1948
+    SM_CYMAXIMIZED      1068   at 96  1068  120  1068  144  1068  192  1068
+    SM_CXFULLSCREEN     1920   at 96  1920  120  1920  144  1920  192  1920
+    SM_CYFULLSCREEN     1017   at 96  1017  120  1017  144  1017  192  1017
+    SM_CYMENU             20   at 96    20  120    25  144    30  192    39
+    SM_CXVSCROLL          17   at 96    17  120    21  144    26  192    34
+    SM_CXSCREEN         1920   at 96  1920  120  1920  144  1920  192  1920
+    SM_CYSCREEN         1080   at 96  1080  120  1080  144  1080  192  1080
+    overlapped window                -14,-37,14,14   at 96 -14,-37,14,14   at 120 -17,-46,17,17   at 144 -20,-54,20,20   at 192 -25,-70,25,25
+    caption, no sizing frame         -14,-37,14,14   at 96 -14,-37,14,14   at 120 -17,-46,17,17   at 144 -20,-54,20,20   at 192 -25,-70,25,25
+    dialog, modal frame              -14,-37,14,14   at 96 -14,-37,14,14   at 120 -17,-46,17,17   at 144 -20,-54,20,20   at 192 -25,-70,25,25
+    dialog, WS_EX_DLGMODALFRAME      -14,-37,14,14   at 96 -14,-37,14,14   at 120 -17,-46,17,17   at 144 -20,-54,20,20   at 192 -25,-70,25,25
+    tool window                      -14,-37,14,14   at 96 -14,-37,14,14   at 120 -17,-46,17,17   at 144 -20,-54,20,20   at 192 -25,-70,25,25
+    tool window with a sizing frame  -14,-37,14,14   at 96 -14,-37,14,14   at 120 -17,-46,17,17   at 144 -20,-54,20,20   at 192 -25,-70,25,25
+    sizing frame, no caption         -13,-13,13,13   at 96 -13,-13,13,13   at 120 -16,-16,16,16   at 144 -19,-19,19,19   at 192 -24,-24,24,24
+    WS_DLGFRAME                      -3,-3,3,3   at 96 -3,-3,3,3   at 120 -3,-3,3,3   at 144 -3,-3,3,3   at 192 -3,-3,3,3
+    WS_BORDER                        -1,-1,1,1   at 96 -1,-1,1,1   at 120 -1,-1,1,1   at 144 -1,-1,1,1   at 192 -1,-1,1,1
+  set border 3 padding 0 ret 1
+    after it                           border 3 padding 0 scroll 17 caption 22 | CXFRAME 6 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 174 CYMIN 35
+      seen by the other build          border 3 padding 0 scroll 17 caption 22 | CXFRAME 6 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 174 CYMIN 35
+    SM_CXFRAME             6   at 96     6  120     7  144     8  192     9
+    SM_CYFRAME             6   at 96     6  120     7  144     8  192     9
+    SM_CXPADDEDBORDER      0   at 96     0  120     0  144     0  192     0
+    SM_CXDLGFRAME          3   at 96     3  120     3  144     3  192     3
+    SM_CYDLGFRAME          3   at 96     3  120     3  144     3  192     3
+    SM_CXBORDER            1   at 96     1  120     1  144     1  192     1
+    SM_CXEDGE              2   at 96     2  120     2  144     2  192     2
+    SM_CXSIZE             36   at 96    36  120    46  144    54  192    72
+    SM_CYSIZE             22   at 96    22  120    28  144    33  192    44
+    SM_CXSMSIZE           22   at 96    22  120    28  144    33  192    44
+    SM_CYSMSIZE           22   at 96    22  120    28  144    33  192    44
+    SM_CYCAPTION          23   at 96    23  120    29  144    34  192    45
+    SM_CYSMCAPTION        23   at 96    23  120    29  144    34  192    45
+    SM_CXMIN             174   at 96   174  120   213  144   255  192   334
+    SM_CYMIN              35   at 96    35  120    43  144    50  192    63
+    SM_CXMINTRACK        174   at 96   174  120   213  144   255  192   334
+    SM_CYMINTRACK         35   at 96    35  120    43  144    50  192    63
+    SM_CXMAXTRACK       1936   at 96  1936  120  1936  144  1936  192  1936
+    SM_CYMAXTRACK       1096   at 96  1096  120  1096  144  1096  192  1096
+    SM_CXMAXIMIZED      1932   at 96  1932  120  1932  144  1932  192  1932
+    SM_CYMAXIMIZED      1052   at 96  1052  120  1052  144  1052  192  1052
+    SM_CXFULLSCREEN     1920   at 96  1920  120  1920  144  1920  192  1920
+    SM_CYFULLSCREEN     1017   at 96  1017  120  1017  144  1017  192  1017
+    SM_CYMENU             20   at 96    20  120    25  144    30  192    39
+    SM_CXVSCROLL          17   at 96    17  120    21  144    26  192    34
+    SM_CXSCREEN         1920   at 96  1920  120  1920  144  1920  192  1920
+    SM_CYSCREEN         1080   at 96  1080  120  1080  144  1080  192  1080
+    overlapped window                -6,-29,6,6   at 96 -6,-29,6,6   at 120 -7,-36,7,7   at 144 -8,-42,8,8   at 192 -9,-54,9,9
+    caption, no sizing frame         -3,-26,3,3   at 96 -3,-26,3,3   at 120 -3,-32,3,3   at 144 -3,-37,3,3   at 192 -3,-48,3,3
+    dialog, modal frame              -3,-26,3,3   at 96 -3,-26,3,3   at 120 -3,-32,3,3   at 144 -3,-37,3,3   at 192 -3,-48,3,3
+    dialog, WS_EX_DLGMODALFRAME      -3,-26,3,3   at 96 -3,-26,3,3   at 120 -3,-32,3,3   at 144 -3,-37,3,3   at 192 -3,-48,3,3
+    tool window                      -3,-26,3,3   at 96 -3,-26,3,3   at 120 -3,-32,3,3   at 144 -3,-37,3,3   at 192 -3,-48,3,3
+    tool window with a sizing frame  -6,-29,6,6   at 96 -6,-29,6,6   at 120 -7,-36,7,7   at 144 -8,-42,8,8   at 192 -9,-54,9,9
+    sizing frame, no caption         -5,-5,5,5   at 96 -5,-5,5,5   at 120 -6,-6,6,6   at 144 -7,-7,7,7   at 192 -8,-8,8,8
+    WS_DLGFRAME                      -3,-3,3,3   at 96 -3,-3,3,3   at 120 -3,-3,3,3   at 144 -3,-3,3,3   at 192 -3,-3,3,3
+    WS_BORDER                        -1,-1,1,1   at 96 -1,-1,1,1   at 120 -1,-1,1,1   at 144 -1,-1,1,1   at 192 -1,-1,1,1
+  set border 3 padding 4 ret 1
+    after it                           border 3 padding 4 scroll 17 caption 22 | CXFRAME 6 CXPADDEDBORDER 4 CXDLGFRAME 3 CXMIN 182 CYMIN 43
+      seen by the other build          border 7 padding 0 scroll 17 caption 22 | CXFRAME 10 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 182 CYMIN 43
+    SM_CXFRAME             6   at 96     6  120     7  144     8  192     9
+    SM_CYFRAME             6   at 96     6  120     7  144     8  192     9
+    SM_CXPADDEDBORDER      4   at 96     4  120     5  144     6  192     8
+    SM_CXDLGFRAME          3   at 96     3  120     3  144     3  192     3
+    SM_CYDLGFRAME          3   at 96     3  120     3  144     3  192     3
+    SM_CXBORDER            1   at 96     1  120     1  144     1  192     1
+    SM_CXEDGE              2   at 96     2  120     2  144     2  192     2
+    SM_CXSIZE             36   at 96    36  120    46  144    54  192    72
+    SM_CYSIZE             22   at 96    22  120    28  144    33  192    44
+    SM_CXSMSIZE           22   at 96    22  120    28  144    33  192    44
+    SM_CYSMSIZE           22   at 96    22  120    28  144    33  192    44
+    SM_CYCAPTION          23   at 96    23  120    29  144    34  192    45
+    SM_CYSMCAPTION        23   at 96    23  120    29  144    34  192    45
+    SM_CXMIN             182   at 96   182  120   223  144   267  192   350
+    SM_CYMIN              43   at 96    43  120    53  144    62  192    79
+    SM_CXMINTRACK        182   at 96   182  120   223  144   267  192   350
+    SM_CYMINTRACK         43   at 96    43  120    53  144    62  192    79
+    SM_CXMAXTRACK       1944   at 96  1944  120  1944  144  1944  192  1944
+    SM_CYMAXTRACK       1104   at 96  1104  120  1104  144  1104  192  1104
+    SM_CXMAXIMIZED      1940   at 96  1940  120  1940  144  1940  192  1940
+    SM_CYMAXIMIZED      1060   at 96  1060  120  1060  144  1060  192  1060
+    SM_CXFULLSCREEN     1920   at 96  1920  120  1920  144  1920  192  1920
+    SM_CYFULLSCREEN     1017   at 96  1017  120  1017  144  1017  192  1017
+    SM_CYMENU             20   at 96    20  120    25  144    30  192    39
+    SM_CXVSCROLL          17   at 96    17  120    21  144    26  192    34
+    SM_CXSCREEN         1920   at 96  1920  120  1920  144  1920  192  1920
+    SM_CYSCREEN         1080   at 96  1080  120  1080  144  1080  192  1080
+    overlapped window                -10,-33,10,10   at 96 -10,-33,10,10   at 120 -12,-41,12,12   at 144 -14,-48,14,14   at 192 -17,-62,17,17
+    caption, no sizing frame         -10,-33,10,10   at 96 -10,-33,10,10   at 120 -12,-41,12,12   at 144 -14,-48,14,14   at 192 -17,-62,17,17
+    dialog, modal frame              -10,-33,10,10   at 96 -10,-33,10,10   at 120 -12,-41,12,12   at 144 -14,-48,14,14   at 192 -17,-62,17,17
+    dialog, WS_EX_DLGMODALFRAME      -10,-33,10,10   at 96 -10,-33,10,10   at 120 -12,-41,12,12   at 144 -14,-48,14,14   at 192 -17,-62,17,17
+    tool window                      -10,-33,10,10   at 96 -10,-33,10,10   at 120 -12,-41,12,12   at 144 -14,-48,14,14   at 192 -17,-62,17,17
+    tool window with a sizing frame  -10,-33,10,10   at 96 -10,-33,10,10   at 120 -12,-41,12,12   at 144 -14,-48,14,14   at 192 -17,-62,17,17
+    sizing frame, no caption         -9,-9,9,9   at 96 -9,-9,9,9   at 120 -11,-11,11,11   at 144 -13,-13,13,13   at 192 -16,-16,16,16
+    WS_DLGFRAME                      -3,-3,3,3   at 96 -3,-3,3,3   at 120 -3,-3,3,3   at 144 -3,-3,3,3   at 192 -3,-3,3,3
+    WS_BORDER                        -1,-1,1,1   at 96 -1,-1,1,1   at 120 -1,-1,1,1   at 144 -1,-1,1,1   at 192 -1,-1,1,1
+  set border 5 padding 0 ret 1
+    after it                           border 5 padding 0 scroll 17 caption 22 | CXFRAME 8 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 178 CYMIN 39
+      seen by the other build          border 5 padding 0 scroll 17 caption 22 | CXFRAME 8 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 178 CYMIN 39
+    SM_CXFRAME             8   at 96     8  120     9  144    11  192    13
+    SM_CYFRAME             8   at 96     8  120     9  144    11  192    13
+    SM_CXPADDEDBORDER      0   at 96     0  120     0  144     0  192     0
+    SM_CXDLGFRAME          3   at 96     3  120     3  144     3  192     3
+    SM_CYDLGFRAME          3   at 96     3  120     3  144     3  192     3
+    SM_CXBORDER            1   at 96     1  120     1  144     1  192     1
+    SM_CXEDGE              2   at 96     2  120     2  144     2  192     2
+    SM_CXSIZE             36   at 96    36  120    46  144    54  192    72
+    SM_CYSIZE             22   at 96    22  120    28  144    33  192    44
+    SM_CXSMSIZE           22   at 96    22  120    28  144    33  192    44
+    SM_CYSMSIZE           22   at 96    22  120    28  144    33  192    44
+    SM_CYCAPTION          23   at 96    23  120    29  144    34  192    45
+    SM_CYSMCAPTION        23   at 96    23  120    29  144    34  192    45
+    SM_CXMIN             178   at 96   178  120   217  144   261  192   342
+    SM_CYMIN              39   at 96    39  120    47  144    56  192    71
+    SM_CXMINTRACK        178   at 96   178  120   217  144   261  192   342
+    SM_CYMINTRACK         39   at 96    39  120    47  144    56  192    71
+    SM_CXMAXTRACK       1940   at 96  1940  120  1940  144  1940  192  1940
+    SM_CYMAXTRACK       1100   at 96  1100  120  1100  144  1100  192  1100
+    SM_CXMAXIMIZED      1936   at 96  1936  120  1936  144  1936  192  1936
+    SM_CYMAXIMIZED      1056   at 96  1056  120  1056  144  1056  192  1056
+    SM_CXFULLSCREEN     1920   at 96  1920  120  1920  144  1920  192  1920
+    SM_CYFULLSCREEN     1017   at 96  1017  120  1017  144  1017  192  1017
+    SM_CYMENU             20   at 96    20  120    25  144    30  192    39
+    SM_CXVSCROLL          17   at 96    17  120    21  144    26  192    34
+    SM_CXSCREEN         1920   at 96  1920  120  1920  144  1920  192  1920
+    SM_CYSCREEN         1080   at 96  1080  120  1080  144  1080  192  1080
+    overlapped window                -8,-31,8,8   at 96 -8,-31,8,8   at 120 -9,-38,9,9   at 144 -11,-45,11,11   at 192 -13,-58,13,13
+    caption, no sizing frame         -3,-26,3,3   at 96 -3,-26,3,3   at 120 -3,-32,3,3   at 144 -3,-37,3,3   at 192 -3,-48,3,3
+    dialog, modal frame              -3,-26,3,3   at 96 -3,-26,3,3   at 120 -3,-32,3,3   at 144 -3,-37,3,3   at 192 -3,-48,3,3
+    dialog, WS_EX_DLGMODALFRAME      -3,-26,3,3   at 96 -3,-26,3,3   at 120 -3,-32,3,3   at 144 -3,-37,3,3   at 192 -3,-48,3,3
+    tool window                      -3,-26,3,3   at 96 -3,-26,3,3   at 120 -3,-32,3,3   at 144 -3,-37,3,3   at 192 -3,-48,3,3
+    tool window with a sizing frame  -8,-31,8,8   at 96 -8,-31,8,8   at 120 -9,-38,9,9   at 144 -11,-45,11,11   at 192 -13,-58,13,13
+    sizing frame, no caption         -7,-7,7,7   at 96 -7,-7,7,7   at 120 -8,-8,8,8   at 144 -10,-10,10,10   at 192 -12,-12,12,12
+    WS_DLGFRAME                      -3,-3,3,3   at 96 -3,-3,3,3   at 120 -3,-3,3,3   at 144 -3,-3,3,3   at 192 -3,-3,3,3
+    WS_BORDER                        -1,-1,1,1   at 96 -1,-1,1,1   at 120 -1,-1,1,1   at 144 -1,-1,1,1   at 192 -1,-1,1,1
+7. At the end
+    end                                border 5 padding 0 scroll 17 caption 22 | CXFRAME 8 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 178 CYMIN 39
+      seen by the other build          border 5 padding 0 scroll 17 caption 22 | CXFRAME 8 CXPADDEDBORDER 0 CXDLGFRAME 3 CXMIN 178 CYMIN 39
+everything is set back
+exit 0 
+### dialog-owner64.exe 
+owned by the main window                       before=100 after=100 order=above
+hidden and shown                               before=100 after=100 order=above
+the owner is taken away                        before=100 after=100 order=above
+and given again                                before=100 after=100 order=above
+no owner                                       before=100 after=0 order=below
+owned by a panel of the main window            before=100 after=100 order=above
+its owner, a panel, gets a caption             before=100 after=100 order=above
+and is hidden                                  before=100 after=100 order=above
+and is shown again                             before=100 after=100 order=above
+and loses the caption                          before=100 after=100 order=above
+and is hidden without a caption                before=100 after=100 order=above
+owned by a hidden window of the main window    before=100 after=100 order=above
+the main window is disabled                    before=100 after=100 order=above
+13 cases measured
+exit 0 
+### dialog-owner32.exe 
+owned by the main window                       before=100 after=100 order=above
+hidden and shown                               before=100 after=100 order=above
+the owner is taken away                        before=100 after=100 order=above
+and given again                                before=100 after=100 order=above
+no owner                                       before=100 after=0 order=below
+owned by a panel of the main window            before=100 after=100 order=above
+its owner, a panel, gets a caption             before=100 after=100 order=above
+and is hidden                                  before=100 after=100 order=above
+and is shown again                             before=100 after=100 order=above
+and loses the caption                          before=100 after=100 order=above
+and is hidden without a caption                before=100 after=100 order=above
+owned by a hidden window of the main window    before=100 after=100 order=above
+the main window is disabled                    before=100 after=100 order=above
+13 cases measured
+exit 0 

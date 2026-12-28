@@ -25,11 +25,16 @@ v1 took 6.1 as the beginning. Its build of step3-edge, from a84e3f7, was stopped
 
 ## Open
 
-- **An old program can take the padding away from all others** (R81): SystemParametersInfoA(SPI_SETNONCLIENTMETRICS) with the short structure sets it to 0. Measured in Wine, step6. [Windows is asked](../../../docs/wine-repro/windows-measure-metrics-2026-12-28/README.md), v2 of the patch waits for the answer.
+- **Setting the numbers is wrong in three ways** (R81), [measured on Windows](../../../docs/wine-repro/windows-measure-metrics-2026-12-28/README.md#what-windows-says-2026-12-28) on 2026-12-28:
+  - short size, ANSI: the padding becomes 0. Windows takes the number for border and padding together (2 from 5/7 gives 1/1).
+  - short size, Unicode: the padding stays 7. The same on Windows as ANSI.
+  - full size, a program for 5.2: the padding stays. Windows takes both numbers as they are.
+
+  v2 waits for [the second package](../../../docs/wine-repro/windows-measure-short-2026-12-28/README.md), as two rules fit the short size.
 - [The six failures, one by one](../../../docs/compatibility/review-step5.md#r90-one-by-one).
 - **user32/tests/sysparams.c, built for 6.0, has 6 new failures: the padding and five sizes.** Windows has what the patch gives for the padding, SM_CXFULLSCREEN and the two of MAXTRACK, SM_CYMIN is the caption and 16 there as here. So the test has to change, not the patch. Not done yet.
   Built for 5.2: one new line, the test skips SPI_GETBORDER itself if there is padding, and that counts as a failure in Wine.
-- SM_CXMIN is 136 on Windows, 127 here, 119 before. The caption is 23 on Windows and 26 here, with or without the patch.
+- SM_CXMIN is 136 on Windows, 127 here, 119 before. The frames in it are right now. The rest is the caption: a button is 36 wide there and 18 here, the caption 23 and 26 here, with or without the patch.
 - user32/tests/win.c doesn't come to its end in the container, with or without the patch, it stops at the same line. No difference until there. L2 is still to be done.
 - 32-bit programs were run with edge-drag.exe and frame-state.exe only.
-- On Windows a dialog with a caption and no sizing frame has the padding too, 8 instead of 3, if it was made for 6.0 or later. Not changed here.
+- On Windows a window with a caption and no sizing frame has the frame of a sizing one, 8 instead of 3, if there is a padding and the program was made for 6.0 or later. Not changed here.
