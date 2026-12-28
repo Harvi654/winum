@@ -103,7 +103,7 @@ case $build in
         expect="trial-variant: $build" ;;
     step5) run=52306244522 revision=7b359dc2a15a94a2688f83153bf9e2c657bb9440 workflow=test-pr14-comparison.yml artifact=$build
         expect="trial-variant: $build" ;;
-    step7) run=52368856382 revision=7c9f2b25233fe69d3e0c34a5338bceeb363cb4eb workflow=test-pr14-comparison.yml artifact=$build
+    step7) run=52369323928 revision=a534270c03dfe3685d4c08b214dcf77e00ecd980 workflow=test-pr14-comparison.yml artifact=$build
         expect="trial-variant: $build" ;;
     step6) run=52361427956 revision=57afe52ec5977e78c548ecfed1d6e377aefac4f6 workflow=test-pr14-comparison.yml artifact=$build
         expect="trial-variant: $build" ;;
