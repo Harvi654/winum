@@ -9,7 +9,7 @@ on:
       - 'docs/wine-repro/winewayland-dialog-owner/dialog-owner.c'
       - 'docs/wine-repro/windows-measure-short-2026-12-28/short.c'
       - 'docs/wine-repro/windows-measure-short-2026-12-28/run-measure.bat'
-      - 'scripts/build-l1-win32u-padded-border.sh'
+      - 'docs/wine-repro/windows-measure-short-2026-12-28/build-l1.sh'
       - 'patches/candidates/win32u-padded-border-v2/win32u-padded-border-v2.patch'
 permissions:
   contents: read
@@ -59,7 +59,7 @@ jobs:
           if-no-files-found: error
       - name: Build the test of win32u-padded-border-v2
         run: |
-          bash scripts/build-l1-win32u-padded-border.sh dist-l1
+          bash docs/wine-repro/windows-measure-short-2026-12-28/build-l1.sh dist-l1
           cat dist-l1/SHA256SUMS
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:

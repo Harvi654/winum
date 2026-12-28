@@ -197,7 +197,7 @@ if [[ $webview == gl ]]; then arguments='--no-sandbox --ignore-gpu-blocklist --u
 egl=N
 # Since pr14-core-2 the builds have win32u-egl-required-driver. They are tested with the setting as the project makes it.
 case $build in
-    pr14-core-[2-9]|step[13]*) ;;
+    pr14-core-[2-9]|step[1-7]*) ;;
     *) if [[ $driver == wayland ]]; then egl=${L4_EGL:-Y}; fi ;;
 esac
 page_log="$prefix/drive_c/l4-webview.log"
@@ -215,7 +215,7 @@ if [[ $trace == home ]]; then arguments+=' --enable-logging --log-file=C:\l4-web
         wine reg add 'HKCU\Software\Wine\AppDefaults\msedgewebview2.exe\X11 Driver' /v EmulateModeset /t REG_SZ /d n /f
     fi
     # Part of the trial that acad and acad-edit were made in.
-    if [[ $build == step3-edge || $build == step[45] ]]; then
+    if [[ $build == step3-edge || $build == step[4-7] ]]; then
         # This build has the width of the frame of Windows itself.
         wine reg delete 'HKCU\Control Panel\Desktop\WindowMetrics' /v BorderWidth /f 2>/dev/null || true
         wine reg delete 'HKCU\Control Panel\Desktop\WindowMetrics' /v PaddedBorderWidth /f 2>/dev/null || true

@@ -5,8 +5,8 @@
 # are taken from the candidate patch itself (they are pure additions), so the
 # exact code that goes into Wine runs on Windows.
 set -euo pipefail
-[[ $# == 1 || $# == 2 ]] || { echo 'Usage: build-l1-win32u-padded-border.sh NEW_OUTPUT [WINE_TARBALL]' >&2; exit 2; }
-repo="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+[[ $# == 1 || $# == 2 ]] || { echo 'Usage: build-l1.sh NEW_OUTPUT [WINE_TARBALL]' >&2; exit 2; }
+repo="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../.." && pwd)"
 [[ ! -e "$1" && ! -L "$1" ]] || { echo 'Choose a new output directory' >&2; exit 2; }
 out="$(realpath -m -- "$1")"
 source "$repo/wine/version.env"

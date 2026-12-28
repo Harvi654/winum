@@ -19,7 +19,7 @@ user32 passes the short size on instead of filling in a padding of 0, and win32u
 | Level | |
 | --- | --- |
 | L0 | the changed DLLs build here. The whole build is step7 |
-| L1 | a test in user32/tests/sysparams.c, 525 checks. Its numbers are from Windows 11. [Built for 5.2 and 6.0](../../../scripts/build-l1-win32u-padded-border.sh), **not run on Windows yet** |
+| L1 | a test in user32/tests/sysparams.c, 525 checks. Its numbers are from Windows 11. [Built for 5.2 and 6.0](../../../docs/wine-repro/windows-measure-short-2026-12-28/build-l1.sh), **not run on Windows yet** |
 | L2 | user32/tests/sysparams.c for 5.2 and 6.0: the same lines as step6. win.c doesn't come to its end here, with or without the patch |
 | L3 | the test: step6 156 (5.2) and 29 (6.0) failures, **with this 0**, x86_64 and i686. short.c: all 1344 numbers of part 2 as on Windows 11. edge-drag 8 of 8, drag-release 4 of 4 |
 | L4 | not yet |

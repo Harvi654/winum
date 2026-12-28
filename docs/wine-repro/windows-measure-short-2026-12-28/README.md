@@ -19,7 +19,7 @@ Each case starts from numbers that the program sets itself, and what comes out i
 
 ## What Windows 11 says, 2026-12-28
 
-[All of it](result-windows11.txt). Windows 10 didn't run, the maintainer couldn't start it again; why isn't known yet. In the first package 10 and 11 had the same answers, and the [test of the patch](../../../scripts/build-l1-win32u-padded-border.sh) asks both again.
+[All of it](result-windows11.txt). Windows 10 didn't run, the maintainer couldn't start it again; why isn't known yet. In the first package 10 and 11 had the same answers, and the [test of the patch](build-l1.sh) asks both again.
 
 These rules give each of the 1344 numbers of part 2 and the 312 of part 3, for all four builds:
 
