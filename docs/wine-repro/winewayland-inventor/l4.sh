@@ -99,6 +99,8 @@ case $build in
         expect="trial-variant: $build" ;;
     step4) run=52213985445 revision=2ada94836775931d1cd34d764af8f07d6ac6e770 workflow=test-pr14-comparison.yml artifact=$build
         expect="trial-variant: $build" ;;
+    step5) run=52306244522 revision=7b359dc2a15a94a2688f83153bf9e2c657bb9440 workflow=test-pr14-comparison.yml artifact=$build
+        expect="trial-variant: $build" ;;
     acad) run=51082554554 revision=9b6b87c29c1a283162895fe6fc2f6cd854b1b633 workflow=test-empty-fallback.yml artifact=empty-fallback
         expect='bd985c6a6e100228  gdi32-empty-fallback.patch' ;;
     acad-edit) run=51106205670 revision=8190ece9aa67a2203880033ad024c7da2cf2466b workflow=test-edit-rect.yml artifact=edit-rect
