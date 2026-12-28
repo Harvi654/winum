@@ -28,7 +28,7 @@ jobs:
         # Run 52180808759 built step3-edge. step4: step3-edge, and the graphics are cut at the edges of their parents, and a window comes back on the screen when the pointer finds it outside.
         # Run 52213985445 built step4. step5: step4, and the button is released after a window was dragged, and a dialog stays above its owner.
         # Run 52306244522 built step5. step6: step5 after the twelfth review: three patches in a newer version, and win32u is asked about a window before the lock of the driver is taken.
-        # Run 52361427956 built step6. step7: the frame is set as Windows sets it, win32u-padded-border-v2.
+        # Run 52361427956 built step6. step7: the frame is set as Windows sets it, win32u-padded-border-v2. Run 52368856382 of it stopped before the build, as scripts/ had a new file.
         variant: [step7]
     runs-on: ubuntu-24.04
     container: archlinux:base-devel
