@@ -1,0 +1,55 @@
+Microsoft Windows [Version 10.0.19045.6466]
+### cursor-clip64.exe
+CASES 24
+RESULT 1 good  1 no popup, no clip: 20,10 70,70 150,130 -200,-150 0,0
+RESULT 2 good  2 no popup, clip to main window: 20,10 70,70 150,130 -200,-150 0,0
+RESULT 3 good  3 no popup, clip to a part of main: 20,10 70,70 129,119 -150,-120 0,0
+RESULT 4 good  4 solid, no clip: 20,10 70,70 150,130 -200,-150 0,0
+RESULT 5 good  5 solid, clip to main window: 20,10 70,70 150,130 -200,-150 0,0
+RESULT 6 good  6 solid, clip to a part of main: 20,10 70,70 129,119 -150,-120 0,0
+RESULT 7 good  7 solid, clip to the popup: 20,10 70,70 99,99 -100,-100 0,0
+RESULT 8 good  8 solid, clip to a part of the popup: 20,10 29,29 29,29 -20,-20 0,0
+RESULT 9 good  9 solid, clip to the screen: 20,10 70,70 150,130 -200,-150 0,0
+RESULT 10 good 10 drawn, no clip: 20,10 70,70 150,130 -200,-150 0,0
+RESULT 11 good 11 drawn, clip to main window: 20,10 70,70 150,130 -200,-150 0,0
+RESULT 12 good 12 drawn, clip to a part of main: 20,10 70,70 129,119 -150,-120 0,0
+RESULT 13 good 13 drawn, clip to the popup: 20,10 70,70 99,99 -100,-100 0,0
+RESULT 14 good 14 drawn, clip to a part of the popup: 20,10 29,29 29,29 -20,-20 0,0
+RESULT 15 good 15 drawn, clip to the screen: 20,10 70,70 150,130 -200,-150 0,0
+RESULT 16 good 16 drawn, size of the screen, no clip: 20,10 70,70 150,130 -200,-150 0,0
+RESULT 17 good 17 drawn, size of the screen, clip to main window: 20,10 70,70 150,130 -200,-150 0,0
+RESULT 18 good 18 drawn, size of the screen, clip to a part of main: 20,10 70,70 129,119 -150,-120 0,0
+RESULT 19 good 19 drawn, size of the screen, clip to the screen: 20,10 70,70 150,130 -200,-150 0,0
+RESULT 20 good 20 dialog, no clip: 20,10 70,70 150,130 -200,-150 0,0
+RESULT 21 good 21 dialog, clip to main window: 20,10 70,70 150,130 -200,-150 0,0
+RESULT 22 good 22 dialog, clip to a part of main: 20,10 70,70 129,119 -150,-120 0,0
+RESULT 23 good 23 dialog, clip to the popup: 20,10 70,70 99,99 -100,-100 0,0
+RESULT 24 good 24 dialog, clip to a part of the popup: 20,10 29,29 29,29 -20,-20 0,0
+exit 0
+### cursor-clip32.exe
+CASES 24
+RESULT 1 good  1 no popup, no clip: 20,10 70,70 150,130 -200,-150 0,0
+RESULT 2 good  2 no popup, clip to main window: 20,10 70,70 150,130 -200,-150 0,0
+RESULT 3 good  3 no popup, clip to a part of main: 20,10 70,70 129,119 -150,-120 0,0
+RESULT 4 good  4 solid, no clip: 20,10 70,70 150,130 -200,-150 0,0
+RESULT 5 good  5 solid, clip to main window: 20,10 70,70 150,130 -200,-150 0,0
+RESULT 6 good  6 solid, clip to a part of main: 20,10 70,70 129,119 -150,-120 0,0
+RESULT 7 good  7 solid, clip to the popup: 20,10 70,70 99,99 -100,-100 0,0
+RESULT 8 good  8 solid, clip to a part of the popup: 20,10 29,29 29,29 -20,-20 0,0
+RESULT 9 good  9 solid, clip to the screen: 20,10 70,70 150,130 -200,-150 0,0
+RESULT 10 good 10 drawn, no clip: 20,10 70,70 150,130 -200,-150 0,0
+RESULT 11 good 11 drawn, clip to main window: 20,10 70,70 150,130 -200,-150 0,0
+RESULT 12 good 12 drawn, clip to a part of main: 20,10 70,70 129,119 -150,-120 0,0
+RESULT 13 good 13 drawn, clip to the popup: 20,10 70,70 99,99 -100,-100 0,0
+RESULT 14 good 14 drawn, clip to a part of the popup: 20,10 29,29 29,29 -20,-20 0,0
+RESULT 15 good 15 drawn, clip to the screen: 20,10 70,70 150,130 -200,-150 0,0
+RESULT 16 good 16 drawn, size of the screen, no clip: 20,10 70,70 150,130 -200,-150 0,0
+RESULT 17 good 17 drawn, size of the screen, clip to main window: 20,10 70,70 150,130 -200,-150 0,0
+RESULT 18 good 18 drawn, size of the screen, clip to a part of main: 20,10 70,70 129,119 -150,-120 0,0
+RESULT 19 good 19 drawn, size of the screen, clip to the screen: 20,10 70,70 150,130 -200,-150 0,0
+RESULT 20 good 20 dialog, no clip: 20,10 70,70 150,130 -200,-150 0,0
+RESULT 21 good 21 dialog, clip to main window: 20,10 70,70 150,130 -200,-150 0,0
+RESULT 22 good 22 dialog, clip to a part of main: 20,10 70,70 129,119 -150,-120 0,0
+RESULT 23 good 23 dialog, clip to the popup: 20,10 70,70 99,99 -100,-100 0,0
+RESULT 24 good 24 dialog, clip to a part of the popup: 20,10 29,29 29,29 -20,-20 0,0
+exit 0

@@ -34,6 +34,8 @@ In 16 the program doesn't call ClipCursor() at all. Wine does it by itself for a
 - KWin drops a step of the mouse that would leave the area, it doesn't shorten it. With steps of 12 pixels the mouse stops up to 11 pixels before the edge. Not ours.
 - clip-stress.exe, 20 seconds: about 2000 changes of the shape and 2100 of the rectangle, no hang, in KWin and in Weston.
 
-**Windows:** not run yet.
+**Windows 10 (19045) and 11 (26300), 2026-12-28:** 24 of 24, x86_64 and i686, the same numbers on both: [result-windows10.txt](result-windows10.txt), [result-windows11.txt](result-windows11.txt).
+So the mouse gets everywhere in the rectangle, whichever window is in the foreground and whatever its shape is, and a foreground window of the size of the screen limits nothing (16).
+There the program moves the mouse with SendInput().
 
 A newer KWin than 5.27 is what the maintainer has. The L4 test is for that.
