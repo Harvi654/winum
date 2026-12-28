@@ -5,7 +5,7 @@
 *Status page. Levels as in winum's AGENTS.md. "Not recorded" means no result was written down, not that the check failed.*
 
 - **DLL:** `glu32`
-- **Origin:** Solidworks-for-Linux (private for now), `patches/`
+- **Origin:** Solidworks-on-Linux (private for now), `patches/`
 - **In winum:** `patches/series` from winum-11.20-1
 
 ## Problem as the user saw it
@@ -47,5 +47,5 @@ Curves only; surfaces/trimming unsupported.
 
 ## Evidence
 
-Solidworks-for-Linux `docs/wine-repro/nurbs-curves.md`; overview in `docs/patch-status.md`.
+Solidworks-on-Linux `docs/wine-repro/nurbs-curves.md`; overview in `docs/patch-status.md`.
 

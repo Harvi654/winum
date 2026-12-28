@@ -5,7 +5,7 @@
 *Status page. Levels as in winum's AGENTS.md. "Not recorded" means no result was written down, not that the check failed.*
 
 - **DLL:** `msi`
-- **Origin:** Solidworks-for-Linux (private for now), written by Codex; position 2 of the MSI set
+- **Origin:** Solidworks-on-Linux (private for now), written by Codex; position 2 of the MSI set
 - **In winum:** `patches/series` from winum-11.20-1
 
 ## Problem as the user saw it
@@ -47,5 +47,5 @@ Maintenance (Modify) behaves as vanilla Wine, which differs from Windows; measur
 
 ## Evidence
 
-Solidworks-for-Linux `docs/wine-repro/msi-candidates-evidence.md` (table and sources), `docs/wine-repro/cross-review-2026-11-05-msi.md`, Windows maintenance results `docs/wine-repro/msi-maintenance/windows-2026-11-05/`.
+Solidworks-on-Linux `docs/wine-repro/msi-candidates-evidence.md` (table and sources), `docs/wine-repro/cross-review-2026-11-05-msi.md`, Windows maintenance results `docs/wine-repro/msi-maintenance/windows-2026-11-05/`.
 

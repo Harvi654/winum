@@ -5,7 +5,7 @@
 *Status page. Levels as in winum's AGENTS.md. "Not recorded" means no result was written down, not that the check failed.*
 
 - **DLL:** `comctl32`
-- **Origin:** Solidworks-for-Linux (private for now), `patches/`
+- **Origin:** Solidworks-on-Linux (private for now), `patches/`
 - **In winum:** `patches/series` from winum-11.20-1
 
 ## Problem as the user saw it
@@ -47,5 +47,5 @@ Cross-review: Codex 2026-11-04, no blocking defect. Needs the CAD smoke on the s
 
 ## Evidence
 
-Solidworks-for-Linux `docs/wine-repro/propertymanager-panels/themed-checkbox-fix.md`; overview in `docs/patch-status.md`.
+Solidworks-on-Linux `docs/wine-repro/propertymanager-panels/themed-checkbox-fix.md`; overview in `docs/patch-status.md`.
 
