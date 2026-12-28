@@ -20,7 +20,7 @@ Both are in Wine 11.23 as it is (window.c of the driver: wayland_win_data_get_co
 | Build | hangs |
 | --- | --- |
 | pr14-core-9 | 2 of 2, at once |
-| step3 | 1 of 1 |
+| step3-edge | 1 of 1 |
 | step4 | 1 of 1 |
 | step5 | 1 of 3, the other two ended with a protocol error, see [dialog-parent-v2](../winewayland-dialog-parent-v2/README.md) |
 | step6 | **0 of 8**, 5573 to 5930 steps, x86_64 and i686 |

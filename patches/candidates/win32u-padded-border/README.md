@@ -1,6 +1,6 @@
 # The frame of a window has its padding
 
-Status: **trial**, not finished. Not in patches/series. In step3-edge and step4. **It was the right number (2026-12-28):** the right and the lower edge of AutoCAD can be dragged now. The three that can't have [another reason](../winewayland-window-on-screen/README.md).
+Status: **trial**, not finished. Not in patches/series. In step3-edge to step6. Reviewed on 2026-12-28 (R81, R90). **It was the right number (2026-12-28):** the right and the lower edge of AutoCAD can be dragged now. The three that can't have [another reason](../winewayland-window-on-screen/README.md).
 
 In plain words: Windows makes the edge of a window from 1 point of border and 4 points of padding, and tells a program both numbers. Wine said that the padding is 0. AutoCAD draws its window itself and seems to leave just the padding free for the mouse. That was nothing.
 
@@ -25,6 +25,8 @@ v1 took 6.1 as the beginning. Its build of step3-edge, from a84e3f7, was stopped
 
 ## Open
 
+- **An old program can take the padding away from all others** (R81): SystemParametersInfoA(SPI_SETNONCLIENTMETRICS) with the short structure sets it to 0. Measured in Wine, step6. [Windows is asked](../../../docs/wine-repro/windows-measure-metrics-2026-12-28/README.md), v2 of the patch waits for the answer.
+- [The six failures, one by one](../../../docs/compatibility/review-step5.md#r90-one-by-one).
 - **user32/tests/sysparams.c, built for 6.0, has 6 new failures: the padding and five sizes.** Windows has what the patch gives for the padding, SM_CXFULLSCREEN and the two of MAXTRACK, SM_CYMIN is the caption and 16 there as here. So the test has to change, not the patch. Not done yet.
   Built for 5.2: one new line, the test skips SPI_GETBORDER itself if there is padding, and that counts as a failure in Wine.
 - SM_CXMIN is 136 on Windows, 127 here, 119 before. The caption is 23 on Windows and 26 here, with or without the patch.

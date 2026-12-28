@@ -1,7 +1,9 @@
 # SwapBuffers in a window that isn't shown
 
-Status: candidate, new, waits for review. Not in patches/series. After
+Status: candidate, reviewed on 2026-12-28 (R88: [nothing is lost with Mesa](../../../docs/compatibility/review-step5.md)). Not in patches/series. After
 [winewayland-client-surface-order](../winewayland-client-surface-order/README.md), but doesn't need it.
+
+In step6 and builds before it, as a part of the whole. That was right in AutoCAD and Inventor on KDE with step5 (2026-12-28). That says that nothing got worse, not that this patch was tested by itself.
 
 In plain words: a program draws a frame and waits until the monitor has shown it. If its window is covered, nobody ever says so, and it waited forever. If it was the thread that also handles the mouse, the whole program stood still.
 

@@ -1,6 +1,6 @@
 # A window comes back on the screen when the pointer finds it outside
 
-Status: **trial**, waits for review. Not in patches/series. In step4 and step5. **AutoCAD, 2026-12-28: all edges and corners can be dragged.** After winewayland-crop-moves-clients.
+Status: **trial**, reviewed (R79 to R92). **Replaced by [v2](../winewayland-window-on-screen-v2/README.md) in step6, after the review.** Not in patches/series. In step4 and step5. **AutoCAD, 2026-12-28: all edges and corners can be dragged.** After winewayland-crop-moves-clients.
 
 In plain words: on Wayland nobody tells a program where its window is. Wine keeps the last position it knows. After a maximized window was restored by the desktop that is -8, -8, as the frame of a maximized window lies outside of the screen. Windows never lets the mouse leave the screen, so Wine holds it at 0, and the first 8 points at the left and at the top get no mouse. There are the 4 points for dragging.
 Now a window that has the mouse where the screen can't be is moved back on it.

@@ -49,7 +49,7 @@ The fix is step 5 of [the consolidation](../../compatibility/consolidation.md). 
 | 4 threads, 20 s | runs | ends with a protocol error | hangs | right |
 | --- | --- | --- | --- | --- |
 | pr14-core-9 | 2 | 0 | 2, at once | 0 |
-| step3, step4 | 1 each | 0 | 1 each | 0 |
+| step3-edge, step4 | 1 each | 0 | 1 each | 0 |
 | step5 | 3 | 2 | 1 | 0 |
 | step6, x86_64 | 6 | 0 | 0 | **6** |
 | step6, i686 | 2 | 0 | 0 | **2** |

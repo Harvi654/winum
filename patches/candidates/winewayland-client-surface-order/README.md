@@ -1,8 +1,10 @@
 # GPU areas in the order of their windows
 
-Status: candidate, new, waits for review. Not in patches/series. On pr14-core-8, before
+Status: candidate, reviewed on 2026-12-28 without a finding. Not in patches/series. On pr14-core-8, before
 [winewayland-gl-hidden-swap](../winewayland-gl-hidden-swap/README.md). Step 3 of
 [the consolidation](../../../docs/compatibility/consolidation.md), without A09.
+
+In step6 and builds before it, as a part of the whole. That was right in AutoCAD and Inventor on KDE with step5 (2026-12-28). That says that nothing got worse, not that this patch was tested by itself.
 
 In plain words: when two pictures from the graphics card overlap, the upper window has to be seen. Until now it was the one that didn't draw last.
 
@@ -33,7 +35,7 @@ win32u. The threads were seen waiting in the hanging process. v3 had removed tha
 
 ## Open
 
-- A panel over a part: step 4.
+- A panel over a part: step 4 (winewayland-client-clip) cuts at one rectangle only, so the three points are **still wrong**.
 - A09: a new, still empty area in front of an old one.
 - The list of windows is read again after each change of an order. In a window with very many children, not measured.
 - No graphics card yet, and neither program.

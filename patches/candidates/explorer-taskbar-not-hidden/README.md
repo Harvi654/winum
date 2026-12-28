@@ -1,6 +1,8 @@
 # The taskbar doesn't hide itself
 
-Status: candidate, v2. Not in patches/series. v1 is in step3-bar and step3-frame, v2 in step3-fit.
+Status: candidate, v2, reviewed on 2026-12-28 without a finding. Not in patches/series. v1 is in step3-bar and step3-frame, v2 in step3-fit.
+
+In step6 and builds before it, as a part of the whole. That was right in AutoCAD and Inventor on KDE with step5 (2026-12-28). That says that nothing got worse, not that this patch was tested by itself.
 
 In plain words: Wine told every program that the taskbar slides away when it isn't used. A polite program then leaves a narrow strip free at the edge of its large window, so that the mouse can fetch the taskbar. There is none to fetch.
 

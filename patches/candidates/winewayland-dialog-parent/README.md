@@ -1,6 +1,6 @@
 # A dialog stays above its owner
 
-Status: **trial**, waits for review. Not in patches/series. In step5. After winewayland-release-after-drag. Step 5 of the [plan](../../../docs/compatibility/consolidation.md).
+Status: **trial**, reviewed (R79 to R92). **Replaced by [v2](../winewayland-dialog-parent-v2/README.md) in step6, after the review.** Not in patches/series. In step5. After winewayland-release-after-drag. Step 5 of the [plan](../../../docs/compatibility/consolidation.md).
 
 In plain words: a dialog with a caption is a window of its own for the desktop. Nobody told the desktop that it belongs to Inventor's window, so it went behind it at the first click there. Now it is told.
 

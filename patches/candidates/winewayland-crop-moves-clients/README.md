@@ -1,6 +1,8 @@
 # The graphics stay in their place when the window is maximized
 
-Status: candidate, new, waits for review. Not in patches/series. In step3-fit. After winewayland-client-surface-order.
+Status: candidate, reviewed on 2026-12-28 (R84, corrected in winewayland-client-clip-v2). Not in patches/series. In step3-fit. After winewayland-client-surface-order.
+
+In step6 and builds before it, as a part of the whole. That was right in AutoCAD and Inventor on KDE with step5 (2026-12-28). That says that nothing got worse, not that this patch was tested by itself.
 
 In plain words: the frame of a maximized window lies outside of the screen, so Wine cuts it off. The areas from the graphics card were put in their place before the cut, and stayed there. They were wrong by the width of the frame until something new was drawn.
 

@@ -1,6 +1,6 @@
 # The button is released after a window was dragged
 
-Status: **trial**, waits for review. Not in patches/series. In step5. After winewayland-client-clip.
+Status: **trial**, reviewed (R79 to R92). **Replaced by [v2](../winewayland-release-after-drag-v2/README.md) in step6, after the review.** Not in patches/series. In step5. After winewayland-client-clip.
 
 In plain words: when a window is moved or resized, the desktop takes over the mouse. It doesn't tell Wine that the button was let go. So Wine believed that it is still pressed, until the next click. A program that looks at the button believes that something is being dragged.
 And the server of Wine raises the window under the mouse only while no button is pressed.

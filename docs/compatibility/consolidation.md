@@ -35,6 +35,7 @@ A21 and A22, pr14-core-7 for Inventor. **One combined build on 11.23 that keeps 
 | step3-edge | as step3 | as -7 | as step3-fit, and win32u-padded-border | the edges of AutoCAD, 2026-12-28: five of eight work |
 | step4 | as step3 | as -7 | as step3-edge, and winewayland-window-on-screen and winewayland-client-clip | the other three edges, and the graphics that stand out of the window: both right in AutoCAD, 2026-12-28 |
 | step5 | as step3 | as -7 | as step4, and winewayland-release-after-drag and winewayland-dialog-parent | the button after dragging, and the dialogs that go behind: both right, 2026-12-28 |
+| step6 | as step3 | as -7 | as step5, with -v2 of window-on-screen, client-clip, release-after-drag and dialog-parent, and winewayland-window-info | the [answers to the review of step5](review-step5.md). Not run in a CAD program yet |
 
 **None of them is the combined build.** pr14-core-7 has 3 of the 22 AutoCAD patches, and the released
 winewayland-client-subsurface-zorder v3 is taken out of it, because B02 and B03 change the same functions. AutoCAD is expected
@@ -95,7 +96,7 @@ Agreed on 2026-12-27. Each step is built and tested by itself, and gets worse th
 | 5 | **Owned windows**: popups from B04 with nearest-visible-owner-v3, dialogs with a caption | the dialog has a [reproducer](../wine-repro/winewayland-dialog-owner/README.md) and a [patch](../../patches/candidates/winewayland-dialog-parent/README.md), **right in Inventor with step5**: as on Windows in each case with an owner |
 | 6 | **Maximized size, DPI, dragging the edges**, from B10. No size given by hand | taken forward, it is all that is left in AutoCAD. [Two wrong answers of Wine found](../wine-repro/winewayland-window-edges/README.md), a trial for each. **The strip at the bottom is gone** (2026-12-27). A third, graphics beside their place, is corrected in step3-fit. The edges: five of eight with step3-edge, the others [need the position of the window](../../patches/candidates/winewayland-window-on-screen/README.md): **all of them work with step4** |
 | 7 | **All tests** on KDE/AMD and Hyprland/NVIDIA, both programs | |
-| 8 | **Review of the whole series** by somebody who did not write it | [asked](review-request-step5.md) for the patches of steps 4 to 6 |
+| 8 | **Review of the whole series** by somebody who did not write it | done for steps 4 to 6: [R79 to R92, answers and roadmap](review-step5.md). step6 has the corrections and needs a second reading |
 | 9 | **Wine 12.0**, and the tests again. Only then patches/series and a release | |
 
 B07, B08, B09, B13 are in the base already.
