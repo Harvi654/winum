@@ -28,7 +28,8 @@ jobs:
         # Run 52180808759 built step3-edge. step4: step3-edge, and the graphics are cut at the edges of their parents, and a window comes back on the screen when the pointer finds it outside.
         # Run 52213985445 built step4. step5: step4, and the button is released after a window was dragged, and a dialog stays above its owner.
         # Run 52306244522 built step5. step6: step5 after the twelfth review: three patches in a newer version, and win32u is asked about a window before the lock of the driver is taken.
-        variant: [step6]
+        # Run 52361427956 built step6. step7: the frame is set as Windows sets it, win32u-padded-border-v2.
+        variant: [step7]
     runs-on: ubuntu-24.04
     container: archlinux:base-devel
     timeout-minutes: 340
@@ -98,7 +99,7 @@ jobs:
               cat patches/candidates/"$candidate"/series >> trial/series
             done
           fi
-          if [[ $VARIANT == pr14-core-9 || $VARIANT == step3* || $VARIANT == step[456] ]]; then
+          if [[ $VARIANT == pr14-core-9 || $VARIANT == step3* || $VARIANT == step[4567] ]]; then
             for candidate in winewayland-client-surface-order winewayland-gl-hidden-swap; do
               cp patches/candidates/"$candidate"/*.patch trial/
               cat patches/candidates/"$candidate"/series >> trial/series
@@ -111,20 +112,22 @@ jobs:
               cat patches/candidates/"$candidate"/series >> trial/series
             done
           fi
-          if [[ $VARIANT == step3-* || $VARIANT == step[456] ]]; then
+          if [[ $VARIANT == step3-* || $VARIANT == step[4567] ]]; then
             for candidate in explorer-taskbar-not-hidden uxtheme-composition-active; do
               if [[ $VARIANT == step3-bar && $candidate == uxtheme-composition-active ]]; then continue; fi
               cp patches/candidates/"$candidate"/*.patch trial/
               cat patches/candidates/"$candidate"/series >> trial/series
             done
           fi
-          if [[ $VARIANT == step3-fit || $VARIANT == step3-edge || $VARIANT == step[456] ]]; then
+          if [[ $VARIANT == step3-fit || $VARIANT == step3-edge || $VARIANT == step[4567] ]]; then
             cp patches/candidates/winewayland-crop-moves-clients/*.patch trial/
             cat patches/candidates/winewayland-crop-moves-clients/series >> trial/series
           fi
-          if [[ $VARIANT == step3-edge || $VARIANT == step[456] ]]; then
-            cp patches/candidates/win32u-padded-border/*.patch trial/
-            cat patches/candidates/win32u-padded-border/series >> trial/series
+          if [[ $VARIANT == step3-edge || $VARIANT == step[4567] ]]; then
+            candidate=win32u-padded-border
+            if [[ $VARIANT == step7 ]]; then candidate=win32u-padded-border-v2; fi
+            cp patches/candidates/"$candidate"/*.patch trial/
+            cat patches/candidates/"$candidate"/series >> trial/series
           fi
           if [[ $VARIANT == step[45] ]]; then
             for candidate in winewayland-window-on-screen winewayland-client-clip; do
@@ -138,7 +141,7 @@ jobs:
               cat patches/candidates/"$candidate"/series >> trial/series
             done
           fi
-          if [[ $VARIANT == step6 ]]; then
+          if [[ $VARIANT == step[67] ]]; then
             for candidate in winewayland-window-on-screen-v2 winewayland-client-clip-v2 winewayland-release-after-drag-v2 winewayland-dialog-parent-v2 winewayland-window-info; do
               cp patches/candidates/"$candidate"/*.patch trial/
               cat patches/candidates/"$candidate"/series >> trial/series
