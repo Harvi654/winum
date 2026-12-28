@@ -1,0 +1,25 @@
+overlapped setredraw false+true: visible 1 style_visible 1
+overlapped setredraw false+true: top update rect 1 (0,0)-(292,166)
+overlapped setredraw false+true: child update rect 1 (0,0)-(100,60)
+overlapped setredraw false+true: messages before pump: paint top 0 child 0 erase 0 ncpaint 0
+overlapped setredraw false+true: after pump: paint top 1 child 1 erase 1 ncpaint 1
+overlapped setredraw true: visible 1 style_visible 1
+overlapped setredraw true: top update rect 1 (0,0)-(292,166)
+overlapped setredraw true: child update rect 1 (0,0)-(100,60)
+overlapped setredraw true: messages before pump: paint top 0 child 0 erase 0 ncpaint 0
+overlapped setredraw true: after pump: paint top 1 child 1 erase 1 ncpaint 1
+overlapped setwindowlong visible: visible 1 style_visible 1
+overlapped setwindowlong visible: top update rect 1 (0,0)-(292,166)
+overlapped setwindowlong visible: child update rect 1 (0,0)-(100,60)
+overlapped setwindowlong visible: messages before pump: paint top 0 child 0 erase 0 ncpaint 0
+overlapped setwindowlong visible: after pump: paint top 1 child 1 erase 1 ncpaint 1
+visible overlapped setredraw false+true: visible 1 style_visible 1
+visible overlapped setredraw false+true: top update rect 0 (0,0)-(0,0)
+visible overlapped setredraw false+true: child update rect 0 (0,0)-(0,0)
+visible overlapped setredraw false+true: messages before pump: paint top 0 child 0 erase 0 ncpaint 0
+visible overlapped setredraw false+true: after pump: paint top 0 child 0 erase 0 ncpaint 0
+popup setredraw false+true: visible 1 style_visible 1
+popup setredraw false+true: top update rect 1 (0,0)-(294,168)
+popup setredraw false+true: child update rect 1 (0,0)-(100,60)
+popup setredraw false+true: messages before pump: paint top 0 child 0 erase 0 ncpaint 0
+popup setredraw false+true: after pump: paint top 1 child 1 erase 1 ncpaint 1
