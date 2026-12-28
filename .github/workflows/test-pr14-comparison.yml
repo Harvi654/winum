@@ -96,7 +96,7 @@ jobs:
               cat patches/candidates/"$candidate"/series >> trial/series
             done
           fi
-          if [[ $VARIANT == pr14-core-9 || $VARIANT == step3* ]]; then
+          if [[ $VARIANT == pr14-core-9 || $VARIANT == step3* || $VARIANT == step4 ]]; then
             for candidate in winewayland-client-surface-order winewayland-gl-hidden-swap; do
               cp patches/candidates/"$candidate"/*.patch trial/
               cat patches/candidates/"$candidate"/series >> trial/series
