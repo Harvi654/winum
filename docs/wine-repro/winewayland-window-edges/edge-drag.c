@@ -1,6 +1,7 @@
 /* Can a window be made larger by dragging each of its edges and corners?
  *
- * edge-drag.exe [standard | own | asked]    standard: frame of the system. own: the program draws its frame, 4 points left, right and bottom, none on top
+ * edge-drag.exe [standard | own | asked] [X Y]    X Y: where the window is for the program, 200 200 without
+ *                                           standard: frame of the system. own: the program draws its frame, 4 points left, right and bottom, none on top
  *                                           asked: the same, with iPaddedBorderWidth of the system in the place of 4, and the system finds the edges. Only three can be dragged
  *
  * edge-drag.py holds the mouse. For each edge the program prints where to press, waits, and prints how the size has changed.
@@ -68,7 +69,7 @@ int main(int argc, char **argv)
     static const char *names[] = {"left", "top", "right", "bottom", "top left", "top right", "bottom left", "bottom right"};
     static const int dirs[][2] = {{-1, 0}, {0, -1}, {1, 0}, {0, 1}, {-1, -1}, {1, -1}, {-1, 1}, {1, 1}};
     WNDCLASSA wc = {CS_HREDRAW | CS_VREDRAW, proc, 0, 0, GetModuleHandleA(NULL), 0, LoadCursorA(0, (const char *)IDC_ARROW), CreateSolidBrush(RGB(0, 0, 200)), 0, "edge-drag"};
-    int i, bad = 0;
+    int i, bad = 0, x = argc > 3 ? atoi(argv[2]) : 200, y = argc > 3 ? atoi(argv[3]) : 200;
     HWND hwnd;
 
     asked = argc > 1 && !strcmp(argv[1], "asked");
@@ -81,12 +82,12 @@ int main(int argc, char **argv)
         printf("iBorderWidth=%d iPaddedBorderWidth=%d SM_CXFRAME=%d SM_CXPADDEDBORDER=%d\n", ncm.iBorderWidth, side, GetSystemMetrics(SM_CXFRAME), GetSystemMetrics(92));
     }
     RegisterClassA(&wc);
-    hwnd = CreateWindowA("edge-drag", "edge-drag", WS_OVERLAPPEDWINDOW | WS_VISIBLE, 200, 200, 400, 300, 0, 0, 0, 0);
+    hwnd = CreateWindowA("edge-drag", "edge-drag", WS_OVERLAPPEDWINDOW | WS_VISIBLE, x, y, 400, 300, 0, 0, 0, 0);
     for (i = 0; i < 8; i++)
     {
         RECT before, after, client;
 
-        SetWindowPos(hwnd, 0, 0, 0, 400, 300, SWP_NOMOVE | SWP_NOZORDER | SWP_FRAMECHANGED);
+        SetWindowPos(hwnd, 0, x, y, 400, 300, SWP_NOZORDER | SWP_FRAMECHANGED);
         GetWindowRect(hwnd, &before);
         GetClientRect(hwnd, &client);
         MapWindowPoints(hwnd, 0, (POINT *)&client, 2);

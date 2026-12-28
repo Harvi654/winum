@@ -1,0 +1,637 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] winewayland: Cut client surfaces where other windows cut them.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted upstream.
+For krokosik's pull request 14. Takes the place of the AutoCAD patches A02, A03, A10 and A11 (Codex).
+
+Windows cuts a child window at the edges of its parents. A Wayland subsurface isn't cut by its parent. When
+a window was made smaller, the graphics of its children stood out of it until they were drawn again, and
+those of a hidden page below them too.
+
+The driver already asked the server for the visible region of the window, and only looked whether it was
+empty (krokosik). Now the box around it is used: the viewport shows this part of the buffer. The region is
+cut by all parents and by siblings, for windows of other processes too, and not by the screen.
+
+A part outside of the buffer is a protocol error that ends the program, so the size of the buffer has to be
+known for every commit. The host commits an image between begin_present and end_present, which are new for
+the drivers. The part is set before for the size of the new image, and other threads don't touch it until the
+end. For OpenGL the size is known when the EGL window hasn't been resized since the last image. If it
+isn't, or the host failed, all of the buffer is shown until it is. Between two images the current one keeps the
+size that it was drawn for, so it is cut and not stretched if the window doesn't draw.
+
+Edges that are cut are rounded inwards when the display is scaled.
+
+Limit: one rectangle. A panel that covers the middle or one corner is still drawn over.
+---
+diff --git a/dlls/win32u/vulkan.c b/dlls/win32u/vulkan.c
+--- a/dlls/win32u/vulkan.c
++++ b/dlls/win32u/vulkan.c
+@@ -155,6 +155,7 @@
+     struct vulkan_swapchain obj;
+     struct surface *surface;
+     VkExtent2D extents;
++    SIZE host_size; /* size of the host images */
+ };
+ 
+ static struct swapchain *swapchain_from_handle( VkSwapchainKHR handle )
+@@ -1943,6 +1944,8 @@
+     vulkan_object_init( &swapchain->obj.obj, host_swapchain );
+     swapchain->surface = surface;
+     swapchain->extents = create_info->imageExtent;
++    swapchain->host_size.cx = create_info_host.imageExtent.width;
++    swapchain->host_size.cy = create_info_host.imageExtent.height;
+     instance->p_insert_object( instance, &swapchain->obj.obj );
+ 
+     *ret = swapchain->obj.client.swapchain;
+@@ -2055,6 +2058,7 @@
+         struct swapchain *swapchain = swapchain_from_handle( client_swapchains[i] );
+         struct surface *surface = swapchain->surface;
+         client_surface_update( surface->client );
++        client_surface_begin_present( surface->client, &swapchain->host_size );
+     }
+ 
+     res = device->p_vkQueuePresentKHR( queue->host.queue, present_info );
+@@ -2066,6 +2070,7 @@
+         struct surface *surface = swapchain->surface;
+         RECT client_rect;
+ 
++        client_surface_end_present( surface->client, swapchain_res >= VK_SUCCESS ? &swapchain->host_size : NULL );
+         client_surface_present( surface->client );
+ 
+         if (swapchain_res < VK_SUCCESS) continue;
+diff --git a/dlls/win32u/win32u_private.h b/dlls/win32u/win32u_private.h
+--- a/dlls/win32u/win32u_private.h
++++ b/dlls/win32u/win32u_private.h
+@@ -357,6 +357,8 @@
+ extern HWND get_taskman_window(void);
+ extern HWND get_client_surface_window( struct client_surface *surface );
+ extern void client_surface_update( struct client_surface *surface );
++extern void client_surface_begin_present( struct client_surface *surface, const SIZE *size );
++extern void client_surface_end_present( struct client_surface *surface, const SIZE *size );
+ extern BOOL client_surface_set_color_space( struct client_surface *surface, VkColorSpaceKHR color_space );
+ extern BOOL client_surface_get_size( struct client_surface *surface, SIZE *virtual_size, SIZE *monitor_size );
+ extern BOOL client_surface_size_changed( struct client_surface *surface );
+diff --git a/dlls/win32u/window.c b/dlls/win32u/window.c
+--- a/dlls/win32u/window.c
++++ b/dlls/win32u/window.c
+@@ -461,6 +461,21 @@
+     pthread_mutex_unlock( &surfaces_lock );
+ }
+ 
++/* for images that aren't given to the host by the driver itself */
++void client_surface_begin_present( struct client_surface *surface, const SIZE *size )
++{
++    pthread_mutex_lock( &surfaces_lock );
++    if (surface->funcs->begin_present) surface->funcs->begin_present( surface, size );
++    pthread_mutex_unlock( &surfaces_lock );
++}
++
++void client_surface_end_present( struct client_surface *surface, const SIZE *size )
++{
++    pthread_mutex_lock( &surfaces_lock );
++    if (surface->funcs->end_present) surface->funcs->end_present( surface, size );
++    pthread_mutex_unlock( &surfaces_lock );
++}
++
+ BOOL client_surface_set_color_space( struct client_surface *surface, VkColorSpaceKHR color_space )
+ {
+     BOOL ret;
+diff --git a/dlls/winewayland.drv/opengl.c b/dlls/winewayland.drv/opengl.c
+--- a/dlls/winewayland.drv/opengl.c
++++ b/dlls/winewayland.drv/opengl.c
+@@ -58,6 +58,8 @@
+     struct wl_surface *frame_surface;   /* wrapper of the client surface, for the queue */
+     struct wl_callback *frame_callback; /* the display has not shown the last frame yet */
+     DWORD frame_requested;
++    SIZE size;                          /* last size of the EGL window */
++    BOOL resized;                       /* the next image may still have another size */
+     BOOL frame_late;                    /* the display doesn't show the surface at the moment */
+ };
+ 
+@@ -182,6 +184,8 @@
+     if (gl->base.stereo) opengl_drawable_map_buffer(&gl->base, GL_FRONT_RIGHT, GL_BACK_RIGHT);
+ 
+     if (!(gl->wl_egl_window = wl_egl_window_create(surface->wl_surface, size.cx, size.cy))) goto err;
++    gl->size = size;
++    gl->resized = TRUE; /* nothing is known until there is an image */
+     if (!(gl->base.surface = funcs->p_eglCreateWindowSurface(egl->display, config, gl->wl_egl_window, attribs))) goto err;
+     set_client_surface(hwnd, surface);
+ 
+@@ -215,7 +219,29 @@
+ 
+     /* Since context_flush is called from operations that may latch the native size,
+      * perform any pending resizes before calling them. */
+-    if (flags & GL_FLUSH_UPDATED) wl_egl_window_resize(gl->wl_egl_window, size.cx, size.cy, 0, 0);
++    if (flags & GL_FLUSH_UPDATED)
++    {
++        if (size.cx != gl->size.cx || size.cy != gl->size.cy) gl->resized = TRUE;
++        gl->size = size;
++        wl_egl_window_resize(gl->wl_egl_window, size.cx, size.cy, 0, 0);
++    }
++}
++
++static void wayland_drawable_swap_buffers(struct wayland_gl_drawable *gl)
++{
++    SIZE size = {0};
++    BOOL ret;
++
++    wayland_client_surface_begin_present(gl->base.client, gl->resized ? NULL : &gl->size);
++    if ((ret = funcs->p_eglSwapBuffers(egl->display, gl->base.surface)))
++    {
++        int width = 0, height = 0;
++        wl_egl_window_get_attached_size(gl->wl_egl_window, &width, &height);
++        size.cx = width;
++        size.cy = height;
++    }
++    gl->resized = size.cx != gl->size.cx || size.cy != gl->size.cy;
++    wayland_client_surface_end_present(gl->base.client, &size);
+ }
+ 
+ static BOOL wayland_drawable_swap(struct opengl_drawable *base)
+@@ -225,7 +251,7 @@
+     if (!base->interval)
+     {
+         client_surface_present(base->client);
+-        funcs->p_eglSwapBuffers(egl->display, gl->base.surface);
++        wayland_drawable_swap_buffers(gl);
+         return TRUE;
+     }
+ 
+@@ -233,7 +259,7 @@
+     wayland_drawable_wait_frame(gl);
+     client_surface_present(base->client);
+     wayland_drawable_request_frame(gl);
+-    funcs->p_eglSwapBuffers(egl->display, gl->base.surface);
++    wayland_drawable_swap_buffers(gl);
+     pthread_mutex_unlock(&gl->frame_mutex);
+ 
+     return TRUE;
+diff --git a/dlls/winewayland.drv/wayland_surface.c b/dlls/winewayland.drv/wayland_surface.c
+--- a/dlls/winewayland.drv/wayland_surface.c
++++ b/dlls/winewayland.drv/wayland_surface.c
+@@ -28,6 +28,7 @@
+ #include <stdlib.h>
+ #include <unistd.h>
+ 
++#include "ntstatus.h"
+ #include "waylanddrv.h"
+ #include "wine/debug.h"
+ #include "wine/server.h"
+@@ -860,33 +861,185 @@
+ static struct list client_surfaces = LIST_INIT(client_surfaces);
+ 
+ /**********************************************************************
++ *          wayland_client_surface_set_source
++ *
++ * Shows only a part of the buffer, or all of it. Returns whether it has changed.
++ */
++static BOOL wayland_client_surface_set_source(struct wayland_client_surface *client, const wl_fixed_t *source)
++{
++    static const wl_fixed_t all[4];
++
++    if (!source) source = all;
++    if (!memcmp(client->source, source, sizeof(client->source))) return FALSE;
++    memcpy(client->source, source, sizeof(client->source));
++
++    if (source[2])
++        wp_viewport_set_source(client->wp_viewport, source[0], source[1], source[2], source[3]);
++    else
++        wp_viewport_set_source(client->wp_viewport, wl_fixed_from_int(-1), wl_fixed_from_int(-1),
++                               wl_fixed_from_int(-1), wl_fixed_from_int(-1));
++    return TRUE;
++}
++
++/* One direction of the visible part: its place on the surface, and in the buffer. The
++ * edges that are cut are rounded inwards, nothing may be seen beyond them. */
++static void get_visible_part(double scale, int start, int end, int visible_start, int visible_end, int buffer,
++                             LONG *dst_start, LONG *dst_end, wl_fixed_t *src_start, wl_fixed_t *src_size)
++{
++    int max_src = wl_fixed_from_int(buffer), src_end;
++
++    *dst_start = visible_start > start ? ceil(visible_start / scale) : round(start / scale);
++    *dst_end = visible_end < end ? floor(visible_end / scale) : round(end / scale);
++    if (*dst_end <= *dst_start) *dst_end = *dst_start + 1;
++
++    /* The compositor ends the connection if the source isn't inside of the buffer. */
++    *src_start = visible_start > start ? floor((*dst_start * scale - start) / (end - start) * max_src) : 0;
++    src_end = visible_end < end ? floor((*dst_end * scale - start) / (end - start) * max_src) : max_src;
++    *src_start = max(0, min(*src_start, max_src - 1));
++    src_end = max(*src_start + 1, min(src_end, max_src));
++    *src_size = src_end - *src_start;
++}
++
++/**********************************************************************
+  *          wayland_surface_reconfigure_client
+  *
+- * Reconfigures the subsurface covering the client area.
++ * Reconfigures the subsurface covering the client area, or the part of it that
++ * isn't cut by other windows. Subsurfaces are not cut by their parent.
+  */
+ static void wayland_surface_reconfigure_client(struct wayland_surface *surface,
+                                                struct wayland_client_surface *client,
+-                                               const RECT *client_rect)
++                                               const RECT *client_rect, const RECT *visible_rect)
+ {
+-    RECT rect = client_rect ? *client_rect : client->rect;
++    BOOL known = client->buffer_size.cx && client->buffer_size.cy, changed;
+     POINT origin = wayland_surface_content_origin(surface);
++    wl_fixed_t source[4];
++    RECT rect, visible, dst;
++
++    if (client_rect) client->rect = *client_rect;
++    if (visible_rect) client->visible = *visible_rect;
++    /* The size of the image is changing. wayland_client_surface_end_present does it. */
++    if (client_rect && client->presenting) return;
+ 
+     /* The offset of the client area origin relatively to the surface origin. */
++    rect = client->rect;
++    visible = client->visible;
+     OffsetRect(&rect, -origin.x, -origin.y);
+-    rect = map_rect_to_surface(surface, rect);
++    OffsetRect(&visible, -origin.x, -origin.y);
+ 
+-    TRACE("hwnd=%p rect=%s\n", surface->hwnd, wine_dbgstr_rect(&rect));
++    if (known)
++    {
++        /* the current image keeps its size until there is another one */
++        rect.right = rect.left + client->image_size.cx;
++        rect.bottom = rect.top + client->image_size.cy;
++    }
++
++    if (known && !intersect_rect(&visible, &visible, &rect))
++    {
++        /* The window has grown, and the current image has nothing for the part
++         * that is seen. A single point is the least that can be shown. */
++        visible = client->visible;
++        OffsetRect(&visible, -origin.x, -origin.y);
++        dst = map_rect_to_surface(surface, visible);
++        dst.right = dst.left + 1;
++        dst.bottom = dst.top + 1;
++        source[0] = source[1] = 0;
++        source[2] = source[3] = wl_fixed_from_int(1);
++        changed = wayland_client_surface_set_source(client, source);
++    }
++    else if (known && !EqualRect(&visible, &rect))
++    {
++        double scale = surface->window.scale;
++
++        get_visible_part(scale, rect.left, rect.right, visible.left, visible.right, client->buffer_size.cx,
++                         &dst.left, &dst.right, &source[0], &source[2]);
++        get_visible_part(scale, rect.top, rect.bottom, visible.top, visible.bottom, client->buffer_size.cy,
++                         &dst.top, &dst.bottom, &source[1], &source[3]);
++        changed = wayland_client_surface_set_source(client, source);
++    }
++    else
++    {
++        dst = map_rect_to_surface(surface, rect);
++        changed = wayland_client_surface_set_source(client, NULL);
++    }
++
++    TRACE("hwnd=%p rect=%s visible=%s dst=%s\n", surface->hwnd, wine_dbgstr_rect(&rect),
++          wine_dbgstr_rect(&visible), wine_dbgstr_rect(&dst));
+ 
+     /* The stacking order is set by wayland_restack_client_surfaces. */
+     if (client->wl_subsurface)
+-        wl_subsurface_set_position(client->wl_subsurface, rect.left, rect.top);
++        wl_subsurface_set_position(client->wl_subsurface, dst.left, dst.top);
++    client->position.x = dst.left;
++    client->position.y = dst.top;
+ 
+-    if (rect.left != rect.right && rect.top != rect.bottom)
+-        wp_viewport_set_destination(client->wp_viewport, rect.right - rect.left, rect.bottom - rect.top);
+-    else /* We can't have a 0x0 destination, use 1x1 instead. */
+-        wp_viewport_set_destination(client->wp_viewport, 1, 1);
++    /* We can't have a 0x0 destination, use 1x1 instead. */
++    if (dst.left == dst.right || dst.top == dst.bottom) SetRect(&dst, 0, 0, 1, 1);
++    if (client->destination.cx != dst.right - dst.left || client->destination.cy != dst.bottom - dst.top)
++    {
++        client->destination.cx = dst.right - dst.left;
++        client->destination.cy = dst.bottom - dst.top;
++        wp_viewport_set_destination(client->wp_viewport, client->destination.cx, client->destination.cy);
++        changed = TRUE;
++    }
+ 
+-    if (client_rect) client->rect = *client_rect;
++    /* While a new image is given to the surface, its commit takes this along.
++     * Otherwise nothing else would commit it if the window doesn't draw. */
++    if (changed && known && !client->presenting) wl_surface_commit(client->wl_surface);
++}
++
++/* Called with the win_data mutex held. */
++static void wayland_client_surface_reconfigure(struct wayland_client_surface *client)
++{
++    struct wayland_win_data *data = client->toplevel ? wayland_win_data_get(client->toplevel) : NULL;
++
++    if (data && data->wayland_surface && client->wl_subsurface && client->toplevel_id == data->wayland_surface->id)
++    {
++        POINT old = client->position;
++
++        wayland_surface_reconfigure_client(data->wayland_surface, client, NULL, NULL);
++        /* the position belongs to the state of the parent */
++        if (client->position.x != old.x || client->position.y != old.y)
++            wl_surface_commit(data->wayland_surface->wl_surface);
++    }
++    else if (wayland_client_surface_set_source(client, NULL) && !client->presenting)
++        wl_surface_commit(client->wl_surface);
++
++    if (data) wayland_win_data_release(data);
++}
++
++/**********************************************************************
++ *          wayland_client_surface_begin_present
++ *
++ * The host is going to commit an image to the surface. The part of it that is shown is
++ * set before, and not touched until wayland_client_surface_end_present, as it has to fit
++ * the size of the buffer with every commit.
++ */
++void wayland_client_surface_begin_present(struct client_surface *client, const SIZE *size)
++{
++    static const SIZE unknown;
++    struct wayland_client_surface *surface = impl_from_client_surface(client);
++
++    wayland_win_data_lock();
++    surface->presenting = TRUE;
++    surface->buffer_size = size ? *size : unknown;
++    surface->image_size.cx = surface->rect.right - surface->rect.left;
++    surface->image_size.cy = surface->rect.bottom - surface->rect.top;
++    wayland_client_surface_reconfigure(surface);
++    wayland_win_data_unlock();
++}
++
++/**********************************************************************
++ *          wayland_client_surface_end_present
++ */
++void wayland_client_surface_end_present(struct client_surface *client, const SIZE *size)
++{
++    static const SIZE unknown;
++    struct wayland_client_surface *surface = impl_from_client_surface(client);
++
++    wayland_win_data_lock();
++    surface->presenting = FALSE;
++    surface->buffer_size = size ? *size : unknown;
++    wayland_client_surface_reconfigure(surface);
++    wayland_win_data_unlock();
+ }
+ 
+ /**********************************************************************
+@@ -901,7 +1054,7 @@
+ 
+     LIST_FOR_EACH_ENTRY(client, &client_surfaces, struct wayland_client_surface, entry)
+         if (client->wl_subsurface && client->toplevel == surface->hwnd && client->toplevel_id == surface->id)
+-            wayland_surface_reconfigure_client(surface, client, NULL);
++            wayland_surface_reconfigure_client(surface, client, NULL, NULL);
+ }
+ 
+ /**********************************************************************
+@@ -1435,7 +1588,7 @@
+     if ((data = wayland_win_data_get(client->hwnd)))
+     {
+         if (data->client_surface == surface) data->client_surface = NULL;
+-        wayland_client_surface_attach(surface, NULL, NULL);
++        wayland_client_surface_attach(surface, NULL, NULL, NULL);
+         wayland_win_data_release(data);
+     }
+ }
+@@ -1444,43 +1597,83 @@
+  *          wayland_client_surface_is_shown
+  *
+  * Checks whether the client area of a window drawn through a client
+- * surface can be seen. A child window covered by its siblings, or by the
+- * siblings of one of its ancestors, has an empty visible region; its
+- * subsurface would otherwise be drawn over them.
+- */
+-BOOL wayland_client_surface_is_shown(HWND hwnd, HWND toplevel)
+-{
+-    BOOL shown = TRUE;
+-    RECT box;
+-    HRGN rgn;
+-    HDC hdc;
++ * surface can be seen, and which part of it. A child window is cut by its
++ * parents, siblings, and the siblings of its parents; its subsurface would
++ * otherwise be drawn over them. rect is the client area in the toplevel,
++ * visible the box around the part that is seen.
++ */
++BOOL wayland_client_surface_is_shown(HWND hwnd, HWND toplevel, const RECT *rect, RECT *visible)
++{
++    RECT buffer[64], *rects = buffer, client = {0}, box = {0};
++    data_size_t size = sizeof(buffer);
++    UINT status, i, count = 0, flags = 0;
+ 
++    *visible = *rect;
+     if (!toplevel || !NtUserIsWindowVisible(hwnd)) return FALSE;
+     /* toplevels are not clipped by each other, the compositor stacks them */
+     if (hwnd == toplevel) return TRUE;
+ 
+-    if (!(hdc = NtUserGetDCEx(hwnd, 0, DCX_CACHE | DCX_USESTYLE))) return TRUE;
+-    if ((rgn = NtGdiCreateRectRgn(0, 0, 0, 0)))
++    if (NtUserGetWindowLongW(hwnd, GWL_STYLE) & WS_CLIPCHILDREN) flags |= DCX_CLIPCHILDREN;
++    for (;;)
+     {
+-        if (NtGdiGetRandomRgn(hdc, rgn, SYSRGN) == 1 && NtGdiGetRgnBox(rgn, &box) == NULLREGION)
+-            shown = FALSE;
+-        NtGdiDeleteObjectApp(rgn);
++        SERVER_START_REQ(get_visible_region)
++        {
++            req->window = wine_server_user_handle(hwnd);
++            req->flags = flags;
++            wine_server_set_reply(req, rects, size);
++            if (!(status = wine_server_call(req)))
++            {
++                count = wine_server_reply_size(reply) / sizeof(RECT);
++                client = wine_server_get_rect(reply->win_rect);
++            }
++            else size = reply->total_size;
++        }
++        SERVER_END_REQ;
++
++        if (status != STATUS_BUFFER_OVERFLOW) break;
++        if (rects != buffer) free(rects);
++        if (!(rects = malloc(size))) return TRUE;
++    }
++
++    if (!status)
++    {
++        if (count) box = rects[0];
++        for (i = 1; i < count; i++)
++        {
++            box.left = min(box.left, rects[i].left);
++            box.top = min(box.top, rects[i].top);
++            box.right = max(box.right, rects[i].right);
++            box.bottom = max(box.bottom, rects[i].bottom);
++        }
++        if (!intersect_rect(&box, &box, &client)) SetRectEmpty(&box);
++        else
++        {
++            /* the server has the size in the DPI of the window */
++            double x = (double)(rect->right - rect->left) / (client.right - client.left);
++            double y = (double)(rect->bottom - rect->top) / (client.bottom - client.top);
++            visible->left = rect->left + round((box.left - client.left) * x);
++            visible->right = rect->left + round((box.right - client.left) * x);
++            visible->top = rect->top + round((box.top - client.top) * y);
++            visible->bottom = rect->top + round((box.bottom - client.top) * y);
++        }
+     }
+-    NtUserReleaseDC(hwnd, hdc);
++    if (rects != buffer) free(rects);
+ 
+-    TRACE("hwnd=%p toplevel=%p shown=%d\n", hwnd, toplevel, shown);
+-    return shown;
++    TRACE("hwnd=%p toplevel=%p client=%s box=%s visible=%s\n", hwnd, toplevel, wine_dbgstr_rect(&client),
++          wine_dbgstr_rect(&box), wine_dbgstr_rect(visible));
++    return status || !IsRectEmpty(&box);
+ }
+ 
+ static void wayland_client_surface_update(struct client_surface *client)
+ {
+     struct wayland_client_surface *surface = impl_from_client_surface(client);
+     HWND hwnd = client->hwnd, toplevel = client->toplevel;
++    RECT visible_rect;
+     BOOL visible;
+ 
+     TRACE("%s\n", debugstr_client_surface(client));
+ 
+-    visible = wayland_client_surface_is_shown(hwnd, toplevel);
++    visible = wayland_client_surface_is_shown(hwnd, toplevel, &client->monitor_rect, &visible_rect);
+ 
+     wayland_win_data_lock();
+     if (client->order_changed) wayland_stacking_changed();
+@@ -1490,11 +1683,11 @@
+ 
+     if (toplevel && visible)
+     {
+-        wayland_client_surface_attach(surface, toplevel, &client->monitor_rect);
++        wayland_client_surface_attach(surface, toplevel, &client->monitor_rect, &visible_rect);
+         wayland_restack_client_surfaces(toplevel);
+     }
+     else
+-        wayland_client_surface_attach(surface, NULL, NULL);
++        wayland_client_surface_attach(surface, NULL, NULL, NULL);
+ }
+ 
+ static void wayland_client_surface_present(struct client_surface *client, HDC hdc)
+@@ -1531,7 +1724,7 @@
+     LIST_FOR_EACH_ENTRY(other, &client_surfaces, struct wayland_client_surface, entry)
+     {
+         if (other == surface || other->client.hwnd != hwnd) continue;
+-        if (other->wl_subsurface) wayland_client_surface_attach(other, NULL, NULL);
++        if (other->wl_subsurface) wayland_client_surface_attach(other, NULL, NULL, NULL);
+     }
+     wayland_win_data_unlock();
+     if (!surface->wl_subsurface) wayland_client_surface_update(client);
+@@ -1584,6 +1777,8 @@
+     .update = wayland_client_surface_update,
+     .present = wayland_client_surface_present,
+     .set_color_space = wayland_client_surface_set_color_space,
++    .begin_present = wayland_client_surface_begin_present,
++    .end_present = wayland_client_surface_end_present,
+ };
+ 
+ struct wayland_client_surface *impl_from_client_surface(struct client_surface *client)
+@@ -1638,7 +1833,7 @@
+     return NULL;
+ }
+ 
+-void wayland_client_surface_attach(struct wayland_client_surface *client, HWND toplevel, const RECT *rect)
++void wayland_client_surface_attach(struct wayland_client_surface *client, HWND toplevel, const RECT *rect, const RECT *visible)
+ {
+     struct wayland_win_data *toplevel_data = NULL;
+     struct wayland_surface *surface = NULL;
+@@ -1681,7 +1876,7 @@
+ 
+     if (surface)
+     {
+-        wayland_surface_reconfigure_client(surface, client, rect);
++        wayland_surface_reconfigure_client(surface, client, rect, visible);
+         /* Commit to apply subsurface positioning. */
+         wl_surface_commit(surface->wl_surface);
+     }
+diff --git a/dlls/winewayland.drv/waylanddrv.h b/dlls/winewayland.drv/waylanddrv.h
+--- a/dlls/winewayland.drv/waylanddrv.h
++++ b/dlls/winewayland.drv/waylanddrv.h
+@@ -261,7 +261,14 @@
+     UINT64 presented;   /* serial of its last present, 0 if none */
+     HWND toplevel;
+     unsigned int toplevel_id; /* id of the wayland_surface the subsurface was made for */
+-    RECT rect;
++    RECT rect;          /* client area of the window */
++    RECT visible;       /* the part of it that parents, siblings and children leave */
++    SIZE image_size;    /* size of the client area when the current image was drawn */
++    SIZE buffer_size;   /* size of the buffer with the current image, 0 when it isn't known */
++    BOOL presenting;    /* another image is being given to the surface */
++    POINT position;     /* what was last asked for: position of the subsurface, */
++    SIZE destination;   /* size, */
++    wl_fixed_t source[4]; /* and part of the buffer, 0 for all of it */
+     struct wl_surface *wl_surface;
+     struct wl_subsurface *wl_subsurface;
+     struct wp_viewport *wp_viewport;
+@@ -366,8 +373,10 @@
+ POINT map_point_to_surface(struct wayland_surface *surface, POINT point);
+ RECT map_rect_from_surface(struct wayland_surface *surface, RECT rect);
+ POINT map_point_from_surface(struct wayland_surface *surface, POINT point);
+-void wayland_client_surface_attach(struct wayland_client_surface *client, HWND toplevel, const RECT *rect);
+-BOOL wayland_client_surface_is_shown(HWND hwnd, HWND toplevel);
++void wayland_client_surface_attach(struct wayland_client_surface *client, HWND toplevel, const RECT *rect, const RECT *visible);
++BOOL wayland_client_surface_is_shown(HWND hwnd, HWND toplevel, const RECT *rect, RECT *visible);
++void wayland_client_surface_begin_present(struct client_surface *client, const SIZE *size);
++void wayland_client_surface_end_present(struct client_surface *client, const SIZE *size);
+ struct wl_surface *wayland_client_surface_stack(struct wayland_surface *surface, HWND hwnd, struct wl_surface *below);
+ void wayland_surface_set_title(struct wayland_surface *surface, LPCWSTR title);
+ void wayland_surface_assign_icon(struct wayland_surface *surface);
+diff --git a/dlls/winewayland.drv/window.c b/dlls/winewayland.drv/window.c
+--- a/dlls/winewayland.drv/window.c
++++ b/dlls/winewayland.drv/window.c
+@@ -1350,27 +1350,27 @@
+ void set_client_surface(HWND hwnd, struct wayland_client_surface *new_client)
+ {
+     HWND toplevel = new_client->client.toplevel;
+-    RECT rect = new_client->client.monitor_rect;
++    RECT rect = new_client->client.monitor_rect, visible_rect;
+     struct wayland_client_surface *old_client;
+     struct wayland_win_data *data;
+     BOOL visible, changed;
+ 
+     /* ownership is shared with the callers, the last caller to release
+      * its reference will also destroy it and clear our pointer. */
+-    visible = wayland_client_surface_is_shown(hwnd, toplevel);
++    visible = wayland_client_surface_is_shown(hwnd, toplevel, &rect, &visible_rect);
+     if (!(data = wayland_win_data_get(hwnd))) return;
+ 
+     if ((changed = new_client != data->client_surface))
+     {
+         if ((old_client = data->client_surface))
+-            wayland_client_surface_attach(old_client, NULL, NULL);
++            wayland_client_surface_attach(old_client, NULL, NULL, NULL);
+ 
+         if ((data->client_surface = new_client))
+         {
+             if (toplevel && visible)
+-                wayland_client_surface_attach(new_client, toplevel, &rect);
++                wayland_client_surface_attach(new_client, toplevel, &rect, &visible_rect);
+             else
+-                wayland_client_surface_attach(new_client, NULL, NULL);
++                wayland_client_surface_attach(new_client, NULL, NULL, NULL);
+         }
+         wayland_stacking_changed();
+     }
+diff --git a/include/wine/gdi_driver.h b/include/wine/gdi_driver.h
+--- a/include/wine/gdi_driver.h
++++ b/include/wine/gdi_driver.h
+@@ -224,7 +224,7 @@
+ };
+ 
+ /* increment this when you change the DC function table */
+-#define WINE_GDI_DRIVER_VERSION 111
++#define WINE_GDI_DRIVER_VERSION 112
+ 
+ #define GDI_PRIORITY_NULL_DRV        0  /* null driver */
+ #define GDI_PRIORITY_FONT_DRV      100  /* any font driver */
+@@ -265,6 +265,9 @@
+     void (*present)( struct client_surface *surface, HDC hdc );
+     /* try to set the client surface color space directly for vulkan pass-through */
+     BOOL (*set_color_space)( struct client_surface *surface, VkColorSpaceKHR color_space );
++    /* an image is given to the host for the surface between the two calls, size is NULL when it isn't known or failed */
++    void (*begin_present)( struct client_surface *surface, const SIZE *size );
++    void (*end_present)( struct client_surface *surface, const SIZE *size );
+ };
+ 
+ struct client_surface

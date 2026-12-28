@@ -1,19 +1,19 @@
 # The frame of a window has its padding
 
-Status: **trial**, not finished. Not in patches/series. In step3-edge.
+Status: **trial**, not finished. Not in patches/series. In step3-edge and step4. **It was the right number (2026-12-28):** the right and the lower edge of AutoCAD can be dragged now. The three that can't have [another reason](../winewayland-window-on-screen/README.md).
 
 In plain words: Windows makes the edge of a window from 1 point of border and 4 points of padding, and tells a program both numbers. Wine said that the padding is 0. AutoCAD draws its window itself and seems to leave just the padding free for the mouse. That was nothing.
 
 ## Why this one
 
 [AutoCAD's calls](../../../docs/wine-repro/winewayland-window-edges/README.md#what-autocad-asks) while it calculates the frame of its restored window are three: IsZoomed(), SPI_GETNONCLIENTMETRICS and SM_CYCAPTION. On Windows it leaves 4, 0, 4, 4 free, in Wine 0, 0, 0, 0, also with a border of 5.
-4 is what [Windows](../../../docs/wine-repro/windows-measure-frame-2026-12-27/README.md) has as iPaddedBorderWidth. **That AutoCAD takes this number is a conclusion**, until it was run.
+4 is what [Windows](../../../docs/wine-repro/windows-measure-frame-2026-12-27/README.md) has as iPaddedBorderWidth. That AutoCAD takes this number was a conclusion, the run of step3-edge confirms it.
 
 ## What it changes
 
 - PaddedBorderWidth is 4 at 96 DPI if the registry has nothing else. **Every sizing frame in Wine becomes 8 wide instead of 4**, as on Windows. There 7 of them can't be seen, in Wine they can: windows whose frame Wine draws look thicker.
 - A program made for Windows 6.0 or later gets border 1 and padding 4, SM_CXFRAME 4 and SM_CXPADDEDBORDER 4. An older one 5 and 0, 8 and 0. SystemParametersInfoForDpi() and GetSystemMetricsForDpi() give 1, 4, 4 and 4 to both.
-- `BorderWidth=5`, which l4.sh set for AutoCAD, isn't needed. l4.sh doesn't set it for step3-edge.
+- `BorderWidth=5`, which l4.sh set for AutoCAD, isn't needed. l4.sh doesn't set it for step3-edge and step4.
 
 ## Measured in the container
 

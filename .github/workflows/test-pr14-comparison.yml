@@ -25,7 +25,8 @@ jobs:
         # Run 52172222930 built step3-fit. step3-edge: step3-fit, and the padding of the frame, for the edges of AutoCAD. Run 52175269681 was stopped, the padding began with the wrong version of Windows there.
         # Run 52162003056 built step3-bar and step3-frame. step3-fit: step3-frame, and the graphics stay in their place when the window is maximized.
         # step3-bar: step3, and no taskbar that hides itself. step3-frame: that, and IsCompositionActive(). For the strip and the edges of AutoCAD.
-        variant: [step3-edge]
+        # Run 52180808759 built step3-edge. step4: step3-edge, and the graphics are cut at the edges of their parents, and a window comes back on the screen when the pointer finds it outside.
+        variant: [step4]
     runs-on: ubuntu-24.04
     container: archlinux:base-devel
     timeout-minutes: 340
@@ -108,20 +109,26 @@ jobs:
               cat patches/candidates/"$candidate"/series >> trial/series
             done
           fi
-          if [[ $VARIANT == step3-* ]]; then
+          if [[ $VARIANT == step3-* || $VARIANT == step4 ]]; then
             for candidate in explorer-taskbar-not-hidden uxtheme-composition-active; do
               if [[ $VARIANT == step3-bar && $candidate == uxtheme-composition-active ]]; then continue; fi
               cp patches/candidates/"$candidate"/*.patch trial/
               cat patches/candidates/"$candidate"/series >> trial/series
             done
           fi
-          if [[ $VARIANT == step3-fit || $VARIANT == step3-edge ]]; then
+          if [[ $VARIANT == step3-fit || $VARIANT == step3-edge || $VARIANT == step4 ]]; then
             cp patches/candidates/winewayland-crop-moves-clients/*.patch trial/
             cat patches/candidates/winewayland-crop-moves-clients/series >> trial/series
           fi
-          if [[ $VARIANT == step3-edge ]]; then
+          if [[ $VARIANT == step3-edge || $VARIANT == step4 ]]; then
             cp patches/candidates/win32u-padded-border/*.patch trial/
             cat patches/candidates/win32u-padded-border/series >> trial/series
+          fi
+          if [[ $VARIANT == step4 ]]; then
+            for candidate in winewayland-window-on-screen winewayland-client-clip; do
+              cp patches/candidates/"$candidate"/*.patch trial/
+              cat patches/candidates/"$candidate"/series >> trial/series
+            done
           fi
           sed -i 's|wine_apply_patches "\$SRC" "\$HERE/patches"|wine_apply_patches "$SRC" "$HERE/trial"|' scripts/build-wine.sh
           grep -F 'wine_apply_patches "$SRC" "$HERE/trial"' scripts/build-wine.sh

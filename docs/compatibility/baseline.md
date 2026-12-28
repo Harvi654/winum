@@ -65,6 +65,7 @@ DirectX 12, then the same as in the runs before.
 | AutoCAD | step3-bar, step3-frame | 2026-12-27 | the strip at the bottom is **gone**, the rest as step3. Both the same. For the first minutes a white strip at the right at times, or the Start page beside its place. White for a moment when maximized. The edges can't be dragged, the cursor changed at a few places |
 | Inventor | acad | | not run |
 | Inventor | pr14-core-7 | 2026-12-27 | sessions before this list, DirectX 12: Home, rectangle, Finish Sketch, menus right. Dialogs go behind, white strip, edges don't move, the first click after New only wakes the window |
+| AutoCAD | step3-edge | 2026-12-28 | the right and the lower edge and three corners can be dragged. **The left edge, the left upper corner and the upper edge can't.** While dragging, the drawing and the Start page stand out of the window. Maximize, restore, Home and drawing, and the rest: ok. The graphics driver wasn't written down |
 | Inventor | **step3** | 2026-12-27 | ok, DirectX 12 |
 
 What step3 has over pr14-core-7 is the order, the wait with a limit, A04, A15, A16, A20, A21 and A22. Which of them ends the standing still wasn't separated. menu A and the command line are covered windows that draw, so the wait is the first suspect **[?]**.
