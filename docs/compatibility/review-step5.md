@@ -87,6 +87,9 @@ KDE Plasma on Wayland, AMD. No BorderWidth set by hand. The graphics driver of t
 
 The menu isn't new in step7: the two parts that cause it are in all builds since pr14-core-7.
 
+step8 in Inventor, 2026-12-28, by a video: the menu was opened in many places. New to see were a white line at the bottom at every click with the right button and three white flashes, [corrected in step9, not confirmed yet](../../patches/candidates/win32u-layered-first-picture/README.md).
+The white comes from Wine itself, not from pull request 14. On the way there a third mistake of Wine was found, [an old config acknowledged after a newer one](../../patches/candidates/winewayland-ack-order/README.md).
+
 ### One patch for each responsibility
 
 Not by source file, several of them touch the same one. Sorted before the rebase, joined after it, authors kept.

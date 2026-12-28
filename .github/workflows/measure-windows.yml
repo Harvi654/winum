@@ -13,6 +13,8 @@ on:
       - 'patches/candidates/win32u-padded-border-v2/win32u-padded-border-v2.patch'
       - 'docs/wine-repro/winewayland-cursor-clip/cursor-clip.c'
       - 'docs/wine-repro/winewayland-cursor-clip/run-measure.bat'
+      - 'docs/wine-repro/winewayland-layered-white/layered-part.c'
+      - 'docs/wine-repro/winewayland-layered-white/run-measure.bat'
 permissions:
   contents: read
 jobs:
@@ -80,4 +82,17 @@ jobs:
         with:
           name: windows-measure-clip
           path: dist-clip/
+          if-no-files-found: error
+      - name: Build layered-part
+        run: |
+          mkdir dist-layered
+          for arch in x86_64:64 i686:32; do
+            ${arch%:*}-w64-mingw32-gcc -O2 -Wall -Werror -o dist-layered/layered-part${arch#*:}.exe docs/wine-repro/winewayland-layered-white/layered-part.c -lgdi32
+          done
+          cp docs/wine-repro/winewayland-layered-white/{README.md,run-measure.bat} dist-layered/
+          cd dist-layered && sha256sum * > SHA256SUMS && cat SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: windows-measure-layered
+          path: dist-layered/
           if-no-files-found: error

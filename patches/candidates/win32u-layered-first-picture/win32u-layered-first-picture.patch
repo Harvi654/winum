@@ -1,0 +1,101 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] win32u: Draw a layered window before it gets its surface.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted upstream.
+Made for krokosik's pull request 14, after win32u-ulw-keep-layered-surface.
+
+A new window surface is filled with white. NtUserUpdateLayeredWindow() gave it to the window first and drew into it
+afterwards. In between any thread can flush it, the Wayland driver does when the compositor has configured the window,
+and then the window is shown for a moment as a white rectangle. The part that the program doesn't draw, because its
+window is still without contents or it passes only a dirty rectangle, stayed white and opaque.
+
+Start a layered surface transparent, and draw and set the alpha mask before the window gets the surface. A flush while the
+window is being changed can come before the driver is ready for the new size. That was hidden, the alpha mask was
+set afterwards and marked everything as changed. So what was to be flushed is remembered and flushed again.
+
+---
+diff -urN a/dlls/win32u/window.c b/dlls/win32u/window.c
+--- a/dlls/win32u/window.c
++++ b/dlls/win32u/window.c
+@@ -2324,6 +2324,20 @@
+     NtGdiDeleteObjectApp( hdc_dst );
+ }
+ 
++/* a layered surface has no pixels until something is drawn into it */
++static void clear_layered_surface( struct window_surface *surface )
++{
++    HDC hdc;
++
++    if (!(hdc = NtGdiCreateCompatibleDC( 0 ))) return;
++    window_surface_lock( surface );
++    NtGdiSelectBitmap( hdc, surface->color_bitmap );
++    NtGdiPatBlt( hdc, 0, 0, surface->rect.right - surface->rect.left,
++                 surface->rect.bottom - surface->rect.top, BLACKNESS );
++    window_surface_unlock( surface );
++    NtGdiDeleteObjectApp( hdc );
++}
++
+ static struct window_surface *get_window_surface( HWND hwnd, UINT swp_flags, BOOL create_layered,
+                                                   struct window_rects *rects, RECT *surface_rect )
+ {
+@@ -2396,6 +2410,7 @@
+         COLORREF key;
+         BYTE alpha;
+ 
++        if (create_layered) clear_layered_surface( new_surface );
+         if (!NtUserGetLayeredWindowAttributes( hwnd, &key, &alpha, &lwa_flags )) lwa_flags = 0;
+         if (lwa_flags & LWA_ALPHA) alpha_bits = alpha << 24;
+         if (!(lwa_flags & LWA_COLORKEY)) key = CLR_INVALID;
+@@ -2878,24 +2893,29 @@
+     TRACE( "window %p new_rects %s\n", hwnd, debugstr_window_rects( &new_rects ) );
+ 
+     surface = get_window_surface( hwnd, swp_flags, TRUE, &new_rects, &surface_rect );
+-    apply_window_pos( hwnd, 0, swp_flags, surface, &new_rects, NULL );
+-    if (!surface) return FALSE;
+ 
+-    if (!hdc_src || surface == &dummy_surface || NtUserWindowFromDC( hdc_src ) == hwnd)
++    if (!surface || !hdc_src || surface == &dummy_surface || NtUserWindowFromDC( hdc_src ) == hwnd)
+     {
++        apply_window_pos( hwnd, 0, swp_flags, surface, &new_rects, NULL );
++        if (!surface) return FALSE;
+         user_driver->pUpdateLayeredWindow( hwnd, source_alpha, flags );
+         ret = TRUE;
+     }
+     else
+     {
+         BLENDFUNCTION src_blend = { AC_SRC_OVER, 0, 255, 0 };
+-        RECT rect = new_rects.window, src_rect;
++        RECT rect = new_rects.window, src_rect, bounds;
+         HDC hdc = NULL;
+ 
+         OffsetRect( &rect, -rect.left, -rect.top );
+         intersect_rect( &rect, &rect, &surface_rect );
+ 
+-        if (!(hdc = NtGdiCreateCompatibleDC( 0 ))) goto done;
++        /* draw before the window gets the surface, other threads may flush it from then on */
++        if (!(hdc = NtGdiCreateCompatibleDC( 0 )))
++        {
++            apply_window_pos( hwnd, 0, swp_flags, surface, &new_rects, NULL );
++            goto done;
++        }
+         window_surface_lock( surface );
+         NtGdiSelectBitmap( hdc, surface->color_bitmap );
+ 
+@@ -2917,6 +2937,17 @@
+         if (!(flags & ULW_COLORKEY)) key = CLR_INVALID;
+         window_surface_set_layered( surface, key, -1, 0xff000000 );
+ 
++        window_surface_lock( surface );
++        bounds = surface->bounds;
++        window_surface_unlock( surface );
++
++        apply_window_pos( hwnd, 0, swp_flags, surface, &new_rects, NULL );
++
++        /* a flush meanwhile may have come before the driver could show the new size, flush it again */
++        window_surface_lock( surface );
++        add_bounds_rect( &surface->bounds, &bounds );
++        window_surface_unlock( surface );
++
+         user_driver->pUpdateLayeredWindow( hwnd, source_alpha, flags );
+         window_surface_flush( surface );
+     }
