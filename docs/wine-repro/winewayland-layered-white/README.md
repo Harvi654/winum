@@ -38,7 +38,13 @@ The numbers of step8 contain a few pictures of small sizes too, only white pixel
 - **The line and the flash were not seen on the screen here.** KWin 5.27 with its animation slowed down and drawing with llvmpipe shows neither, with step8 either. That KWin 6 makes the line out of the white row is concluded, not measured **[?]**.
 - In KWin the first two windows after the start were sometimes placed in the middle of the screen, 639,399, instead of 0,0. With step8 and with the patches, at random. Open.
 
-**Windows:** layered-part.exe was not run yet. Unzip, start run-measure.bat, wait a few seconds; the result is in result.txt.
+**Windows 10 (19045) and 11 (26300), 2026-12-28**, layered-part.exe, x86_64 and i686, the same on all four: [result-windows10.txt](result-windows10.txt), [result-windows11.txt](result-windows11.txt).
+
+- Where nothing was drawn yet, the window is transparent, never white. That is what the patch does.
+- With the same size, the parts outside of prcDirty keep their picture.
+- **With a new size, larger or smaller, only prcDirty has a picture, all the rest is transparent.** The picture of the old size is gone.
+
+The Windows 10 machine stopped with a blue screen at the first run and restarted; the second run was complete. Cause unknown, the stop code wasn't written down **[?]**.
 
 ## Repeat
 

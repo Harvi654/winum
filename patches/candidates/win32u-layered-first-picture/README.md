@@ -1,6 +1,6 @@
 # A layered window is drawn before it is shown
 
-Status: **trial**, waits for review, for Windows and for L4. Not in patches/series. In step9. After win32u-ulw-keep-layered-surface of pull request 14.
+Status: **trial**, waits for review, for a test in Wine's test suite and for L4. Not in patches/series. In step9. After win32u-ulw-keep-layered-surface of pull request 14.
 
 In plain words: the menu of the right mouse button lies in a transparent window as large as the screen. Wine first gave the window an empty sheet, which is white, and painted it afterwards. If the desktop looked in between, it showed the white sheet. Now the sheet
 starts transparent and is painted first.
@@ -27,13 +27,14 @@ The third point came from a mistake: the first version showed the picture of the
 | Level | |
 | --- | --- |
 | L0 | the changed DLL builds here. The whole build is step9 |
-| L1 | **not yet**: [layered-part.exe](../../../docs/wine-repro/winewayland-layered-white/README.md) measures what Windows shows where nothing was drawn. The patch says transparent |
+| L1 | what Windows shows was measured with [layered-part.exe](../../../docs/wine-repro/winewayland-layered-white/README.md) on Windows 10 and 11, x86_64 and i686, 2026-12-28: transparent where nothing was drawn, as with the patch. A test in Wine's test suite is **not written yet** |
 | L2 | on-screen 8 of 8, dialog-owner 13 of 13 (both x86_64 and i686), edge-drag 8 of 8 (two ways), drag-release 4 of 4, cursor-clip 24 of 24, dialog-owner stress without an error. The tests of user32 were not run |
 | L3 | [layered-white.exe](../../../docs/wine-repro/winewayland-layered-white/README.md): step8 sends 9 white pictures in 100 rounds, or 183 when the window grows, with this none. layered-steps.exe: 14 of 15 pictures as before, one was white |
 | L4 | not yet |
 
 ## Open
 
+- With a new size Windows drops the old picture outside of prcDirty. Wine does that only when the size needs a new surface, at steps of 128 pixels. With a smaller change the old picture stays there. Read in the source, not run. It was like that before the patch.
 - winex11 uses the same code and was not run.
 - A window that Wine scales for its DPI goes through a second surface. Read, not run.
 - A window with SetLayeredWindowAttributes() still starts white, as every other window does.

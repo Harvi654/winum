@@ -1,0 +1,22 @@
+
+Microsoft Windows [Version 10.0.19045.6466]
+### layered-part64.exe
+first, only a part           ret 1 error 0  part c08000 old 0000c8 new 0000c8 edge 0000c8
+first, all                   ret 1 error 0  part c08000 old c08000 new 0000c8 edge c08000
+same size, a part            ret 1 error 0  part 00c000 old c08000 new 0000c8 edge c08000
+first, all                   ret 1 error 0  part c08000 old c08000 new 0000c8 edge c08000
+larger, a part               ret 1 error 0  part 00c000 old 0000c8 new 0000c8 edge 0000c8
+larger again, a part         ret 1 error 0  part 00c000 old 0000c8 new 0000c8 edge 0000c8
+all                          ret 1 error 0  part c08000 old c08000 new c08000 edge c08000
+smaller, a part              ret 1 error 0  part 00c000 old 0000c8 new 0000c8 edge 0000c8
+exit 0
+### layered-part32.exe
+first, only a part           ret 1 error 0  part c08000 old 0000c8 new 0000c8 edge 0000c8
+first, all                   ret 1 error 0  part c08000 old c08000 new 0000c8 edge c08000
+same size, a part            ret 1 error 0  part 00c000 old c08000 new 0000c8 edge c08000
+first, all                   ret 1 error 0  part c08000 old c08000 new 0000c8 edge c08000
+larger, a part               ret 1 error 0  part 00c000 old 0000c8 new 0000c8 edge 0000c8
+larger again, a part         ret 1 error 0  part 00c000 old 0000c8 new 0000c8 edge 0000c8
+all                          ret 1 error 0  part c08000 old c08000 new c08000 edge c08000
+smaller, a part              ret 1 error 0  part 00c000 old 0000c8 new 0000c8 edge 0000c8
+exit 0
