@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Checks the parents of toplevels in the log of WAYLAND_DEBUG=1. AI-assisted (Claude), LGPL-2.1-or-later.
 
-   owner-stress.py LOG      exit code 1 if a rule of xdg_toplevel.set_parent was broken
+   owner-stress.py LOG [LEAST]      exit code 1 if a rule was broken, 3 if there are less than LEAST (100) set_parent: nothing was tested then
 
-The rules: no circle, no parent that is destroyed, and no toplevel is destroyed while it is a parent."""
+The rules of the protocol: no circle, no parent that is destroyed. A rule of the driver only: no toplevel is destroyed while it is a parent. The compositor
+would give its children to its parent then, that is allowed, but the driver wouldn't know."""
 import re
 import sys
 
@@ -41,5 +42,7 @@ for line in open(sys.argv[1], errors="replace"):
     elif re.search(r"wl_display[@#]\d+\.error\(", line):
         print("protocol error:", line.strip())
         bad += 1
-print(f"{count} set_parent, longest chain {most}, {bad} bad")
-sys.exit(bad != 0)
+least = int(sys.argv[2]) if len(sys.argv) > 2 else 100
+verdict = "FAILED" if bad else "INVALID, too few" if count < least else "PASSED"
+print(f"{count} set_parent, at least {least} needed, longest chain {most}, {bad} bad  {verdict}")
+sys.exit(1 if bad else 3 if count < least else 0)

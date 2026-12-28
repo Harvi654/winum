@@ -18,3 +18,5 @@ x86_64 and i686 are the same. For the three that change the size:
 | [Windows 10 and 11](../windows-measure-drag-2026-12-28/README.md) | down | down | up | up | 0 |
 
 The caption: down after the release with step4, up with the patch and in Wine's own loop. On Wayland a move gives no WM_ENTERSIZEMOVE, on Windows and in Wine's own loop it does.
+
+**step6, 2026-12-28:** 4 of 4. The test says INVALID now if the drag itself didn't happen.

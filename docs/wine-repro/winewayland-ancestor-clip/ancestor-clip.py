@@ -17,6 +17,9 @@ import time
 import numpy
 from PIL import Image
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "common"))
+import cases
+
 
 scale = int(os.environ.get("ANCESTOR_CLIP_SCALE", "1"))     # of the compositor
 
@@ -31,24 +34,22 @@ time.sleep(.5)
 empty = screen().max(axis=2) < 6    # black before the program starts, beside the compositor
 env = {k: v for k, v in os.environ.items() if k != "DISPLAY"}
 program = subprocess.Popen(sys.argv[1:], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, env=env)
-bad = cases = 0
+result = cases.Cases()
 black = bool(os.environ.get("ANCESTOR_CLIP_BLACK"))
 corner = None
 for line in program.stdout:
     line = line.rstrip()
     if not line.startswith("CASE "):
-        print(line, flush=True)
+        result.line(line)
         continue
-    fields = line.split(" ", 11)
-    width, height, left, top, right, bottom, x0, y0, x1, y1 = map(int, fields[1:11])
+    fields = line.split(" ", 12)
+    number, width, height, left, top, right, bottom, x0, y0, x1, y1 = map(int, fields[1:12])
     pixels = screen()
     rows, columns = numpy.nonzero(abs(pixels - (250, 250, 0)).max(axis=2) < 6)
-    cases += 1
     # the child may cover the square later, the window stays where it is
     if len(rows) and not corner: corner = columns.min(), rows.min()
     if not corner:
-        print(f"{fields[11]:55} the window can't be seen  BAD", flush=True)
-        bad += 1
+        result.invalid(number, fields[12], "the window can't be seen")
     else:
         # the position in the child of each point of the screen
         y, x = numpy.mgrid[:pixels.shape[0], :pixels.shape[1]]
@@ -66,10 +67,12 @@ for line in program.stdout:
         over = int((inside & ~seen & drawn).sum())
         over_window = int((inside & ~seen & drawn & ((x >= width) | (y >= height) | (x < 0) | (y < 0))).sum())
         fine = wrong == 0 and over < 50
-        bad += not fine
-        print(f"{fields[11]:55} wrong={wrong} of {int(seen.sum())}  not cut={over}, {over_window} of them outside of the window{'' if fine else '  BAD'}", flush=True)
+        result.judge(number, fields[12], fine, f"wrong={wrong} of {int(seen.sum())}  not cut={over}, {over_window} of them outside of the window")
     program.stdin.write("\n")
     program.stdin.flush()
 code = program.wait()
-print(f"{bad} of {cases} bad")
-sys.exit(code or bool(bad))
+if sys.argv[-1] == "stress" and result.expected and not result.results:
+    # the end of the connection is what this looks for
+    result.judge(1, "the program ended before its time", False)
+    code = 1
+sys.exit(result.finish(code))

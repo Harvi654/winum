@@ -12,9 +12,12 @@ import sys
 import numpy
 from PIL import Image
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "common"))
+import cases
+
 env = {k: v for k, v in os.environ.items() if k != "DISPLAY"}
 program = subprocess.Popen(sys.argv[1:], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, env=env)
-bad = 0
+result = cases.Cases()
 
 
 def box(mask):
@@ -25,23 +28,22 @@ def box(mask):
 for line in program.stdout:
     line = line.rstrip()
     if not line.startswith("CASE "):
-        print(line, flush=True)
+        result.line(line)
         continue
-    _, side, name = line.split(" ", 2)
+    _, number, side, name = line.split(" ", 3)
     shot = subprocess.run(["import", "-window", "root", "png:-"], stdout=subprocess.PIPE, check=True).stdout
     pixels = numpy.asarray(Image.open(io.BytesIO(shot)).convert("RGB")).astype(int)
     green = abs(pixels - (0, 200, 0)).max(axis=2) < 12
     inner, outer = box(green), box(green | (abs(pixels - (0, 0, 200)).max(axis=2) < 12))
-    if not inner:
-        sides, right = "no graphics", False
+    if not outer:
+        result.invalid(int(number), name, "the window can't be seen")
+    elif not inner:
+        result.judge(int(number), name, False, "no graphics")
     else:
         sides = [int(v) for v in (inner[0] - outer[0], inner[1] - outer[1], outer[2] - inner[2], outer[3] - inner[3])]
         count = 2 if name.endswith("still") else 4
         right = sides[:count] == [int(side)] * count
-    bad += not right
-    print(f"{name:40} blue={sides} graphics={inner and (int(inner[2] - inner[0]), int(inner[3] - inner[1]))}{'' if right else '  BAD'}", flush=True)
+        result.judge(int(number), name, right, f"blue={sides} graphics={int(inner[2] - inner[0]), int(inner[3] - inner[1])}")
     program.stdin.write("\n")
     program.stdin.flush()
-code = program.wait()
-print(f"{bad} bad")
-sys.exit(code or bool(bad))
+sys.exit(result.finish(program.wait()))

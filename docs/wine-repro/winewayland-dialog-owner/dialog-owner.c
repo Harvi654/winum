@@ -104,8 +104,8 @@ static void click(void)
     ok( SendInput( 2, input, sizeof(*input) ) == 2 );
 }
 
-/* disabled: the main window doesn't take the click, that is right then */
-static void check( const char *name, BOOL disabled )
+/* disabled: the main window doesn't take the click, that is right then. below: nothing keeps the dialog above */
+static void check( const char *name, BOOL disabled, BOOL below )
 {
     HWND hwnd;
     int before = 0, after = 0;
@@ -115,7 +115,7 @@ static void check( const char *name, BOOL disabled )
     if (external)
     {
         HANDLE thread;
-        printf( "CASE %s\n", name );
+        printf( "CASE %d %s %s\n", count + 1, below ? "below" : "above", name );
         fflush( stdout );
         ok( (thread = CreateThread( 0, 0, wait_line, 0, 0, 0 )) != 0 );
         while (MsgWaitForMultipleObjects( 1, &thread, FALSE, 20000, QS_ALLINPUT ) == WAIT_OBJECT_0 + 1) pump( 0 );
@@ -135,6 +135,12 @@ static void check( const char *name, BOOL disabled )
     if ((clicked == 0) != disabled) fail( disabled ? "the main window got a click although it is disabled" : "the main window got no click" );
     fflush( stdout );
     count++;
+}
+
+static void set_panel_style( DWORD style )
+{
+    SetWindowLongW( panel, GWL_STYLE, style | WS_VISIBLE );
+    ok( SetWindowPos( panel, 0, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED ) );
 }
 
 static void done(void)
@@ -159,40 +165,59 @@ int main( int argc, char **argv )
     UpdateWindow( main_window );
     SetForegroundWindow( main_window );
     pump( 800 );
+    if (external) printf( "CASES 13\n" );
 
     dialog = create_dialog( main_window );
-    check( "owned by the main window", FALSE );
+    check( "owned by the main window", FALSE, FALSE );
     ShowWindow( dialog, SW_HIDE ); pump( 200 ); ShowWindow( dialog, SW_SHOW );
-    check( "hidden and shown", FALSE );
+    check( "hidden and shown", FALSE, FALSE );
     SetWindowLongPtrW( dialog, GWLP_HWNDPARENT, 0 );
-    check( "the owner is taken away", FALSE );
+    check( "the owner is taken away", FALSE, TRUE );
     ok( SetWindowPos( dialog, HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE ) );
     SetWindowLongPtrW( dialog, GWLP_HWNDPARENT, (LONG_PTR)main_window );
     ok( SetWindowPos( dialog, HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE ) );
-    check( "and given again", FALSE );
+    check( "and given again", FALSE, FALSE );
     done();
 
     dialog = create_dialog( 0 );
-    check( "no owner", FALSE );
+    check( "no owner", FALSE, TRUE );
     done();
 
     panel = create( L"", WS_POPUP, WS_EX_TOOLWINDOW, main_window, 100, 150, 150, 300 );
     ShowWindow( panel, SW_SHOWNOACTIVATE ); UpdateWindow( panel );
     dialog = create_dialog( panel );
-    check( "owned by a panel of the main window", FALSE );
+    check( "owned by a panel of the main window", FALSE, FALSE );
+    done();
+
+    /* the windows between the dialog and the main window change, the dialog itself doesn't */
+    panel = create( L"", WS_POPUP, WS_EX_TOOLWINDOW, main_window, 100, 150, 150, 300 );
+    ShowWindow( panel, SW_SHOWNOACTIVATE ); UpdateWindow( panel );
+    dialog = create_dialog( panel );
+    pump( 300 );
+    set_panel_style( WS_POPUP | WS_CAPTION );
+    check( "its owner, a panel, gets a caption", FALSE, FALSE );
+    ShowWindow( panel, SW_HIDE );
+    check( "and is hidden", FALSE, FALSE );
+    ShowWindow( panel, SW_SHOWNOACTIVATE );
+    check( "and is shown again", FALSE, FALSE );
+    set_panel_style( WS_POPUP );
+    check( "and loses the caption", FALSE, FALSE );
+    ShowWindow( panel, SW_HIDE );
+    check( "and is hidden without a caption", FALSE, FALSE );
     done();
 
     panel = create( L"", WS_POPUP, 0, main_window, 100, 150, 150, 300 );
     dialog = create_dialog( panel );
-    check( "owned by a hidden window of the main window", FALSE );
+    check( "owned by a hidden window of the main window", FALSE, FALSE );
     done();
 
     dialog = create_dialog( main_window );
     EnableWindow( main_window, FALSE );
-    check( "the main window is disabled", TRUE );
+    check( "the main window is disabled", TRUE, FALSE );
     EnableWindow( main_window, TRUE );
     done();
 
+    if (count != 13) fail( "a number of cases that isn't 13" );
     printf( "%d cases measured%s\n", count, invalid ? ", INVALID" : "" );
     return invalid ? 2 : 0;
 }

@@ -4,8 +4,9 @@ on:
     branches: ['topic/compatibility-guide']
     paths:
       - '.github/workflows/measure-windows.yml'
-      - 'docs/wine-repro/windows-measure-drag-2026-12-28/run-measure.bat'
-      - 'docs/wine-repro/winewayland-drag-release/drag-release.c'
+      - 'docs/wine-repro/windows-measure-metrics-2026-12-28/metrics.c'
+      - 'docs/wine-repro/windows-measure-metrics-2026-12-28/run-measure.bat'
+      - 'docs/wine-repro/winewayland-dialog-owner/dialog-owner.c'
 permissions:
   contents: read
 jobs:
@@ -24,12 +25,15 @@ jobs:
           mkdir dist
           cd docs/wine-repro
           for arch in x86_64:64 i686:32; do
-            ${arch%:*}-w64-mingw32-gcc -O2 -Wall -Werror -o ../../dist/drag-release${arch#*:}.exe winewayland-drag-release/drag-release.c -lgdi32
+            for version in 5.2 6.0; do
+              ${arch%:*}-w64-mingw32-gcc -O2 -Wall -Werror -Wl,--major-subsystem-version=${version%.*},--minor-subsystem-version=${version#*.} -o ../../dist/metrics$version-${arch#*:}.exe windows-measure-metrics-2026-12-28/metrics.c -lgdi32
+            done
+            ${arch%:*}-w64-mingw32-gcc -O2 -Wall -Werror -o ../../dist/dialog-owner${arch#*:}.exe winewayland-dialog-owner/dialog-owner.c -lgdi32
           done
-          cp windows-measure-drag-2026-12-28/{README.md,run-measure.bat} ../../dist/
+          cp windows-measure-metrics-2026-12-28/{README.md,run-measure.bat} ../../dist/
           cd ../../dist && sha256sum * > SHA256SUMS && cat SHA256SUMS
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: windows-measure-drag
+          name: windows-measure-metrics
           path: dist/
           if-no-files-found: error

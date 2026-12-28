@@ -111,6 +111,7 @@ static DWORD WINAPI read_line(void *arg)
 /* where the child is, and what may be seen of it, from the corner of the window */
 static BOOL look(const char *name)
 {
+    static int number;
     RECT all, seen, rect;
     HANDLE thread;
     DWORD start = GetTickCount();
@@ -123,7 +124,7 @@ static BOOL look(const char *name)
     if (!IntersectRect(&seen, &all, &rect)) SetRectEmpty(&seen);
     GetClientRect(top, &rect);
     if (!IntersectRect(&seen, &seen, &rect)) SetRectEmpty(&seen);
-    printf("CASE %ld %ld %ld %ld %ld %ld %ld %ld %ld %ld %s\n", rect.right, rect.bottom, all.left, all.top, all.right, all.bottom, seen.left, seen.top, seen.right, seen.bottom, name);
+    printf("CASE %d %ld %ld %ld %ld %ld %ld %ld %ld %ld %ld %s\n", ++number, rect.right, rect.bottom, all.left, all.top, all.right, all.bottom, seen.left, seen.top, seen.right, seen.bottom, name);
     fflush(stdout);
     thread = CreateThread(NULL, 0, read_line, NULL, 0, NULL);
     while (WaitForSingleObject(thread, 0))
@@ -180,6 +181,8 @@ int main(int argc, char **argv)
     if (stress)
     {
         DWORD start = GetTickCount();
+        printf("CASES 1\n");
+        fflush(stdout);
         for (i = 0; GetTickCount() - start < 12000; i++)
         {
             switch (rand() % 5)
@@ -192,7 +195,7 @@ int main(int argc, char **argv)
             }
             pump(rand() % 12);
         }
-        printf("%d changes, the program is still there\n", i);
+        printf("RESULT 1 good %d changes, the program is still there\n", i);
         fflush(stdout);
         SetEvent(stop);
         pump(200);
@@ -200,6 +203,7 @@ int main(int argc, char **argv)
     }
 
 #define LOOK(name) if (!look(still ? name ", stands still" : name ", draws")) return 2
+    printf("CASES 18\n");
     for (still = 0; still < 2; still++)
     {
         quiet(still);

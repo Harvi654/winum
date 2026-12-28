@@ -73,13 +73,13 @@ int main(void)
 {
     WNDCLASSA wc = {CS_HREDRAW | CS_VREDRAW | CS_OWNDC, proc, 0, 0, GetModuleHandleA(NULL), 0, LoadCursorA(0, (const char *)IDC_ARROW), CreateSolidBrush(RGB(0, 0, 200)), 0, "frame-switch"};
     PIXELFORMATDESCRIPTOR pfd = {sizeof(pfd), 1, PFD_DRAW_TO_WINDOW | PFD_SUPPORT_OPENGL | PFD_DOUBLEBUFFER, PFD_TYPE_RGBA, 24};
-    int mode, i;
+    int mode, i, number = 0;
     HGLRC context;
     HWND hwnd;
     HDC hdc;
 
     zoomed = GetSystemMetrics(SM_CXFRAME) + GetSystemMetrics(SM_CXPADDEDBORDER);
-    printf("frame of the system %d\n", zoomed);
+    printf("frame of the system %d\nCASES 20\n", zoomed);
     RegisterClassA(&wc);
     wc.lpfnWndProc = DefWindowProcA;
     wc.lpszClassName = "frame-switch child";
@@ -100,7 +100,7 @@ int main(void)
             draw = follow = !mode;
             ShowWindow(hwnd, i & 1 ? SW_MAXIMIZE : SW_RESTORE);
             run(hdc, 700, 0);
-            printf("CASE %d %s, frame %d, %s\n", i & 1 ? 0 : side, i & 1 ? "maximized" : i ? "restored" : "at first", side, mode ? "stands still" : "draws");
+            printf("CASE %d %d %s, frame %d, %s\n", ++number, i & 1 ? 0 : side, i & 1 ? "maximized" : i ? "restored" : "at first", side, mode ? "stands still" : "draws");
             fflush(stdout);
             thread = CreateThread(NULL, 0, read_line, NULL, 0, NULL);
             if (!run(hdc, 15000, thread)) { printf("INVALID no answer\n"); return 2; }

@@ -27,3 +27,9 @@ Wrong cases of 18. Before is step3-edge, after has [winewayland-client-clip](../
 Before, up to 87139 points were seen outside of the window.
 
 Another process is black without a graphics card, so ANCESTOR_CLIP_BLACK=1 looks for black. That shows where it is cut, not whether the right part of the image is seen.
+
+## step6, 2026-12-28
+
+[winewayland-client-clip-v2](../../../patches/candidates/winewayland-client-clip-v2/README.md): 18 of 18 with OpenGL and with Vulkan, and with another process and OpenGL, each on x86_64 and i686. `stress` right too.
+
+**Another process with Vulkan: 2 of 18**, the same with step4 and step5. None of the points in its area is black. What is seen there instead wasn't looked at **[?]**.

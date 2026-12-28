@@ -39,3 +39,22 @@ So the defect is **measured**, without a CAD program. No call of `set_parent` is
 
 The fix is step 5 of [the consolidation](../../compatibility/consolidation.md). It has to work for an owner that is hidden, changed or destroyed, for an owner that is a subsurface (the toplevel below it counts), and for one in another process
 (there is no object of this connection for it).
+
+## Twelfth review, 2026-12-28
+
+- **dialog-owner has 13 cases now.** In five of them the windows between the dialog and the main window get or lose a caption, are hidden or shown. step5 has all 13 right and so has step6, so R85 isn't confirmed. The program is judged against what Windows showed, or for the new cases against the rule that an owned window is above its owner, until the [Windows run](../windows-measure-metrics-2026-12-28/README.md) is back.
+- **[owner-circle.c](owner-circle.c), [owner-circle.py](owner-circle.py), new:** two owned windows without a caption change places. step5 ends with a protocol error after the first of 5 cases (`get_subsurface: ... is an ancestor of parent`), step6 has 5 of 5, x86_64 and i686.
+- **owner-stress has up to four threads**, `owner-stress.exe 20 SEED 4`, each with eight windows that own each other's. `MALLOC_PERTURB_=165` makes the use of freed memory show. owner-stress.py is INVALID with fewer than 100 parents.
+
+| 4 threads, 20 s | runs | ends with a protocol error | hangs | right |
+| --- | --- | --- | --- | --- |
+| pr14-core-9 | 2 | 0 | 2, at once | 0 |
+| step3, step4 | 1 each | 0 | 1 each | 0 |
+| step5 | 3 | 2 | 1 | 0 |
+| step6, x86_64 | 6 | 0 | 0 | **6** |
+| step6, i686 | 2 | 0 | 0 | **2** |
+
+pr14-core-9 to step5 are older than this test. The hang: [winewayland-window-info](../../../patches/candidates/winewayland-window-info/README.md). The protocol error: [winewayland-dialog-parent-v2](../../../patches/candidates/winewayland-dialog-parent-v2/README.md).
+
+    x86_64-w64-mingw32-gcc -O2 -Wall -o owner-circle.exe owner-circle.c -lgdi32
+    DISPLAY=:N python3 owner-circle.py wine owner-circle.exe

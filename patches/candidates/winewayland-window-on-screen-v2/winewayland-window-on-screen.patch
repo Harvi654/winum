@@ -1,0 +1,304 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] winewayland: Move a window on the screen when the pointer is where the screen can't be.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted upstream.
+For krokosik's pull request 14.
+
+A Wayland client isn't told where its window is. The window keeps the position that Windows programs know,
+and the user moves it with the compositor. After a maximized window is restored by the compositor, it
+stays at (-8,-8), and a window that is made larger may end beyond the screen. The compositor shows all
+of it. The server keeps the pointer inside of the screen, as Windows does, so the parts of the window that
+are outside for Windows got no mouse: the left and the upper edge couldn't be dragged, or the right and
+the lower one.
+
+If the pointer is over a point of a toplevel that isn't on the screen, the position is wrong. The window is
+moved then, by as much as is needed for that side, and the pointer is told again as the compositor sees no
+change. Not while maximized, fullscreen or minimized, where the state gives the position, and not while a
+button is held. A window that nobody touches with the mouse stays where the program has put it.
+
+The compositor keeps the release of the button after it has moved or resized the window. The serial of the
+button is forgotten when the pointer enters again.
+
+v2 2026-12-28: after the twelfth review by Codex (R82): the request carried the point where the pointer was, and the
+window was moved there even if the pointer had left or a button had been pressed before the thread of the
+window got to it. Now the message has no point. The pointer, the button and the window are asked again when it
+is handled. A program that doesn't let its window be moved was asked with each movement of the mouse, now once
+until the pointer is on the screen again or enters again.
+---
+diff --git a/dlls/winewayland.drv/wayland_pointer.c b/dlls/winewayland.drv/wayland_pointer.c
+index ce0aebfcf79..2c9164f8f80 100644
+--- a/dlls/winewayland.drv/wayland_pointer.c
++++ b/dlls/winewayland.drv/wayland_pointer.c
+@@ -122,22 +122,10 @@ static HWND wayland_pointer_get_focused_hwnd(void)
+     return hwnd;
+ }
+ 
+-static void pointer_handle_motion_internal(wl_fixed_t sx, wl_fixed_t sy)
++static POINT map_pointer_to_screen(struct wayland_surface *surface, wl_fixed_t sx, wl_fixed_t sy)
+ {
+-    INPUT input = {0};
+-    RECT *window_rect;
+-    HWND hwnd;
+     POINT screen = { wl_fixed_to_double(sx), wl_fixed_to_double(sy) };
+-    struct wayland_surface *surface;
+-    struct wayland_win_data *data;
+-
+-    if (!(hwnd = wayland_pointer_get_focused_hwnd())) return;
+-    if (!(data = wayland_win_data_get(hwnd))) return;
+-    if (!(surface = data->wayland_surface))
+-    {
+-        wayland_win_data_release(data);
+-        return;
+-    }
++    RECT *window_rect;
+ 
+     window_rect = &surface->window.rect;
+ 
+@@ -151,7 +139,90 @@ static void pointer_handle_motion_internal(wl_fixed_t sx, wl_fixed_t sy)
+     if (screen.y >= window_rect->bottom) screen.y = window_rect->bottom - 1;
+     else if (screen.y < window_rect->top) screen.y = window_rect->top;
+ 
++    return screen;
++}
++
++/***********************************************************************
++ *           wayland_pointer_get_movable
++ *
++ * Whether the pointer is over a toplevel that may be moved on the screen, and
++ * where. Not while a button is held, it may be a drag of the program.
++ */
++BOOL wayland_pointer_get_movable(HWND hwnd, POINT *screen)
++{
++    struct wayland_pointer *pointer = &process_wayland.pointer;
++    struct wayland_win_data *data;
++    wl_fixed_t sx, sy;
++    BOOL ret;
++
++    pthread_mutex_lock(&pointer->mutex);
++    ret = pointer->focused_hwnd == hwnd && !pointer->button_serial && !pointer->relative_mode;
++    sx = pointer->surface_x;
++    sy = pointer->surface_y;
++    pthread_mutex_unlock(&pointer->mutex);
++
++    if (!ret || !(data = wayland_win_data_get(hwnd))) return FALSE;
++    if ((ret = data->wayland_surface && wayland_surface_has_free_position(data->wayland_surface)))
++        *screen = map_pointer_to_screen(data->wayland_surface, sx, sy);
+     wayland_win_data_release(data);
++    return ret;
++}
++
++/***********************************************************************
++ *           wayland_pointer_check_on_screen
++ *
++ * Windows doesn't let the pointer leave the screen, and nobody tells where the
++ * compositor shows a toplevel. A window point that is under the pointer and
++ * isn't on the screen means that the position of the window is wrong, and that
++ * the point can't be reached. Ask the window to move to where it can be.
++ */
++static void wayland_pointer_check_on_screen(HWND hwnd, POINT screen)
++{
++    struct wayland_pointer *pointer = &process_wayland.pointer;
++    RECT rect = NtUserGetVirtualScreenRect(MDT_RAW_DPI);
++    BOOL post = FALSE;
++
++    if (IsRectEmpty(&rect)) return;
++
++    pthread_mutex_lock(&pointer->mutex);
++    /* Once is enough until the pointer is on the screen again. The program may
++     * not let the window be moved. */
++    if (PtInRect(&rect, screen)) pointer->off_screen_hwnd = NULL;
++    else if ((post = !pointer->button_serial && pointer->off_screen_hwnd != hwnd))
++        pointer->off_screen_hwnd = hwnd;
++    pthread_mutex_unlock(&pointer->mutex);
++
++    if (post) NtUserPostMessage(hwnd, WM_WAYLAND_MOVE_ON_SCREEN, 0, 0);
++}
++
++static void pointer_handle_motion_internal(wl_fixed_t sx, wl_fixed_t sy, BOOL can_move)
++{
++    INPUT input = {0};
++    BOOL check_on_screen;
++    HWND hwnd;
++    POINT screen;
++    struct wayland_surface *surface;
++    struct wayland_win_data *data;
++
++    pthread_mutex_lock(&process_wayland.pointer.mutex);
++    hwnd = process_wayland.pointer.focused_hwnd;
++    process_wayland.pointer.surface_x = sx;
++    process_wayland.pointer.surface_y = sy;
++    pthread_mutex_unlock(&process_wayland.pointer.mutex);
++
++    if (!hwnd || !(data = wayland_win_data_get(hwnd))) return;
++    if (!(surface = data->wayland_surface))
++    {
++        wayland_win_data_release(data);
++        return;
++    }
++
++    screen = map_pointer_to_screen(surface, sx, sy);
++
++    check_on_screen = can_move && wayland_surface_has_free_position(surface);
++    wayland_win_data_release(data);
++
++    if (check_on_screen) wayland_pointer_check_on_screen(hwnd, screen);
+ 
+     input.type = INPUT_MOUSE;
+     input.mi.dx = screen.x;
+@@ -173,7 +244,28 @@ static void pointer_handle_motion(void *data, struct wl_pointer *wl_pointer,
+     /* Ignore absolute motion events if in relative mode. */
+     if (pointer->relative_mode) return;
+ 
+-    pointer_handle_motion_internal(sx, sy);
++    pointer_handle_motion_internal(sx, sy, TRUE);
++}
++
++/***********************************************************************
++ *           wayland_pointer_window_moved
++ *
++ * The window was moved and stayed where it is for the compositor, which has no
++ * reason to tell the position of the pointer again.
++ */
++void wayland_pointer_window_moved(HWND hwnd)
++{
++    struct wayland_pointer *pointer = &process_wayland.pointer;
++    wl_fixed_t sx, sy;
++    BOOL update;
++
++    pthread_mutex_lock(&pointer->mutex);
++    update = pointer->focused_hwnd == hwnd && !pointer->relative_mode;
++    sx = pointer->surface_x;
++    sy = pointer->surface_y;
++    pthread_mutex_unlock(&pointer->mutex);
++
++    if (update) pointer_handle_motion_internal(sx, sy, FALSE);
+ }
+ 
+ static void wayland_set_cursor(HWND hwnd, HCURSOR hcursor, BOOL use_hcursor);
+@@ -196,7 +288,11 @@ static void pointer_handle_enter(void *data, struct wl_pointer *wl_pointer,
+ 
+     pthread_mutex_lock(&pointer->mutex);
+     pointer->focused_hwnd = hwnd;
++    pointer->off_screen_hwnd = NULL;
+     pointer->enter_serial = serial;
++    /* The compositor doesn't tell that a button was released after it has
++     * moved or resized the window. No button is held when the pointer enters. */
++    pointer->button_serial = 0;
+     pthread_mutex_unlock(&pointer->mutex);
+ 
+     /* The cursor is undefined at every enter, so we set it again with
+@@ -206,7 +302,7 @@ static void pointer_handle_enter(void *data, struct wl_pointer *wl_pointer,
+     /* Handle the enter as a motion, to account for cases where the
+      * window first appears beneath the pointer and won't get a separate
+      * motion event. */
+-    pointer_handle_motion_internal(sx, sy);
++    pointer_handle_motion_internal(sx, sy, TRUE);
+ }
+ 
+ static void pointer_handle_leave(void *data, struct wl_pointer *wl_pointer,
+diff --git a/dlls/winewayland.drv/waylanddrv.h b/dlls/winewayland.drv/waylanddrv.h
+index 65d84a94a6d..71186a3cd15 100644
+--- a/dlls/winewayland.drv/waylanddrv.h
++++ b/dlls/winewayland.drv/waylanddrv.h
+@@ -72,6 +72,7 @@ enum wayland_window_message
+     WM_WAYLAND_CONFIGURE,
+     WM_WAYLAND_SET_FOREGROUND,
+     WM_WAYLAND_SET_WORK_AREA,
++    WM_WAYLAND_MOVE_ON_SCREEN,
+ };
+ 
+ enum wayland_surface_config_state
+@@ -114,6 +115,8 @@ struct wayland_pointer
+     struct zwp_relative_pointer_v1 *zwp_relative_pointer_v1;
+     struct wp_cursor_shape_device_v1 *wp_cursor_shape_device_v1;
+     HWND focused_hwnd;
++    HWND off_screen_hwnd; /* has been asked to move on the screen */
++    wl_fixed_t surface_x, surface_y; /* last position in the focused surface */
+     HWND constraint_hwnd;
+     BOOL relative_mode;
+     BOOL pending_warp;
+@@ -383,6 +386,13 @@ static inline BOOL wayland_surface_is_toplevel(struct wayland_surface *surface)
+     return surface->role == WAYLAND_SURFACE_ROLE_TOPLEVEL && surface->xdg_toplevel;
+ }
+ 
++/* Whether the position on the screen isn't given by the state of the window. */
++static inline BOOL wayland_surface_has_free_position(struct wayland_surface *surface)
++{
++    return wayland_surface_is_toplevel(surface) && !surface->window.minimized &&
++           !(surface->window.state & (WAYLAND_SURFACE_CONFIG_STATE_MAXIMIZED | WAYLAND_SURFACE_CONFIG_STATE_FULLSCREEN));
++}
++
+ /**********************************************************************
+  *          Wayland SHM buffer
+  */
+@@ -459,6 +469,8 @@ void activate_keyboard_hkl(HWND hwnd, BOOL ime);
+ void wayland_pointer_init(struct wl_pointer *wl_pointer);
+ void wayland_pointer_deinit(void);
+ void wayland_pointer_clear_constraint(void);
++BOOL wayland_pointer_get_movable(HWND hwnd, POINT *screen);
++void wayland_pointer_window_moved(HWND hwnd);
+ 
+ /**********************************************************************
+  *          Wayland text input
+diff --git a/dlls/winewayland.drv/window.c b/dlls/winewayland.drv/window.c
+index cf14c91c131..3f42eb97dc9 100644
+--- a/dlls/winewayland.drv/window.c
++++ b/dlls/winewayland.drv/window.c
+@@ -1093,6 +1093,47 @@ static void wayland_configure_window(HWND hwnd)
+     NtUserSetRawWindowPos(hwnd, rect, flags, FALSE);
+ }
+ 
++/***********************************************************************
++ *           wayland_move_on_screen
++ *
++ * Move the window until the point of it that is under the pointer is on the
++ * screen, with as much of the window as there is room for on that side.
++ */
++static void wayland_move_on_screen(HWND hwnd)
++{
++    RECT rect, virtual = NtUserGetVirtualScreenRect(MDT_RAW_DPI);
++    struct wayland_win_data *data;
++    POINT pt, offset = {0};
++
++    if (IsRectEmpty(&virtual)) return;
++
++    /* The pointer, the button and the window may have changed since this was asked for. */
++    if (!wayland_pointer_get_movable(hwnd, &pt))
++    {
++        pthread_mutex_lock(&process_wayland.pointer.mutex);
++        if (process_wayland.pointer.off_screen_hwnd == hwnd) process_wayland.pointer.off_screen_hwnd = NULL;
++        pthread_mutex_unlock(&process_wayland.pointer.mutex);
++        return;
++    }
++
++    if (!(data = wayland_win_data_get(hwnd))) return;
++    rect = data->rects.window;
++    wayland_win_data_release(data);
++
++    if (pt.x < virtual.left) offset.x = virtual.left - rect.left;
++    else if (pt.x >= virtual.right) offset.x = virtual.right - rect.right;
++    if (pt.y < virtual.top) offset.y = virtual.top - rect.top;
++    else if (pt.y >= virtual.bottom) offset.y = virtual.bottom - rect.bottom;
++    if (!offset.x && !offset.y) return;
++
++    TRACE("hwnd=%p rect=%s pt=%s offset=%s\n", hwnd, wine_dbgstr_rect(&rect),
++          wine_dbgstr_point(&pt), wine_dbgstr_point(&offset));
++
++    OffsetRect(&rect, offset.x, offset.y);
++    NtUserSetRawWindowPos(hwnd, rect, SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOZORDER | SWP_NOOWNERZORDER, FALSE);
++    wayland_pointer_window_moved(hwnd);
++}
++
+ /**********************************************************************
+  *           WAYLAND_WindowMessage
+  */
+@@ -1117,6 +1158,9 @@ LRESULT WAYLAND_WindowMessage(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
+             NtUserCallNoParam(NtUserCallNoParam_DisplayModeChanged);
+         return 0;
+     }
++    case WM_WAYLAND_MOVE_ON_SCREEN:
++        wayland_move_on_screen(hwnd);
++        return 0;
+     default:
+         FIXME("got window msg %x hwnd %p wp %lx lp %lx\n", msg, hwnd, (long)wp, lp);
+         return 0;

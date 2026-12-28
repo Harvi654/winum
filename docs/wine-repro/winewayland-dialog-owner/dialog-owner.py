@@ -14,6 +14,9 @@ import time
 import numpy
 from PIL import Image
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "common"))
+import cases
+
 
 def look():
     shot = subprocess.run(["import", "-window", "root", "png:-"], stdout=subprocess.PIPE, check=True).stdout
@@ -27,14 +30,16 @@ def look():
 env = {k: v for k, v in os.environ.items() if k != "DISPLAY"}
 program = subprocess.Popen(sys.argv[1:], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, env=env)
 full = 0
+result = cases.Cases()
 for line in program.stdout:
     line = line.rstrip()
     if not line.startswith("CASE "):
-        print(line, flush=True)
+        result.line(line)
         continue
     time.sleep(.5)
     before, blue = look()
     full = max(full, before)
+    _, number, place, name = line.split(" ", 3)
     rows, columns = numpy.nonzero(blue)
     if len(rows):
         # in the middle of a blue place of 21x21 points, as low as there is one
@@ -43,7 +48,11 @@ for line in program.stdout:
         subprocess.run(["xdotool", "mousemove", str(x), str(y), "sleep", ".1", "click", "1"], check=True)
     time.sleep(.8)
     after = look()[0]
-    print(f"{line[5:]:46} before={before * 100 // max(full, 1)}% after={after * 100 // max(full, 1)}%", end="", flush=True)
+    details = f"before={before * 100 // max(full, 1)}% after={after * 100 // max(full, 1)}%"
+    if not before or not len(rows):
+        result.invalid(int(number), name, "the dialog or the main window can't be seen before the click")
+    else:
+        result.judge(int(number), name, after < full if place == "below" else after == full, details)
     program.stdin.write("\n")
     program.stdin.flush()
-sys.exit(program.wait())
+sys.exit(result.finish(program.wait()))

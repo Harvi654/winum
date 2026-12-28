@@ -1,0 +1,191 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] winewayland: Release the button after the compositor has moved or resized a window.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted upstream.
+For krokosik's pull request 14.
+
+A window is moved and resized by the compositor. It takes the button that is held for it, and doesn't tell the
+client when it is released. So the button stayed down for Wine until the next click: GetAsyncKeyState() and
+GetKeyState() said so, WM_MOUSEMOVE had MK_LBUTTON, and the server didn't raise the window under the pointer,
+which it does only without a button.
+
+The driver remembers which window and which button it has given to the compositor. The button is released when
+the pointer comes back to the client, before the motion of it, or when the compositor ends the resize, before
+WM_EXITSIZEMOVE. If the compositor does tell the release, or another button is pressed, that is used.
+
+The window gets one WM_LBUTTONUP or WM_NCLBUTTONUP for it, as with winex11.
+
+v2 2026-12-28: made for v2 of winewayland-client-clip and winewayland-window-on-screen. The code is the same.
+---
+diff --git a/dlls/winewayland.drv/wayland_pointer.c b/dlls/winewayland.drv/wayland_pointer.c
+index 2c9164f8f80..65da43d76ee 100644
+--- a/dlls/winewayland.drv/wayland_pointer.c
++++ b/dlls/winewayland.drv/wayland_pointer.c
+@@ -295,6 +295,9 @@ static void pointer_handle_enter(void *data, struct wl_pointer *wl_pointer,
+     pointer->button_serial = 0;
+     pthread_mutex_unlock(&pointer->mutex);
+ 
++    /* before the motion, or it looks like one with the button held */
++    wayland_pointer_release_grab(NULL);
++
+     /* The cursor is undefined at every enter, so we set it again with
+      * the latest information we have. */
+     wayland_set_cursor(hwnd, NULL, FALSE);
+@@ -322,43 +325,83 @@ static void pointer_handle_leave(void *data, struct wl_pointer *wl_pointer,
+     pthread_mutex_unlock(&pointer->mutex);
+ }
+ 
+-static void pointer_handle_button(void *data, struct wl_pointer *wl_pointer,
+-                                  uint32_t serial, uint32_t time, uint32_t button,
+-                                  uint32_t state)
++static void init_button_input(INPUT *input, uint32_t button)
+ {
+-    struct wayland_pointer *pointer = &process_wayland.pointer;
+-    INPUT input = {0};
+-    HWND hwnd;
+-
+-    InterlockedExchange(&process_wayland.input_serial, serial);
+-
+-    if (!(hwnd = wayland_pointer_get_focused_hwnd())) return;
+-
+-    input.type = INPUT_MOUSE;
++    input->type = INPUT_MOUSE;
+ 
+     switch (button)
+     {
+-    case BTN_LEFT: input.mi.dwFlags = MOUSEEVENTF_LEFTDOWN; break;
+-    case BTN_RIGHT: input.mi.dwFlags = MOUSEEVENTF_RIGHTDOWN; break;
+-    case BTN_MIDDLE: input.mi.dwFlags = MOUSEEVENTF_MIDDLEDOWN; break;
++    case BTN_LEFT: input->mi.dwFlags = MOUSEEVENTF_LEFTDOWN; break;
++    case BTN_RIGHT: input->mi.dwFlags = MOUSEEVENTF_RIGHTDOWN; break;
++    case BTN_MIDDLE: input->mi.dwFlags = MOUSEEVENTF_MIDDLEDOWN; break;
+     case BTN_SIDE:
+     case BTN_BACK:
+-        input.mi.dwFlags = MOUSEEVENTF_XDOWN;
+-        input.mi.mouseData = XBUTTON1;
++        input->mi.dwFlags = MOUSEEVENTF_XDOWN;
++        input->mi.mouseData = XBUTTON1;
+         break;
+     case BTN_EXTRA:
+     case BTN_FORWARD:
+-        input.mi.dwFlags = MOUSEEVENTF_XDOWN;
+-        input.mi.mouseData = XBUTTON2;
++        input->mi.dwFlags = MOUSEEVENTF_XDOWN;
++        input->mi.mouseData = XBUTTON2;
+         break;
+     default: break;
+     }
++}
++
++/***********************************************************************
++ *           wayland_pointer_release_grab
++ *
++ * The compositor has ended the move or the resize of a window. It takes the
++ * button for that, and doesn't tell that it was released.
++ */
++void wayland_pointer_release_grab(HWND hwnd)
++{
++    struct wayland_pointer *pointer = &process_wayland.pointer;
++    INPUT input = {0};
++    uint32_t button;
++
++    pthread_mutex_lock(&pointer->mutex);
++    if (hwnd && pointer->grab_hwnd != hwnd) button = 0;
++    else
++    {
++        hwnd = pointer->grab_hwnd;
++        button = pointer->grab_button;
++        pointer->grab_hwnd = NULL;
++        pointer->grab_button = 0;
++    }
++    pthread_mutex_unlock(&pointer->mutex);
++
++    if (!button) return;
++
++    TRACE("hwnd=%p button=%#x\n", hwnd, button);
++
++    init_button_input(&input, button);
++    input.mi.dwFlags <<= 1;
++    NtUserSendHardwareInput(hwnd, SEND_HWMSG_RAWINPUT, &input, 0);
++}
++
++static void pointer_handle_button(void *data, struct wl_pointer *wl_pointer,
++                                  uint32_t serial, uint32_t time, uint32_t button,
++                                  uint32_t state)
++{
++    struct wayland_pointer *pointer = &process_wayland.pointer;
++    INPUT input = {0};
++    HWND hwnd;
++
++    InterlockedExchange(&process_wayland.input_serial, serial);
++
++    if (!(hwnd = wayland_pointer_get_focused_hwnd())) return;
+ 
++    init_button_input(&input, button);
+     if (state == WL_POINTER_BUTTON_STATE_RELEASED) input.mi.dwFlags <<= 1;
+ 
+     pthread_mutex_lock(&pointer->mutex);
+     pointer->button_serial = state == WL_POINTER_BUTTON_STATE_PRESSED ?
+                              serial : 0;
++    pointer->button = button;
++    /* the compositor didn't take the button, or it is over */
++    pointer->grab_hwnd = NULL;
++    pointer->grab_button = 0;
+     pthread_mutex_unlock(&pointer->mutex);
+ 
+     TRACE("hwnd=%p button=%#x state=%u\n", hwnd, button, state);
+diff --git a/dlls/winewayland.drv/waylanddrv.h b/dlls/winewayland.drv/waylanddrv.h
+index 13d6e76839d..29049a369be 100644
+--- a/dlls/winewayland.drv/waylanddrv.h
++++ b/dlls/winewayland.drv/waylanddrv.h
+@@ -122,6 +122,9 @@ struct wayland_pointer
+     BOOL pending_warp;
+     uint32_t enter_serial;
+     uint32_t button_serial;
++    uint32_t button; /* the one of button_serial */
++    HWND grab_hwnd; /* window that the compositor moves or resizes */
++    uint32_t grab_button; /* and the button that is held for it */
+     struct wayland_cursor cursor;
+     double accum_x;
+     double accum_y;
+@@ -485,6 +488,7 @@ void wayland_pointer_deinit(void);
+ void wayland_pointer_clear_constraint(void);
+ BOOL wayland_pointer_get_movable(HWND hwnd, POINT *screen);
+ void wayland_pointer_window_moved(HWND hwnd);
++void wayland_pointer_release_grab(HWND hwnd);
+ 
+ /**********************************************************************
+  *          Wayland text input
+diff --git a/dlls/winewayland.drv/window.c b/dlls/winewayland.drv/window.c
+index 65cdfbd2009..75cfa572c31 100644
+--- a/dlls/winewayland.drv/window.c
++++ b/dlls/winewayland.drv/window.c
+@@ -1048,7 +1048,11 @@ static void wayland_configure_window(HWND hwnd)
+     TRACE("processing=%dx%d,%#x\n", width, height, state);
+ 
+     if (needs_enter_size_move) send_message(hwnd, WM_ENTERSIZEMOVE, 0, 0);
+-    if (needs_exit_size_move) send_message(hwnd, WM_EXITSIZEMOVE, 0, 0);
++    if (needs_exit_size_move)
++    {
++        wayland_pointer_release_grab(hwnd);
++        send_message(hwnd, WM_EXITSIZEMOVE, 0, 0);
++    }
+ 
+     flags |= SWP_NOACTIVATE | SWP_NOZORDER | SWP_NOOWNERZORDER | SWP_NOMOVE;
+     if (rect.left == rect.right || rect.bottom == rect.top) flags |= SWP_NOSIZE;
+@@ -1311,6 +1315,15 @@ LRESULT WAYLAND_SysCommand(HWND hwnd, WPARAM wparam, LPARAM lparam, const POINT
+                 ret = 0;
+             if (wl_seat && surface && wayland_surface_is_toplevel(surface) && button_serial)
+             {
++                pthread_mutex_lock(&process_wayland.pointer.mutex);
++                /* not if it was released in the meantime */
++                if (process_wayland.pointer.button_serial == button_serial)
++                {
++                    process_wayland.pointer.grab_hwnd = hwnd;
++                    process_wayland.pointer.grab_button = process_wayland.pointer.button;
++                }
++                pthread_mutex_unlock(&process_wayland.pointer.mutex);
++
+                 if (command == SC_MOVE)
+                 {
+                     xdg_toplevel_move(surface->xdg_toplevel, wl_seat, button_serial);

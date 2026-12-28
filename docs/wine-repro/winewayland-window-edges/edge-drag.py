@@ -13,12 +13,16 @@ import time
 import numpy
 from PIL import Image
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "common"))
+import cases
+
 env = {k: v for k, v in os.environ.items() if k != "DISPLAY"}
 program = subprocess.Popen(sys.argv[1:], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, env=env)
+result = cases.Cases()
 for line in program.stdout:
     line = line.rstrip()
     if not line.startswith("DRAG "):
-        print(line, flush=True)
+        result.line(line)
         continue
     dx, dy, left, top, right, bottom = map(int, line.split()[1:])
     time.sleep(.6)
@@ -35,8 +39,8 @@ for line in program.stdout:
             steps += ["mousemove", str(x + 3 * i * dx), str(y + 3 * i * dy), "sleep", ".05"]
         subprocess.run(["xdotool"] + steps + ["mouseup", "1"], check=True)
     else:
-        print("INVALID the window can't be seen", flush=True)
+        result.line("INVALID the window can't be seen")
     time.sleep(.4)
     program.stdin.write("\n")
     program.stdin.flush()
-sys.exit(program.wait())
+sys.exit(result.finish(program.wait()))

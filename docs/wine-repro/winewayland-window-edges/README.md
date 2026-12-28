@@ -101,3 +101,12 @@ The same video shows graphics that stand out of the window while it is resized: 
 - An owned window without a surface of its own on the desktop (a palette, a shadow) gets its place from the same part of its owner. Whether it stays behind too isn't measured.
 - After maximizing, a white area is seen for a moment.
 - Inventor, 144 DPI.
+
+## Twelfth review, 2026-12-28: when is a window moved on the screen?
+
+[on-screen.c](on-screen.c) with [on-screen.py](on-screen.py), R82. The window hangs 60 points out of the screen on the left. The pointer goes over that part while the program is busy, and is somewhere else, or holds a button, when the program gets to its messages. Or the program doesn't let its window be moved. **step5 3 of 8 right, step6 8 of 8**, x86_64 and i686. [winewayland-window-on-screen-v2](../../../patches/candidates/winewayland-window-on-screen-v2/README.md) has the table.
+
+    x86_64-w64-mingw32-gcc -O2 -Wall -o on-screen.exe on-screen.c -lgdi32
+    DISPLAY=:N python3 on-screen.py wine on-screen.exe
+
+edge-drag with `asked` needs a program made for Windows 6.0 (`-Wl,--major-subsystem-version=6,--minor-subsystem-version=0`), an older one is told no padding and can't be dragged at all. 7 of 8 with step5 and step6, x86_64 and step6 i686; the upper edge has no padding there.

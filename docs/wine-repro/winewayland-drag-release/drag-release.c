@@ -96,18 +96,19 @@ int main(int argc, char **argv)
     static const int dirs[][2] = {{1, 0}, {-1, 0}, {1, 1}, {0, 1}};
     WNDCLASSA wc = {CS_HREDRAW | CS_VREDRAW, proc, 0, 0, GetModuleHandleA(NULL), 0, LoadCursorA(0, (const char *)IDC_ARROW), CreateSolidBrush(RGB(0, 0, 200)), 0, "drag-release"};
     BOOL self = argc > 1 && !strcmp(argv[1], "self");
-    int i, down = 0;
+    int i, down = 0, invalid = 0;
     HWND hwnd;
 
     RegisterClassA(&wc);
     hwnd = CreateWindowA("drag-release", "drag-release", WS_OVERLAPPEDWINDOW | WS_VISIBLE, 200, 200, 400, 300, 0, 0, 0, 0);
     if (!hwnd) { printf("INVALID no window\n"); return 2; }
     SetForegroundWindow(hwnd);
-    printf("states: first letter GetAsyncKeyState, second GetKeyState, D is down\n");
+    printf("states: first letter GetAsyncKeyState, second GetKeyState, D is down\nCASES 4\n");
     for (i = 0; i < 4; i++)
     {
         RECT before, after, client;
         char last[8];
+        BOOL dragged;
 
         SetWindowPos(hwnd, 0, 200, 200, 400, 300, SWP_NOZORDER);
         GetWindowRect(hwnd, &before);
@@ -127,11 +128,14 @@ int main(int argc, char **argv)
         if (!wait_end(self)) { printf("INVALID no answer\n"); return 2; }
         get_state(last);
         GetWindowRect(hwnd, &after);
-        printf("%-13s size %+ld x %+ld, enter %s, during %s, exit %s, WM_SYSCOMMAND returned %s, after %s; WM_LBUTTONUP %d, WM_NCLBUTTONUP %d, WM_MOUSEMOVE with the button %d, without %s\n",
-               names[i], after.right - after.left - 400, after.bottom - after.top - 300, enter, during, leave, returned, last, buttonup, nc_buttonup, moves_down, moves_up ? "yes" : "no");
+        /* WM_SYSCOMMAND shows that the edge was hit, and the size that it was dragged. Without that the button proves nothing. */
+        dragged = returned[0] != '-' && (i == 3 || after.right - after.left > 400 || after.bottom - after.top > 300);
+        printf("RESULT %d %s %-13s size %+ld x %+ld, enter %s, during %s, exit %s, WM_SYSCOMMAND returned %s, after %s; WM_LBUTTONUP %d, WM_NCLBUTTONUP %d, WM_MOUSEMOVE with the button %d, without %s\n",
+               i + 1, !dragged ? "invalid" : strcmp(last, "uu") ? "bad" : "good", names[i], after.right - after.left - 400, after.bottom - after.top - 300, enter, during, leave, returned, last, buttonup, nc_buttonup, moves_down, moves_up ? "yes" : "no");
         fflush(stdout);
-        if (strcmp(last, "uu")) down++;
+        if (!dragged) invalid++;
+        else if (strcmp(last, "uu")) down++;
     }
-    printf("4 drags, the button stays down after %d\n", down);
-    return !!down;
+    printf("4 drags, %d of them didn't happen, the button stays down after %d\n", invalid, down);
+    return invalid ? 2 : !!down;
 }

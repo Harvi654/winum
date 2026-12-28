@@ -69,7 +69,7 @@ int main(int argc, char **argv)
     static const char *names[] = {"left", "top", "right", "bottom", "top left", "top right", "bottom left", "bottom right"};
     static const int dirs[][2] = {{-1, 0}, {0, -1}, {1, 0}, {0, 1}, {-1, -1}, {1, -1}, {-1, 1}, {1, 1}};
     WNDCLASSA wc = {CS_HREDRAW | CS_VREDRAW, proc, 0, 0, GetModuleHandleA(NULL), 0, LoadCursorA(0, (const char *)IDC_ARROW), CreateSolidBrush(RGB(0, 0, 200)), 0, "edge-drag"};
-    int i, bad = 0, x = argc > 3 ? atoi(argv[2]) : 200, y = argc > 3 ? atoi(argv[3]) : 200;
+    int i, good, bad = 0, x = argc > 3 ? atoi(argv[2]) : 200, y = argc > 3 ? atoi(argv[3]) : 200;
     HWND hwnd;
 
     asked = argc > 1 && !strcmp(argv[1], "asked");
@@ -83,6 +83,7 @@ int main(int argc, char **argv)
     }
     RegisterClassA(&wc);
     hwnd = CreateWindowA("edge-drag", "edge-drag", WS_OVERLAPPEDWINDOW | WS_VISIBLE, x, y, 400, 300, 0, 0, 0, 0);
+    printf("CASES 8\n");
     for (i = 0; i < 8; i++)
     {
         RECT before, after, client;
@@ -97,10 +98,10 @@ int main(int argc, char **argv)
         fflush(stdout);
         if (!wait_answer()) { printf("INVALID no answer\n"); return 2; }
         GetWindowRect(hwnd, &after);
-        printf("%-13s hit=%d size=%d  %+ld x %+ld%s\n", names[i], hittest, sizing, after.right - after.left - (before.right - before.left),
-               after.bottom - after.top - (before.bottom - before.top),
-               !!dirs[i][0] == (after.right - after.left > before.right - before.left) && !!dirs[i][1] == (after.bottom - after.top > before.bottom - before.top) ? "" : "  BAD");
-        if (!!dirs[i][0] != (after.right - after.left > before.right - before.left) || !!dirs[i][1] != (after.bottom - after.top > before.bottom - before.top)) bad++;
+        good = !!dirs[i][0] == (after.right - after.left > before.right - before.left) && !!dirs[i][1] == (after.bottom - after.top > before.bottom - before.top);
+        printf("RESULT %d %s %-13s hit=%d size=%d  %+ld x %+ld\n", i + 1, good ? "good" : "bad", names[i], hittest, sizing,
+               after.right - after.left - (before.right - before.left), after.bottom - after.top - (before.bottom - before.top));
+        if (!good) bad++;
         fflush(stdout);
     }
     printf("8 edges measured, %d bad\n", bad);

@@ -1,0 +1,322 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] winewayland, win32u: Report a lock of win32u that is taken under the driver's mutex.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. TEST ONLY, never in a normal build.
+
+Prints AUDIT, the name of the lock and the addresses of the callers, each place once.
+---
+diff --git a/dlls/win32u/dce.c b/dlls/win32u/dce.c
+index 0aa02b3..9fc8465 100644
+--- a/dlls/win32u/dce.c
++++ b/dlls/win32u/dce.c
+@@ -32,6 +32,7 @@
+ #include "wine/server.h"
+ #include "wine/debug.h"
+ 
++extern void audit_lock( const char * );
+ WINE_DEFAULT_DEBUG_CHANNEL(win);
+ 
+ static const struct ratio no_dpi;
+@@ -745,7 +746,7 @@ void register_window_surface( struct window_surface *old, struct window_surface
+     if (old == &dummy_surface) old = NULL;
+     if (new == &dummy_surface) new = NULL;
+     if (old == new) return;
+-    pthread_mutex_lock( &surfaces_lock );
++    do { audit_lock( "surfaces_lock" ); pthread_mutex_lock( &surfaces_lock ); } while (0);
+     if (old) list_remove( &old->entry );
+     if (new) list_add_tail( &window_surfaces, &new->entry );
+     pthread_mutex_unlock( &surfaces_lock );
+@@ -762,7 +763,7 @@ void flush_window_surfaces( BOOL idle )
+     DWORD now;
+     struct window_surface *surface;
+ 
+-    pthread_mutex_lock( &surfaces_lock );
++    do { audit_lock( "surfaces_lock" ); pthread_mutex_lock( &surfaces_lock ); } while (0);
+     now = NtGetTickCount();
+     if (idle) last_idle = now;
+     /* if not idle, we only flush if there's evidence that the app never goes idle */
+diff --git a/dlls/win32u/sysparams.c b/dlls/win32u/sysparams.c
+index 6230e6a..af15258 100644
+--- a/dlls/win32u/sysparams.c
++++ b/dlls/win32u/sysparams.c
+@@ -36,6 +36,7 @@
+ #include "wine/wingdi16.h"
+ #include "wine/server.h"
+ 
++extern void audit_lock( const char * );
+ WINE_DEFAULT_DEBUG_CHANNEL(system);
+ 
+ #define WINE_ENUM_PHYSICAL_SETTINGS  ((DWORD) -3)
+@@ -329,9 +330,21 @@ static struct ratio min_ratio( struct ratio x, struct ratio y )
+     return x.num * y.den <= y.num * x.den ? x : y;
+ }
+ 
++#include <execinfo.h>
++void audit_lock( const char *name )
++{
++    static void *seen[256]; static int count;
++    void *addr[12]; int i, n;
++    if (!NtCurrentTeb()->Instrumentation[0]) return;
++    n = backtrace( addr, 12 );
++    for (i = 0; i < count; i++) if (seen[i] == addr[n > 5 ? 5 : n - 1]) return;
++    if (count < 256) seen[count++] = addr[n > 5 ? 5 : n - 1];
++    fprintf( stderr, "AUDIT %s\n", name );
++    backtrace_symbols_fd( addr, n, 2 );
++}
+ void user_lock(void)
+ {
+-    pthread_mutex_lock( &user_mutex );
++    do { audit_lock( "user_mutex" ); pthread_mutex_lock( &user_mutex ); } while (0);
+     if (!user_lock_rec++) user_lock_thread = GetCurrentThreadId();
+ }
+ 
+@@ -2901,7 +2914,7 @@ static UINT64 get_monitor_update_serial(void)
+ 
+ void reset_monitor_update_serial(void)
+ {
+-    pthread_mutex_lock( &display_lock );
++    do { audit_lock( "display_lock" ); pthread_mutex_lock( &display_lock ); } while (0);
+     monitor_update_serial = 0;
+     pthread_mutex_unlock( &display_lock );
+ }
+@@ -2922,7 +2935,7 @@ static BOOL lock_display_devices( BOOL force )
+ 
+     init_display_driver(); /* make sure to load the driver before anything else */
+ 
+-    pthread_mutex_lock( &display_lock );
++    do { audit_lock( "display_lock" ); pthread_mutex_lock( &display_lock ); } while (0);
+ 
+     serial = get_monitor_update_serial();
+     if (!force && monitor_update_serial >= serial) return TRUE;
+@@ -2978,7 +2991,7 @@ static LONG gamma_serial;
+ BOOL use_default_gamma_ramp(void)
+ {
+     BOOL ret;
+-    pthread_mutex_lock( &display_lock );
++    do { audit_lock( "display_lock" ); pthread_mutex_lock( &display_lock ); } while (0);
+     ret = !gamma_serial;
+     pthread_mutex_unlock( &display_lock );
+     return ret;
+@@ -2988,7 +3001,7 @@ BOOL get_float_gamma_ramp( float *data, LONG *serial )
+ {
+     BOOL ret;
+ 
+-    pthread_mutex_lock( &display_lock );
++    do { audit_lock( "display_lock" ); pthread_mutex_lock( &display_lock ); } while (0);
+     memcpy( data, gamma_ramp, sizeof(gamma_ramp) );
+     ret = *serial != gamma_serial;
+     *serial = gamma_serial;
+@@ -2999,7 +3012,7 @@ BOOL get_float_gamma_ramp( float *data, LONG *serial )
+ 
+ BOOL get_global_gamma_ramp( void *data )
+ {
+-    pthread_mutex_lock( &display_lock );
++    do { audit_lock( "display_lock" ); pthread_mutex_lock( &display_lock ); } while (0);
+     memcpy( data, gamma_ramp_i, sizeof(gamma_ramp_i) );
+     pthread_mutex_unlock( &display_lock );
+     return TRUE;
+@@ -3010,7 +3023,7 @@ BOOL set_global_gamma_ramp( void *data )
+     const WORD *ramp = data;
+     int i;
+ 
+-    pthread_mutex_lock( &display_lock );
++    do { audit_lock( "display_lock" ); pthread_mutex_lock( &display_lock ); } while (0);
+ 
+     if (!memcmp( gamma_ramp_i, ramp, sizeof(gamma_ramp_i) )) goto done;
+     for (i = 0; i < GAMMA_RAMP_SIZE; ++i)
+diff --git a/dlls/win32u/window.c b/dlls/win32u/window.c
+index bc50c52..c81bf06 100644
+--- a/dlls/win32u/window.c
++++ b/dlls/win32u/window.c
+@@ -32,6 +32,7 @@
+ #include "wine/server.h"
+ #include "wine/debug.h"
+ 
++extern void audit_lock( const char * );
+ WINE_DEFAULT_DEBUG_CHANNEL(win);
+ 
+ #define USER_HANDLE_TO_INDEX(hwnd) ((LOWORD(hwnd) - FIRST_USER_HANDLE) >> 1)
+@@ -320,7 +321,7 @@ void detach_client_surfaces( HWND hwnd )
+ {
+     struct client_surface *surface, *next;
+ 
+-    pthread_mutex_lock( &surfaces_lock );
++    do { audit_lock( "surfaces_lock" ); pthread_mutex_lock( &surfaces_lock ); } while (0);
+ 
+     LIST_FOR_EACH_ENTRY_SAFE( surface, next, &client_surfaces, struct client_surface, entry )
+         if (surface->hwnd == hwnd) client_surface_detach_locked( surface );
+@@ -377,7 +378,7 @@ void update_client_surfaces( HWND hwnd )
+     struct client_surface *surface, *next;
+     UINT count = 0;
+ 
+-    pthread_mutex_lock( &surfaces_lock );
++    do { audit_lock( "surfaces_lock" ); pthread_mutex_lock( &surfaces_lock ); } while (0);
+ 
+     LIST_FOR_EACH_ENTRY_SAFE( surface, next, &client_surfaces, struct client_surface, entry )
+     {
+@@ -420,7 +421,7 @@ void client_surface_add_ref( struct client_surface *surface )
+ 
+ void client_surface_release( struct client_surface *surface )
+ {
+-    pthread_mutex_lock( &surfaces_lock );
++    do { audit_lock( "surfaces_lock" ); pthread_mutex_lock( &surfaces_lock ); } while (0);
+     client_surface_release_locked( surface );
+     pthread_mutex_unlock( &surfaces_lock );
+ }
+@@ -430,7 +431,7 @@ void update_client_surfaces_order( HWND hwnd )
+ {
+     struct client_surface *surface;
+ 
+-    pthread_mutex_lock( &surfaces_lock );
++    do { audit_lock( "surfaces_lock" ); pthread_mutex_lock( &surfaces_lock ); } while (0);
+     LIST_FOR_EACH_ENTRY( surface, &client_surfaces, struct client_surface, entry )
+         if (NtUserGetAncestor( surface->hwnd, GA_ROOT ) == hwnd) surface->order_changed = TRUE;
+     pthread_mutex_unlock( &surfaces_lock );
+@@ -443,7 +444,7 @@ void client_surface_present( struct client_surface *surface )
+     HDC hdc = 0;
+     HWND hwnd;
+ 
+-    pthread_mutex_lock( &surfaces_lock );
++    do { audit_lock( "surfaces_lock" ); pthread_mutex_lock( &surfaces_lock ); } while (0);
+     if ((hwnd = surface->hwnd))
+     {
+         client_surface_update_locked( surface );
+@@ -456,7 +457,7 @@ void client_surface_present( struct client_surface *surface )
+ 
+ void client_surface_update( struct client_surface *surface )
+ {
+-    pthread_mutex_lock( &surfaces_lock );
++    do { audit_lock( "surfaces_lock" ); pthread_mutex_lock( &surfaces_lock ); } while (0);
+     if (surface->hwnd) client_surface_update_locked( surface );
+     pthread_mutex_unlock( &surfaces_lock );
+ }
+@@ -464,14 +465,14 @@ void client_surface_update( struct client_surface *surface )
+ /* for images that aren't given to the host by the driver itself */
+ void client_surface_begin_present( struct client_surface *surface, const SIZE *size )
+ {
+-    pthread_mutex_lock( &surfaces_lock );
++    do { audit_lock( "surfaces_lock" ); pthread_mutex_lock( &surfaces_lock ); } while (0);
+     if (surface->funcs->begin_present) surface->funcs->begin_present( surface, size );
+     pthread_mutex_unlock( &surfaces_lock );
+ }
+ 
+ void client_surface_end_present( struct client_surface *surface, const SIZE *size )
+ {
+-    pthread_mutex_lock( &surfaces_lock );
++    do { audit_lock( "surfaces_lock" ); pthread_mutex_lock( &surfaces_lock ); } while (0);
+     if (surface->funcs->end_present) surface->funcs->end_present( surface, size );
+     pthread_mutex_unlock( &surfaces_lock );
+ }
+@@ -480,7 +481,7 @@ BOOL client_surface_set_color_space( struct client_surface *surface, VkColorSpac
+ {
+     BOOL ret;
+ 
+-    pthread_mutex_lock( &surfaces_lock );
++    do { audit_lock( "surfaces_lock" ); pthread_mutex_lock( &surfaces_lock ); } while (0);
+     if (!surface->hwnd || !surface->funcs->set_color_space) ret = FALSE;
+     else ret = surface->funcs->set_color_space( surface, color_space );
+     pthread_mutex_unlock( &surfaces_lock );
+@@ -492,7 +493,7 @@ BOOL client_surface_get_size( struct client_surface *surface, SIZE *virtual_size
+ {
+     BOOL updated;
+ 
+-    pthread_mutex_lock( &surfaces_lock );
++    do { audit_lock( "surfaces_lock" ); pthread_mutex_lock( &surfaces_lock ); } while (0);
+ 
+     virtual_size->cx = max( 1, surface->virtual_rect.right - surface->virtual_rect.left );
+     virtual_size->cy = max( 1, surface->virtual_rect.bottom - surface->virtual_rect.top );
+@@ -513,7 +514,7 @@ BOOL client_surface_size_changed( struct client_surface *surface )
+     RECT rect;
+     HWND hwnd;
+ 
+-    pthread_mutex_lock( &surfaces_lock );
++    do { audit_lock( "surfaces_lock" ); pthread_mutex_lock( &surfaces_lock ); } while (0);
+     if ((hwnd = surface->hwnd) && get_client_rect( hwnd, &rect, get_dpi_for_window( hwnd ) ))
+         changed = rect.right - rect.left != surface->virtual_rect.right - surface->virtual_rect.left ||
+                   rect.bottom - rect.top != surface->virtual_rect.bottom - surface->virtual_rect.top;
+@@ -533,7 +534,7 @@ void use_window_client_surface( struct client_surface *surface, BOOL use )
+ {
+     TRACE( "surface %s, use %u\n", debugstr_client_surface( surface ), use );
+ 
+-    pthread_mutex_lock( &surfaces_lock );
++    do { audit_lock( "surfaces_lock" ); pthread_mutex_lock( &surfaces_lock ); } while (0);
+ 
+     if (!surface->hwnd)
+         WARN( "surface %s has been detached already, ignoring.\n", debugstr_client_surface( surface ) );
+@@ -557,7 +558,7 @@ struct client_surface *get_unused_client_surface( HWND hwnd, int format, BOOL ra
+ {
+     struct client_surface *surface;
+ 
+-    pthread_mutex_lock( &surfaces_lock );
++    do { audit_lock( "surfaces_lock" ); pthread_mutex_lock( &surfaces_lock ); } while (0);
+ 
+     LIST_FOR_EACH_ENTRY( surface, &unused_surfaces, struct client_surface, entry )
+     {
+@@ -580,7 +581,7 @@ HWND get_client_surface_window( struct client_surface *surface )
+     HWND ret;
+ 
+     if (!surface) return FALSE;
+-    pthread_mutex_lock( &surfaces_lock );
++    do { audit_lock( "surfaces_lock" ); pthread_mutex_lock( &surfaces_lock ); } while (0);
+     ret = surface->hwnd;
+     pthread_mutex_unlock( &surfaces_lock );
+ 
+diff --git a/dlls/winewayland.drv/window.c b/dlls/winewayland.drv/window.c
+index a66f9e5..21daad3 100644
+--- a/dlls/winewayland.drv/window.c
++++ b/dlls/winewayland.drv/window.c
+@@ -72,7 +72,7 @@ static struct wayland_win_data *wayland_win_data_create(HWND hwnd, const struct
+     data->hwnd = hwnd;
+     data->rects = *rects;
+ 
+-    pthread_mutex_lock(&win_data_mutex);
++    pthread_mutex_lock(&win_data_mutex); NtCurrentTeb()->Instrumentation[0] = (char *)NtCurrentTeb()->Instrumentation[0] + 1;
+ 
+     /* Check that another thread hasn't already created the wayland_win_data. */
+     if ((rb_entry = rb_get(&win_data_rb, hwnd)))
+@@ -99,7 +99,7 @@ static void wayland_win_data_destroy(struct wayland_win_data *data)
+     if (data->wayland_surface) wayland_surface_unset_parent(data->wayland_surface);
+     rb_remove(&win_data_rb, &data->entry);
+ 
+-    pthread_mutex_unlock(&win_data_mutex);
++    NtCurrentTeb()->Instrumentation[0] = (char *)NtCurrentTeb()->Instrumentation[0] - 1; pthread_mutex_unlock(&win_data_mutex);
+ 
+     if (data->wayland_surface) wayland_surface_destroy(data->wayland_surface);
+     if (data->window_contents) wayland_shm_buffer_unref(data->window_contents);
+@@ -116,10 +116,10 @@ struct wayland_win_data *wayland_win_data_get(HWND hwnd)
+ {
+     struct rb_entry *entry;
+ 
+-    pthread_mutex_lock(&win_data_mutex);
++    pthread_mutex_lock(&win_data_mutex); NtCurrentTeb()->Instrumentation[0] = (char *)NtCurrentTeb()->Instrumentation[0] + 1;
+     if ((entry = rb_get(&win_data_rb, hwnd)))
+         return RB_ENTRY_VALUE(entry, struct wayland_win_data, entry);
+-    pthread_mutex_unlock(&win_data_mutex);
++    NtCurrentTeb()->Instrumentation[0] = (char *)NtCurrentTeb()->Instrumentation[0] - 1; pthread_mutex_unlock(&win_data_mutex);
+ 
+     return NULL;
+ }
+@@ -132,7 +132,7 @@ struct wayland_win_data *wayland_win_data_get(HWND hwnd)
+ void wayland_win_data_release(struct wayland_win_data *data)
+ {
+     assert(data);
+-    pthread_mutex_unlock(&win_data_mutex);
++    NtCurrentTeb()->Instrumentation[0] = (char *)NtCurrentTeb()->Instrumentation[0] - 1; pthread_mutex_unlock(&win_data_mutex);
+ }
+ 
+ /***********************************************************************
+@@ -143,12 +143,12 @@ void wayland_win_data_release(struct wayland_win_data *data)
+  */
+ void wayland_win_data_lock(void)
+ {
+-    pthread_mutex_lock(&win_data_mutex);
++    pthread_mutex_lock(&win_data_mutex); NtCurrentTeb()->Instrumentation[0] = (char *)NtCurrentTeb()->Instrumentation[0] + 1;
+ }
+ 
+ void wayland_win_data_unlock(void)
+ {
+-    pthread_mutex_unlock(&win_data_mutex);
++    NtCurrentTeb()->Instrumentation[0] = (char *)NtCurrentTeb()->Instrumentation[0] - 1; pthread_mutex_unlock(&win_data_mutex);
+ }
+ 
+ /***********************************************************************
