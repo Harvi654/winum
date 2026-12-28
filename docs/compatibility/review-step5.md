@@ -2,7 +2,7 @@
 
 [Guide](README.md) · [What was asked](review-request-step5.md) · [One build from both sides](consolidation.md)
 
-The twelfth independent review (Codex, read only, step5 at de64877) has fourteen findings, R79 to R92. It keeps step5 as the reference that works, and doesn't approve it for a release. The answers are of 2026-12-28 and are in build **step6**. Nothing is approved for patches/series.
+The twelfth independent review (Codex, read only, step5 at de64877) has fourteen findings, R79 to R92. It keeps step5 as the reference that works, and doesn't approve it for a release. The answers are of 2026-12-28 and are in builds **step6** and **step7** (R81). Nothing is approved for patches/series.
 
 **Measured** = a test shows it. **Source** = read, not made to happen. **Hypothesis** = neither. **Accepted** = a known difference that stays for now.
 "Here" is Weston in Xvfb with Mesa 25.2 in software, without a graphics card. step6 hasn't run in a CAD program yet.
@@ -13,7 +13,7 @@ The twelfth independent review (Codex, read only, step5 at de64877) has fourteen
 | --- | --- | --- | --- |
 | R79 | two images on their way at once | **Source: right. Not reached.** With valid calls it needs an old and a new swapchain on two queues, or a second thread after a failed OpenGL swap: with an interval, frame_mutex lets one swap through at a time. Mesa refuses the image of the old swapchain. NVIDIA unknown | they are counted, and with different sizes the whole buffer is shown, which is valid for each: [client-clip-v2](../../patches/candidates/winewayland-client-clip-v2/README.md) |
 | R80 | a failed image leaves a wrong viewport | **Measured:** 45000 to 48000 points outside of the parent | the same patch, 0 points |
-| R81 | the short ANSI structure sets the padding to 0 | **Measured on Windows and in Wine, 2026-12-28.** ANSI is wrong, and **so are Unicode and old programs in the full size**, which the finding didn't have. Windows takes the short number for border and padding together: 2 from 5/7 gives 1/1. [Table](../wine-repro/windows-measure-metrics-2026-12-28/README.md#what-windows-says-2026-12-28) | two rules fit the numbers. [A small second package](../wine-repro/windows-measure-short-2026-12-28/README.md) decides, then v2 of the patch |
+| R81 | the short ANSI structure sets the padding to 0 | **Measured on Windows and in Wine, 2026-12-28.** ANSI is wrong, and **so are Unicode and old programs in the full size**, which the finding didn't have. Windows takes the short number for border and padding together: 2 from 5/7 gives 1/1. [Table](../wine-repro/windows-measure-metrics-2026-12-28/README.md#what-windows-says-2026-12-28) | [win32u-padded-border-v2](../../patches/candidates/win32u-padded-border-v2/README.md) in step7: all 1344 numbers as on [Windows 11](../wine-repro/windows-measure-short-2026-12-28/README.md). Its test has to run on Windows 10 and 11 |
 | R82 | a window is moved after an old request | **Measured:** 3 of 3 old requests moved it, and a program that refuses was asked 14 times | [window-on-screen-v2](../../patches/candidates/winewayland-window-on-screen-v2/README.md), 8 of 8 |
 | R83 | a large window jumps, monitors in an L | **Source.** It moves once each time the pointer crosses to the other side, not by itself. A corner without a monitor needs no move, as Wine's server lets the pointer in there. Neither was measured | written down as a limit |
 | R84 | another way to change the viewport during an image | **Measured:** 3 of 3 changes during an image were wrong until the next one. The test also found that the correction was never sent to the compositor | client-clip-v2, 9 of 9. Only the position may change during an image |
@@ -41,7 +41,7 @@ user32/tests/sysparams.c for subsystem 6.0, Weston 1280x800, pr14-core-9 against
 | 2860 SM_CYMIN | 34 | 42, the caption 26 and 16 | 39, the caption 23 and 16 | the rule is right, the caption isn't, with or without the patch |
 | 2858 SM_CXMIN | 119 | 127 | 136, and 178 after any SET | the two frames in it are right, [measured with six pairs](../wine-repro/windows-measure-metrics-2026-12-28/README.md). The caption button and font aren't, with or without the patch |
 
-For 5.2: one new line, 843, "Cannot reliably restore border width": the test gives up by itself if there is padding. The three lines about a message rectangle that differ there belong to another part of the test, and why they are gone wasn't looked at **[?]**.
+For 5.2: one new line, 843, "Cannot reliably restore border width": the test gives up by itself if there is padding. The three lines about a message rectangle that differ there belong to another part of the test, they come and go by themselves, in 3 of 4 runs with step6 as with step7.
 
 user32/tests/win.c still doesn't come to its end in the container, with or without the patch. A prefix with an old 0 for the padding: wine.inf never wrote PaddedBorderWidth, so only a program can have (source).
 
@@ -69,7 +69,7 @@ Agreed with the review, in this order. No new large feature before A is closed.
 
 | | What | State |
 | --- | --- | --- |
-| **A** | **Close step5.** Answers, tests, then a last stable build on 11.23. step5 stays as the reference | step6 is built. Left: the second Windows package, the padding after it, both programs with step6, a second reading |
+| **A** | **Close step5.** Answers, tests, then a last stable build on 11.23. step5 stays as the reference | step7 is step6 with the padding corrected. Left: its test on Windows, both programs with step7, a second reading |
 | **B** | **NVIDIA and Hyprland**, with krokosik, who has both. Through the maintainer | not asked yet. There: R79 with two queues, R88, the attached size of EGL, dialogs, scales 1.25 and 1.5 |
 | **C** | **Clean up.** Which patch replaced which, old READMEs, traces apart, old ways into the archive, X11 apart from Wayland. One patch for each responsibility, below. Branches are deleted only when nothing in them exists nowhere else, by the maintainer | |
 | **D** | **Wine 12.0.** Compare with upstream, drop what it has solved, move each part, L0 to L3, L4 in both programs with the same drivers, an independent review, a week of use. Then patches/series and a release | |

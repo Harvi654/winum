@@ -36,6 +36,7 @@ A21 and A22, pr14-core-7 for Inventor. **One combined build on 11.23 that keeps 
 | step4 | as step3 | as -7 | as step3-edge, and winewayland-window-on-screen and winewayland-client-clip | the other three edges, and the graphics that stand out of the window: both right in AutoCAD, 2026-12-28 |
 | step5 | as step3 | as -7 | as step4, and winewayland-release-after-drag and winewayland-dialog-parent | the button after dragging, and the dialogs that go behind: both right, 2026-12-28 |
 | step6 | as step3 | as -7 | as step5, with -v2 of window-on-screen, client-clip, release-after-drag and dialog-parent, and winewayland-window-info | the [answers to the review of step5](review-step5.md). Not run in a CAD program yet |
+| step7 | as step3 | as -7 | as step6, with win32u-padded-border-v2 | the last answer to the review, [R81](review-step5.md). To be run in both programs in the place of step6 |
 
 **None of them is the combined build.** pr14-core-7 has 3 of the 22 AutoCAD patches, and the released
 winewayland-client-subsurface-zorder v3 is taken out of it, because B02 and B03 change the same functions. AutoCAD is expected

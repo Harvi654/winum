@@ -17,6 +17,22 @@ Each case starts from numbers that the program sets itself, and what comes out i
 - The width of a caption button and of the caption font, for SM_CXMIN, before anything was set and after it.
 - The frames of real windows with the usual 1/4, for new and old programs.
 
-## Here, build step6
+## What Windows 11 says, 2026-12-28
 
-New programs: Unicode keeps the padding whatever N is, ANSI in the short size sets it to 0. **Old programs can't set the padding at all**, so their runs are INVALID here. On Windows they can.
+[All of it](result-windows11.txt). Windows 10 didn't run, the maintainer couldn't start it again; why isn't known yet. In the first package 10 and 11 had the same answers, and the [test of the patch](../../../scripts/build-l1-win32u-padded-border.sh) asks both again.
+
+These rules give each of the 1344 numbers of part 2 and the 312 of part 3, for all four builds:
+
+- **Full size:** border and padding are taken as they are, a border of 0 becomes 1. An old program reads the sum and a padding of 0, so for 1/4 it leaves 5/0 if it sets what it read.
+- **Short size:** N is the whole width. As much of the padding as possible is kept, and at least 1 is border: 9 from 5/7 is 2/7, 5 is 1/4, 1 is 1/0. Unicode and ANSI are the same.
+- A new program that reads the short size gets the border only. If it sets that again unchanged, 1/4 becomes 1/0: the padding is lost **on Windows too**.
+- **SPI_SETBORDER:** nothing happens if the border is that already. Else the other numbers come from the registry again: the scroll width of the session is gone, and the padding is 4. SPI_GETBORDER tells the border without the padding, to old programs too.
+- **Real windows** with the usual 1/4: a caption without a sizing frame has 8 for new programs and 3 for old ones, tool windows too.
+- SM_CXMIN was 136 at first and 178 after the same numbers had been set, with a caption button of 36 both times. So the button isn't the reason, as was thought. **[?]**
+
+What it shows besides: the first package had changed numbers for the session only. The registry still had 4 and 17, and this run began with 1/4. A restart of Windows is enough to be rid of them.
+
+## Here
+
+- step6: Unicode keeps the padding whatever N is, ANSI in the short size sets it to 0, old programs can't set the padding at all.
+- With [win32u-padded-border-v2](../../../patches/candidates/win32u-padded-border-v2/README.md) part 2 is **the same as Windows 11, all 1344 numbers**, four builds. Part 3 isn't: SPI_SETBORDER doesn't read the registry again.

@@ -35,12 +35,12 @@ Windows 10 (19045) and 11 (26300), x86_64 and i686. [10](result-windows10.txt), 
 | SET, short size, border 5, from 5/0 | 5/0 | the same |
 | SystemParametersInfoForDpi(), old program | the real 1/4 | the same |
 | the same, short size | refused, error 0x57 | not compared |
-| SPI_SETBORDER 1 and 3, from a session 5/0 | 1/4 and 3/4. 5 leaves 5/0. **[?]** as if the padding came from the registry | the padding of the session stays |
+| SPI_SETBORDER 1 and 3, from a session 5/0 | 1/4 and 3/4. 5 leaves 5/0. The rest [comes from the registry](../windows-measure-short-2026-12-28/README.md) | the padding of the session stays |
 
 So in the short size Windows takes the number for **border and padding together**, and ANSI is no different from Unicode.
 
 **The sizes.** In 28 tables SM_CYMIN is SM_CYCAPTION and two frames. SM_CXMIN is 3 caption buttons, one caption height, two frames, 4 and a rest that depends on DPI only (28, 29, 40, 52), which would be 4 letters of the caption font. That is Wine's rule. The numbers in it differ: a caption button is 36 wide there and 18 here, the caption 22 high and 25 here.
-SM_CXMIN is 136 as long as nothing was set, and 178 after a SET that didn't touch it. 136 fits a button of 22 **[?]**.
+SM_CXMIN is 136 as long as nothing was set, and 178 after a SET that didn't touch it. The button isn't the reason, [it is 36 both times](../windows-measure-short-2026-12-28/README.md) **[?]**.
 
 **Frame of a window with a caption and no sizing frame**, new programs: with a padding it is **the same as a sizing frame** (8 for 1/4, 14 for 1/10, 10 for 3/4), without one it is 3. Old programs always have 3. AdjustWindowRectEx() at all four DPI; a real window only without padding. Wine has 3.
 

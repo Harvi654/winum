@@ -1,0 +1,186 @@
+
+Microsoft Windows [Version 10.0.26300.10251]
+### short6.0-64.exe 
+1. As it is, DPI 96. Numbers are border/padding as they really are
+    real 1/4 scroll 17 captionwidth 36 captionheight 22 | CXSIZE 36 CYSIZE 22 CXFRAME 4 CXPADDEDBORDER 4 CXMIN 136 CYMIN 39 | caption font: height 15 average 6, 52 letters 347
+    overlapped window          AdjustWindowRectEx -8,-31,8,8   window -8,-31,8,8
+    caption, no sizing frame   AdjustWindowRectEx -8,-31,8,8   window -8,-31,8,8
+    dialog, modal frame        AdjustWindowRectEx -8,-31,8,8   window -8,-31,8,8
+    tool window                AdjustWindowRectEx -8,-31,8,8   window -8,-31,8,8
+   the same numbers, but set
+    real 1/4 scroll 17 captionwidth 36 captionheight 22 | CXSIZE 36 CYSIZE 22 CXFRAME 4 CXPADDEDBORDER 4 CXMIN 178 CYMIN 39 | caption font: height 15 average 6, 52 letters 347
+2. SET. In each line: the start, then what a border of N gives. "same" sets what was read
+                             same 0 1 2 3 4 5 6 8 9 11 12 13 20
+    Unicode short  1/4 : 1/0 1/0 1/0 1/1 1/2 1/3 1/4 2/4 4/4 5/4 7/4 8/4 9/4 16/4
+    Unicode short  5/0 : 5/0 1/0 1/0 2/0 3/0 4/0 5/0 6/0 8/0 9/0 11/0 12/0 13/0 20/0
+    Unicode short  5/7 : 1/4 1/0 1/0 1/1 1/2 1/3 1/4 1/5 1/7 2/7 4/7 5/7 6/7 13/7
+    Unicode short  3/4 : 1/2 1/0 1/0 1/1 1/2 1/3 1/4 2/4 4/4 5/4 7/4 8/4 9/4 16/4
+    Unicode short  1/0 : 1/0 1/0 1/0 2/0 3/0 4/0 5/0 6/0 8/0 9/0 11/0 12/0 13/0 20/0
+    Unicode short  2/1 : 1/1 1/0 1/0 1/1 2/1 3/1 4/1 5/1 7/1 8/1 10/1 11/1 12/1 19/1
+    Unicode full   1/4 : 1/4 1/4 1/4 2/4 3/4 4/4 5/4 6/4 8/4 9/4 11/4 12/4 13/4 20/4
+    Unicode full   5/0 : 5/0 1/0 1/0 2/0 3/0 4/0 5/0 6/0 8/0 9/0 11/0 12/0 13/0 20/0
+    Unicode full   5/7 : 5/7 1/7 1/7 2/7 3/7 4/7 5/7 6/7 8/7 9/7 11/7 12/7 13/7 20/7
+    Unicode full   3/4 : 3/4 1/4 1/4 2/4 3/4 4/4 5/4 6/4 8/4 9/4 11/4 12/4 13/4 20/4
+    Unicode full   1/0 : 1/0 1/0 1/0 2/0 3/0 4/0 5/0 6/0 8/0 9/0 11/0 12/0 13/0 20/0
+    Unicode full   2/1 : 2/1 1/1 1/1 2/1 3/1 4/1 5/1 6/1 8/1 9/1 11/1 12/1 13/1 20/1
+    ANSI    short  1/4 : 1/0 1/0 1/0 1/1 1/2 1/3 1/4 2/4 4/4 5/4 7/4 8/4 9/4 16/4
+    ANSI    short  5/0 : 5/0 1/0 1/0 2/0 3/0 4/0 5/0 6/0 8/0 9/0 11/0 12/0 13/0 20/0
+    ANSI    short  5/7 : 1/4 1/0 1/0 1/1 1/2 1/3 1/4 1/5 1/7 2/7 4/7 5/7 6/7 13/7
+    ANSI    short  3/4 : 1/2 1/0 1/0 1/1 1/2 1/3 1/4 2/4 4/4 5/4 7/4 8/4 9/4 16/4
+    ANSI    short  1/0 : 1/0 1/0 1/0 2/0 3/0 4/0 5/0 6/0 8/0 9/0 11/0 12/0 13/0 20/0
+    ANSI    short  2/1 : 1/1 1/0 1/0 1/1 2/1 3/1 4/1 5/1 7/1 8/1 10/1 11/1 12/1 19/1
+    ANSI    full   1/4 : 1/4 1/4 1/4 2/4 3/4 4/4 5/4 6/4 8/4 9/4 11/4 12/4 13/4 20/4
+    ANSI    full   5/0 : 5/0 1/0 1/0 2/0 3/0 4/0 5/0 6/0 8/0 9/0 11/0 12/0 13/0 20/0
+    ANSI    full   5/7 : 5/7 1/7 1/7 2/7 3/7 4/7 5/7 6/7 8/7 9/7 11/7 12/7 13/7 20/7
+    ANSI    full   3/4 : 3/4 1/4 1/4 2/4 3/4 4/4 5/4 6/4 8/4 9/4 11/4 12/4 13/4 20/4
+    ANSI    full   1/0 : 1/0 1/0 1/0 2/0 3/0 4/0 5/0 6/0 8/0 9/0 11/0 12/0 13/0 20/0
+    ANSI    full   2/1 : 2/1 1/1 1/1 2/1 3/1 4/1 5/1 6/1 8/1 9/1 11/1 12/1 13/1 20/1
+3. SPI_SETBORDER, from a session scroll width of 21. border/padding, scroll width, SPI_GETBORDER
+     1/4 :  0: 1/4 21 1  1: 1/4 21 1  2: 2/4 17 2  3: 3/4 17 3  4: 4/4 17 4  5: 5/4 17 5  6: 6/4 17 6  8: 8/4 17 8  9: 9/4 17 9  11: 11/4 17 11  12: 12/4 17 12  13: 13/4 17 13  20: 20/4 17 20
+     5/0 :  0: 1/4 17 1  1: 1/4 17 1  2: 2/4 17 2  3: 3/4 17 3  4: 4/4 17 4  5: 5/0 21 5  6: 6/4 17 6  8: 8/4 17 8  9: 9/4 17 9  11: 11/4 17 11  12: 12/4 17 12  13: 13/4 17 13  20: 20/4 17 20
+     5/7 :  0: 1/4 17 1  1: 1/4 17 1  2: 2/4 17 2  3: 3/4 17 3  4: 4/4 17 4  5: 5/7 21 5  6: 6/4 17 6  8: 8/4 17 8  9: 9/4 17 9  11: 11/4 17 11  12: 12/4 17 12  13: 13/4 17 13  20: 20/4 17 20
+     3/4 :  0: 1/4 17 1  1: 1/4 17 1  2: 2/4 17 2  3: 3/4 21 3  4: 4/4 17 4  5: 5/4 17 5  6: 6/4 17 6  8: 8/4 17 8  9: 9/4 17 9  11: 11/4 17 11  12: 12/4 17 12  13: 13/4 17 13  20: 20/4 17 20
+     1/0 :  0: 1/0 21 1  1: 1/0 21 1  2: 2/4 17 2  3: 3/4 17 3  4: 4/4 17 4  5: 5/4 17 5  6: 6/4 17 6  8: 8/4 17 8  9: 9/4 17 9  11: 11/4 17 11  12: 12/4 17 12  13: 13/4 17 13  20: 20/4 17 20
+     2/1 :  0: 1/4 17 1  1: 1/4 17 1  2: 2/1 21 2  3: 3/4 17 3  4: 4/4 17 4  5: 5/4 17 5  6: 6/4 17 6  8: 8/4 17 8  9: 9/4 17 9  11: 11/4 17 11  12: 12/4 17 12  13: 13/4 17 13  20: 20/4 17 20
+4. At the end
+everything is set back
+    real 1/4 scroll 17 captionwidth 36 captionheight 22 | CXSIZE 36 CYSIZE 22 CXFRAME 4 CXPADDEDBORDER 4 CXMIN 178 CYMIN 39 | caption font: height 15 average 6, 52 letters 347
+exit 0 
+### short5.2-64.exe 
+1. As it is, DPI 96. Numbers are border/padding as they really are
+    real 1/4 scroll 17 captionwidth 36 captionheight 22 | CXSIZE 36 CYSIZE 22 CXFRAME 8 CXPADDEDBORDER 0 CXMIN 178 CYMIN 39 | caption font: height 15 average 6, 52 letters 347
+    overlapped window          AdjustWindowRectEx -8,-31,8,8   window -8,-31,8,8
+    caption, no sizing frame   AdjustWindowRectEx -3,-26,3,3   window -3,-26,3,3
+    dialog, modal frame        AdjustWindowRectEx -3,-26,3,3   window -3,-26,3,3
+    tool window                AdjustWindowRectEx -3,-26,3,3   window -3,-26,3,3
+   the same numbers, but set
+    real 1/4 scroll 17 captionwidth 36 captionheight 22 | CXSIZE 36 CYSIZE 22 CXFRAME 8 CXPADDEDBORDER 0 CXMIN 178 CYMIN 39 | caption font: height 15 average 6, 52 letters 347
+2. SET. In each line: the start, then what a border of N gives. "same" sets what was read
+                             same 0 1 2 3 4 5 6 8 9 11 12 13 20
+    Unicode short  1/4 : 1/4 1/0 1/0 1/1 1/2 1/3 1/4 2/4 4/4 5/4 7/4 8/4 9/4 16/4
+    Unicode short  5/0 : 5/0 1/0 1/0 2/0 3/0 4/0 5/0 6/0 8/0 9/0 11/0 12/0 13/0 20/0
+    Unicode short  5/7 : 5/7 1/0 1/0 1/1 1/2 1/3 1/4 1/5 1/7 2/7 4/7 5/7 6/7 13/7
+    Unicode short  3/4 : 3/4 1/0 1/0 1/1 1/2 1/3 1/4 2/4 4/4 5/4 7/4 8/4 9/4 16/4
+    Unicode short  1/0 : 1/0 1/0 1/0 2/0 3/0 4/0 5/0 6/0 8/0 9/0 11/0 12/0 13/0 20/0
+    Unicode short  2/1 : 2/1 1/0 1/0 1/1 2/1 3/1 4/1 5/1 7/1 8/1 10/1 11/1 12/1 19/1
+    Unicode full   1/4 : 5/0 1/0 1/0 2/0 3/0 4/0 5/0 6/0 8/0 9/0 11/0 12/0 13/0 20/0
+    Unicode full   5/0 : 5/0 1/0 1/0 2/0 3/0 4/0 5/0 6/0 8/0 9/0 11/0 12/0 13/0 20/0
+    Unicode full   5/7 : 12/0 1/0 1/0 2/0 3/0 4/0 5/0 6/0 8/0 9/0 11/0 12/0 13/0 20/0
+    Unicode full   3/4 : 7/0 1/0 1/0 2/0 3/0 4/0 5/0 6/0 8/0 9/0 11/0 12/0 13/0 20/0
+    Unicode full   1/0 : 1/0 1/0 1/0 2/0 3/0 4/0 5/0 6/0 8/0 9/0 11/0 12/0 13/0 20/0
+    Unicode full   2/1 : 3/0 1/0 1/0 2/0 3/0 4/0 5/0 6/0 8/0 9/0 11/0 12/0 13/0 20/0
+    ANSI    short  1/4 : 1/4 1/0 1/0 1/1 1/2 1/3 1/4 2/4 4/4 5/4 7/4 8/4 9/4 16/4
+    ANSI    short  5/0 : 5/0 1/0 1/0 2/0 3/0 4/0 5/0 6/0 8/0 9/0 11/0 12/0 13/0 20/0
+    ANSI    short  5/7 : 5/7 1/0 1/0 1/1 1/2 1/3 1/4 1/5 1/7 2/7 4/7 5/7 6/7 13/7
+    ANSI    short  3/4 : 3/4 1/0 1/0 1/1 1/2 1/3 1/4 2/4 4/4 5/4 7/4 8/4 9/4 16/4
+    ANSI    short  1/0 : 1/0 1/0 1/0 2/0 3/0 4/0 5/0 6/0 8/0 9/0 11/0 12/0 13/0 20/0
+    ANSI    short  2/1 : 2/1 1/0 1/0 1/1 2/1 3/1 4/1 5/1 7/1 8/1 10/1 11/1 12/1 19/1
+    ANSI    full   1/4 : 5/0 1/0 1/0 2/0 3/0 4/0 5/0 6/0 8/0 9/0 11/0 12/0 13/0 20/0
+    ANSI    full   5/0 : 5/0 1/0 1/0 2/0 3/0 4/0 5/0 6/0 8/0 9/0 11/0 12/0 13/0 20/0
+    ANSI    full   5/7 : 12/0 1/0 1/0 2/0 3/0 4/0 5/0 6/0 8/0 9/0 11/0 12/0 13/0 20/0
+    ANSI    full   3/4 : 7/0 1/0 1/0 2/0 3/0 4/0 5/0 6/0 8/0 9/0 11/0 12/0 13/0 20/0
+    ANSI    full   1/0 : 1/0 1/0 1/0 2/0 3/0 4/0 5/0 6/0 8/0 9/0 11/0 12/0 13/0 20/0
+    ANSI    full   2/1 : 3/0 1/0 1/0 2/0 3/0 4/0 5/0 6/0 8/0 9/0 11/0 12/0 13/0 20/0
+3. SPI_SETBORDER, from a session scroll width of 21. border/padding, scroll width, SPI_GETBORDER
+     1/4 :  0: 1/4 21 1  1: 1/4 21 1  2: 2/4 17 2  3: 3/4 17 3  4: 4/4 17 4  5: 5/4 17 5  6: 6/4 17 6  8: 8/4 17 8  9: 9/4 17 9  11: 11/4 17 11  12: 12/4 17 12  13: 13/4 17 13  20: 20/4 17 20
+     5/0 :  0: 1/4 17 1  1: 1/4 17 1  2: 2/4 17 2  3: 3/4 17 3  4: 4/4 17 4  5: 5/0 21 5  6: 6/4 17 6  8: 8/4 17 8  9: 9/4 17 9  11: 11/4 17 11  12: 12/4 17 12  13: 13/4 17 13  20: 20/4 17 20
+     5/7 :  0: 1/4 17 1  1: 1/4 17 1  2: 2/4 17 2  3: 3/4 17 3  4: 4/4 17 4  5: 5/7 21 5  6: 6/4 17 6  8: 8/4 17 8  9: 9/4 17 9  11: 11/4 17 11  12: 12/4 17 12  13: 13/4 17 13  20: 20/4 17 20
+     3/4 :  0: 1/4 17 1  1: 1/4 17 1  2: 2/4 17 2  3: 3/4 21 3  4: 4/4 17 4  5: 5/4 17 5  6: 6/4 17 6  8: 8/4 17 8  9: 9/4 17 9  11: 11/4 17 11  12: 12/4 17 12  13: 13/4 17 13  20: 20/4 17 20
+     1/0 :  0: 1/0 21 1  1: 1/0 21 1  2: 2/4 17 2  3: 3/4 17 3  4: 4/4 17 4  5: 5/4 17 5  6: 6/4 17 6  8: 8/4 17 8  9: 9/4 17 9  11: 11/4 17 11  12: 12/4 17 12  13: 13/4 17 13  20: 20/4 17 20
+     2/1 :  0: 1/4 17 1  1: 1/4 17 1  2: 2/1 21 2  3: 3/4 17 3  4: 4/4 17 4  5: 5/4 17 5  6: 6/4 17 6  8: 8/4 17 8  9: 9/4 17 9  11: 11/4 17 11  12: 12/4 17 12  13: 13/4 17 13  20: 20/4 17 20
+4. At the end
+everything is set back
+    real 1/4 scroll 17 captionwidth 36 captionheight 22 | CXSIZE 36 CYSIZE 22 CXFRAME 8 CXPADDEDBORDER 0 CXMIN 178 CYMIN 39 | caption font: height 15 average 6, 52 letters 347
+exit 0 
+### short6.0-32.exe 
+1. As it is, DPI 96. Numbers are border/padding as they really are
+    real 1/4 scroll 17 captionwidth 36 captionheight 22 | CXSIZE 36 CYSIZE 22 CXFRAME 4 CXPADDEDBORDER 4 CXMIN 178 CYMIN 39 | caption font: height 15 average 6, 52 letters 347
+    overlapped window          AdjustWindowRectEx -8,-31,8,8   window -8,-31,8,8
+    caption, no sizing frame   AdjustWindowRectEx -8,-31,8,8   window -8,-31,8,8
+    dialog, modal frame        AdjustWindowRectEx -8,-31,8,8   window -8,-31,8,8
+    tool window                AdjustWindowRectEx -8,-31,8,8   window -8,-31,8,8
+   the same numbers, but set
+    real 1/4 scroll 17 captionwidth 36 captionheight 22 | CXSIZE 36 CYSIZE 22 CXFRAME 4 CXPADDEDBORDER 4 CXMIN 178 CYMIN 39 | caption font: height 15 average 6, 52 letters 347
+2. SET. In each line: the start, then what a border of N gives. "same" sets what was read
+                             same 0 1 2 3 4 5 6 8 9 11 12 13 20
+    Unicode short  1/4 : 1/0 1/0 1/0 1/1 1/2 1/3 1/4 2/4 4/4 5/4 7/4 8/4 9/4 16/4
+    Unicode short  5/0 : 5/0 1/0 1/0 2/0 3/0 4/0 5/0 6/0 8/0 9/0 11/0 12/0 13/0 20/0
+    Unicode short  5/7 : 1/4 1/0 1/0 1/1 1/2 1/3 1/4 1/5 1/7 2/7 4/7 5/7 6/7 13/7
+    Unicode short  3/4 : 1/2 1/0 1/0 1/1 1/2 1/3 1/4 2/4 4/4 5/4 7/4 8/4 9/4 16/4
+    Unicode short  1/0 : 1/0 1/0 1/0 2/0 3/0 4/0 5/0 6/0 8/0 9/0 11/0 12/0 13/0 20/0
+    Unicode short  2/1 : 1/1 1/0 1/0 1/1 2/1 3/1 4/1 5/1 7/1 8/1 10/1 11/1 12/1 19/1
+    Unicode full   1/4 : 1/4 1/4 1/4 2/4 3/4 4/4 5/4 6/4 8/4 9/4 11/4 12/4 13/4 20/4
+    Unicode full   5/0 : 5/0 1/0 1/0 2/0 3/0 4/0 5/0 6/0 8/0 9/0 11/0 12/0 13/0 20/0
+    Unicode full   5/7 : 5/7 1/7 1/7 2/7 3/7 4/7 5/7 6/7 8/7 9/7 11/7 12/7 13/7 20/7
+    Unicode full   3/4 : 3/4 1/4 1/4 2/4 3/4 4/4 5/4 6/4 8/4 9/4 11/4 12/4 13/4 20/4
+    Unicode full   1/0 : 1/0 1/0 1/0 2/0 3/0 4/0 5/0 6/0 8/0 9/0 11/0 12/0 13/0 20/0
+    Unicode full   2/1 : 2/1 1/1 1/1 2/1 3/1 4/1 5/1 6/1 8/1 9/1 11/1 12/1 13/1 20/1
+    ANSI    short  1/4 : 1/0 1/0 1/0 1/1 1/2 1/3 1/4 2/4 4/4 5/4 7/4 8/4 9/4 16/4
+    ANSI    short  5/0 : 5/0 1/0 1/0 2/0 3/0 4/0 5/0 6/0 8/0 9/0 11/0 12/0 13/0 20/0
+    ANSI    short  5/7 : 1/4 1/0 1/0 1/1 1/2 1/3 1/4 1/5 1/7 2/7 4/7 5/7 6/7 13/7
+    ANSI    short  3/4 : 1/2 1/0 1/0 1/1 1/2 1/3 1/4 2/4 4/4 5/4 7/4 8/4 9/4 16/4
+    ANSI    short  1/0 : 1/0 1/0 1/0 2/0 3/0 4/0 5/0 6/0 8/0 9/0 11/0 12/0 13/0 20/0
+    ANSI    short  2/1 : 1/1 1/0 1/0 1/1 2/1 3/1 4/1 5/1 7/1 8/1 10/1 11/1 12/1 19/1
+    ANSI    full   1/4 : 1/4 1/4 1/4 2/4 3/4 4/4 5/4 6/4 8/4 9/4 11/4 12/4 13/4 20/4
+    ANSI    full   5/0 : 5/0 1/0 1/0 2/0 3/0 4/0 5/0 6/0 8/0 9/0 11/0 12/0 13/0 20/0
+    ANSI    full   5/7 : 5/7 1/7 1/7 2/7 3/7 4/7 5/7 6/7 8/7 9/7 11/7 12/7 13/7 20/7
+    ANSI    full   3/4 : 3/4 1/4 1/4 2/4 3/4 4/4 5/4 6/4 8/4 9/4 11/4 12/4 13/4 20/4
+    ANSI    full   1/0 : 1/0 1/0 1/0 2/0 3/0 4/0 5/0 6/0 8/0 9/0 11/0 12/0 13/0 20/0
+    ANSI    full   2/1 : 2/1 1/1 1/1 2/1 3/1 4/1 5/1 6/1 8/1 9/1 11/1 12/1 13/1 20/1
+3. SPI_SETBORDER, from a session scroll width of 21. border/padding, scroll width, SPI_GETBORDER
+     1/4 :  0: 1/4 21 1  1: 1/4 21 1  2: 2/4 17 2  3: 3/4 17 3  4: 4/4 17 4  5: 5/4 17 5  6: 6/4 17 6  8: 8/4 17 8  9: 9/4 17 9  11: 11/4 17 11  12: 12/4 17 12  13: 13/4 17 13  20: 20/4 17 20
+     5/0 :  0: 1/4 17 1  1: 1/4 17 1  2: 2/4 17 2  3: 3/4 17 3  4: 4/4 17 4  5: 5/0 21 5  6: 6/4 17 6  8: 8/4 17 8  9: 9/4 17 9  11: 11/4 17 11  12: 12/4 17 12  13: 13/4 17 13  20: 20/4 17 20
+     5/7 :  0: 1/4 17 1  1: 1/4 17 1  2: 2/4 17 2  3: 3/4 17 3  4: 4/4 17 4  5: 5/7 21 5  6: 6/4 17 6  8: 8/4 17 8  9: 9/4 17 9  11: 11/4 17 11  12: 12/4 17 12  13: 13/4 17 13  20: 20/4 17 20
+     3/4 :  0: 1/4 17 1  1: 1/4 17 1  2: 2/4 17 2  3: 3/4 21 3  4: 4/4 17 4  5: 5/4 17 5  6: 6/4 17 6  8: 8/4 17 8  9: 9/4 17 9  11: 11/4 17 11  12: 12/4 17 12  13: 13/4 17 13  20: 20/4 17 20
+     1/0 :  0: 1/0 21 1  1: 1/0 21 1  2: 2/4 17 2  3: 3/4 17 3  4: 4/4 17 4  5: 5/4 17 5  6: 6/4 17 6  8: 8/4 17 8  9: 9/4 17 9  11: 11/4 17 11  12: 12/4 17 12  13: 13/4 17 13  20: 20/4 17 20
+     2/1 :  0: 1/4 17 1  1: 1/4 17 1  2: 2/1 21 2  3: 3/4 17 3  4: 4/4 17 4  5: 5/4 17 5  6: 6/4 17 6  8: 8/4 17 8  9: 9/4 17 9  11: 11/4 17 11  12: 12/4 17 12  13: 13/4 17 13  20: 20/4 17 20
+4. At the end
+everything is set back
+    real 1/4 scroll 17 captionwidth 36 captionheight 22 | CXSIZE 36 CYSIZE 22 CXFRAME 4 CXPADDEDBORDER 4 CXMIN 178 CYMIN 39 | caption font: height 15 average 6, 52 letters 347
+exit 0 
+### short5.2-32.exe 
+1. As it is, DPI 96. Numbers are border/padding as they really are
+    real 1/4 scroll 17 captionwidth 36 captionheight 22 | CXSIZE 36 CYSIZE 22 CXFRAME 8 CXPADDEDBORDER 0 CXMIN 178 CYMIN 39 | caption font: height 15 average 6, 52 letters 347
+    overlapped window          AdjustWindowRectEx -8,-31,8,8   window -8,-31,8,8
+    caption, no sizing frame   AdjustWindowRectEx -3,-26,3,3   window -3,-26,3,3
+    dialog, modal frame        AdjustWindowRectEx -3,-26,3,3   window -3,-26,3,3
+    tool window                AdjustWindowRectEx -3,-26,3,3   window -3,-26,3,3
+   the same numbers, but set
+    real 1/4 scroll 17 captionwidth 36 captionheight 22 | CXSIZE 36 CYSIZE 22 CXFRAME 8 CXPADDEDBORDER 0 CXMIN 178 CYMIN 39 | caption font: height 15 average 6, 52 letters 347
+2. SET. In each line: the start, then what a border of N gives. "same" sets what was read
+                             same 0 1 2 3 4 5 6 8 9 11 12 13 20
+    Unicode short  1/4 : 1/4 1/0 1/0 1/1 1/2 1/3 1/4 2/4 4/4 5/4 7/4 8/4 9/4 16/4
+    Unicode short  5/0 : 5/0 1/0 1/0 2/0 3/0 4/0 5/0 6/0 8/0 9/0 11/0 12/0 13/0 20/0
+    Unicode short  5/7 : 5/7 1/0 1/0 1/1 1/2 1/3 1/4 1/5 1/7 2/7 4/7 5/7 6/7 13/7
+    Unicode short  3/4 : 3/4 1/0 1/0 1/1 1/2 1/3 1/4 2/4 4/4 5/4 7/4 8/4 9/4 16/4
+    Unicode short  1/0 : 1/0 1/0 1/0 2/0 3/0 4/0 5/0 6/0 8/0 9/0 11/0 12/0 13/0 20/0
+    Unicode short  2/1 : 2/1 1/0 1/0 1/1 2/1 3/1 4/1 5/1 7/1 8/1 10/1 11/1 12/1 19/1
+    Unicode full   1/4 : 5/0 1/0 1/0 2/0 3/0 4/0 5/0 6/0 8/0 9/0 11/0 12/0 13/0 20/0
+    Unicode full   5/0 : 5/0 1/0 1/0 2/0 3/0 4/0 5/0 6/0 8/0 9/0 11/0 12/0 13/0 20/0
+    Unicode full   5/7 : 12/0 1/0 1/0 2/0 3/0 4/0 5/0 6/0 8/0 9/0 11/0 12/0 13/0 20/0
+    Unicode full   3/4 : 7/0 1/0 1/0 2/0 3/0 4/0 5/0 6/0 8/0 9/0 11/0 12/0 13/0 20/0
+    Unicode full   1/0 : 1/0 1/0 1/0 2/0 3/0 4/0 5/0 6/0 8/0 9/0 11/0 12/0 13/0 20/0
+    Unicode full   2/1 : 3/0 1/0 1/0 2/0 3/0 4/0 5/0 6/0 8/0 9/0 11/0 12/0 13/0 20/0
+    ANSI    short  1/4 : 1/4 1/0 1/0 1/1 1/2 1/3 1/4 2/4 4/4 5/4 7/4 8/4 9/4 16/4
+    ANSI    short  5/0 : 5/0 1/0 1/0 2/0 3/0 4/0 5/0 6/0 8/0 9/0 11/0 12/0 13/0 20/0
+    ANSI    short  5/7 : 5/7 1/0 1/0 1/1 1/2 1/3 1/4 1/5 1/7 2/7 4/7 5/7 6/7 13/7
+    ANSI    short  3/4 : 3/4 1/0 1/0 1/1 1/2 1/3 1/4 2/4 4/4 5/4 7/4 8/4 9/4 16/4
+    ANSI    short  1/0 : 1/0 1/0 1/0 2/0 3/0 4/0 5/0 6/0 8/0 9/0 11/0 12/0 13/0 20/0
+    ANSI    short  2/1 : 2/1 1/0 1/0 1/1 2/1 3/1 4/1 5/1 7/1 8/1 10/1 11/1 12/1 19/1
+    ANSI    full   1/4 : 5/0 1/0 1/0 2/0 3/0 4/0 5/0 6/0 8/0 9/0 11/0 12/0 13/0 20/0
+    ANSI    full   5/0 : 5/0 1/0 1/0 2/0 3/0 4/0 5/0 6/0 8/0 9/0 11/0 12/0 13/0 20/0
+    ANSI    full   5/7 : 12/0 1/0 1/0 2/0 3/0 4/0 5/0 6/0 8/0 9/0 11/0 12/0 13/0 20/0
+    ANSI    full   3/4 : 7/0 1/0 1/0 2/0 3/0 4/0 5/0 6/0 8/0 9/0 11/0 12/0 13/0 20/0
+    ANSI    full   1/0 : 1/0 1/0 1/0 2/0 3/0 4/0 5/0 6/0 8/0 9/0 11/0 12/0 13/0 20/0
+    ANSI    full   2/1 : 3/0 1/0 1/0 2/0 3/0 4/0 5/0 6/0 8/0 9/0 11/0 12/0 13/0 20/0
+3. SPI_SETBORDER, from a session scroll width of 21. border/padding, scroll width, SPI_GETBORDER
+     1/4 :  0: 1/4 21 1  1: 1/4 21 1  2: 2/4 17 2  3: 3/4 17 3  4: 4/4 17 4  5: 5/4 17 5  6: 6/4 17 6  8: 8/4 17 8  9: 9/4 17 9  11: 11/4 17 11  12: 12/4 17 12  13: 13/4 17 13  20: 20/4 17 20
+     5/0 :  0: 1/4 17 1  1: 1/4 17 1  2: 2/4 17 2  3: 3/4 17 3  4: 4/4 17 4  5: 5/0 21 5  6: 6/4 17 6  8: 8/4 17 8  9: 9/4 17 9  11: 11/4 17 11  12: 12/4 17 12  13: 13/4 17 13  20: 20/4 17 20
+     5/7 :  0: 1/4 17 1  1: 1/4 17 1  2: 2/4 17 2  3: 3/4 17 3  4: 4/4 17 4  5: 5/7 21 5  6: 6/4 17 6  8: 8/4 17 8  9: 9/4 17 9  11: 11/4 17 11  12: 12/4 17 12  13: 13/4 17 13  20: 20/4 17 20
+     3/4 :  0: 1/4 17 1  1: 1/4 17 1  2: 2/4 17 2  3: 3/4 21 3  4: 4/4 17 4  5: 5/4 17 5  6: 6/4 17 6  8: 8/4 17 8  9: 9/4 17 9  11: 11/4 17 11  12: 12/4 17 12  13: 13/4 17 13  20: 20/4 17 20
+     1/0 :  0: 1/0 21 1  1: 1/0 21 1  2: 2/4 17 2  3: 3/4 17 3  4: 4/4 17 4  5: 5/4 17 5  6: 6/4 17 6  8: 8/4 17 8  9: 9/4 17 9  11: 11/4 17 11  12: 12/4 17 12  13: 13/4 17 13  20: 20/4 17 20
+     2/1 :  0: 1/4 17 1  1: 1/4 17 1  2: 2/1 21 2  3: 3/4 17 3  4: 4/4 17 4  5: 5/4 17 5  6: 6/4 17 6  8: 8/4 17 8  9: 9/4 17 9  11: 11/4 17 11  12: 12/4 17 12  13: 13/4 17 13  20: 20/4 17 20
+4. At the end
+everything is set back
+    real 1/4 scroll 17 captionwidth 36 captionheight 22 | CXSIZE 36 CYSIZE 22 CXFRAME 8 CXPADDEDBORDER 0 CXMIN 178 CYMIN 39 | caption font: height 15 average 6, 52 letters 347
+exit 0 
