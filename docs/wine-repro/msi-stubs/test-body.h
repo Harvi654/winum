@@ -547,6 +547,14 @@ static void check_use_clients(void)
         ok(r == ERROR_INVALID_PARAMETER, "%lu: got %u\n", i, r);
     }
 
+    /* Windows remembers the last enumeration, and fails once when another one follows before its end */
+    for (i = 0; i < 3; i++)
+    {
+        r = pMsiEnumClientsExA(USE_UNKNOWN, NULL, MSIINSTALLCONTEXT_ALL, 0, product, NULL, NULL, NULL);
+        if (r == ERROR_NO_MORE_ITEMS) break;
+    }
+    ok(r == ERROR_NO_MORE_ITEMS, "got %u\n", r);
+
     for (i = 0; i < 2; i++)
     {
         winetest_push_context("%lu", i);
