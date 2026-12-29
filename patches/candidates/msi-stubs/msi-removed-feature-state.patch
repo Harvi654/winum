@@ -16,7 +16,7 @@ product stays.
 
 --- a/dlls/msi/action.c
 +++ b/dlls/msi/action.c
-@@ -4530,20 +4530,6 @@ static BOOL check_publish(MSIPACKAGE *package)
+@@ -4562,20 +4562,6 @@ static BOOL check_publish(MSIPACKAGE *package)
      return FALSE;
  }
  
@@ -37,7 +37,7 @@ product stays.
  static UINT publish_patches( MSIPACKAGE *package )
  {
      WCHAR patch_squashed[GUID_SIZE];
-@@ -5135,6 +5121,31 @@ static UINT ACTION_SelfUnregModules( MSIPACKAGE *package )
+@@ -5167,6 +5153,31 @@ static UINT ACTION_SelfUnregModules( MSIPACKAGE *package )
      return rc;
  }
  
@@ -69,7 +69,7 @@ product stays.
  static UINT ACTION_PublishFeatures(MSIPACKAGE *package)
  {
      MSIFEATURE *feature;
-@@ -5144,7 +5155,7 @@ static UINT ACTION_PublishFeatures(MSIPACKAGE *package)
+@@ -5176,7 +5187,7 @@ static UINT ACTION_PublishFeatures(MSIPACKAGE *package)
      if (package->script == SCRIPT_NONE)
          return msi_schedule_action(package, SCRIPT_INSTALL, L"PublishFeatures");
  

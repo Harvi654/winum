@@ -1,0 +1,145 @@
+msi measure 6, 64 bits
+commit a.msi: 0
+a: 0
+
+== level of the user interface
+ provide, installed                           0: level 2 -> 2
+ provide, feature is not installed            0: level 2 -> 2
+   feature is now 3, file there
+ configure feature, absent                    0: level 2 -> 2
+ configure feature, local                     0: level 2 -> 2
+ provide, not installed, source gone          1603: level 2 -> 2
+   product is now 5, main 3, extra 2
+ configure feature, source gone               1603: level 2 -> 2
+ provide, file and source are gone            1603: level 2 -> 2
+   product is now 5, main 3, extra 2
+ provide, file is gone                        0: level 2 -> 2
+   file there
+ configure unknown feature                    1603: level 2 -> 2
+ configure feature of an unknown product      1605: level 2 -> 2
+ configure feature, bad state                 87: level 2 -> 2
+ reinstall feature                            0: level 2 -> 2
+ reinstall product                            0: level 2 -> 2
+ configure product                            0: level 2 -> 2
+ install product again                        0: level 2 -> 2
+ provide, installed                           0: level 67 -> 67
+ provide, feature is not installed            0: level 67 -> 67
+   feature is now 3, file there
+ configure feature, absent                    0: level 67 -> 67
+ configure feature, local                     0: level 67 -> 67
+ provide, not installed, source gone          1603: level 67 -> 67
+   product is now 5, main 3, extra 2
+ configure feature, source gone               1603: level 67 -> 67
+ provide, file and source are gone            1603: level 67 -> 67
+   product is now 5, main 3, extra 2
+ provide, file is gone                        0: level 67 -> 67
+   file there
+ configure unknown feature                    1603: level 67 -> 67
+ configure feature of an unknown product      1605: level 67 -> 67
+ configure feature, bad state                 87: level 67 -> 67
+ reinstall feature                            0: level 67 -> 67
+ reinstall product                            0: level 67 -> 67
+ configure product                            0: level 67 -> 67
+ install product again                        0: level 67 -> 67
+ provide, installed                           0: level 258 -> 258
+ provide, feature is not installed            0: level 258 -> 258
+   feature is now 3, file there
+ configure feature, absent                    0: level 258 -> 258
+ configure feature, local                     0: level 258 -> 258
+ provide, not installed, source gone          1603: level 258 -> 258
+   product is now 5, main 3, extra 2
+ configure feature, source gone               1603: level 258 -> 258
+ provide, file and source are gone            1603: level 258 -> 258
+   product is now 5, main 3, extra 2
+ provide, file is gone                        0: level 258 -> 258
+   file there
+ configure unknown feature                    1603: level 258 -> 258
+ configure feature of an unknown product      1605: level 258 -> 258
+ configure feature, bad state                 87: level 258 -> 258
+ reinstall feature                            0: level 258 -> 258
+ reinstall product                            0: level 258 -> 258
+ configure product                            0: level 258 -> 258
+ install product again                        0: level 258 -> 258
+
+== uses at the same time
+ one thread: before 6, good calls 200, after 206, lost 0
+ two threads: before 206, good calls 400, after 593, lost 13
+ two threads: before 593, good calls 400, after 988, lost 5
+ two threads: before 988, good calls 400, after 1380, lost 8
+ eight threads: before 1380, good calls 1600, after 2726, lost 254
+ two processes: before 2726, good calls 400, after 3116, lost 10
+ two processes: before 3116, good calls 400, after 3503, lost 13
+ two processes: before 3503, good calls 400, after 3900, lost 3
+ four processes: before 3900, good calls 800, after 4581, lost 119
+ count set to 65530: 0
+ near the end: 3/65531 3/65532 3/65533 3/65534 3/65535 3/65535 3/65535 3/65535
+
+== last source, network, without a separator
+ filled                             0: last [] type []; registry 2; C:\one\ C:\two\ C:\three\ C:\four\
+ used two                           0: last [C:\two] type [n]; registry type 2 [n;2;C:\two]; C:\one\ C:\two\ C:\three\ C:\four\
+ two to 4                           0: last [C:\two] type [n]; registry type 2 [n;4;C:\two]; C:\one\ C:\three\ C:\four\ C:\two\
+ two to 1                           0: last [C:\two] type [n]; registry type 2 [n;1;C:\two]; C:\two\ C:\one\ C:\three\ C:\four\
+ two to 3, other spelling           0: last [C:\two] type [n]; registry type 2 [n;3;C:\two]; C:\one\ C:\three\ C:\two\ C:\four\
+ three to 1                         0: last [C:\two] type [n]; registry type 2 [n;3;C:\two]; C:\three\ C:\one\ C:\two\ C:\four\
+ one removed                        0: last [C:\two] type [n]; registry type 2 [n;2;C:\two]; C:\three\ C:\two\ C:\four\
+ used two, other spelling           0: last [C:\two\] type [n]; registry type 2 [n;2;C:\two\]; C:\three\ C:\two\ C:\four\
+ two to 1                           0: last [C:\two\] type [n]; registry type 2 [n;1;C:\two\]; C:\two\ C:\three\ C:\four\
+ used TWO                           0: last [C:\TWO] type [n]; registry type 2 [n;1;C:\TWO]; C:\two\ C:\three\ C:\four\
+ four to 1                          0: last [C:\TWO] type [n]; registry type 2 [n;2;C:\TWO]; C:\four\ C:\two\ C:\three\
+ two removed, other spelling        0: last [] type []; registry 2; C:\four\ C:\three\
+ used a new one                     0: last [C:\new] type [n]; registry type 2 [n;3;C:\new]; C:\four\ C:\three\ C:\new\
+ four removed                       0: last [C:\new] type [n]; registry type 2 [n;2;C:\new]; C:\three\ C:\new\
+
+== last source, network, with a separator
+ filled                             0: last [] type []; registry 2; C:\one\ C:\two\ C:\three\ C:\four\
+ used two                           0: last [C:\two\] type [n]; registry type 2 [n;2;C:\two\]; C:\one\ C:\two\ C:\three\ C:\four\
+ two to 4                           0: last [C:\two\] type [n]; registry type 2 [n;4;C:\two\]; C:\one\ C:\three\ C:\four\ C:\two\
+ two to 1                           0: last [C:\two\] type [n]; registry type 2 [n;1;C:\two\]; C:\two\ C:\one\ C:\three\ C:\four\
+ two to 3, other spelling           0: last [C:\two\] type [n]; registry type 2 [n;3;C:\two\]; C:\one\ C:\three\ C:\two\ C:\four\
+ three to 1                         0: last [C:\two\] type [n]; registry type 2 [n;3;C:\two\]; C:\three\ C:\one\ C:\two\ C:\four\
+ one removed                        0: last [C:\two\] type [n]; registry type 2 [n;2;C:\two\]; C:\three\ C:\two\ C:\four\
+ used two, other spelling           0: last [C:\two] type [n]; registry type 2 [n;2;C:\two]; C:\three\ C:\two\ C:\four\
+ two to 1                           0: last [C:\two] type [n]; registry type 2 [n;1;C:\two]; C:\two\ C:\three\ C:\four\
+ used TWO                           0: last [C:\TWO] type [n]; registry type 2 [n;1;C:\TWO]; C:\two\ C:\three\ C:\four\
+ four to 1                          0: last [C:\TWO] type [n]; registry type 2 [n;2;C:\TWO]; C:\four\ C:\two\ C:\three\
+ two removed, other spelling        0: last [] type []; registry 2; C:\four\ C:\three\
+ used a new one                     0: last [C:\new] type [n]; registry type 2 [n;3;C:\new]; C:\four\ C:\three\ C:\new\
+ four removed                       0: last [C:\new] type [n]; registry type 2 [n;2;C:\new]; C:\three\ C:\new\
+
+== last source, url, without a separator
+ filled                             0: last [] type []; registry 2; http://one.invalid/ http://two.invalid/ http://three.invalid/ http://four.invalid/
+ used two                           0: last [http://two.invalid] type [u]; registry type 2 [u;2;http://two.invalid]; http://one.invalid/ http://two.invalid/ http://three.invalid/ http://four.invalid/
+ two to 4                           0: last [http://two.invalid] type [u]; registry type 2 [u;4;http://two.invalid]; http://one.invalid/ http://three.invalid/ http://four.invalid/ http://two.invalid/
+ two to 1                           0: last [http://two.invalid] type [u]; registry type 2 [u;1;http://two.invalid]; http://two.invalid/ http://one.invalid/ http://three.invalid/ http://four.invalid/
+ two to 3, other spelling           0: last [http://two.invalid] type [u]; registry type 2 [u;3;http://two.invalid]; http://one.invalid/ http://three.invalid/ http://two.invalid/ http://four.invalid/
+ three to 1                         0: last [http://two.invalid] type [u]; registry type 2 [u;3;http://two.invalid]; http://three.invalid/ http://one.invalid/ http://two.invalid/ http://four.invalid/
+ one removed                        0: last [http://two.invalid] type [u]; registry type 2 [u;2;http://two.invalid]; http://three.invalid/ http://two.invalid/ http://four.invalid/
+ used two, other spelling           0: last [http://two.invalid/] type [u]; registry type 2 [u;2;http://two.invalid/]; http://three.invalid/ http://two.invalid/ http://four.invalid/
+ two to 1                           0: last [http://two.invalid/] type [u]; registry type 2 [u;1;http://two.invalid/]; http://two.invalid/ http://three.invalid/ http://four.invalid/
+ used TWO                           0: last [http://TWO.invalid] type [u]; registry type 2 [u;1;http://TWO.invalid]; http://two.invalid/ http://three.invalid/ http://four.invalid/
+ four to 1                          0: last [http://TWO.invalid] type [u]; registry type 2 [u;2;http://TWO.invalid]; http://four.invalid/ http://two.invalid/ http://three.invalid/
+ two removed, other spelling        0: last [] type []; registry 2; http://four.invalid/ http://three.invalid/
+ used a new one                     0: last [http://new.invalid] type [u]; registry type 2 [u;3;http://new.invalid]; http://four.invalid/ http://three.invalid/ http://new.invalid/
+ four removed                       0: last [http://new.invalid] type [u]; registry type 2 [u;2;http://new.invalid]; http://three.invalid/ http://new.invalid/
+
+== last source, url, with a separator
+ filled                             0: last [] type []; registry 2; http://one.invalid/ http://two.invalid/ http://three.invalid/ http://four.invalid/
+ used two                           0: last [http://two.invalid/] type [u]; registry type 2 [u;2;http://two.invalid/]; http://one.invalid/ http://two.invalid/ http://three.invalid/ http://four.invalid/
+ two to 4                           0: last [http://two.invalid/] type [u]; registry type 2 [u;4;http://two.invalid/]; http://one.invalid/ http://three.invalid/ http://four.invalid/ http://two.invalid/
+ two to 1                           0: last [http://two.invalid/] type [u]; registry type 2 [u;1;http://two.invalid/]; http://two.invalid/ http://one.invalid/ http://three.invalid/ http://four.invalid/
+ two to 3, other spelling           0: last [http://two.invalid/] type [u]; registry type 2 [u;3;http://two.invalid/]; http://one.invalid/ http://three.invalid/ http://two.invalid/ http://four.invalid/
+ three to 1                         0: last [http://two.invalid/] type [u]; registry type 2 [u;3;http://two.invalid/]; http://three.invalid/ http://one.invalid/ http://two.invalid/ http://four.invalid/
+ one removed                        0: last [http://two.invalid/] type [u]; registry type 2 [u;2;http://two.invalid/]; http://three.invalid/ http://two.invalid/ http://four.invalid/
+ used two, other spelling           0: last [http://two.invalid] type [u]; registry type 2 [u;2;http://two.invalid]; http://three.invalid/ http://two.invalid/ http://four.invalid/
+ two to 1                           0: last [http://two.invalid] type [u]; registry type 2 [u;1;http://two.invalid]; http://two.invalid/ http://three.invalid/ http://four.invalid/
+ used TWO                           0: last [http://TWO.invalid] type [u]; registry type 2 [u;1;http://TWO.invalid]; http://two.invalid/ http://three.invalid/ http://four.invalid/
+ four to 1                          0: last [http://TWO.invalid] type [u]; registry type 2 [u;2;http://TWO.invalid]; http://four.invalid/ http://two.invalid/ http://three.invalid/
+ two removed, other spelling        0: last [] type []; registry 2; http://four.invalid/ http://three.invalid/
+ used a new one                     0: last [http://new.invalid] type [u]; registry type 2 [u;3;http://new.invalid]; http://four.invalid/ http://three.invalid/ http://new.invalid/
+ four removed                       0: last [http://new.invalid] type [u]; registry type 2 [u;2;http://new.invalid]; http://three.invalid/ http://new.invalid/
+
+== end
+removed 0: 0, state -1
+not installed: 1
+not installed: 2
+done

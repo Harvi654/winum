@@ -47,9 +47,18 @@ drive is looked at. The second is the same here. Windows sets the
 PrimaryVolume properties in InstallValidate, Wine has always done it in
 CostFinalize, because dialogs read them, and still does.
 
+v3 (2026-12-29, after a second review by Codex): two volumes that are equal
+in size and free space were taken for one, and space that gets free on one
+of them hid that the other one is too small. v2 said that this could not
+happen. Now the demands of the folders on such volumes are added up, but
+what gets free in one folder only counts for that folder. So an
+installation can be reported that would fit, when the space gets free in
+another folder of the same volume, as on Windows, where the drive alone
+counts.
+
 --- a/dlls/msi/action.c
 +++ b/dlls/msi/action.c
-@@ -2331,18 +2331,226 @@ void msi_resolve_target_folder( MSIPACKAGE *package, const WCHAR *name, BOOL loa
+@@ -2331,18 +2331,258 @@ void msi_resolve_target_folder( MSIPACKAGE *package, const WCHAR *name, BOOL loa
      TRACE("%s resolves to %s\n", debugstr_w(name), debugstr_w(folder->ResolvedTarget));
  }
  
@@ -123,97 +132,129 @@ CostFinalize, because dialogs read them, and still does.
 +    free( key );
 +}
 +
-+/* The disk of the last folder of the path that exists. A folder of the drive can be a link to another disk. */
-+static BOOL get_disk_of_directory( const WCHAR *dir, ULARGE_INTEGER *avail, ULARGE_INTEGER *size )
++/* The last folder of the path that exists, and the space of its disk. A folder of the drive can be a link to another
++ * disk. */
++static WCHAR *get_existing_folder( const WCHAR *dir, ULARGE_INTEGER *avail, ULARGE_INTEGER *size )
 +{
 +    WCHAR *path, *p;
-+    BOOL ret;
 +
-+    if (!(path = wcsdup( dir ))) return FALSE;
-+    while (!(ret = GetDiskFreeSpaceExW( path, avail, size, NULL )))
++    if (!(path = wcsdup( dir ))) return NULL;
++    while (!GetDiskFreeSpaceExW( path, avail, size, NULL ))
 +    {
 +        for (p = path + wcslen( path ); p > path && p[-1] == '\\'; p--) p[-1] = 0;
-+        if (!(p = wcsrchr( path, '\\' ))) break;
++        if (!(p = wcsrchr( path, '\\' )))
++        {
++            free( path );
++            return NULL;
++        }
 +        p[1] = 0;
-     }
-+    free( path );
-     return ret;
- }
- 
-+struct disk
-+{
-+    const WCHAR *dir;       /* a folder on it */
-+    ULONGLONG    size;
-+    ULONGLONG    avail;
-+    LONGLONG     required;  /* in units of 512 bytes */
-+};
-+
-+/* There is nothing that identifies the disk behind a folder: the serial number is 0 for one that is not a drive, and
-+ * two drives of one disk have different ones. The same size and free space mean the same disk. When two disks are
-+ * equal by accident their demands are added up, and the space is reported as Windows does. */
-+static BOOL is_same_disk( const struct disk *disk, ULONGLONG size, ULONGLONG avail )
-+{
-+    ULARGE_INTEGER now, total;
-+
-+    if (disk->size != size) return FALSE;
-+    if (disk->avail == avail) return TRUE;
-+    /* it can have changed in the meantime */
-+    if (!get_disk_of_directory( disk->dir, &now, &total )) return FALSE;
-+    return avail >= min( disk->avail, now.QuadPart ) && avail <= max( disk->avail, now.QuadPart );
++    }
++    return path;
 +}
 +
-+/* Finds out whether the disks behind the folders of a drive have enough space, when the drive itself has not. */
++struct folder
++{
++    WCHAR    *path;
++    ULONGLONG size;       /* of its disk */
++    ULONGLONG min_avail;
++    ULONGLONG max_avail;
++    LONGLONG  required;   /* in units of 512 bytes, negative when space gets free */
++};
++
++static BOOL add_folder( struct folder **folders, unsigned int *count, unsigned int *capacity, const WCHAR *dir,
++                        LONGLONG space )
++{
++    ULARGE_INTEGER avail, size;
++    struct folder *tmp;
++    unsigned int i;
++    WCHAR *path;
++
++    if (!(path = get_existing_folder( dir, &avail, &size )))
++    {
++        WARN( "no free space known for %s\n", debugstr_w(dir) );
++        return FALSE;
++    }
++    for (i = 0; i < *count; i++)
++    {
++        if (wcsicmp( (*folders)[i].path, path )) continue;
++        (*folders)[i].required += space;
++        free( path );
++        return TRUE;
++    }
++    if (*count == *capacity)
++    {
++        if (!(tmp = realloc( *folders, max( 8, *capacity * 2 ) * sizeof(*tmp) )))
++        {
++            free( path );
++            return FALSE;
++        }
++        *folders = tmp;
++        *capacity = max( 8, *capacity * 2 );
++    }
++    tmp = &(*folders)[(*count)++];
++    tmp->path = path;
++    tmp->size = size.QuadPart;
++    tmp->min_avail = tmp->max_avail = avail.QuadPart;
++    tmp->required = space;
++    return TRUE;
++}
++
++/* Finds out whether the disks behind the folders of a drive have enough space, when the drive itself has not.
++ *
++ * There is nothing that identifies the disk behind a folder: the serial number is 0 for one that is not a drive, and
++ * two drives of one disk have different ones. Two folders whose disks have the same size and free space can be on one
++ * disk or on two. So their demands are added up, but space that gets free in one folder does not count for another
++ * one. When in doubt the space is reported as Windows does. */
 +static BOOL disks_have_space( MSIPACKAGE *package, WCHAR drive )
 +{
-+    struct disk *disks = NULL, *tmp;
-+    unsigned int i, count = 0, capacity = 0;
++    struct folder *folders = NULL;
++    unsigned int i, j, count = 0, capacity = 0;
++    ULARGE_INTEGER avail, size;
 +    MSICOMPONENT *comp;
 +    BOOL ret = FALSE;
 +
 +    LIST_FOR_EACH_ENTRY( comp, &package->components, MSICOMPONENT, entry )
 +    {
-+        ULARGE_INTEGER avail, size;
 +        const WCHAR *dir;
 +        LONGLONG space;
 +
 +        if (!(space = get_component_space( package, comp, &dir )) || towupper( dir[0] ) != drive) continue;
-+        if (!get_disk_of_directory( dir, &avail, &size ))
-+        {
-+            WARN( "no free space known for %s\n", debugstr_w(dir) );
-+            goto done;
-+        }
-+        for (i = 0; i < count; i++) if (is_same_disk( &disks[i], size.QuadPart, avail.QuadPart )) break;
-+        if (i == count)
-+        {
-+            if (count == capacity)
-+            {
-+                capacity = max( 8, capacity * 2 );
-+                if (!(tmp = realloc( disks, capacity * sizeof(*disks) ))) goto done;
-+                disks = tmp;
-+            }
-+            disks[i].dir = dir;
-+            disks[i].size = size.QuadPart;
-+            disks[i].avail = avail.QuadPart;
-+            disks[i].required = 0;
-+            count++;
-+        }
-+        disks[i].avail = min( disks[i].avail, avail.QuadPart );
-+        disks[i].required += space;
++        if (!add_folder( &folders, &count, &capacity, dir, space )) goto done;
 +    }
++
++    /* the free space can have changed in the meantime */
++    for (i = 0; i < count; i++)
++    {
++        if (!GetDiskFreeSpaceExW( folders[i].path, &avail, &size, NULL ) || size.QuadPart != folders[i].size) goto done;
++        folders[i].min_avail = min( folders[i].min_avail, avail.QuadPart );
++        folders[i].max_avail = max( folders[i].max_avail, avail.QuadPart );
+     }
 +
 +    for (i = 0; i < count; i++)
 +    {
-+        TRACE( "disk of %s needs %s, has %s\n", debugstr_w(disks[i].dir), wine_dbgstr_longlong(disks[i].required * 512),
-+               wine_dbgstr_longlong(disks[i].avail) );
-+        if (disks[i].required > 0 && disks[i].required * 512 > disks[i].avail) goto done;
++        ULONGLONG free_space = folders[i].min_avail;
++        LONGLONG required = 0;
++
++        if (folders[i].required <= 0) continue;
++        for (j = 0; j < count; j++)
++        {
++            if (folders[j].required <= 0 || folders[j].size != folders[i].size) continue;
++            if (folders[j].min_avail > folders[i].max_avail || folders[j].max_avail < folders[i].min_avail) continue;
++            required += folders[j].required;
++            free_space = min( free_space, folders[j].min_avail );
++        }
++        TRACE( "disk of %s needs %s, has %s\n", debugstr_w(folders[i].path), wine_dbgstr_longlong(required * 512),
++               wine_dbgstr_longlong(free_space) );
++        if (required * 512 > free_space) goto done;
 +    }
 +    ret = TRUE;
 +
 +done:
-+    free( disks );
-+    return ret;
-+}
-+
++    for (i = 0; i < count; i++) free( folders[i].path );
++    free( folders );
+     return ret;
+ }
+ 
 +/* Returns the first drive that does not have enough space, or 0. As on Windows only the drive counts, not a volume
 + * that is behind one of its folders. */
 +static WCHAR find_full_drive( MSIPACKAGE *package, LONGLONG *required, ULONGLONG *available )
@@ -279,7 +320,7 @@ CostFinalize, because dialogs read them, and still does.
  /* Installed components stay where they are, regardless of what the directory table says */
  static void set_installed_component_dirs( MSIPACKAGE *package )
  {
-@@ -2378,7 +2586,7 @@ static UINT ACTION_CostFinalize(MSIPACKAGE *package)
+@@ -2378,7 +2618,7 @@ static UINT ACTION_CostFinalize(MSIPACKAGE *package)
  {
      MSICOMPONENT *comp;
      MSIQUERY *view;
@@ -288,7 +329,7 @@ CostFinalize, because dialogs read them, and still does.
      UINT rc;
  
      /* Windows accepts 16 feature levels, rejects the 17th at CostFinalize. */
-@@ -2449,37 +2657,10 @@ static UINT ACTION_CostFinalize(MSIPACKAGE *package)
+@@ -2449,37 +2689,10 @@ static UINT ACTION_CostFinalize(MSIPACKAGE *package)
              feature->ui_was_local = feature->ActionRequest == INSTALLSTATE_LOCAL;
      }
  
@@ -329,7 +370,7 @@ CostFinalize, because dialogs read them, and still does.
      msi_set_property( package->db, L"OutOfDiskSpace", L"0", -1 );
      msi_set_property( package->db, L"OutOfNoRbDiskSpace", L"0", -1 );
  
-@@ -3219,6 +3400,58 @@ static UINT ACTION_InstallInitialize(MSIPACKAGE *package)
+@@ -3219,6 +3432,58 @@ static UINT ACTION_InstallInitialize(MSIPACKAGE *package)
  }
  
  
@@ -388,7 +429,7 @@ CostFinalize, because dialogs read them, and still does.
  static UINT ACTION_InstallValidate(MSIPACKAGE *package)
  {
      MSICOMPONENT *comp;
-@@ -3253,7 +3486,10 @@ static UINT ACTION_InstallValidate(MSIPACKAGE *package)
+@@ -3253,7 +3518,10 @@ static UINT ACTION_InstallValidate(MSIPACKAGE *package)
                debugstr_w(feature->Feature), feature->Installed,
                feature->ActionRequest, feature->Action);
      }

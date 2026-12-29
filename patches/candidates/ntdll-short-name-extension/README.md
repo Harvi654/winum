@@ -22,6 +22,9 @@ In Wine the two short names have different letters. Full record: `docs/wine-repr
 
 - A path stored before the update that is now the present name of another file opens that other file. This cannot be avoided when former names are
   accepted. The hash has 15 bits, so two files can have the same present name, as in vanilla Wine.
+- Two files can have had the same former name. Then the first one in the order of the folder is opened, **as before the patch**, and `FindFirstFile` and
+  `GetLongPathName` now name the same file, which they did not. Refusing the name would break paths that work
+  (`docs/wine-repro/msi-stubs/review-2026-12-29-2.md`, point D).
 - Whether the former names should be accepted, and for how long. It costs a second hash for each long name in a folder, only when a name
   with `~` in the fifth place is looked for.
 - Programs that compare a stored short path with a new one, as text, will see a difference for files with an extension.
@@ -46,13 +49,11 @@ paths and goes back to an older Wine does not find those files.
 2026-12-28. The first test passes on Windows 11 (online clone, 10.0.26300.10251, 2026-12-29): 48 checks, 0 failures, 64 and 32 bits. `aliases.c` does
 what the second one does and has 0 failures there, 64 and 32 bits.
 
-**L1**, offline Windows 10 (10.0.19045.6466, maintainer, 2026-12-29): `test_short_name_extension`, 48 checks, 0 failures, both architectures. The second test
-is not run there yet.
+**L1**, offline Windows 10 (10.0.19045.6466, maintainer, 2026-12-29): `test_short_name_extension`, 48 checks, 0 failures, both architectures. `aliases.c`, which
+does what the second test does, has 0 failures there too, both architectures.
 
 ## Open
 
 - **Cross review** by a second assistant.
-- **L1 of the second test** on offline Windows 10.
-- **L0 in CI.** Here only the changed libraries were built, x86_64 and i386. The patches apply to the official source with the series
-  before them, `--fuzz=0`.
+- **L0 and L2 in CI**: see `patches/candidates/msi-stubs/TRIAL.md`.
 - **L4:** Marketplace in the SOLIDWORKS Installation Manager; Inventor and AutoCAD in an existing prefix, because `ntdll` is shared.

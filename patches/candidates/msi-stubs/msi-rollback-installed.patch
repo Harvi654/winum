@@ -21,7 +21,7 @@ reach, because it installs features on demand.
 
 --- a/dlls/msi/action.c
 +++ b/dlls/msi/action.c
-@@ -4519,15 +4519,16 @@ static UINT publish_upgrade_code(MSIPACKAGE *package)
+@@ -4551,15 +4551,16 @@ static UINT publish_upgrade_code(MSIPACKAGE *package)
  static BOOL check_publish(MSIPACKAGE *package)
  {
      MSIFEATURE *feature;
@@ -40,7 +40,7 @@ reach, because it installs features on demand.
  }
  
  static UINT publish_patches( MSIPACKAGE *package )
-@@ -5297,6 +5298,10 @@ static UINT ACTION_UnpublishFeatures(MSIPACKAGE *package)
+@@ -5329,6 +5330,10 @@ static UINT ACTION_UnpublishFeatures(MSIPACKAGE *package)
      if (package->script == SCRIPT_NONE)
          return msi_schedule_action(package, SCRIPT_INSTALL, L"UnpublishFeatures");
  
@@ -51,7 +51,7 @@ reach, because it installs features on demand.
      if (!check_unpublish(package))
          return ERROR_SUCCESS;
  
-@@ -5535,6 +5540,9 @@ static UINT ACTION_UnpublishProduct(MSIPACKAGE *package)
+@@ -5567,6 +5572,9 @@ static UINT ACTION_UnpublishProduct(MSIPACKAGE *package)
  {
      MSIPATCHINFO *patch;
  

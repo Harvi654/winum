@@ -43,6 +43,10 @@ v2 (2026-12-29): the code is the same. The tests also accept Windows 10
 for each thread, and has a record with the error 2219 for a database that is
 opened as a patch.
 
+v3 (2026-12-29, after a second review by Codex): the code is the same. The
+test looks at both threads together: exactly one of them gets the error. v2
+also accepted that none or both of them did.
+
 --- a/dlls/msi/Makefile.in
 +++ b/dlls/msi/Makefile.in
 @@ -27,6 +27,7 @@ SOURCES = \
@@ -1549,7 +1553,7 @@ opened as a patch.
          r = transform_view->ops->add_column( transform_view, L"new",
 --- a/dlls/msi/tests/db.c
 +++ b/dlls/msi/tests/db.c
-@@ -9821,6 +9821,551 @@ static void test_database_arguments(void)
+@@ -9821,6 +9821,557 @@ static void test_database_arguments(void)
      DeleteFileA("arguments2.msi");
  }
  
@@ -1645,9 +1649,7 @@ opened as a patch.
 +
 +static DWORD WINAPI last_error_thread(void *arg)
 +{
-+    MSIHANDLE record = MsiGetLastErrorRecord();
-+    ok(!record || broken(!!record) /* before Windows 11 */, "got the error of another thread\n");
-+    MsiCloseHandle(record);
++    strcpy(arg, last_error(NULL));
 +    return 0;
 +}
 +
@@ -1838,8 +1840,10 @@ opened as a patch.
 +    };
 +    MSIHANDLE db, db2, view, record, copy;
 +    unsigned int i, r;
++    static const char nonsense[] = "2238|#|SELECT nonsense|";
++    const char *error;
 +    HANDLE thread;
-+    char value[32];
++    char value[32], other[1024];
 +    DWORD size;
 +
 +    while ((record = MsiGetLastErrorRecord())) MsiCloseHandle(record);
@@ -1931,19 +1935,24 @@ opened as a patch.
 +    r = MsiDatabaseCommit(0);
 +    check_last_error(r, ERROR_INVALID_HANDLE, "2238|#|SELECT nonsense|");
 +
-+    /* it belongs to the thread, before Windows 11 to the process, and the record to the caller */
++    /* it belongs to the thread, before Windows 11 to the process. Exactly one of both threads gets it, once: last_error
++     * checks that a second read returns nothing. */
 +    set_error();
-+    thread = CreateThread(NULL, 0, last_error_thread, NULL, 0, NULL);
-+    WaitForSingleObject(thread, 10000);
++    strcpy(other, "not run");
++    thread = CreateThread(NULL, 0, last_error_thread, other, 0, NULL);
++    ok(!!thread, "got error %lu\n", GetLastError());
++    r = WaitForSingleObject(thread, 10000);
++    ok(r == WAIT_OBJECT_0, "got %u\n", r);
 +    CloseHandle(thread);
-+    record = MsiGetLastErrorRecord();
-+    ok(record || broken(!record) /* before Windows 11 */, "the error is gone\n");
++    error = last_error(NULL);
++    ok((!*other && !strcmp(error, nonsense)) || broken(!strcmp(other, nonsense) && !*error) /* before Windows 11 */,
++       "the other thread got '%s', this one '%s'\n", other, error);
++    trace("the last error belongs to the %s\n", *error ? "thread" : "process");
++
++    /* and the record to the caller */
 +    set_error();
-+    if (!record)
-+    {
-+        record = MsiGetLastErrorRecord();
-+        set_error();
-+    }
++    record = MsiGetLastErrorRecord();
++    set_error();
 +    r = MsiRecordSetStringA(record, 2, "changed");
 +    ok(r == ERROR_SUCCESS, "got %u\n", r);
 +    copy = MsiGetLastErrorRecord();
@@ -2094,6 +2103,7 @@ opened as a patch.
 +    ok(r == ERROR_OPEN_FAILED, "got %u\n", r);
 +    error = last_error(NULL);
 +    ok(!*error || broken(!strcmp(error, "2219|#||")) /* before Windows 11 */, "got %s\n", error);
++    trace("a database that is opened as a patch leaves %s\n", *error ? error : "no error");
 +    DeleteFileA("other.msi");
 +    DeleteFileA("error.msi");
 +}
@@ -2101,7 +2111,7 @@ opened as a patch.
  START_TEST(db)
  {
      test_msidatabase();
-@@ -9885,4 +10430,6 @@ START_TEST(db)
+@@ -9885,4 +10436,6 @@ START_TEST(db)
      test_viewfetch_wraparound();
      test_where_types();
      test_database_arguments();

@@ -1,0 +1,37 @@
+free, in MB: 20 21 22 23 24 25 26 27 28; e1 64, e2 19, f1 48, f2 48, V: 16
+same size, both have enough                                      costing 0 0 0, InstallValidate 0, OutOfDiskSpace '0', MsiVerifyDiskSpace 0: fits
+  the other order                                                costing 0 0 0, InstallValidate 0, OutOfDiskSpace '0', MsiVerifyDiskSpace 0: fits
+same size, the fuller one is too small                           costing 0 0 0, InstallValidate 1603, OutOfDiskSpace '1', MsiVerifyDiskSpace 112: reported
+  the other order                                                costing 0 0 0, InstallValidate 1603, OutOfDiskSpace '1', MsiVerifyDiskSpace 112: reported
+two folders of one volume, enough together                       costing 0 0 0, InstallValidate 0, OutOfDiskSpace '0', MsiVerifyDiskSpace 0: fits
+  the other order                                                costing 0 0 0, InstallValidate 0, OutOfDiskSpace '0', MsiVerifyDiskSpace 0: fits
+two folders of one volume, too much together                     costing 0 0 0, InstallValidate 1603, OutOfDiskSpace '1', MsiVerifyDiskSpace 112: reported
+  the other order                                                costing 0 0 0, InstallValidate 1603, OutOfDiskSpace '1', MsiVerifyDiskSpace 112: reported
+the same with another volume between them                        costing 0 0 0, InstallValidate 1603, OutOfDiskSpace '1', MsiVerifyDiskSpace 112: reported
+  the other order                                                costing 0 0 0, InstallValidate 1603, OutOfDiskSpace '1', MsiVerifyDiskSpace 112: reported
+same size and free space, enough on one                          costing 0 0 0, InstallValidate 0, OutOfDiskSpace '0', MsiVerifyDiskSpace 0: fits
+  the other order                                                costing 0 0 0, InstallValidate 0, OutOfDiskSpace '0', MsiVerifyDiskSpace 0: fits
+same size and free space, enough on each only (as Windows)       costing 0 0 0, InstallValidate 1603, OutOfDiskSpace '1', MsiVerifyDiskSpace 112: reported
+  the other order                                                costing 0 0 0, InstallValidate 1603, OutOfDiskSpace '1', MsiVerifyDiskSpace 112: reported
+nine volumes with enough space                                   costing 0 0 0, InstallValidate 0, OutOfDiskSpace '0', MsiVerifyDiskSpace 0: fits
+  the other order                                                costing 0 0 0, InstallValidate 0, OutOfDiskSpace '0', MsiVerifyDiskSpace 0: fits
+nine volumes, the last one is too small                          costing 0 0 0, InstallValidate 1603, OutOfDiskSpace '1', MsiVerifyDiskSpace 112: reported
+  the other order                                                costing 0 0 0, InstallValidate 1603, OutOfDiskSpace '1', MsiVerifyDiskSpace 112: reported
+  free now, in MB: V:\f1 40, V:\f2 40
+equal volumes, one gets space, the other is too small            costing 0 0 0, InstallValidate 1603, OutOfDiskSpace '1', MsiVerifyDiskSpace 112: reported
+  the other order                                                costing 0 0 0, InstallValidate 1603, OutOfDiskSpace '1', MsiVerifyDiskSpace 112: reported
+  free now, in MB: V:\f1\x 40, V:\f1\y 40
+one volume, two folders, enough only with that space (as Windows) costing 0 0 0, InstallValidate 1603, OutOfDiskSpace '1', MsiVerifyDiskSpace 112: reported
+  the other order                                                costing 0 0 0, InstallValidate 1603, OutOfDiskSpace '1', MsiVerifyDiskSpace 112: reported
+  free now, in MB: V:\f1\x 40, V:\f1\y 40
+one volume, two folders, enough without the freed space          costing 0 0 0, InstallValidate 0, OutOfDiskSpace '0', MsiVerifyDiskSpace 0: fits
+  the other order                                                costing 0 0 0, InstallValidate 0, OutOfDiskSpace '0', MsiVerifyDiskSpace 0: fits
+  free now, in MB: V:\f1 40, V:\f1 40
+one folder, enough only with the freed space                     costing 0 0 0, InstallValidate 0, OutOfDiskSpace '0', MsiVerifyDiskSpace 0: fits
+  the other order                                                costing 0 0 0, InstallValidate 0, OutOfDiskSpace '0', MsiVerifyDiskSpace 0: fits
+  free now, in MB: V:\f1 40, V:\f1 40
+one folder, too small also with the freed space                  costing 0 0 0, InstallValidate 1603, OutOfDiskSpace '1', MsiVerifyDiskSpace 112: reported
+  the other order                                                costing 0 0 0, InstallValidate 1603, OutOfDiskSpace '1', MsiVerifyDiskSpace 112: reported
+control: cancelled by the user                                   costing 0 0 0, InstallValidate 1602, OutOfDiskSpace '1', MsiVerifyDiskSpace 112: another reason
+control: without costing                                         costing 0 0 0, InstallValidate 0, OutOfDiskSpace '', MsiVerifyDiskSpace 0: another reason
+0 wrong

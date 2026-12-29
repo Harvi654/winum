@@ -11,11 +11,14 @@ packages and databases that they make themselves.
 | `winum-11.23-2.txt`, `-2`, `-3` | the output of winum-11.23-2. Calls that crash it or do not exist there are left out |
 | `patched.txt`, `-2` to `-5` | winum-11.23-2 with the candidates, all calls; 32 bits gave the same. There is no "before" for 4 and 5: six of 14 and all four parts end with a crash or never come back |
 | `measure6.c` to `measure8.c`, `windows-11-6.txt` to `-8`, `patched-6.txt` to `-8` | the questions of the review: level of the user interface, last source, concurrent uses; volumes and large costs; what is left after a failed change |
-| `disks.cmd`, `disks.sh` | make the volumes for `measure7.c volumes`, on Windows and for Wine |
-| `folders.c`, `folders.sh` | volumes behind the folders of a drive that is too small, for Wine only |
+| `measure9.c`, `windows-11-9.txt`, `patched-9.txt` | a full drive with two equal volumes, one gets space and the other needs it |
+| `disks.cmd`, `equal.cmd`, `disk.cmd`; `check-disks.cmd` | make the volumes for `measure7.c volumes` and `measure9.c` on Windows; check that they leave alone what is not theirs |
+| `folders.c`, `folders.sh`, `patched-folders.txt` | volumes behind the folders of a drive that is too small, for Wine only |
+| `disks.sh`, `volumes.sh`; `check-volumes.sh` | the same volumes for Wine; check that the scripts leave a prefix alone |
+| `windows-10-6.txt`, `windows-10-8.txt`, `windows-10-l1.txt` | the output on offline Windows 10, 10.0.19045.6466, 64 bits (the last one also 32) |
 | `components.c` | components of several users, for Wine only |
 | `level.c` | whether asking for the level changes it |
-| `review-2026-12-29.md` | **the answer to every point of the review** |
+| `review-2026-12-29.md`, `review-2026-12-29-2.md` | **the answers to every point of both reviews** |
 | `l1.c`, `test-body.h` | the Wine tests of the candidates as a program for Windows |
 | `make-test-body.py` | makes `test-body.h` from the patched Wine source; run it again when a test changes |
 
@@ -32,10 +35,11 @@ Run them as administrator in a VM, each in an empty folder: they install two sma
 
 | `l1.c` | Result |
 | --- | --- |
-| Windows 11, online clone, 10.0.26300.10251, 2026-12-29, compiled there with Zig 0.17.1 | **4450 checks, 0 failures**, 64 and 32 bits |
-| winum-11.23-2 with the candidates | 4434 checks, 0 failures, 64 and 32 bits (the number depends on the free space) |
+| Windows 11, online clone, 10.0.26300.10251, 2026-12-29, compiled there with Zig 0.17.1 | **4458 checks, 0 failures**, 64 and 32 bits |
+| winum-11.23-2 with the candidates | 4440 checks, 0 failures, 64 and 32 bits (the number depends on the free space) |
 | winum-11.23-2 | crashes in the first test, after 12 failures |
-| Windows 10, offline (L1), 10.0.19045.6466, 2026-12-29, the state before the review | 3400 checks, 3 failures, 64 and 32 bits: the last error is kept for the process, and a database opened as a patch leaves the error 2219. The tests accept both now, not run again yet |
+| Windows 10, offline (L1), 10.0.19045.6466, 2026-12-29, the state before the review | 3400 checks, 3 failures, 64 and 32 bits: the last error is kept for the process, and a database opened as a patch leaves the error 2219. The tests accept both now |
+| the same, the state after the first review (`53d8f1d`) | **4430 checks, 0 failures**, 64 and 32 bits. The check of two threads has been made strict since and has to run once more |
 
 Windows corrected the tests three times: it does not accept a product that is only a key in the registry (two runs), and it remembers where an
 enumeration of clients is. In the second part it corrected four: `MsiViewModify` looks at the mode before the handles, `INSTALLSTATE_DEFAULT` of a

@@ -1,0 +1,51 @@
+msi measure 9, 64 bits
+
+== equal volumes, one gets space, the other is too small
+ free, in KB: root 976, V:\p 15508, V:\q 15508
+ V:\p needs 19456 KB, a file of 6144 KB in V:\q gets smaller
+ costing 0 0 0, InstallValidate 1603, OutOfDiskSpace '1', MsiVerifyDiskSpace 112
+  cost of c0, state 3: [V: 38912 0] end 259
+  cost of c1, state 3: [V: -12280 12288] end 259
+
+== equal volumes, one gets space, the other has enough
+ free, in KB: root 976, V:\p 15508, V:\q 19604
+ V:\p needs 13312 KB, a file of 2048 KB in V:\q gets smaller
+ costing 0 0 0, InstallValidate 1603, OutOfDiskSpace '1', MsiVerifyDiskSpace 112
+  cost of c0, state 3: [V: 26624 0] end 259
+  cost of c1, state 3: [V: -4088 4096] end 259
+
+== equal volumes, one gets space, the other is too small, the other order
+ free, in KB: root 976, V:\p 15508, V:\q 15508
+ V:\p needs 19456 KB, a file of 6144 KB in V:\q gets smaller
+ costing 0 0 0, InstallValidate 1603, OutOfDiskSpace '1', MsiVerifyDiskSpace 112
+  cost of c0, state 3: [V: -12280 12288] end 259
+  cost of c1, state 3: [V: 38912 0] end 259
+
+== equal volumes, one gets space, the other has enough, the other order
+ free, in KB: root 976, V:\p 15508, V:\q 19604
+ V:\p needs 13312 KB, a file of 2048 KB in V:\q gets smaller
+ costing 0 0 0, InstallValidate 1603, OutOfDiskSpace '1', MsiVerifyDiskSpace 112
+  cost of c0, state 3: [V: -4088 4096] end 259
+  cost of c1, state 3: [V: 26624 0] end 259
+
+== one volume, two folders, enough only with the freed space
+ free, in KB: root 976, V:\p\x 15508, V:\p\y 15508
+ V:\p\x needs 19456 KB, a file of 6144 KB in V:\p\y gets smaller
+ costing 0 0 0, InstallValidate 1603, OutOfDiskSpace '1', MsiVerifyDiskSpace 112
+  cost of c0, state 3: [V: 38912 0] end 259
+  cost of c1, state 3: [V: -12280 12288] end 259
+
+== one volume, two folders, enough only with the freed space, the other order
+ free, in KB: root 976, V:\p\x 15508, V:\p\y 15508
+ V:\p\x needs 19456 KB, a file of 6144 KB in V:\p\y gets smaller
+ costing 0 0 0, InstallValidate 1603, OutOfDiskSpace '1', MsiVerifyDiskSpace 112
+  cost of c0, state 3: [V: -12280 12288] end 259
+  cost of c1, state 3: [V: 38912 0] end 259
+
+== the drive itself has enough with the freed space
+ free, in KB: root 976, V:\p 21652, V:\q 15508
+ V:\p needs 4096 KB, a file of 6144 KB in V:\q gets smaller
+ costing 0 0 0, InstallValidate 1603, OutOfDiskSpace '1', MsiVerifyDiskSpace 112
+  cost of c0, state 3: [V: 8192 0] end 259
+  cost of c1, state 3: [V: -12280 12288] end 259
+done

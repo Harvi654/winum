@@ -1,0 +1,72 @@
+
+Microsoft Windows [Version 10.0.19045.6466]
+msi tests, 64 bits
+msi-where-types: 134 checks, 0 failures
+msi-database-arguments: 9 checks, 0 failures
+msi-last-error-record, queries: 1565 checks, 0 failures
+msi-last-error-record, files: 208 checks, 0 failures
+msi-feature-valid-states: 230 checks, 0 failures
+msi-verify-disk-space: 43 checks, 0 failures
+msi-file-costs: 1109 checks, 0 failures
+msi-out-of-disk-space: 170 checks, 0 failures
+msi-enum-clients, msi-product-elevated, msi-feature-usage, msi-provide-component, msi-source-list, msi-removed-feature-state, msi-rollback-installed, msi-configure-feature: 962 checks, 0 failures
+all: 4430 checks, 0 failures, 0 skipped
+short names x86_64
+both files, the first one first
+  test-library-182.dll                         A
+  its short name TEST-L~1.DLL                  A
+    long name of that                          test-library-182.dll
+  test-library-211.dll                         B
+  its short name TEST-L~2.DLL                  B
+    long name of that                          test-library-211.dll
+both files, the second one first
+  test-library-182.dll                         A
+  its short name TEST-L~1.DLL                  A
+    long name of that                          test-library-182.dll
+  test-library-211.dll                         B
+  its short name TEST-L~2.DLL                  B
+    long name of that                          test-library-211.dll
+only the first file
+  test-library-182.dll                         A
+  its short name TEST-L~1.DLL                  A
+    long name of that                          test-library-182.dll
+only the second file
+  test-library-211.dll                         B
+  its short name TEST-L~2.DLL                  B
+    long name of that                          test-library-211.dll
+0 failures
+msi tests, 32 bits
+msi-where-types: 134 checks, 0 failures
+msi-database-arguments: 9 checks, 0 failures
+msi-last-error-record, queries: 1565 checks, 0 failures
+msi-last-error-record, files: 208 checks, 0 failures
+msi-feature-valid-states: 230 checks, 0 failures
+msi-verify-disk-space: 43 checks, 0 failures
+msi-file-costs: 1109 checks, 0 failures
+msi-out-of-disk-space: 170 checks, 0 failures
+msi-enum-clients, msi-product-elevated, msi-feature-usage, msi-provide-component, msi-source-list, msi-removed-feature-state, msi-rollback-installed, msi-configure-feature: 962 checks, 0 failures
+all: 4430 checks, 0 failures, 0 skipped
+short names i386
+both files, the first one first
+  test-library-182.dll                         A
+  its short name TEST-L~1.DLL                  A
+    long name of that                          test-library-182.dll
+  test-library-211.dll                         B
+  its short name TEST-L~2.DLL                  B
+    long name of that                          test-library-211.dll
+both files, the second one first
+  test-library-182.dll                         A
+  its short name TEST-L~1.DLL                  A
+    long name of that                          test-library-182.dll
+  test-library-211.dll                         B
+  its short name TEST-L~2.DLL                  B
+    long name of that                          test-library-211.dll
+only the first file
+  test-library-182.dll                         A
+  its short name TEST-L~1.DLL                  A
+    long name of that                          test-library-182.dll
+only the second file
+  test-library-211.dll                         B
+  its short name TEST-L~2.DLL                  B
+    long name of that                          test-library-211.dll
+0 failures

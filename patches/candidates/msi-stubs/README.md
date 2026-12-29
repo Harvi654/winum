@@ -31,7 +31,9 @@ They come after `msi-related-products` and `msi-enum-components-speed`.
 
 `msi-source-list`, `msi-file-costs`, `msi-out-of-disk-space` and `msi-last-error-record` have a second version, and the last three patches are new, after a
 **review by Codex** (2026-12-29, of `14a510d`). Every point with its measurement and the two that were rejected:
-`docs/wine-repro/msi-stubs/review-2026-12-29.md`. The revised state has not been read by a second assistant yet.
+`docs/wine-repro/msi-stubs/review-2026-12-29.md`. A **second review** (of `53d8f1d`) led to a third version of `msi-out-of-disk-space` and of the tests of
+`msi-last-error-record`: `docs/wine-repro/msi-stubs/review-2026-12-29-2.md`. This last change has not been read by a second assistant yet.
+Trial builds with these patches: [TRIAL.md](TRIAL.md).
 
 The tests of `msi-product-elevated`, `msi-feature-usage`, `msi-provide-component`, `msi-source-list` and the last three need the package from `msi-enum-clients`.
 `msi-provide-component` needs the code of `msi-feature-usage`, `msi-out-of-disk-space` that of `msi-file-costs`.
@@ -44,6 +46,7 @@ The tests of `msi-product-elevated`, `msi-feature-usage`, `msi-provide-component
 - `msi-out-of-disk-space` can stop an installation that went on before. The space comes from the sizes in the package, as on Windows. A folder that is
   a link to another disk is looked at on its own, because prefixes are often set up that way.
 - `msi-out-of-disk-space` tells the volumes behind the folders of a drive apart by size and free space, because Wine has nothing better.
+  When both are equal, the demands are added up and space that gets free counts only for its own folder, so it reports too much and not too little.
 - `msi-rollback-installed` decides with the property `Installed` whether the product was there before.
 - `msi-last-error-record` changes results: 110, 1631, 1619, 1624 and 161 for files where Wine had 1627 or the error of the system. Setups that only
   look for success do not notice. It is the largest patch; the reader for wrong statements only runs after the parser gave up.
@@ -55,7 +58,7 @@ The tests of `msi-product-elevated`, `msi-feature-usage`, `msi-provide-component
 
 | Check | winum-11.23-2 with the earlier msi candidates | with these patches |
 | --- | --- | --- |
-| suite `db` | crash after 12 failures | 0 failures, 22322 tests |
+| suite `db` | crash after 12 failures | 0 failures, 22330 tests |
 | suite `msi` | crash after 52 failures | 0 failures, 5446 tests |
 | suite `package` | 40 failures, with the last four tests a crash | 0 failures, 6542 tests |
 
@@ -64,11 +67,12 @@ suite with its own prefix: `action`, `ancestor`, `automation`, `costing`, `db`, 
 `selection`, `source`, `suminfo` have 0 failures with the patches. The todos are the same as without them, less one in `install` that `msi-file-costs` makes pass (a cost in
 `custom.c`), and one more in `db` for the query with a minus.
 
-**Windows 11, online clone** (10.0.26300.10251, 2026-12-29): the new tests pass, **4450 checks, 0 failures**, 64 and 32 bits.
+**Windows 11, online clone** (10.0.26300.10251, 2026-12-29): the new tests pass, **4458 checks, 0 failures**, 64 and 32 bits.
 
 **Windows 10, offline** (10.0.19045.6466, maintainer, 2026-12-29), the state before the review: 3400 checks, 3 failures, both architectures. All three are in the
 tests of `msi-last-error-record`, where Windows 10 is different from Windows 11. The other patches of that state have **L1** with it, for the tests they
-had then.
+had then. The state after the first review: **4430 checks, 0 failures**, both architectures, **L1** for all patches here. Since then only the check of
+two threads in `msi-last-error-record` has changed, and `msi-out-of-disk-space` for volumes behind folders, which that test does not reach.
 
 The patches apply to the official source after the series and the earlier candidates with `--fuzz=0`. Each patch builds on
 its own, on top of the ones before it.
@@ -76,8 +80,8 @@ its own, on top of the ones before it.
 ## Open
 
 - **Cross review** of the revised state by a second assistant.
-- **L1 on offline Windows 10** for the revised and the new tests. Results from the online Windows 11 are marked as that and do not count as L1
+- **L1 on offline Windows 10** for the strict check of two threads. Results from the online Windows 11 are marked as that and do not count as L1
   (maintainer, 2026-12-29).
-- **L0 in CI.** Here only `msi.dll` and its tests were built.
+- **L0 and L2 in CI**: see [TRIAL.md](TRIAL.md).
 - **L4:** SOLIDWORKS setup with CAM, Plastics, Marketplace, Inspection and Exchange, and an Inventor installation, because `msi.dll` is shared.
 - The text of a custom action of type 19 has no test, it would need a message box.
