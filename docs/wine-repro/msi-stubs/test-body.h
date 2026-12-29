@@ -172,6 +172,537 @@ static void test_where_types(void)
     DeleteFileA("wheretypes.msi");
 }
 
+struct query
+{
+    const char *sql, *error;
+};
+
+static void create_error_database(MSIHANDLE *db)
+{
+    static const char *queries[] =
+    {
+        "CREATE TABLE `T` (`K` CHAR(8) NOT NULL, `N` SHORT, `R` CHAR(4), `O` OBJECT PRIMARY KEY `K`)",
+        "CREATE TABLE `U` (`K` CHAR(8) NOT NULL, `M` LONG PRIMARY KEY `K`)",
+        "INSERT INTO `T` (`K`, `N`) VALUES ('a', 1)",
+        "INSERT INTO `U` (`K`, `M`) VALUES ('a', 1)",
+    };
+    unsigned int i, r;
+
+    r = MsiOpenDatabaseA("error.msi", MSIDBOPEN_CREATE, db);
+    ok(r == ERROR_SUCCESS, "got %u\n", r);
+    for (i = 0; i < ARRAY_SIZE(queries); i++)
+    {
+        r = run_query(*db, 0, queries[i]);
+        ok(r == ERROR_SUCCESS, "%u: got %u\n", i, r);
+    }
+}
+
+/* the fields of the last error, # is the database and $ the query */
+static const char *last_error(const char *sql)
+{
+    static char ret[1024];
+    char value[512];
+    MSIHANDLE record;
+    unsigned int i;
+    DWORD size;
+
+    ret[0] = 0;
+    if (!(record = MsiGetLastErrorRecord())) return ret;
+    ok(MsiRecordIsNull(record, 0), "field 0 is not null\n");
+    for (i = 1; i <= MsiRecordGetFieldCount(record); i++)
+    {
+        size = sizeof(value);
+        value[0] = 0;
+        MsiRecordGetStringA(record, i, value, &size);
+        ok(!MsiRecordIsNull(record, i), "field %u is null\n", i);
+        if (!*value) ok(MsiRecordGetInteger(record, i) == MSI_NULL_INTEGER, "field %u is a number\n", i);
+        if (i > 1) strcat(ret, "|");
+        if (i == 2 && !strcmp(value, "error.msi")) strcat(ret, "#");
+        else if (*value && sql && !strcmp(value, sql)) strcat(ret, "$");
+        else strcat(ret, value);
+    }
+    MsiCloseHandle(record);
+    ok(!MsiGetLastErrorRecord(), "there is another error\n");
+    return ret;
+}
+#define check_last_error(a, b, c) check_last_error_(__LINE__, a, b, c)
+static void check_last_error_(unsigned int line, UINT r, UINT expect, const char *error)
+{
+    const char *last = last_error(NULL);
+    ok_(__FILE__, line)(r == expect, "got %u, expected %u\n", r, expect);
+    ok_(__FILE__, line)(!strcmp(last, error), "got %s, expected %s\n", last, error);
+}
+
+static void check_queries(MSIHANDLE db, MSIHANDLE record, const struct query *queries, unsigned int count)
+{
+    const char *last, *error;
+    unsigned int i, r;
+    MSIHANDLE view;
+
+    for (i = 0; i < count; i++)
+    {
+        error = queries[i].error;
+        view = 0;
+        r = MsiDatabaseOpenViewA(db, queries[i].sql, &view);
+        if (!strncmp(error, "open ", 5))
+        {
+            error += 5;
+            ok(r == ERROR_BAD_QUERY_SYNTAX, "%s: got %u\n", queries[i].sql, r);
+        }
+        else
+        {
+            ok(r == ERROR_SUCCESS, "%s: got %u\n", queries[i].sql, r);
+            r = MsiViewExecute(view, record);
+            ok(r == (*error ? ERROR_FUNCTION_FAILED : ERROR_SUCCESS), "%s: got %u\n", queries[i].sql, r);
+            if (*error) error += 8;
+        }
+        last = last_error(queries[i].sql);
+        ok(!strcmp(last, error), "%s: got %s, expected %s\n", queries[i].sql, last, error);
+        if (view) MsiCloseHandle(view);
+    }
+}
+
+static DWORD WINAPI last_error_thread(void *arg)
+{
+    ok(!MsiGetLastErrorRecord(), "got the error of another thread\n");
+    return 0;
+}
+
+static void test_last_error_queries(void)
+{
+    static const struct query queries[] =
+    {
+        {"", "open 2237|#||"},
+        {" ", "open 2237|#|$|"},
+        {"nonsense", "open 2237|#|$|"},
+        {"SELECT", "open 2238|#|$|"},
+        {"SELECT `K`", "open 2238|#|$|"},
+        {"SELECT `K` FROM", "open 2227|#||$"},
+        {"SELECT `K`, FROM `T`", "open 2227|#|FROM|$"},
+        {"SELECT * FROM `T` garbage", "open 2237|#|$|"},
+        {"SELECT * FROM `T` WHERE", "open 2232|#||$"},
+        {"SELECT * FROM `T` WHERE `K`", "open 2236|#||$"},
+        {"SELECT * FROM `T` WHERE `K` =", "open 2232|#||$"},
+        {"SELECT * FROM `T` WHERE `K` = 5", "open 2232|#|5|$"},
+        {"SELECT * FROM `T` WHERE `N` = 'a'", "open 2232|#|a|$"},
+        {"SELECT * FROM `T` WHERE `Q` = 5", "open 2235|#|Q|$"},
+        {"SELECT * FROM `T` WHERE `T`.`Q` = 5", "open 2235|#|Q|$"},
+        {"SELECT * FROM `T` WHERE `X`.`K` = 'a'", "open 2228|#|X|$"},
+        {"SELECT * FROM `T` WHERE `K` = 'a", "open 2232|#||$"},
+        {"SELECT * FROM `T` WHERE `O` = 'a'", "open 2232|#|a|$"},
+        {"SELECT * FROM `T` WHERE (`K` = 'a'", "open 2231|#|$|"},
+        {"SELECT * FROM `T` ORDER BY `Q`", "open 2235|#|Q|$"},
+        {"SELECT `Q`, `R` FROM `T`", "open 2235|#|Q|$"},
+        {"SELECT `T`.`Q` FROM `T`", "open 2235|#|Q|$"},
+        {"SELECT `X`.`K` FROM `T`", "open 2228|#|X|$"},
+        {"SELECT * FROM `Missing`", "open 2228|#|Missing|$"},
+        {"SELECT * FROM `T`, `Missing`", "open 2228|#|Missing|$"},
+        {"SELECT * FROM `Missing`, `Missing2`", "open 2228|#|Missing|$"},
+        {"SELECT * FROM `T`, `U`", ""},
+        {"SELECT * FROM `T` WHERE `K` = ?", "execute 2208|#||"},
+        {"INSERT INTO `Missing` (`K`) VALUES ('a')", "open 2228|#|Missing|$"},
+        {"INSERT INTO `T` (`Q`) VALUES ('a')", "open 2235|#|Q|$"},
+        {"INSERT INTO `T` (`K`, `N`) VALUES ('b')", "open 2239|#|$|"},
+        {"INSERT INTO `T` (`K`) VALUES ('b', 'c')", "open 2239|#|$|"},
+        {"INSERT INTO `T` (`K`) VALUES (NULL)", "execute 2210|#|0"},
+        {"INSERT INTO `T` (`N`) VALUES (1)", "execute 2259|#||"},
+        {"INSERT INTO `T` (`K`) VALUES ('')", "execute 2210|#|0"},
+        {"INSERT INTO `T` (`K`) VALUES (5)", ""},
+        {"INSERT INTO `T` (`K`, `N`) VALUES ('b', 'c')", ""},
+        {"INSERT INTO `T` (`K`, `N`) VALUES ('b', 99999)", "execute 2210|#|1"},
+        {"INSERT INTO `T` (`K`) VALUES ('a')", "execute 2259|#||"},
+        {"INSERT INTO `T` (`K`, `R`) VALUES ('long', '123456789')", ""},
+        {"INSERT INTO `T` (`K`, `K`) VALUES ('x', 'y')", ""},
+        {"INSERT INTO `U` (`K`) VALUES ('a')", "execute 2259|#||"},
+        {"INSERT INTO `T` `K` VALUES ('a')", "open 2237|#|$|"},
+        {"UPDATE `Missing` SET `K` = 'a'", "open 2228|#|Missing|$"},
+        {"UPDATE `T` SET `Q` = 'a'", "open 2235|#|Q|$"},
+        {"UPDATE `T` SET `K` = 'z'", "execute 2259|#||"},
+        {"UPDATE `T` SET `N` = 'z'", ""},
+        {"UPDATE `T` SET `N` = 1 WHERE `Q` = 1", "open 2235|#|Q|$"},
+        {"UPDATE `T` SET", "open 2232|#||$"},
+        {"DELETE FROM `Missing`", "open 2228|#|Missing|$"},
+        {"DELETE FROM `T` WHERE `Q` = 1", "open 2235|#|Q|$"},
+        {"DELETE `T`", "open 2238|#|$|"},
+        {"CREATE TABLE `T` (`K` CHAR(8) NOT NULL PRIMARY KEY `K`)", "open 2204|#|T|$"},
+        {"CREATE TABLE `N` (`K` CHAR(8) NOT NULL)", "open 2237|#|$|"},
+        {"CREATE TABLE `N` (`K` CHAR(8) NOT NULL PRIMARY KEY `Q`)", "open 2235|#|Q|$"},
+        {"CREATE TABLE `N` (`K` FOO NOT NULL PRIMARY KEY `K`)", "open 2244|#|FOO|$"},
+        {"CREATE TABLE `N` (`K` CHAR(8) NOT NULL, `K` SHORT PRIMARY KEY `K`)", "open 2242|#|K|$"},
+        {"CREATE TABLE `N` (`K` CHAR(8) NOT NULL PRIMARY KEY `K`", "open 2237|#|$|"},
+        {"CREATE TABLE `N` ()", "open 2227|#|)|$"},
+        {"CREATE TABLE `N`", "open 2237|#|$|"},
+        {"CREATE TABLE `_Tables` (`K` CHAR(8) NOT NULL PRIMARY KEY `K`)", "open 2204|#|_Tables|$"},
+        {"ALTER TABLE `Missing` HOLD", "open 2228|#|Missing|$"},
+        {"ALTER TABLE `T` ADD `K` SHORT", "open 2242|#|K|$"},
+        {"ALTER TABLE `T` ADD `W` FOO", "open 2244|#|FOO|$"},
+        {"ALTER TABLE `T` DROP `K`", "open 2237|#|$|"},
+        {"ALTER TABLE `T` FREE", ""},
+        {"DROP TABLE `Missing`", "open 2228|#|Missing|$"},
+        {"DROP TABLE `T` garbage", "open 2237|#|$|"},
+        {"DROP `T`", "open 2237|#|$|"},
+        {"INSERT INTO `_Tables` (`Name`) VALUES ('T')", "execute 2259|#||"},
+        {"SELECT * FROM `T`", ""},
+    };
+    static const struct query more[] =
+    {
+        {"SELECT FROM `T`", "open 2227|#|FROM|$"},
+        {"SELECT DISTINCT", "open 2238|#|$|"},
+        {"SELECT DISTINCT `K`", "open 2238|#|$|"},
+        {"SELECT `K` `N` FROM `T`", "open 2237|#|$|"},
+        {"SELECT `K FROM `T`", "open 2238|#|$|"},
+        {"SELECT * FROM `T", "open 2227|#||$"},
+        {"SELECT * FROM 'T'", "open 2227|#|T|$"},
+        {"SELECT * FROM", "open 2227|#||$"},
+        {"SELECT * FROM `T`,", "open 2227|#||$"},
+        {"SELECT * FROM `T` ORDER", "open 2237|#|$|"},
+        {"SELECT * FROM `T` ORDER BY", "open 2227|#||$"},
+        {"SELECT * FROM `T` ORDER BY `K`,", "open 2227|#||$"},
+        {"SELECT * FROM `T` WHERE = 'a'", "open 2232|#|=|$"},
+        {"SELECT * FROM `T` WHERE `K` 'a'", "open 2236|#|a|$"},
+        {"SELECT * FROM `T` WHERE `K` = FROM", "open 2232|#|FROM|$"},
+        {"SELECT * FROM `T` WHERE `K` = )", "open 2232|#|)|$"},
+        {"SELECT * FROM `T` WHERE `K` = 'a' AND", "open 2232|#||$"},
+        {"SELECT * FROM `T` WHERE `K` = 'a' OR", "open 2232|#||$"},
+        {"SELECT * FROM `T` WHERE `K` = 'a' `N` = 1", "open 2237|#|$|"},
+        {"SELECT * FROM `T` WHERE `K` = 'a')", "open 2237|#|$|"},
+        {"SELECT * FROM `T` WHERE (`K` = )", "open 2232|#|)|$"},
+        {"SELECT * FROM `T` WHERE ()", "open 2232|#|)|$"},
+        {"SELECT * FROM `T` WHERE 'a' = `K`", "open 2232|#|a|$"},
+        {"SELECT * FROM `T` WHERE `K` IS", "open 2236|#|IS|$"},
+        {"SELECT * FROM `T` WHERE `K` IS NOT", "open 2236|#||$"},
+        {"SELECT * FROM `T` WHERE `K` IS 'a'", "open 2236|#|IS|$"},
+        {"SELECT * FROM `T` WHERE `K` < 'b'", "open 2237|#|$|"},
+        {"SELECT * FROM `T` WHERE `K` = `N`", "open 2237|#|$|"},
+        {"SELECT * FROM `T` WHERE `N` = `K`", "open 2237|#|$|"},
+        {"SELECT * FROM `T` WHERE `K` = `Q`", "open 2235|#|Q|$"},
+        {"SELECT * FROM `T` WHERE `N` = -5", ""},
+        {"SELECT * FROM `T` WHERE `K` = -5", "open 2232|#|-5|$"},
+        {"SELECT * FROM `T` WHERE `N` = 99999", ""},
+        {"SELECT `T`.`K`, `X`.`N` FROM `T`", "open 2228|#|X|$"},
+        {"SELECT `K` FROM `Missing` WHERE `Q` = 1", "open 2228|#|Missing|$"},
+        {"SELECT * FROM `Missing` garbage", "open 2228|#|Missing|$"},
+        {"INSERT", "open 2237|#|$|"},
+        {"INSERT `T`", "open 2237|#|$|"},
+        {"INSERT INTO", "open 2227|#||$"},
+        {"INSERT INTO `T`", "open 2237|#|$|"},
+        {"INSERT INTO `T` () VALUES ()", "open 2232|#|)|$"},
+        {"INSERT INTO `T` (`K`) VALUES ()", "open 2227|#|)|$"},
+        {"INSERT INTO `T` (`K`)", "open 2237|#|$|"},
+        {"INSERT INTO `T` (`K`,) VALUES ('q')", "open 2232|#|)|$"},
+        {"INSERT INTO `T` (`K`) VALUES ('q',)", "open 2239|#|$|"},
+        {"INSERT INTO `T` (`K`) VALUES ('q'", "open 2237|#|$|"},
+        {"INSERT INTO `T` (`K`) VALUES ('q", "open 2227|#||$"},
+        {"INSERT INTO `T` (`K`) VALUES (q)", "open 2227|#|q|$"},
+        {"INSERT INTO `T` (`K`) VALUES ('q') garbage", "open 2237|#|$|"},
+        {"INSERT INTO `T` (`K`) 'q'", "open 2237|#|$|"},
+        {"UPDATE", "open 2227|#||$"},
+        {"UPDATE `T`", "open 2237|#|$|"},
+        {"UPDATE `T` SET `N`", "open 2237|#|$|"},
+        {"UPDATE `T` SET `N` =", "open 2227|#|N|$"},
+        {"UPDATE `T` SET `N` = 1,", "open 2232|#||$"},
+        {"UPDATE `T` SET `N` = 1 WHERE", "open 2232|#||$"},
+        {"UPDATE `T` SET 1", "open 2232|#|1|$"},
+        {"DELETE", "open 2238|#|$|"},
+        {"DELETE FROM", "open 2227|#||$"},
+        {"DELETE FROM `T` WHERE", "open 2232|#||$"},
+        {"DELETE FROM `T` garbage", "open 2237|#|$|"},
+        {"CREATE", "open 2237|#|$|"},
+        {"CREATE TABLE", "open 2227|#||$"},
+        {"CREATE TABLE `N` (", "open 2227|#||$"},
+        {"CREATE TABLE `N` (`K`", "open 2244|#||$"},
+        {"CREATE TABLE `N` (`K`)", "open 2244|#|)|$"},
+        {"CREATE TABLE `N` (`K` CHAR(", "open 2237|#|$|"},
+        {"CREATE TABLE `N` (`K` CHAR(8)", "open 2237|#|$|"},
+        {"CREATE TABLE `N` (`K` CHAR(x) PRIMARY KEY `K`)", "open 2237|#|$|"},
+        {"CREATE TABLE `N` (`K` CHAR(8) NOT PRIMARY KEY `K`)", "open 2237|#|$|"},
+        {"CREATE TABLE `N` (`K` CHAR(8), PRIMARY KEY `K`)", "open 2227|#|PRIMARY|$"},
+        {"CREATE TABLE `N` (`K` CHAR(8) PRIMARY KEY)", "open 2227|#|)|$"},
+        {"CREATE TABLE `N` (`K` CHAR(8) PRIMARY `K`)", "open 2237|#|$|"},
+        {"CREATE TABLE `N` (`K` CHAR(8) FOO PRIMARY KEY `K`)", "open 2237|#|$|"},
+        {"CREATE TABLE `T` (`K` CHAR(8) NOT NULL TEMPORARY PRIMARY KEY `K`) HOLD", "open 2204|#|T|$"},
+        {"CREATE TABLE `T` (`K` CHAR(8) NOT NULL TEMPORARY PRIMARY KEY `K`)", "open 2204|#|T|$"},
+        {"ALTER", "open 2237|#|$|"},
+        {"ALTER TABLE", "open 2227|#||$"},
+        {"ALTER TABLE `T` ADD", "open 2227|#||$"},
+        {"ALTER TABLE `T` ADD `W`", "open 2244|#||$"},
+        {"ALTER TABLE `T` ADD `W` SHORT garbage", "open 2237|#|$|"},
+        {"DROP", "open 2237|#|$|"},
+        {"DROP TABLE", "open 2227|#||$"},
+        {"DROP TABLE `T", "open 2227|#||$"},
+        {"CREATE TABLE `M` (`K` CHAR(8) NOT NULL, `N` SHORT NOT NULL, `L` LONG, `S` CHAR(4) NOT NULL PRIMARY KEY `K`)", ""},
+        {"INSERT INTO `M` (`K`, `N`) VALUES ('a', 1)", "execute 2259|#||"},
+        {"INSERT INTO `M` (`K`, `S`) VALUES ('a', 's')", "execute 2259|#||"},
+        {"INSERT INTO `M` (`N`, `K`, `S`) VALUES (99999, 'a', 's')", "execute 2210|#|0"},
+        {"INSERT INTO `M` (`S`, `K`, `N`) VALUES ('', 'a', 1)", "execute 2210|#|0"},
+        {"INSERT INTO `M` (`K`, `N`, `S`) VALUES ('a', -32768, 's')", ""},
+        {"INSERT INTO `M` (`K`, `N`, `S`) VALUES ('b', -32767, 's')", ""},
+        {"INSERT INTO `M` (`K`, `N`, `S`) VALUES ('c', 32767, 's')", ""},
+        {"INSERT INTO `M` (`K`, `N`, `S`) VALUES ('d', 32768, 's')", "execute 2210|#|1"},
+        {"INSERT INTO `M` (`K`, `N`, `L`, `S`) VALUES ('e', 1, 99999, 5)", ""},
+        {"INSERT INTO `M` (`K`, `N`, `S`) VALUES ('f', 'x', 's')", "execute 2259|#||"},
+        {"UPDATE `M` SET `N` = 99999", "execute 2210|#|0"},
+        {"UPDATE `M` SET `S` = ''", "execute 2210|#|0"},
+        {"UPDATE `M` SET `N` = ?", "execute 2208|#||"},
+        {"SELECT * FROM `M` WHERE `N` = ? AND `K` = ?", "execute 2208|#||"},
+    };
+    static const struct query parameters[] =
+    {
+        {"SELECT * FROM `T` WHERE `N` = ?", "execute 2258|#|1"},
+        {"SELECT * FROM `T` WHERE `K` = ? AND `N` = ?", "execute 2208|#||"},
+        {"INSERT INTO `T` (`N`) VALUES (?)", "execute 2259|#||"},
+        {"SELECT * FROM `T` WHERE `K` = ?", ""},
+    };
+    MSIHANDLE db, db2, view, record, copy;
+    unsigned int i, r;
+    HANDLE thread;
+    char value[32];
+    DWORD size;
+
+    while ((record = MsiGetLastErrorRecord())) MsiCloseHandle(record);
+
+    create_error_database(&db);
+    check_queries(db, 0, queries, ARRAY_SIZE(queries));
+    record = MsiCreateRecord(1);
+    MsiRecordSetStringA(record, 1, "text");
+    check_queries(db, record, parameters, ARRAY_SIZE(parameters));
+    MsiCloseHandle(record);
+    r = MsiDatabaseOpenViewA(db, NULL, &view);
+    check_last_error(r, ERROR_BAD_QUERY_SYNTAX, "2237|#||");
+    MsiCloseHandle(db);
+
+    create_error_database(&db);
+    check_queries(db, 0, more, ARRAY_SIZE(more));
+
+    /* a row that cannot be inserted does not stay */
+    r = MsiDatabaseOpenViewA(db, "SELECT * FROM `M`", &view);
+    ok(r == ERROR_SUCCESS, "got %u\n", r);
+    MsiViewExecute(view, 0);
+    for (i = 0; !MsiViewFetch(view, &record); i++) MsiCloseHandle(record);
+    ok(i == 4, "got %u rows\n", i);
+    MsiCloseHandle(view);
+
+    /* views */
+    r = MsiDatabaseOpenViewA(db, "SELECT * FROM `T`", &view);
+    ok(r == ERROR_SUCCESS, "got %u\n", r);
+    MsiViewExecute(view, 0);
+    r = MsiViewFetch(view, &record);
+    check_last_error(r, ERROR_SUCCESS, "");
+    r = MsiViewModify(view, 99, record);
+    check_last_error(r, ERROR_INVALID_PARAMETER, "");
+    r = MsiViewModify(view, MSIMODIFY_INSERT, record);
+    check_last_error(r, ERROR_FUNCTION_FAILED, "2259|#||");
+    MsiRecordSetStringA(record, 1, "nokey");
+    r = MsiViewModify(view, MSIMODIFY_UPDATE, record);
+    check_last_error(r, ERROR_FUNCTION_FAILED, "2259|#||");
+    MsiRecordSetStringA(record, 1, NULL);
+    r = MsiViewModify(view, MSIMODIFY_INSERT, record);
+    check_last_error(r, ERROR_FUNCTION_FAILED, "2210|#|0");
+    MsiCloseHandle(record);
+
+    /* what clears it */
+#define set_error() MsiDatabaseOpenViewA(db, "SELECT nonsense", &copy)
+    r = set_error();
+    check_last_error(r, ERROR_BAD_QUERY_SYNTAX, "2238|#|SELECT nonsense|");
+    set_error();
+    r = MsiViewExecute(view, 0);
+    check_last_error(r, ERROR_SUCCESS, "");
+    set_error();
+    r = MsiViewModify(view, 99, 0);
+    ok(r == ERROR_INVALID_HANDLE, "got %u\n", r);
+    r = MsiViewFetch(view, &record);
+    check_last_error(r, ERROR_SUCCESS, "2238|#|SELECT nonsense|");
+    set_error();
+    r = MsiViewModify(view, 99, record);
+    check_last_error(r, ERROR_INVALID_PARAMETER, "2238|#|SELECT nonsense|");
+    set_error();
+    r = MsiCloseHandle(record);
+    check_last_error(r, ERROR_SUCCESS, "2238|#|SELECT nonsense|");
+    set_error();
+    r = MsiViewClose(view);
+    check_last_error(r, ERROR_SUCCESS, "");
+    set_error();
+    r = MsiCloseHandle(view);
+    check_last_error(r, ERROR_SUCCESS, "2238|#|SELECT nonsense|");
+    set_error();
+    r = MsiDatabaseCommit(db);
+    check_last_error(r, ERROR_SUCCESS, "");
+    set_error();
+    r = MsiGetSummaryInformationA(db, NULL, 0, &record);
+    check_last_error(r, ERROR_SUCCESS, "");
+    MsiCloseHandle(record);
+    set_error();
+    r = MsiOpenDatabaseA("other.msi", MSIDBOPEN_CREATE, &db2);
+    check_last_error(r, ERROR_SUCCESS, "");
+    MsiCloseHandle(db2);
+    DeleteFileA("other.msi");
+    set_error();
+    r = MsiDatabaseGetPrimaryKeysA(db, "T", &record);
+    check_last_error(r, ERROR_SUCCESS, "2238|#|SELECT nonsense|");
+    MsiCloseHandle(record);
+    set_error();
+    r = MsiDatabaseCommit(0);
+    check_last_error(r, ERROR_INVALID_HANDLE, "2238|#|SELECT nonsense|");
+
+    /* it belongs to the thread, and the record to the caller */
+    set_error();
+    thread = CreateThread(NULL, 0, last_error_thread, NULL, 0, NULL);
+    WaitForSingleObject(thread, 10000);
+    CloseHandle(thread);
+    record = MsiGetLastErrorRecord();
+    set_error();
+    r = MsiRecordSetStringA(record, 2, "changed");
+    ok(r == ERROR_SUCCESS, "got %u\n", r);
+    copy = MsiGetLastErrorRecord();
+    size = sizeof(value);
+    r = MsiRecordGetStringA(copy, 2, value, &size);
+    ok(r == ERROR_SUCCESS, "got %u\n", r);
+    ok(!strcmp(value, "error.msi"), "got %s\n", value);
+    MsiCloseHandle(copy);
+    MsiCloseHandle(record);
+#undef set_error
+
+    MsiCloseHandle(db);
+    DeleteFileA("error.msi");
+}
+
+static void test_last_error_files(void)
+{
+    static const struct
+    {
+        const char *name, *text, *error;
+    }
+    files[] =
+    {
+        {"garbage.idt", "garbage", "2216|#|garbage.idt|2"},
+        {"empty.idt", "", "2216|#|empty.idt|2"},
+        {"type.idt", "A\tB\r\ns72\tz9\r\nI\tA\r\nx\ty\r\n", "2216|#|type.idt|2"},
+        {"number.idt", "A\tB\r\ns72\ti2\r\nI\tA\r\nx\ty\r\n", "2216|#|number.idt|4"},
+        {"twice.idt", "A\tB\r\ns72\ti2\r\nJ\tA\r\nx\t1\r\nx\t2\r\n", "2216|#|twice.idt|5"},
+        {"short.idt", "A\tB\r\ns72\ti2\r\nL\tA\r\nx\r\n", "2216|#|short.idt|4"},
+        {"key.idt", "A\tB\r\ns72\ti2\r\nM\tQ\r\nx\t1\r\n", "2216|#|key.idt|3"},
+    };
+    static const char *merge[] =
+    {
+        "CREATE TABLE `V` (`K` CHAR(8) NOT NULL, `N` SHORT PRIMARY KEY `K`)",
+        "CREATE TABLE `W` (`K` CHAR(8) NOT NULL, `N` SHORT PRIMARY KEY `K`)",
+    };
+    char dir[MAX_PATH], sql[128];
+    MSIHANDLE db, other, record;
+    unsigned int i, r;
+
+    GetCurrentDirectoryA(sizeof(dir), dir);
+    create_error_database(&db);
+
+    r = MsiOpenDatabaseA("nosuch.msi", MSIDBOPEN_READONLY, &other);
+    check_last_error(r, ERROR_OPEN_FAILED, "2203|nosuch.msi|-2147287038");
+    r = MsiOpenDatabaseA("nosuch.msi", MSIDBOPEN_TRANSACT, &other);
+    check_last_error(r, ERROR_OPEN_FAILED, "2203|nosuch.msi|-2147287038");
+    r = MsiOpenDatabaseA("nosuch.msi", "out.msi", &other);
+    check_last_error(r, ERROR_OPEN_FAILED, "2203|nosuch.msi|-2147287038");
+    r = MsiOpenDatabaseA("nosuch\\x.msi", MSIDBOPEN_CREATE, &other);
+    check_last_error(r, ERROR_CREATE_FAILED, "2203|nosuch\\x.msi|-2147287037");
+    r = MsiOpenDatabaseA("", MSIDBOPEN_READONLY, &other);
+    check_last_error(r, ERROR_INVALID_PARAMETER, "");
+    r = MsiOpenDatabaseA(NULL, MSIDBOPEN_READONLY, &other);
+    check_last_error(r, ERROR_INVALID_PARAMETER, "");
+    r = MsiGetSummaryInformationA(0, "nosuch.msi", 0, &record);
+    check_last_error(r, ERROR_INSTALL_PACKAGE_OPEN_FAILED, "2203|nosuch.msi|-2147287038");
+    r = MsiDatabaseApplyTransformA(db, "nosuch.mst", 0);
+    check_last_error(r, ERROR_OPEN_FAILED, "2203|nosuch.mst|-2147287038");
+    write_file("garbage.mst", "garbage", 7);
+    r = MsiDatabaseApplyTransformA(db, "garbage.mst", 0);
+    check_last_error(r, ERROR_OPEN_FAILED, "2203|garbage.mst|-2147286960");
+    r = MsiOpenDatabaseA("garbage.mst", MSIDBOPEN_READONLY, &other);
+    check_last_error(r, ERROR_OPEN_FAILED, "2203|garbage.mst|-2147286960");
+    r = MsiInstallProductA("garbage.mst", NULL);
+    check_last_error(r, ERROR_INSTALL_PACKAGE_INVALID, "");
+
+    record = MsiCreateRecord(1);
+    r = MsiRecordSetStreamA(record, 1, "nosuch.bin");
+    check_last_error(r, ERROR_BAD_PATHNAME, "1101|nosuch.bin|2");
+    r = MsiRecordSetStreamA(record, 1, "nosuch\\x.bin");
+    check_last_error(r, ERROR_BAD_PATHNAME, "1101|nosuch\\x.bin|3");
+    r = MsiRecordSetStreamA(record, 9, "garbage.mst");
+    check_last_error(r, ERROR_INVALID_PARAMETER, "");
+    r = MsiRecordSetStringA(record, 9, "x");
+    check_last_error(r, ERROR_INVALID_PARAMETER, "");
+    MsiCloseHandle(record);
+    DeleteFileA("garbage.mst");
+
+    r = MsiDatabaseImportA(db, "nosuch", "x.idt");
+    check_last_error(r, ERROR_BAD_PATHNAME, "1314|nosuch");
+    r = MsiDatabaseImportA(db, "", "x.idt");
+    check_last_error(r, ERROR_BAD_PATHNAME, "2343");
+    r = MsiDatabaseImportA(db, NULL, "x.idt");
+    check_last_error(r, ERROR_INVALID_PARAMETER, "");
+    r = MsiDatabaseImportA(db, dir, NULL);
+    check_last_error(r, ERROR_INVALID_PARAMETER, "");
+    r = MsiDatabaseImportA(db, dir, "x.idt");
+    check_last_error(r, ERROR_FUNCTION_FAILED, "2215|#|x.idt|");
+    for (i = 0; i < ARRAY_SIZE(files); i++)
+    {
+        write_file(files[i].name, files[i].text, strlen(files[i].text));
+        r = MsiDatabaseImportA(db, dir, files[i].name);
+        check_last_error(r, ERROR_FUNCTION_FAILED, files[i].error);
+        DeleteFileA(files[i].name);
+    }
+
+    r = MsiDatabaseExportA(db, "Missing", dir, "x.idt");
+    check_last_error(r, ERROR_FUNCTION_FAILED, "2205|#|Missing");
+    DeleteFileA("x.idt");
+    r = MsiDatabaseExportA(db, "T", "nosuch", "x.idt");
+    check_last_error(r, ERROR_BAD_PATHNAME, "1314|nosuch");
+    r = MsiDatabaseExportA(db, "T", dir, "nosuch\\x.idt");
+    check_last_error(r, ERROR_FUNCTION_FAILED, "2214|#|nosuch\\x.idt|");
+    r = MsiDatabaseExportA(db, NULL, dir, "x.idt");
+    check_last_error(r, ERROR_INVALID_PARAMETER, "");
+    r = MsiDatabaseExportA(db, "T", dir, NULL);
+    check_last_error(r, ERROR_INVALID_PARAMETER, "");
+
+    r = MsiOpenDatabaseA("other.msi", MSIDBOPEN_CREATE, &other);
+    ok(r == ERROR_SUCCESS, "got %u\n", r);
+    for (i = 0; i < ARRAY_SIZE(merge); i++)
+    {
+        r = run_query(db, 0, merge[i]);
+        ok(r == ERROR_SUCCESS, "got %u\n", r);
+        r = run_query(other, 0, merge[i]);
+        ok(r == ERROR_SUCCESS, "got %u\n", r);
+    }
+    for (i = 0; i < 3; i++)
+    {
+        sprintf(sql, "INSERT INTO `V` (`K`, `N`) VALUES ('k%u', 1)", i);
+        run_query(db, 0, sql);
+        sprintf(sql, "INSERT INTO `V` (`K`, `N`) VALUES ('k%u', 2)", i);
+        run_query(other, 0, sql);
+    }
+    /* the number of tables, not of rows */
+    r = MsiDatabaseMergeA(db, other, NULL);
+    check_last_error(r, ERROR_FUNCTION_FAILED, "2268|#|1");
+    run_query(db, 0, "INSERT INTO `W` (`K`, `N`) VALUES ('a', 1)");
+    run_query(other, 0, "INSERT INTO `W` (`K`, `N`) VALUES ('a', 2)");
+    r = MsiDatabaseMergeA(db, other, NULL);
+    check_last_error(r, ERROR_FUNCTION_FAILED, "2268|#|2");
+    MsiCloseHandle(other);
+    r = MsiOpenDatabaseA("other.msi", MSIDBOPEN_CREATE, &other);
+    ok(r == ERROR_SUCCESS, "got %u\n", r);
+    r = MsiDatabaseMergeA(db, other, NULL);
+    check_last_error(r, ERROR_SUCCESS, "");
+    run_query(other, 0, "CREATE TABLE `V` (`K` CHAR(8) NOT NULL, `M` SHORT PRIMARY KEY `K`)");
+    r = MsiDatabaseMergeA(db, other, NULL);
+    check_last_error(r, ERROR_DATATYPE_MISMATCH, "2270|#|V|2");
+    MsiCloseHandle(other);
+
+    /* a database is not a patch, MSIDBOPEN_READONLY + MSIDBOPEN_PATCHFILE */
+    r = MsiDatabaseCommit(db);
+    ok(r == ERROR_SUCCESS, "got %u\n", r);
+    MsiCloseHandle(db);
+    r = MsiOpenDatabaseW(L"error.msi", (const WCHAR *)32, &other);
+    check_last_error(r, ERROR_OPEN_FAILED, "2219|#||");
+    DeleteFileA("other.msi");
+    DeleteFileA("error.msi");
+}
+
 /* from dlls/msi/tests/package.c */
 static MSIHANDLE create_states_package(void)
 {
@@ -400,6 +931,351 @@ static void test_MsiVerifyDiskSpace(void)
 
     MsiCloseHandle(package);
     DeleteFileA("states.msi");
+}
+
+struct cost_feature
+{
+    const char *name, *parent;
+    int files, size, attributes; /* attributes of its component */
+    int local, existing;         /* what it costs, what its files take now */
+};
+
+static MSIHANDLE create_cost_package(const struct cost_feature *features, unsigned int count)
+{
+    unsigned int i, r, sequence = 1;
+    char sql[512];
+    MSIHANDLE db;
+    int j;
+
+    db = create_states_package();
+    r = run_query(db, 0, "INSERT INTO `Property` (`Property`, `Value`) VALUES ('PRIMARYFOLDER', 'TARGETDIR')");
+    ok(r == ERROR_SUCCESS, "got %u\n", r);
+    for (i = 0; i < count; i++)
+    {
+        const struct cost_feature *feature = &features[i];
+
+        sprintf(sql, "INSERT INTO `Feature` (`Feature`, `Feature_Parent`, `Display`, `Level`, `Attributes`) VALUES ('%s', '%s', %u, 1, 0)",
+                feature->name, feature->parent, i + 1);
+        r = run_query(db, 0, sql);
+        ok(r == ERROR_SUCCESS, "%s: got %u\n", sql, r);
+        sprintf(sql, "INSERT INTO `Component` (`Component`, `ComponentId`, `Directory_`, `Attributes`, `KeyPath`) VALUES ('c_%s', '{6B1F0C33-4A53-4D0B-8E6C-3F2A9D7B5E%02X}', 'TARGETDIR', %d, '%s0')",
+                feature->name, i, feature->attributes, feature->name);
+        r = run_query(db, 0, sql);
+        ok(r == ERROR_SUCCESS, "%s: got %u\n", sql, r);
+        sprintf(sql, "INSERT INTO `FeatureComponents` (`Feature_`, `Component_`) VALUES ('%s', 'c_%s')", feature->name, feature->name);
+        r = run_query(db, 0, sql);
+        ok(r == ERROR_SUCCESS, "%s: got %u\n", sql, r);
+        for (j = 0; j < feature->files; j++)
+        {
+            sprintf(sql, "INSERT INTO `File` (`File`, `Component_`, `FileName`, `FileSize`, `Attributes`, `Sequence`) VALUES ('%s%d', 'c_%s', '%s%d', %d, 8192, %u)",
+                    feature->name, j, feature->name, feature->name, j, feature->size, sequence++);
+            r = run_query(db, 0, sql);
+            ok(r == ERROR_SUCCESS, "%s: got %u\n", sql, r);
+        }
+    }
+    return db;
+}
+
+static MSIHANDLE open_cost_package(MSIHANDLE db, const char *folder)
+{
+    static const char *actions[] = {"CostInitialize", "FileCost", "CostFinalize"};
+    char path[MAX_PATH + 16], target[MAX_PATH + 16];
+    MSIHANDLE package = 0;
+    unsigned int i, r;
+
+    r = MsiDatabaseCommit(db);
+    ok(r == ERROR_SUCCESS, "got %u\n", r);
+    MsiCloseHandle(db);
+
+    MsiSetInternalUI(INSTALLUILEVEL_NONE, NULL);
+    GetCurrentDirectoryA(MAX_PATH, path);
+    sprintf(target, "%s\\%s", path, folder);
+    strcat(path, "\\states.msi");
+    r = MsiOpenPackageA(path, &package);
+    if (r == ERROR_INSTALL_PACKAGE_REJECTED)
+    {
+        skip("Not enough rights to perform tests\n");
+        return 0;
+    }
+    ok(r == ERROR_SUCCESS, "got %u\n", r);
+    r = MsiSetPropertyA(package, "TARGETDIR", target);
+    ok(r == ERROR_SUCCESS, "got %u\n", r);
+    for (i = 0; i < ARRAY_SIZE(actions); i++)
+    {
+        r = MsiDoActionA(package, actions[i]);
+        ok(r == ERROR_SUCCESS, "%s: got %u\n", actions[i], r);
+    }
+    return package;
+}
+
+static void write_zeros(const char *name, DWORD size)
+{
+    HANDLE file = CreateFileA(name, GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, 0, NULL);
+
+    ok(file != INVALID_HANDLE_VALUE, "cannot create %s\n", name);
+    SetFilePointer(file, size, NULL, FILE_BEGIN);
+    SetEndOfFile(file);
+    CloseHandle(file);
+}
+
+static void test_file_costs(void)
+{
+    static const struct cost_feature features[] =
+    {
+        {"zero", "", 1, 0, 0, 0, 0},
+        {"one", "", 1, 1, 0, 8, 0},
+        {"block", "", 1, 4096, 0, 8, 0},
+        {"more", "", 1, 4097, 0, 16, 0},
+        {"three", "", 3, 100, 0, 24, 0},
+        {"source", "", 1, 5000, 1, 16, 0},
+        {"big", "", 2, 0x7fffffff, 0, 8388608, 0},
+        {"same", "", 1, 5000, 0, 0, 16},
+        {"grow", "", 1, 50000, 0, 88, 16},
+        {"shrink", "", 1, 100, 0, -96, 104},
+        {"child", "three", 1, 5000, 0, 16, 0},
+        {"grandchild", "child", 1, 1, 0, 8, 0},
+    };
+    static const struct
+    {
+        const char *name;
+        MSICOSTTREE tree;
+        int cost;
+    }
+    trees[] =
+    {
+        {"three", MSICOSTTREE_SELFONLY, 24}, {"three", MSICOSTTREE_CHILDREN, 48}, {"three", MSICOSTTREE_PARENTS, 24},
+        {"child", MSICOSTTREE_SELFONLY, 16}, {"child", MSICOSTTREE_CHILDREN, 24}, {"child", MSICOSTTREE_PARENTS, 40},
+        {"grandchild", MSICOSTTREE_CHILDREN, 8}, {"grandchild", MSICOSTTREE_PARENTS, 48},
+    };
+    static const INSTALLSTATE valid[] =
+    {
+        INSTALLSTATE_LOCAL, INSTALLSTATE_ABSENT, INSTALLSTATE_SOURCE, INSTALLSTATE_DEFAULT, INSTALLSTATE_UNKNOWN,
+    };
+    static const INSTALLSTATE invalid[] = {INSTALLSTATE_ADVERTISED, INSTALLSTATE_BROKEN, INSTALLSTATE_INVALIDARG, 6};
+    char component[32], drive[8], dir[MAX_PATH];
+    int cost, temp, expect;
+    unsigned int i, j, r;
+    MSIHANDLE package;
+    DWORD size;
+
+    GetCurrentDirectoryA(sizeof(dir), dir);
+    CreateDirectoryA("costs", NULL);
+    write_zeros("costs\\same0", 5000);
+    write_zeros("costs\\grow0", 5000);
+    write_zeros("costs\\shrink0", 50000);
+    if (!(package = open_cost_package(create_cost_package(features, ARRAY_SIZE(features)), "costs"))) goto done;
+    r = MsiDoActionA(package, "InstallValidate");
+    ok(r == ERROR_SUCCESS, "got %u\n", r);
+
+    for (i = 0; i < ARRAY_SIZE(features); i++)
+    {
+        sprintf(component, "c_%s", features[i].name);
+        for (j = 0; j < ARRAY_SIZE(valid); j++)
+        {
+            if (valid[j] == INSTALLSTATE_LOCAL) expect = features[i].local;
+            else if (valid[j] == INSTALLSTATE_ABSENT) expect = -features[i].existing;
+            else expect = 0;
+
+            cost = temp = 0xdead;
+            size = sizeof(drive);
+            r = MsiEnumComponentCostsA(package, component, 0, valid[j], drive, &size, &cost, &temp);
+            ok(r == ERROR_SUCCESS, "%s, %d: got %u\n", component, valid[j], r);
+            ok(size == 2 && drive[0] == dir[0] && drive[1] == ':', "%s, %d: got %s\n", component, valid[j], drive);
+            ok(cost == expect, "%s, %d: got %d, expected %d\n", component, valid[j], cost, expect);
+            expect = valid[j] == INSTALLSTATE_LOCAL || valid[j] == INSTALLSTATE_ABSENT ? features[i].existing : 0;
+            ok(temp == expect, "%s, %d: got %d, expected %d\n", component, valid[j], temp, expect);
+            size = sizeof(drive);
+            r = MsiEnumComponentCostsA(package, component, 1, valid[j], drive, &size, &cost, &temp);
+            ok(r == ERROR_NO_MORE_ITEMS, "%s, %d: got %u\n", component, valid[j], r);
+
+            if (valid[j] == INSTALLSTATE_LOCAL) expect = features[i].local;
+            else if (valid[j] == INSTALLSTATE_ABSENT) expect = -features[i].existing;
+            else expect = 0;
+            cost = 0xdead;
+            r = MsiGetFeatureCostA(package, features[i].name, MSICOSTTREE_SELFONLY, valid[j], &cost);
+            ok(r == ERROR_SUCCESS, "%s, %d: got %u\n", features[i].name, valid[j], r);
+            ok(cost == expect, "%s, %d: got %d, expected %d\n", features[i].name, valid[j], cost, expect);
+        }
+    }
+    for (i = 0; i < ARRAY_SIZE(invalid); i++)
+    {
+        size = sizeof(drive);
+        r = MsiEnumComponentCostsA(package, "c_one", 0, invalid[i], drive, &size, &cost, &temp);
+        ok(r == ERROR_INVALID_PARAMETER, "%d: got %u\n", invalid[i], r);
+        r = MsiGetFeatureCostA(package, "one", MSICOSTTREE_SELFONLY, invalid[i], &cost);
+        ok(r == ERROR_INVALID_PARAMETER, "%d: got %u\n", invalid[i], r);
+    }
+    for (i = 0; i < ARRAY_SIZE(trees); i++)
+    {
+        cost = 0xdead;
+        r = MsiGetFeatureCostA(package, trees[i].name, trees[i].tree, INSTALLSTATE_LOCAL, &cost);
+        ok(r == ERROR_SUCCESS, "%u: got %u\n", i, r);
+        ok(cost == trees[i].cost, "%u: got %d, expected %d\n", i, cost, trees[i].cost);
+    }
+    r = MsiGetFeatureCostA(package, "one", 5, INSTALLSTATE_LOCAL, &cost);
+    ok(r == ERROR_INVALID_PARAMETER, "got %u\n", r);
+
+    /* it is not the cost of the state that was asked for */
+    r = MsiSetFeatureStateA(package, "three", INSTALLSTATE_ABSENT);
+    ok(r == ERROR_SUCCESS, "got %u\n", r);
+    r = MsiGetFeatureCostA(package, "three", MSICOSTTREE_SELFONLY, INSTALLSTATE_LOCAL, &cost);
+    ok(r == ERROR_SUCCESS, "got %u\n", r);
+    ok(cost == 24, "got %d\n", cost);
+    MsiCloseHandle(package);
+
+done:
+    DeleteFileA("states.msi");
+    DeleteFileA("costs\\same0");
+    DeleteFileA("costs\\grow0");
+    DeleteFileA("costs\\shrink0");
+    RemoveDirectoryA("costs");
+}
+
+static unsigned int disk_messages;
+static int disk_reply;
+
+static INT CALLBACK disk_handler(void *context, UINT type, MSIHANDLE record)
+{
+    char value[64], drive[8];
+    DWORD size;
+    UINT r;
+
+    if ((type & 0xff000000) != INSTALLMESSAGE_OUTOFDISKSPACE) return 0;
+
+    disk_messages++;
+    ok(type == (INSTALLMESSAGE_OUTOFDISKSPACE | MB_RETRYCANCEL), "got %#x\n", type);
+    ok(MsiRecordGetFieldCount(record) == 4, "got %u\n", MsiRecordGetFieldCount(record));
+    ok(MsiRecordGetInteger(record, 1) == 1601, "got %d\n", MsiRecordGetInteger(record, 1));
+    size = sizeof(drive);
+    r = MsiRecordGetStringA(record, 2, drive, &size);
+    ok(r == ERROR_SUCCESS, "got %u\n", r);
+    ok(drive[1] == ':' && !drive[2], "got %s\n", drive);
+    size = sizeof(value);
+    r = MsiRecordGetStringA(record, 3, value, &size);
+    ok(r == ERROR_SUCCESS && *value, "got %u, %s\n", r, value);
+    size = sizeof(value);
+    r = MsiRecordGetStringA(record, 4, value, &size);
+    ok(r == ERROR_SUCCESS && *value, "got %u, %s\n", r, value);
+    return disk_messages < 3 ? disk_reply : IDCANCEL;
+}
+
+static void check_disk_space_(unsigned int line, MSIHANDLE package, BOOL full)
+{
+    UINT (WINAPI *pMsiVerifyDiskSpace)(MSIHANDLE) = (void *)GetProcAddress(GetModuleHandleA("msi.dll"), "MsiVerifyDiskSpace");
+    static const char *names[] = {"OutOfDiskSpace", "OutOfNoRbDiskSpace"};
+    char value[16];
+    unsigned int i, r;
+    DWORD size;
+
+    r = pMsiVerifyDiskSpace(package);
+    ok_(__FILE__, line)(r == (full ? ERROR_DISK_FULL : ERROR_SUCCESS), "got %u\n", r);
+    for (i = 0; i < ARRAY_SIZE(names); i++)
+    {
+        size = sizeof(value);
+        r = MsiGetPropertyA(package, names[i], value, &size);
+        ok_(__FILE__, line)(r == ERROR_SUCCESS, "got %u\n", r);
+        ok_(__FILE__, line)(!strcmp(value, full ? "1" : "0"), "%s: got %s\n", names[i], value);
+    }
+}
+#define check_disk_space(a, b) check_disk_space_(__LINE__, a, b)
+
+static void test_out_of_disk_space(void)
+{
+    static const struct { int reply; UINT ret, messages; } replies[] =
+    {
+        {0, ERROR_INSTALL_FAILURE, 1}, {IDOK, ERROR_INSTALL_FAILURE, 1}, {IDCANCEL, ERROR_INSTALL_USEREXIT, 1},
+        {IDABORT, ERROR_INSTALL_USEREXIT, 1}, {IDRETRY, ERROR_INSTALL_USEREXIT, 3},
+    };
+    struct cost_feature features[] =
+    {
+        {"huge", "", 0, 2147000000, 0},
+        {"small", "", 1, 5, 0},
+    };
+    char dir[MAX_PATH], path[MAX_PATH + 16], value[16];
+    INSTALLUI_HANDLER_RECORD old;
+    MSIHANDLE db, package;
+    ULARGE_INTEGER space;
+    unsigned int i, r;
+    DWORD size;
+
+    if (!GetProcAddress(GetModuleHandleA("msi.dll"), "MsiVerifyDiskSpace"))
+    {
+        win_skip("MsiVerifyDiskSpace is not available\n");
+        return;
+    }
+    GetCurrentDirectoryA(sizeof(dir), dir);
+    GetDiskFreeSpaceExA(NULL, &space, NULL, NULL);
+    if (space.QuadPart > 800000000000)
+    {
+        skip("the disk has too much space\n");
+        return;
+    }
+    features[0].files = space.QuadPart / features[0].size + 5;
+
+    db = create_cost_package(features, ARRAY_SIZE(features));
+    r = run_query(db, 0, "CREATE TABLE `InstallExecuteSequence` (`Action` CHAR(72) NOT NULL, `Condition` CHAR(255), `Sequence` SHORT PRIMARY KEY `Action`)");
+    ok(r == ERROR_SUCCESS, "got %u\n", r);
+    run_query(db, 0, "INSERT INTO `InstallExecuteSequence` (`Action`, `Sequence`) VALUES ('CostInitialize', 800)");
+    run_query(db, 0, "INSERT INTO `InstallExecuteSequence` (`Action`, `Sequence`) VALUES ('FileCost', 900)");
+    run_query(db, 0, "INSERT INTO `InstallExecuteSequence` (`Action`, `Sequence`) VALUES ('CostFinalize', 1000)");
+    run_query(db, 0, "INSERT INTO `InstallExecuteSequence` (`Action`, `Sequence`) VALUES ('InstallValidate', 1400)");
+    if (!(package = open_cost_package(db, "space")))
+    {
+        DeleteFileA("states.msi");
+        return;
+    }
+
+    /* the space is looked at by InstallValidate */
+    check_disk_space(package, FALSE);
+    r = MsiDoActionA(package, "InstallValidate");
+    ok(r == ERROR_INSTALL_FAILURE, "got %u\n", r);
+    check_disk_space(package, TRUE);
+    size = sizeof(value);
+    r = MsiGetPropertyA(package, "CostingComplete", value, &size);
+    ok(r == ERROR_SUCCESS, "got %u\n", r);
+    ok(!strcmp(value, "1"), "got %s\n", value);
+    size = sizeof(value);
+    r = MsiGetPropertyA(package, "PrimaryVolumePath", value, &size);
+    ok(r == ERROR_SUCCESS, "got %u\n", r);
+    ok(value[0] == dir[0] && !strcmp(value + 1, ":"), "got %s\n", value);
+
+    /* and from then on when something changes */
+    r = MsiSetFeatureStateA(package, "huge", INSTALLSTATE_ABSENT);
+    ok(r == ERROR_SUCCESS, "got %u\n", r);
+    check_disk_space(package, FALSE);
+    r = MsiDoActionA(package, "InstallValidate");
+    ok(r == ERROR_SUCCESS, "got %u\n", r);
+    check_disk_space(package, FALSE);
+    r = MsiSetFeatureStateA(package, "huge", INSTALLSTATE_LOCAL);
+    ok(r == ERROR_SUCCESS, "got %u\n", r);
+    sprintf(path, "%s\\space\\sub", dir);
+    r = MsiSetTargetPathA(package, "TARGETDIR", path);
+    ok(r == ERROR_SUCCESS, "got %u\n", r);
+    check_disk_space(package, TRUE);
+    r = MsiDoActionA(package, "InstallValidate");
+    ok(r == ERROR_INSTALL_FAILURE, "got %u\n", r);
+    MsiCloseHandle(package);
+
+    if (!is_process_elevated()) skip("process is limited\n");
+    else
+    {
+        r = MsiSetExternalUIRecord(disk_handler, INSTALLLOGMODE_OUTOFDISKSPACE, NULL, &old);
+        ok(r == ERROR_SUCCESS, "got %u\n", r);
+        sprintf(path, "TARGETDIR=\"%s\\space\"", dir);
+        for (i = 0; i < ARRAY_SIZE(replies); i++)
+        {
+            disk_reply = replies[i].reply;
+            disk_messages = 0;
+            r = MsiInstallProductA("states.msi", path);
+            ok(r == replies[i].ret, "%d: got %u\n", disk_reply, r);
+            ok(disk_messages == replies[i].messages, "%d: got %u messages\n", disk_reply, disk_messages);
+        }
+        MsiSetExternalUIRecord(old, 0, NULL, NULL);
+    }
+
+    DeleteFileA("states.msi");
+    RemoveDirectoryA("space\\sub");
+    RemoveDirectoryA("space");
 }
 
 /* from dlls/msi/tests/msi.c */

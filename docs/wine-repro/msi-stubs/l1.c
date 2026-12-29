@@ -2,6 +2,9 @@
  * own, for Windows. test-body.h has them unchanged from the patched
  * dlls/msi/tests, see make-test-body.py.
  *
+ * The test of the disk space needs a disk with less than 800 GB free. It asks
+ * for more than there is, nothing is written.
+ *
  * It installs two small packages of its own and removes them. Run it as
  * administrator in a VM, in an empty folder of its own.
  *
@@ -12,6 +15,7 @@
 #include <msi.h>
 #include <msiquery.h>
 #include <msidefs.h>
+#include <objbase.h>
 #include <stdio.h>
 #include <stdarg.h>
 #include <string.h>
@@ -40,7 +44,20 @@ static void check(int condition, unsigned int line, const char *format, ...)
     vprintf(format, args);
     va_end(args);
 }
+static unsigned int ok_line;
+
+static void ok_check(int condition, const char *format, ...)
+{
+    char text[2048];
+    va_list args;
+
+    va_start(args, format);
+    vsnprintf(text, sizeof(text), format, args);
+    va_end(args);
+    check(condition, ok_line, "%s", text);
+}
 #define ok(condition, ...) check(!!(condition), __LINE__, __VA_ARGS__)
+#define ok_(file, line) ok_line = line, ok_check
 #define skip(...) (skipped++, printf(__VA_ARGS__))
 #define win_skip skip
 #define winetest_push_context(...) snprintf(where, sizeof(where), __VA_ARGS__)
@@ -60,6 +77,28 @@ static BOOL is_process_elevated(void)
     return elevation.TokenIsElevated;
 }
 
+/* these two are in Wine's tests already */
+static UINT run_query(MSIHANDLE db, MSIHANDLE record, const char *query)
+{
+    MSIHANDLE view = 0;
+    UINT r;
+
+    if ((r = MsiDatabaseOpenViewA(db, query, &view))) return r;
+    r = MsiViewExecute(view, record);
+    MsiViewClose(view);
+    MsiCloseHandle(view);
+    return r;
+}
+
+static void write_file(const char *name, const char *data, int size)
+{
+    HANDLE file = CreateFileA(name, GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, 0, NULL);
+    DWORD written;
+
+    WriteFile(file, data, size, &written, NULL);
+    CloseHandle(file);
+}
+
 #include "test-body.h"
 
 int main(void)
@@ -67,8 +106,12 @@ int main(void)
     static const struct { const char *name; void (*test)(void); } tests[] =
     {
         {"msi-where-types", test_where_types},
+        {"msi-last-error-record, queries", test_last_error_queries},
+        {"msi-last-error-record, files", test_last_error_files},
         {"msi-feature-valid-states", test_MsiGetFeatureValidStates},
         {"msi-verify-disk-space", test_MsiVerifyDiskSpace},
+        {"msi-file-costs", test_file_costs},
+        {"msi-out-of-disk-space", test_out_of_disk_space},
         {"msi-enum-clients, msi-product-elevated, msi-feature-usage, msi-provide-component, msi-source-list", test_product_use},
     };
     unsigned int i, before, before_checks;
