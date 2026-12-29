@@ -1,0 +1,194 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] ntdll: Give files that differ in the extension the same short name.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted
+upstream.
+
+On NTFS "long name.dll" and "long name.tlb" are LONGNA~1.DLL and
+LONGNA~1.TLB, "a.htm" and "a.html" with a long name get ~1 and ~2
+(measured 2026-12-28). A library of SOLIDWORKS replaces the extension of
+its own short path to find its type library. Wine hashed the whole name,
+so that name did not exist and the installation failed with 1627.
+
+The extension is left out of the hash when the short name keeps all of it.
+Otherwise, as with .html, it stays in, or two files would have the same
+short name.
+
+Programs store short paths, in the registry for example. So a short name
+of the former kind is still found when a file is opened by it; new ones
+are only made the new way.
+
+--- a/dlls/kernel32/tests/path.c
++++ b/dlls/kernel32/tests/path.c
+@@ -1415,6 +1415,78 @@ static void test_GetShortPathNameW(void)
+     ok( ret, "Cannot delete directory.\n" );
+ }
+ 
++static void test_short_name_extension(void)
++{
++    static const struct
++    {
++        const WCHAR *file, *other;
++        BOOL same; /* the short names differ in the extension only */
++    }
++    tests[] =
++    {
++        {L"winetest long name.dll", L"winetest long name.tlb", TRUE},
++        {L"winetest long name.dll", L"winetest long name", TRUE},
++        {L"winetest.long.name.dll", L"winetest.long.name.c", TRUE},
++        /* the short names would be the same */
++        {L"winetest long name.htm", L"winetest long name.html", FALSE},
++        {L"winetest long name.dll", L"winetest long nama.dll", FALSE},
++    };
++    WCHAR dir[MAX_PATH], path[2][MAX_PATH], name[2][MAX_PATH], *ext;
++    WIN32_FIND_DATAW data;
++    HANDLE handle;
++    DWORD len;
++    int i, j;
++
++    GetTempPathW(ARRAY_SIZE(dir), dir);
++    lstrcatW(dir, L"wineshort");
++    ok(CreateDirectoryW(dir, NULL), "got %lu\n", GetLastError());
++
++    for (i = 0; i < ARRAY_SIZE(tests); i++)
++    {
++        winetest_push_context("%s, %s", debugstr_w(tests[i].file), debugstr_w(tests[i].other));
++
++        for (j = 0; j < 2; j++)
++        {
++            swprintf(path[j], MAX_PATH, L"%s\\%s", dir, j ? tests[i].other : tests[i].file);
++            handle = CreateFileW(path[j], GENERIC_WRITE, 0, NULL, CREATE_NEW, 0, NULL);
++            ok(handle != INVALID_HANDLE_VALUE, "got %lu\n", GetLastError());
++            CloseHandle(handle);
++        }
++        for (j = 0; j < 2; j++)
++        {
++            len = GetShortPathNameW(path[j], name[j], MAX_PATH);
++            ok(len && len < MAX_PATH, "got %lu, error %lu\n", len, GetLastError());
++        }
++
++        if (!wcschr(wcsrchr(name[0], '\\'), '~'))
++            skip("no short names on this volume\n");
++        else
++        {
++            ok(wcsicmp(name[0], name[1]), "same short name %s\n", debugstr_w(name[0]));
++
++            /* replace the extension in the short name of the first file */
++            ext = wcsrchr(wcsrchr(name[0], '\\'), '.');
++            *ext = 0;
++            if ((ext = wcsrchr(tests[i].other, '.'))) wcsncat(name[0], ext, 4);
++            ok((!wcsicmp(name[0], name[1])) == tests[i].same, "got %s, %s\n",
++               debugstr_w(name[0]), debugstr_w(name[1]));
++            if (tests[i].same)
++            {
++                handle = FindFirstFileW(name[0], &data);
++                ok(handle != INVALID_HANDLE_VALUE, "got %lu\n", GetLastError());
++                if (handle != INVALID_HANDLE_VALUE)
++                {
++                    ok(!wcscmp(data.cFileName, tests[i].other), "got %s\n", debugstr_w(data.cFileName));
++                    FindClose(handle);
++                }
++            }
++        }
++        for (j = 0; j < 2; j++) ok(DeleteFileW(path[j]), "got %lu\n", GetLastError());
++        winetest_pop_context();
++    }
++    ok(RemoveDirectoryW(dir), "got %lu\n", GetLastError());
++}
++
+ static void test_GetSystemDirectory(void)
+ {
+     CHAR    buffer[MAX_PATH + 4];
+@@ -2718,6 +2790,7 @@ START_TEST(path)
+     test_GetLongPathNameA();
+     test_GetLongPathNameW();
+     test_GetShortPathNameW();
++    test_short_name_extension();
+     test_GetSystemDirectory();
+     test_GetWindowsDirectory();
+     test_NeedCurrentDirectoryForExePathA();
+--- a/dlls/ntdll/unix/file.c
++++ b/dlls/ntdll/unix/file.c
+@@ -1067,38 +1067,48 @@ static BOOL is_hidden_file( const char *name )
+  * Transform a Unix file name into a hashed DOS name. If the name is not a valid
+  * DOS name, it is replaced by a hashed version that fits in 8.3 format.
+  * 'buffer' must be at least 12 characters long.
++ * Files that differ only in an extension that the short name keeps get the same
++ * hash, applications replace the extension of a short name to find the other file.
++ * With 'whole_name' the extension is always hashed, as in short names that were
++ * stored by earlier versions.
+  * Returns length of short name in bytes; short name is NOT null-terminated.
+  */
+-static ULONG hash_short_file_name( const WCHAR *name, int length, LPWSTR buffer )
++static ULONG hash_short_file_name( const WCHAR *name, int length, LPWSTR buffer, BOOL whole_name )
+ {
+     static const char hash_chars[32] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ012345";
+ 
+-    LPCWSTR p, ext, end = name + length;
++    LPCWSTR p, ext, end = name + length, hash_end = end;
+     LPWSTR dst;
+     unsigned short hash;
+     int i;
+ 
++    /* Find last dot for start of the extension */
++    p = name;
++    while (*p == '.') ++p;
++    for (p = p + 1, ext = NULL; p < end - 1; p++) if (*p == '.') ext = p;
++
++    if (ext && !whole_name && end - ext <= 4)
++    {
++        for (p = ext + 1; p < end; p++) if (is_invalid_dos_char( *p )) break;
++        if (p == end) hash_end = ext;
++    }
++
+     /* Compute the hash code of the file name */
+     /* If you know something about hash functions, feel free to */
+     /* insert a better algorithm here... */
+     if (!is_case_sensitive)
+     {
+-        for (p = name, hash = 0xbeef; p < end - 1; p++)
++        for (p = name, hash = 0xbeef; p < hash_end - 1; p++)
+             hash = (hash<<3) ^ (hash>>5) ^ towlower(*p) ^ (towlower(p[1]) << 8);
+         hash = (hash<<3) ^ (hash>>5) ^ towlower(*p); /* Last character */
+     }
+     else
+     {
+-        for (p = name, hash = 0xbeef; p < end - 1; p++)
++        for (p = name, hash = 0xbeef; p < hash_end - 1; p++)
+             hash = (hash << 3) ^ (hash >> 5) ^ *p ^ (p[1] << 8);
+         hash = (hash << 3) ^ (hash >> 5) ^ *p;  /* Last character */
+     }
+ 
+-    /* Find last dot for start of the extension */
+-    p = name;
+-    while (*p == '.') ++p;
+-    for (p = p + 1, ext = NULL; p < end - 1; p++) if (*p == '.') ext = p;
+-
+     /* Copy first 4 chars, replacing invalid chars with '_' */
+     for (i = 4, p = name, dst = buffer; i > 0; p++)
+     {
+@@ -1297,7 +1307,7 @@ static BOOL append_entry( struct dir_data *data, const char *long_name,
+     {
+         short_len = 0;
+         if (!is_legal_8dot3_name( long_nameW, long_len ))
+-            short_len = hash_short_file_name( long_nameW, long_len, short_nameW );
++            short_len = hash_short_file_name( long_nameW, long_len, short_nameW, FALSE );
+     }
+     short_nameW[short_len] = 0;
+     wcsupr( short_nameW );
+@@ -2772,9 +2782,12 @@ static NTSTATUS find_file_in_dir( int root_fd, char *unix_name, int pos, const W
+ 
+         if (!is_legal_8dot3_name( buffer, ret ))
+         {
+-            WCHAR short_nameW[12];
+-            ret = hash_short_file_name( buffer, ret, short_nameW );
+-            if (ret == length && !wcsnicmp( short_nameW, name, length ))
++            WCHAR short_nameW[12], old_nameW[12];
++            ULONG short_len = hash_short_file_name( buffer, ret, short_nameW, FALSE );
++            ULONG old_len = hash_short_file_name( buffer, ret, old_nameW, TRUE );
++
++            if ((short_len == length && !wcsnicmp( short_nameW, name, length )) ||
++                (old_len == length && !wcsnicmp( old_nameW, name, length )))
+             {
+                 strcpy( unix_name + pos, de->d_name );
+                 closedir( dir );

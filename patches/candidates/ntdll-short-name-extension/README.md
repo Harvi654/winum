@@ -1,0 +1,48 @@
+# The short name of a file changes with its extension
+
+AI-assisted (Claude), original code, LGPL-2.1-or-later. **Candidate only**: `patches/series` is unchanged. Written on 2026-12-29 against
+Wine 11.23 with the series of winum-11.23-2, at the maintainer's request.
+
+## Problem
+
+3DEXPERIENCE Marketplace fails with 1627: its library is registered by its short path and replaces `.dll` by `.tlb` to find its type library.
+In Wine the two short names have different letters. Full record: `docs/wine-repro/short-names/` in the SOLIDWORKS repository.
+
+## The patch
+
+- An extension that the short name keeps in full is left out of the hash.
+- Longer or invalid ones stay in it: `.htm` and `.html` would otherwise get the same short name.
+- **A short name of the former kind still opens its file.** Installed programs have such paths in the registry, and a prefix must survive the
+  update. Names without an extension, `Program Files` for example, do not change at all.
+
+## What a review should look at
+
+- Whether the former names should be accepted, and for how long. It costs a second hash for each long name in a folder, only when a name
+  with `~` in the fifth place is looked for.
+- Programs that compare a stored short path with a new one, as text, will see a difference for files with an extension.
+
+## Results
+
+| Check | winum-11.23-2 | with the patch |
+| --- | --- | --- |
+| `test_short_name_extension` in `dlls/kernel32/tests/path.c`, x86_64 and i386 | 6 failures | **0** |
+| our package that registers a library by its short path | fails | **installs** |
+| a former short name (`A_LO~KL4.DLL`) with the patched Wine | - | **opens the file** |
+| a new short name (`A_LO~3T3.DLL`) with the Wine before the patch | not found | - |
+
+The last two rows were checked by hand in one prefix, there is no Wine test for them. The last one means: a prefix that stored new short
+paths and goes back to an older Wine does not find those files.
+
+**L2:** kernel32 `path`, `file` (both architectures), `module`, `volume`, ntdll `directory`, `file` (x86_64), and the msi suites: no new failures.
+
+**Windows:** `LONGNA~1.DLL` and `LONGNA~1.TLB`, `~1` and `~2` for `.htm` and `.html`, measured with a program of our own on
+2026-12-28. The new test itself was not run there.
+
+## Open
+
+- **Cross review** by a second assistant.
+- **L1 on offline Windows 10.** Not run. Development may measure in a separate online clone of Windows 11 (maintainer, 2026-12-29); such
+  results are marked as that and do not count as L1.
+- **L0 in CI.** Here only the changed libraries were built, x86_64 and i386. The patches apply to the official source with the series
+  before them, `--fuzz=0`.
+- **L4:** Marketplace in the SOLIDWORKS Installation Manager; Inventor and AutoCAD in an existing prefix, because `ntdll` is shared.
