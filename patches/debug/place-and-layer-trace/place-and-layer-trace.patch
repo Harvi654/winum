@@ -1,0 +1,157 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] debug: Trace why a window is managed, and the arguments of UpdateLayeredWindow.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted upstream. TEST ONLY, never in a normal build.
+
+trace:waylanddrv gets one line "managed-reason" for every WAYLAND_WindowPosChanged(), with the window itself in it.
+trace:win gets "ulw-call" and "ulw-return" for every NtUserUpdateLayeredWindow(). Sizes, places and flags only.
+
+---
+diff -urN a/dlls/win32u/window.c b/dlls/win32u/window.c
+--- a/dlls/win32u/window.c
++++ b/dlls/win32u/window.c
+@@ -2891,13 +2891,31 @@
+     }
+ 
+     TRACE( "window %p new_rects %s\n", hwnd, debugstr_window_rects( &new_rects ) );
++    if (TRACE_ON(win))
++    {
++        struct window_rects old_rects;
++        BITMAP bitmap = {0};
++
++        get_window_rects( hwnd, COORDS_PARENT, &old_rects, get_thread_dpi() );
++        if (hdc_src) NtGdiExtGetObjectW( NtGdiGetDCObject( hdc_src, NTGDI_OBJ_SURF ), sizeof(bitmap), &bitmap );
++        TRACE( "ulw-call window %p size_present %d requested %dx%d position_present %d source_dc_present %d source_is_window %d "
++               "bitmap %dx%d source_point %d,%d dirty_present %d dirty %s flags %x alpha %u previous %s resulting %s\n",
++               hwnd, !!size, size ? size->cx : 0, size ? size->cy : 0, !!pts_dst, !!hdc_src,
++               hdc_src && NtUserWindowFromDC( hdc_src ), bitmap.bmWidth, bitmap.bmHeight,
++               pts_src ? pts_src->x : 0, pts_src ? pts_src->y : 0, !!dirty, wine_dbgstr_rect( dirty ), flags, source_alpha,
++               wine_dbgstr_rect( &old_rects.window ), wine_dbgstr_rect( &new_rects.window ) );
++    }
+ 
+     surface = get_window_surface( hwnd, swp_flags, TRUE, &new_rects, &surface_rect );
+ 
+     if (!surface || !hdc_src || surface == &dummy_surface || NtUserWindowFromDC( hdc_src ) == hwnd)
+     {
+         apply_window_pos( hwnd, 0, swp_flags, surface, &new_rects, NULL );
+-        if (!surface) return FALSE;
++        if (!surface)
++        {
++            TRACE( "ulw-return window %p return_value 0\n", hwnd );
++            return FALSE;
++        }
+         user_driver->pUpdateLayeredWindow( hwnd, source_alpha, flags );
+         ret = TRUE;
+     }
+@@ -2955,6 +2973,7 @@
+ 
+ done:
+     window_surface_release( surface );
++    TRACE( "ulw-return window %p return_value %d\n", hwnd, ret );
+     return ret;
+ }
+ 
+diff -urN a/dlls/winewayland.drv/window.c b/dlls/winewayland.drv/window.c
+--- a/dlls/winewayland.drv/window.c
++++ b/dlls/winewayland.drv/window.c
+@@ -587,6 +587,16 @@
+     }
+ }
+ 
++/* debug: why the last window was managed, and the popup that was the reason */
++static __thread const char *managed_reason;
++static __thread HWND managed_popup;
++
++static BOOL managed_because(const char *reason)
++{
++    managed_reason = reason;
++    return !!reason;
++}
++
+ static BOOL has_owned_popups(HWND hwnd)
+ {
+     HWND *list;
+@@ -599,7 +609,11 @@
+     {
+         if (list[i] == hwnd) break;  /* popups are always above owner */
+         if (NtUserGetWindowRelative(list[i], GW_OWNER) != hwnd) continue;
+-        if ((ret = is_managed(list[i]))) break;
++        if ((ret = is_managed(list[i])))
++        {
++            managed_popup = list[i];
++            break;
++        }
+     }
+ 
+     free(list);
+@@ -866,7 +880,7 @@
+ 
+     /* child windows are not managed */
+     style = NtUserGetWindowLongW(hwnd, GWL_STYLE);
+-    if ((style & (WS_CHILD|WS_POPUP)) == WS_CHILD) return FALSE;
++    if ((style & (WS_CHILD|WS_POPUP)) == WS_CHILD) return managed_because(NULL);
+     ex_style = NtUserGetWindowLongW(hwnd, GWL_EXSTYLE);
+     /* owned windows without a sizing frame that are not dialogs with a caption
+      * and system menu (shadows, in-place editors, overlays, floating tool
+@@ -876,27 +890,27 @@
+         ((style & WS_POPUP) ? !((style & WS_CAPTION) == WS_CAPTION && (style & WS_SYSMENU))
+                             : !(style & WS_CAPTION)) &&
+         !(ex_style & WS_EX_APPWINDOW) && get_visible_owner(hwnd))
+-        return FALSE;
++        return managed_because(NULL);
+     /* activated windows are managed */
+-    if (!(swp_flags & (SWP_NOACTIVATE|SWP_HIDEWINDOW))) return TRUE;
+-    if (hwnd == get_active_window()) return TRUE;
++    if (!(swp_flags & (SWP_NOACTIVATE|SWP_HIDEWINDOW))) return managed_because("ACTIVATED");
++    if (hwnd == get_active_window()) return managed_because("ACTIVE");
+     /* windows with caption are managed */
+-    if ((style & WS_CAPTION) == WS_CAPTION) return TRUE;
++    if ((style & WS_CAPTION) == WS_CAPTION) return managed_because("CAPTION");
+     /* windows with thick frame are managed */
+-    if (style & WS_THICKFRAME) return TRUE;
++    if (style & WS_THICKFRAME) return managed_because("THICKFRAME");
+     if (style & WS_POPUP)
+     {
+         /* popup with sysmenu == caption are managed */
+-        if (style & WS_SYSMENU) return TRUE;
++        if (style & WS_SYSMENU) return managed_because("POPUP_SYSMENU");
+         /* full-screen popup windows are managed */
+-        if (fullscreen) return TRUE;
++        if (fullscreen) return managed_because("FULLSCREEN");
+     }
+     /* application windows are managed */
+-    if (ex_style & WS_EX_APPWINDOW) return TRUE;
++    if (ex_style & WS_EX_APPWINDOW) return managed_because("APPWINDOW");
+     /* windows that own popups are managed */
+-    if (has_owned_popups(hwnd)) return TRUE;
++    if (has_owned_popups(hwnd)) return managed_because("OWNS_MANAGED_POPUP");
+     /* default: not managed */
+-    return FALSE;
++    return managed_because(NULL);
+ }
+ 
+ /***********************************************************************
+@@ -980,7 +994,22 @@
+     /* Get the managed state with win_data unlocked, as is_window_managed
+      * may need to query win_data information about other HWNDs and thus
+      * acquire the lock itself internally. */
+-    if (!(managed = is_window_managed(hwnd, swp_flags, fullscreen)) && surface)
++    managed_popup = 0;
++    managed = is_window_managed(hwnd, swp_flags, fullscreen);
++    if (TRACE_ON(waylanddrv))
++    {
++        struct wayland_win_data *old = wayland_win_data_get(hwnd);
++        int role = old && old->wayland_surface ? (int)old->wayland_surface->role : -1, was = old && old->managed;
++
++        if (old) wayland_win_data_release(old);
++        TRACE("managed-reason hwnd=%p rects=%s style=%08x ex_style=%08x flags=%08x active=%p owner=%p visible_owner=%p "
++              "owner_hint=%p popup=%p surface=%d was_managed=%d old_role=%d managed=%d reason=%s\n",
++              hwnd, wine_dbgstr_rect(&new_rects->window), (int)NtUserGetWindowLongW(hwnd, GWL_STYLE),
++              (int)NtUserGetWindowLongW(hwnd, GWL_EXSTYLE), swp_flags, get_active_window(),
++              NtUserGetWindowRelative(hwnd, GW_OWNER), get_visible_owner(hwnd), owner_hint, managed_popup, !!surface,
++              was, role, managed, managed_reason ? managed_reason : "-");
++    }
++    if (!managed && surface)
+     {
+         owner = owner_hint;
+         /* a subsurface isn't shown as long as its parent has no role */

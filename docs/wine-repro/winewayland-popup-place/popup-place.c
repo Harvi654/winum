@@ -1,5 +1,7 @@
-/* Menus and the small window below them, in nine ways. AI-assisted (Claude), original code; LGPL-2.1-or-later.
-   main covers the screen, popup (green, 100x300) has to be at 1000,440, anchor (red, 20x20) at 1000,740. */
+/* Menus and the small window below them, in fifteen ways. AI-assisted (Claude), original code; LGPL-2.1-or-later.
+   main covers the screen, popup (green, 100x300) has to be at 1000,440, anchor (red, 20x20) at 1000,740.
+   j to o: the anchor is 1x1 with the style that AutoCAD's has, 0x16080000. Windows adds a caption to such a window when it is
+   created, so the program must have taken it away afterwards. */
 #include <windows.h>
 #include <stdio.h>
 static LRESULT CALLBACK proc(HWND h, UINT m, WPARAM w, LPARAM l)
@@ -50,7 +52,7 @@ int main(int c, char **v)
     pump(1500);
     DWORD tool = WS_EX_TOOLWINDOW | WS_EX_TOPMOST;
     int k;
-    for (k = 'a'; k <= 'i'; k++)
+    for (k = 'a'; k <= 'o'; k++)
     {
         T = P = 0;
 #define A(o, sw) (T = mk(tool, WS_POPUP, 1000, 740, 20, 20, o, RGB(255, 0, 0), "t"), ShowWindow(T, sw), pump(300))
@@ -95,6 +97,49 @@ int main(int c, char **v)
             ShowWindow(P, SW_SHOWNA);
             pump(200);
             SetForegroundWindow(P);
+            break;
+#define C(o, st) (T = mk(0, WS_SYSMENU | WS_CLIPSIBLINGS | WS_CLIPCHILDREN | (st), 1000, 740, 1, 1, o, RGB(255, 0, 0), "t"))
+#define BARE() (SetWindowLongA(T, GWL_STYLE, GetWindowLongA(T, GWL_STYLE) & ~WS_CAPTION), \
+                SetWindowPos(T, 0, 0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED), \
+                SetWindowPos(T, 0, 1000, 740, 1, 1, SWP_NOZORDER | SWP_NOACTIVATE), pump(300))
+        case 'j':
+            C(0, 0);
+            BARE();
+            ShowWindow(T, SW_SHOW);
+            pump(300);
+            B(T);
+            break;
+        case 'k':
+            C(0, 0);
+            BARE();
+            ShowWindow(T, SW_SHOWNA);
+            pump(300);
+            B(T);
+            break;
+        case 'l':
+            C(0, WS_VISIBLE);
+            BARE();
+            B(T);
+            break;
+        case 'm':
+            C(0, WS_VISIBLE);
+            BARE();
+            SetForegroundWindow(M);
+            pump(300);
+            B(T);
+            break;
+        case 'n':
+            C(M, WS_VISIBLE);
+            BARE();
+            B(T);
+            break;
+        case 'o':
+            C(0, 0);
+            BARE();
+            ShowWindow(T, SW_SHOWNA);
+            pump(300);
+            P = mk(WS_EX_TOOLWINDOW | WS_EX_TOPMOST, WS_POPUP, 1000, 440, 100, 300, T, RGB(0, 255, 0), "p");
+            ShowWindow(P, SW_SHOW);
             break;
         }
         pump(900);
