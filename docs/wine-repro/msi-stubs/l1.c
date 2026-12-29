@@ -31,12 +31,14 @@
 
 static char where[256];
 static unsigned int checks, failures, skipped;
+static BOOL verbose; /* any argument: print the line of every check */
 
 static void check(int condition, unsigned int line, const char *format, ...)
 {
     va_list args;
 
     checks++;
+    if (verbose) printf("line %u\n", line);
     if (condition) return;
     failures++;
     printf("FAIL line %u %s: ", line, where);
@@ -101,7 +103,7 @@ static void write_file(const char *name, const char *data, int size)
 
 #include "test-body.h"
 
-int main(void)
+int main(int argc, char *argv[])
 {
     static const struct { const char *name; void (*test)(void); } tests[] =
     {
@@ -116,6 +118,7 @@ int main(void)
     };
     unsigned int i, before, before_checks;
 
+    verbose = argc > 1;
     setvbuf(stdout, NULL, _IONBF, 0);
     printf("msi tests, %u bits\n", (unsigned int)sizeof(void *) * 8);
     for (i = 0; i < ARRAY_SIZE(tests); i++)
