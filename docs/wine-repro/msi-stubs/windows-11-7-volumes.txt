@@ -1,0 +1,184 @@
+msi measure 7, 64 bits volumes
+
+== the volumes
+ <dir>\a: 22 MB, 13 MB free; serial known; volume path <dir>\a\, named
+ <dir>\b: 22 MB, 13 MB free; serial known; volume path <dir>\b\, named
+ V:\: 30 MB, 21 MB free; serial known; volume path V:\, named
+ V:\m: 198 MB, 184 MB free; serial known; volume path V:\m\, named
+ <dir>: the folder of the program; serial known; volume path C:\, named
+
+== a is too small, its drive is not
+  <dir>\a: 1 files of 23068672
+ CostInitialize: 0
+ FileCost: 0
+ CostFinalize: 0
+ InstallValidate: 0
+ validated: OutOfDiskSpace '0'; primary '' required '0' available free space remaining free space
+  cost of c0, state 3: [C: 45056 0] end 259
+  cost of , state 3: [C: 0 some] end 259
+
+== a is too small, b has enough
+  <dir>\a: 1 files of 23068672
+  <dir>\b: 1 files of 1048576
+ CostInitialize: 0
+ FileCost: 0
+ CostFinalize: 0
+ InstallValidate: 0
+ validated: OutOfDiskSpace '0'; primary '' required '0' available free space remaining free space
+  cost of c0, state 3: [C: 45056 0] end 259
+  cost of c1, state 3: [C: 2048 0] end 259
+  cost of , state 3: [C: 0 some] end 259
+
+== the same in the other order
+  <dir>\b: 1 files of 1048576
+  <dir>\a: 1 files of 23068672
+ CostInitialize: 0
+ FileCost: 0
+ CostFinalize: 0
+ InstallValidate: 0
+ validated: OutOfDiskSpace '0'; primary '' required '0' available free space remaining free space
+  cost of c0, state 3: [C: 2048 0] end 259
+  cost of c1, state 3: [C: 45056 0] end 259
+  cost of , state 3: [C: 0 some] end 259
+
+== a and b have enough each, not together
+  <dir>\a: 1 files of 8388608
+  <dir>\b: 1 files of 8388608
+ CostInitialize: 0
+ FileCost: 0
+ CostFinalize: 0
+ InstallValidate: 0
+ validated: OutOfDiskSpace '0'; primary '' required '0' available free space remaining free space
+  cost of c0, state 3: [C: 16384 0] end 259
+  cost of c1, state 3: [C: 16384 0] end 259
+  cost of , state 3: [C: 0 some] end 259
+
+== two folders of a, too much together
+  <dir>\a: 1 files of 8388608
+  <dir>\a\not\there: 1 files of 8388608
+ CostInitialize: 0
+ FileCost: 0
+ CostFinalize: 0
+ InstallValidate: 0
+ validated: OutOfDiskSpace '0'; primary '' required '0' available free space remaining free space
+  cost of c0, state 3: [C: 16384 0] end 259
+  cost of c1, state 3: [C: 16384 0] end 259
+  cost of , state 3: [C: 0 some] end 259
+
+== the drive is too small, the volume in its folder is not
+  V:\m: 1 files of 31457280
+ CostInitialize: 0
+ FileCost: 0
+ CostFinalize: 0
+   message 0x7000005 4 fields | {{Disk full: }}Out of disk space -- Volume: '[2]'; required space: [3] KB; available space: [4] KB.  Free some disk space and retry. | 1601 (int) | V: | 30,720 | 21,648 -> 0
+ InstallValidate: 1603
+ validated: OutOfDiskSpace '1'; primary 'V:' required '61440' available free space remaining '18446744073709533472'
+  cost of c0, state 3: [V: 61440 0] end 259
+  cost of , state 3: [C: 0 some] end 259
+
+== the volume in the folder is too small
+  V:\m: 1 files of 202375168
+ CostInitialize: 0
+ FileCost: 0
+ CostFinalize: 0
+   message 0x7000005 4 fields | {{Disk full: }}Out of disk space -- Volume: '[2]'; required space: [3] KB; available space: [4] KB.  Free some disk space and retry. | 1601 (int) | V: | 197,632 | 21,648 -> 0
+ InstallValidate: 1603
+ validated: OutOfDiskSpace '1'; primary 'V:' required '395264' available free space remaining '18446744073709199648'
+  cost of c0, state 3: [V: 395264 0] end 259
+  cost of , state 3: [C: 0 some] end 259
+
+== two drives, the first is too small
+  V:\: 1 files of 31457280
+  <dir>\a: 1 files of 1048576
+ CostInitialize: 0
+ FileCost: 0
+ CostFinalize: 0
+   message 0x7000005 4 fields | {{Disk full: }}Out of disk space -- Volume: '[2]'; required space: [3] KB; available space: [4] KB.  Free some disk space and retry. | 1601 (int) | V: | 30,720 | 21,648 -> 0
+ InstallValidate: 1603
+ validated: OutOfDiskSpace '1'; primary 'V:' required '61440' available free space remaining '18446744073709533472'
+  cost of c0, state 3: [V: 61440 0] end 259
+  cost of c1, state 3: [C: 2048 0] end 259
+  cost of , state 3: [C: 0 some] end 259
+
+== two drives, the first is too small, the second is primary
+  V:\: 1 files of 31457280
+  <dir>\a: 1 files of 1048576
+ CostInitialize: 0
+ FileCost: 0
+ CostFinalize: 0
+   message 0x7000005 4 fields | {{Disk full: }}Out of disk space -- Volume: '[2]'; required space: [3] KB; available space: [4] KB.  Free some disk space and retry. | 1601 (int) | V: | 30,720 | 21,648 -> 0
+ InstallValidate: 1603
+ validated: OutOfDiskSpace '1'; primary 'C:' required '2144' available free space remaining about the free space
+  cost of c0, state 3: [V: 61440 0] end 259
+  cost of c1, state 3: [C: 2048 0] end 259
+  cost of , state 3: [C: 0 some] end 259
+
+== two drives with enough space
+  V:\: 1 files of 1048576
+  <dir>\a: 1 files of 1048576
+ CostInitialize: 0
+ FileCost: 0
+ CostFinalize: 0
+ InstallValidate: 0
+ validated: OutOfDiskSpace '0'; primary 'V:' required '2048' available free space remaining about the free space
+  cost of c0, state 3: [V: 2048 0] end 259
+  cost of c1, state 3: [C: 2048 0] end 259
+  cost of , state 3: [C: 0 some] end 259
+
+== three volumes that are too small, the answer is ignore
+  V:\: 1 files of 31457280
+  <dir>\a: 1 files of 23068672
+  <dir>\b: 1 files of 23068672
+ CostInitialize: 0
+ FileCost: 0
+ CostFinalize: 0
+   message 0x7000005 4 fields | {{Disk full: }}Out of disk space -- Volume: '[2]'; required space: [3] KB; available space: [4] KB.  Free some disk space and retry. | 1601 (int) | V: | 30,720 | 21,648 -> 5
+ InstallValidate: 0
+ validated: OutOfDiskSpace '1'; primary '' required '0' available free space remaining free space
+  cost of c0, state 3: [V: 61440 0] end 259
+  cost of c1, state 3: [C: 45056 0] end 259
+  cost of c2, state 3: [C: 45056 0] end 259
+  cost of , state 3: [C: 0 some] end 259
+
+== the same in the other order
+  <dir>\b: 1 files of 23068672
+  <dir>\a: 1 files of 23068672
+  V:\: 1 files of 31457280
+ CostInitialize: 0
+ FileCost: 0
+ CostFinalize: 0
+   message 0x7000005 4 fields | {{Disk full: }}Out of disk space -- Volume: '[2]'; required space: [3] KB; available space: [4] KB.  Free some disk space and retry. | 1601 (int) | V: | 30,720 | 21,648 -> 5
+ InstallValidate: 0
+ validated: OutOfDiskSpace '1'; primary '' required '0' available free space remaining free space
+  cost of c0, state 3: [C: 45056 0] end 259
+  cost of c1, state 3: [C: 45056 0] end 259
+  cost of c2, state 3: [V: 61440 0] end 259
+  cost of , state 3: [C: 0 some] end 259
+
+== the first folder has a file that gets smaller
+ CostInitialize: 0
+ FileCost: 0
+ CostFinalize: 0
+ InstallValidate: 0
+ validated: OutOfDiskSpace '0'; primary '' required '0' available free space remaining free space
+  cost of c0, state 3: [C: -22520 22528] end 259
+  cost of c1, state 3: [C: 45056 0] end 259
+
+== the primary folder moves
+ opened: OutOfDiskSpace ''; primary '' required '' available '' remaining ''
+ CostInitialize: 0
+ FileCost: 0
+ CostFinalize: 0
+ costed: OutOfDiskSpace '0'; primary '' required '0' available free space remaining free space
+   message 0x7000005 4 fields | {{Disk full: }}Out of disk space -- Volume: '[2]'; required space: [3] KB; available space: [4] KB.  Free some disk space and retry. | 1601 (int) | V: | 30,720 | 21,648 -> 0
+ InstallValidate: 1603
+ validated: OutOfDiskSpace '1'; primary 'V:' required '61440' available free space remaining '18446744073709533472'
+ target path: 0
+ moved to this drive: OutOfDiskSpace '0'; primary 'C:' required '63584' available free space remaining about the free space
+ InstallValidate: 0
+ validated: OutOfDiskSpace '0'; primary 'C:' required '63584' available free space remaining about the free space
+ target path: 0
+ moved back: OutOfDiskSpace '1'; primary 'V:' required '61440' available free space remaining '18446744073709533472'
+ absent: 0
+ without the feature: OutOfDiskSpace '0'; primary 'V:' required '0' available free space remaining free space
+done

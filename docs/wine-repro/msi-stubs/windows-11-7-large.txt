@@ -1,0 +1,23 @@
+msi measure 7, 64 bits large
+ W:\: more than 2 TB free: yes
+
+== a large disk
+  W:\: 1 files of 1048576
+ CostInitialize: 0
+ FileCost: 0
+ CostFinalize: 0
+ InstallValidate: 0
+ validated: OutOfDiskSpace '0'; primary 'W:' required '2048' available free space remaining about the free space
+  cost of c0, state 3: [W: 2048 0] end 259
+  cost of , state 3: [C: 0 some] end 259
+
+== a large disk, 2.3 TB
+  W:\: 1100 files of 2147000000
+ CostInitialize: 0
+ FileCost: 0
+ CostFinalize: 0
+ InstallValidate: 0
+ validated: OutOfDiskSpace '0'; primary 'W:' required '317728704' available free space remaining '6124278256'
+  cost of c0, state 3: [W: 317728704 0] end 259
+  cost of , state 3: [C: 0 some] end 259
+done

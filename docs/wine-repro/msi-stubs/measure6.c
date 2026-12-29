@@ -9,6 +9,10 @@
 #define MEASURE2_MAIN measure2_main
 #include "measure2.c"
 
+#ifndef MEASURE6_MAIN
+#define MEASURE6_MAIN main
+#endif
+
 #define EXTRA "{5A0C1D22-3B77-4E0A-9C51-0D8E6F2A7B13}"
 
 /* ------------------------------------------------------- the last source */
@@ -268,7 +272,7 @@ static void measure_uses(void)
     printf("\n");
 }
 
-int main(int argc, char *argv[])
+int MEASURE6_MAIN(int argc, char *argv[])
 {
     MSIHANDLE db;
 
