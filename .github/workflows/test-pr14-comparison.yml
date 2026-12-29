@@ -31,7 +31,8 @@ jobs:
         # Run 52361427956 built step6. step7: the frame is set as Windows sets it, win32u-padded-border-v2. Run 52368856382 of it stopped before the build, as scripts/ had a new file.
         # Run 52369323928 built step7. step8: step7, and the mouse isn't held tighter than the clip rectangle says, winewayland-cursor-clip, for the menu of the right button in Inventor.
         # Run 52387831590 built step8. step9: step8, and a layered window isn't shown white, for the flash and the lines at the menu of the right button.
-        variant: [step9]
+        # Run 52405143571 built step9, which can hang with the menu of the right button. step10: step9, with v2 of win32u-layered-first-picture, and winewayland-cursor-lock.
+        variant: [step10]
     runs-on: ubuntu-24.04
     container: archlinux:base-devel
     timeout-minutes: 340
@@ -101,7 +102,7 @@ jobs:
               cat patches/candidates/"$candidate"/series >> trial/series
             done
           fi
-          if [[ $VARIANT == pr14-core-9 || $VARIANT == step3* || $VARIANT == step[4-9] ]]; then
+          if [[ $VARIANT == pr14-core-9 || $VARIANT == step3* || $VARIANT == step@([4-9]|10) ]]; then
             for candidate in winewayland-client-surface-order winewayland-gl-hidden-swap; do
               cp patches/candidates/"$candidate"/*.patch trial/
               cat patches/candidates/"$candidate"/series >> trial/series
@@ -114,20 +115,20 @@ jobs:
               cat patches/candidates/"$candidate"/series >> trial/series
             done
           fi
-          if [[ $VARIANT == step3-* || $VARIANT == step[4-9] ]]; then
+          if [[ $VARIANT == step3-* || $VARIANT == step@([4-9]|10) ]]; then
             for candidate in explorer-taskbar-not-hidden uxtheme-composition-active; do
               if [[ $VARIANT == step3-bar && $candidate == uxtheme-composition-active ]]; then continue; fi
               cp patches/candidates/"$candidate"/*.patch trial/
               cat patches/candidates/"$candidate"/series >> trial/series
             done
           fi
-          if [[ $VARIANT == step3-fit || $VARIANT == step3-edge || $VARIANT == step[4-9] ]]; then
+          if [[ $VARIANT == step3-fit || $VARIANT == step3-edge || $VARIANT == step@([4-9]|10) ]]; then
             cp patches/candidates/winewayland-crop-moves-clients/*.patch trial/
             cat patches/candidates/winewayland-crop-moves-clients/series >> trial/series
           fi
-          if [[ $VARIANT == step3-edge || $VARIANT == step[4-9] ]]; then
+          if [[ $VARIANT == step3-edge || $VARIANT == step@([4-9]|10) ]]; then
             candidate=win32u-padded-border
-            if [[ $VARIANT == step[7-9] ]]; then candidate=win32u-padded-border-v2; fi
+            if [[ $VARIANT == step@([7-9]|10) ]]; then candidate=win32u-padded-border-v2; fi
             cp patches/candidates/"$candidate"/*.patch trial/
             cat patches/candidates/"$candidate"/series >> trial/series
           fi
@@ -143,18 +144,20 @@ jobs:
               cat patches/candidates/"$candidate"/series >> trial/series
             done
           fi
-          if [[ $VARIANT == step[6-9] ]]; then
+          if [[ $VARIANT == step@([6-9]|10) ]]; then
             for candidate in winewayland-window-on-screen-v2 winewayland-client-clip-v2 winewayland-release-after-drag-v2 winewayland-dialog-parent-v2 winewayland-window-info; do
               cp patches/candidates/"$candidate"/*.patch trial/
               cat patches/candidates/"$candidate"/series >> trial/series
             done
           fi
-          if [[ $VARIANT == step[89] ]]; then
+          if [[ $VARIANT == step@([89]|10) ]]; then
             cp patches/candidates/winewayland-cursor-clip/*.patch trial/
             cat patches/candidates/winewayland-cursor-clip/series >> trial/series
           fi
-          if [[ $VARIANT == step9 ]]; then
-            for candidate in win32u-layered-first-picture winewayland-buffer-edge winewayland-ack-order; do
+          if [[ $VARIANT == step9 || $VARIANT == step10 ]]; then
+            candidates='win32u-layered-first-picture winewayland-buffer-edge winewayland-ack-order'
+            if [[ $VARIANT == step10 ]]; then candidates='win32u-layered-first-picture-v2 winewayland-buffer-edge winewayland-ack-order winewayland-cursor-lock'; fi
+            for candidate in $candidates; do
               cp patches/candidates/"$candidate"/*.patch trial/
               cat patches/candidates/"$candidate"/series >> trial/series
             done

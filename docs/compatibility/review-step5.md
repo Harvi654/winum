@@ -90,6 +90,9 @@ The menu isn't new in step7: the two parts that cause it are in all builds since
 step8 in Inventor, 2026-12-28, by a video: the menu was opened in many places. New to see were a white line at the bottom at every click with the right button and three white flashes, [corrected in step9, not confirmed yet](../../patches/candidates/win32u-layered-first-picture/README.md).
 The white comes from Wine itself, not from pull request 14. On the way there a third mistake of Wine was found, [an old config acknowledged after a newer one](../../patches/candidates/winewayland-ack-order/README.md).
 
+On 2026-12-29 Inventor hung after the menu had been opened for some time. Two threads waited for each other, because of **our own patches of step8 and step9 together**. Reproduced here and [corrected in step10](../../patches/candidates/winewayland-cursor-lock/README.md).
+The stress test of step8 had missed it, there is a test for it now. For the review: every new lock in a flush has to be read against the locks that win32u holds there.
+
 ### One patch for each responsibility
 
 Not by source file, several of them touch the same one. Sorted before the rebase, joined after it, authors kept.

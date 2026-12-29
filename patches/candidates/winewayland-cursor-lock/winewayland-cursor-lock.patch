@@ -1,0 +1,223 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] winewayland: Don't ask win32u for a cursor with the pointer locked.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted upstream.
+After winewayland-cursor-clip. Wine 11.23 has the same order of locks in wayland_set_cursor(), this isn't from pull request 14.
+
+wayland_set_cursor() called NtUserGetIconInfo() while it held the lock of the pointer. That function takes the user lock of
+win32u. A thread that changes a window can hold the user lock while it flushes its surface, and since
+winewayland-cursor-clip the flush takes the lock of the pointer. Each waited for the other, and the program hung.
+
+Ask for the picture of the cursor before the pointer is locked. Look first whether the window has the pointer, so that nothing
+is made for the others, and again with the lock held, as it may have changed.
+
+---
+diff -urN a/dlls/winewayland.drv/wayland_pointer.c b/dlls/winewayland.drv/wayland_pointer.c
+--- a/dlls/winewayland.drv/wayland_pointer.c
++++ b/dlls/winewayland.drv/wayland_pointer.c
+@@ -685,72 +685,57 @@
+     return TRUE;
+ }
+ 
+-static void wayland_pointer_update_cursor_buffer(HCURSOR hcursor, double scale)
++/* What a cursor looks like. Taken from win32u before the pointer is locked: a
++ * thread that holds the win32u user lock may wait for the pointer. */
++struct cursor_image
+ {
+-    struct wayland_cursor *cursor = &process_wayland.pointer.cursor;
+-    ICONINFOEXW info = {0};
+-
+-    if (!hcursor) goto clear_cursor;
+-
+-    /* Create a new buffer for the specified cursor. */
+-    if (cursor->shm_buffer)
+-    {
+-        wayland_shm_buffer_unref(cursor->shm_buffer);
+-        cursor->shm_buffer = NULL;
+-    }
+-
+-    if (!get_icon_info(hcursor, &info))
+-    {
+-        ERR("Failed to get icon info for cursor=%p\n", hcursor);
+-        goto clear_cursor;
+-    }
++    enum wp_cursor_shape_device_v1_shape shape; /* 0 if it has to be drawn */
++    struct wayland_shm_buffer *shm_buffer;      /* NULL if there is nothing to see */
++    int hotspot_x;
++    int hotspot_y;
++};
+ 
+-    if (info.hbmColor)
++static void cursor_image_create_buffer(struct cursor_image *image, const ICONINFOEXW *info,
++                                       HCURSOR hcursor, double scale)
++{
++    if (info->hbmColor)
+     {
+         HDC hdc = NtGdiCreateCompatibleDC(0);
+-        cursor->shm_buffer =
+-            wayland_shm_buffer_from_color_bitmaps(hdc, info.hbmColor, info.hbmMask, FALSE);
++        image->shm_buffer =
++            wayland_shm_buffer_from_color_bitmaps(hdc, info->hbmColor, info->hbmMask, FALSE);
+         NtGdiDeleteObjectApp(hdc);
+     }
+     else
+     {
+-        cursor->shm_buffer = create_mono_cursor_buffer(info.hbmMask);
++        image->shm_buffer = create_mono_cursor_buffer(info->hbmMask);
+     }
+ 
+-    if (info.hbmColor) NtGdiDeleteObjectApp(info.hbmColor);
+-    if (info.hbmMask) NtGdiDeleteObjectApp(info.hbmMask);
++    image->hotspot_x = info->xHotspot;
++    image->hotspot_y = info->yHotspot;
+ 
+-    cursor->hotspot_x = info.xHotspot;
+-    cursor->hotspot_y = info.yHotspot;
+-
+-    if (!cursor->shm_buffer)
++    if (!image->shm_buffer)
+     {
+         ERR("Failed to create shm_buffer for cursor=%p\n", hcursor);
+-        goto clear_cursor;
++        return;
+     }
+ 
+-    if (cursor_buffer_is_transparent(cursor->shm_buffer))
+-        goto clear_cursor;
+-
+-    /* Make sure the hotspot is valid. */
+-    if (cursor->hotspot_x >= cursor->shm_buffer->width ||
+-        cursor->hotspot_y >= cursor->shm_buffer->height)
++    if (cursor_buffer_is_transparent(image->shm_buffer))
+     {
+-        cursor->hotspot_x = cursor->shm_buffer->width / 2;
+-        cursor->hotspot_y = cursor->shm_buffer->height / 2;
++        wayland_shm_buffer_unref(image->shm_buffer);
++        image->shm_buffer = NULL;
++        return;
+     }
+ 
+-    cursor->hotspot_x = round(cursor->hotspot_x / scale);
+-    cursor->hotspot_y = round(cursor->hotspot_y / scale);
+-
+-    return;
+-
+-clear_cursor:
+-    if (cursor->shm_buffer)
++    /* Make sure the hotspot is valid. */
++    if (image->hotspot_x >= image->shm_buffer->width ||
++        image->hotspot_y >= image->shm_buffer->height)
+     {
+-        wayland_shm_buffer_unref(cursor->shm_buffer);
+-        cursor->shm_buffer = NULL;
++        image->hotspot_x = image->shm_buffer->width / 2;
++        image->hotspot_y = image->shm_buffer->height / 2;
+     }
++
++    image->hotspot_x = round(image->hotspot_x / scale);
++    image->hotspot_y = round(image->hotspot_y / scale);
+ }
+ 
+ static void wayland_pointer_clear_cursor_surface(void)
+@@ -864,31 +849,42 @@
+     return shape;
+ }
+ 
+-static BOOL wayland_pointer_set_cursor_shape(HCURSOR hcursor)
++static void cursor_image_init(struct cursor_image *image, HCURSOR hcursor, double scale)
+ {
+-    struct wayland_pointer *pointer = &process_wayland.pointer;
+     ICONINFOEXW info = {0};
+-    enum wp_cursor_shape_device_v1_shape shape = 0;
+-    uint32_t proto_version;
+ 
+-    if (!process_wayland.wp_cursor_shape_manager_v1) return FALSE;
+-    if (!hcursor) return FALSE;
+-    if (!get_icon_info(hcursor, &info)) return FALSE;
+-    proto_version = wp_cursor_shape_manager_v1_get_version(
+-        process_wayland.wp_cursor_shape_manager_v1);
+-    shape = cursor_shape_from_info(&info, proto_version);
++    memset(image, 0, sizeof(*image));
++    if (!hcursor) return;
++
++    if (!get_icon_info(hcursor, &info))
++    {
++        ERR("Failed to get icon info for cursor=%p\n", hcursor);
++        return;
++    }
++
++    if (process_wayland.wp_cursor_shape_manager_v1)
++        image->shape = cursor_shape_from_info(&info, wp_cursor_shape_manager_v1_get_version(
++                                                         process_wayland.wp_cursor_shape_manager_v1));
++    if (!image->shape) cursor_image_create_buffer(image, &info, hcursor, scale);
+ 
+     if (info.hbmColor) NtGdiDeleteObjectApp(info.hbmColor);
+     if (info.hbmMask) NtGdiDeleteObjectApp(info.hbmMask);
++}
+ 
+-    if (!shape) return FALSE;
++static BOOL wayland_pointer_set_cursor_shape(enum wp_cursor_shape_device_v1_shape shape)
++{
++    struct wayland_pointer *pointer = &process_wayland.pointer;
+ 
+     if (!pointer->wp_cursor_shape_device_v1)
+     {
+         pointer->wp_cursor_shape_device_v1 =
+             wp_cursor_shape_manager_v1_get_pointer(
+                 process_wayland.wp_cursor_shape_manager_v1, pointer->wl_pointer);
+-        if (!pointer->wp_cursor_shape_device_v1) return FALSE;
++        if (!pointer->wp_cursor_shape_device_v1)
++        {
++            ERR("Failed to create the cursor shape device\n");
++            return FALSE;
++        }
+     }
+ 
+     wp_cursor_shape_device_v1_set_shape(pointer->wp_cursor_shape_device_v1,
+@@ -913,6 +909,7 @@
+     struct wayland_pointer *pointer = &process_wayland.pointer;
+     struct wayland_surface *surface;
+     struct wayland_win_data *data;
++    struct cursor_image image = {0};
+     double scale;
+     BOOL reapply_clip = FALSE;
+ 
+@@ -934,17 +931,27 @@
+         scale = 1.0;
+     }
+ 
++    if (wayland_pointer_get_focused_hwnd() != hwnd) return;
++    if (use_hcursor) cursor_image_init(&image, hcursor, scale);
++
+     pthread_mutex_lock(&pointer->mutex);
+     if (pointer->focused_hwnd == hwnd)
+     {
+         if ((!use_hcursor && pointer->wp_cursor_shape_device_v1) ||
+-            (use_hcursor && hcursor && wayland_pointer_set_cursor_shape(hcursor)))
++            (image.shape && wayland_pointer_set_cursor_shape(image.shape)))
+         {
+             wayland_pointer_clear_cursor_surface();
+         }
+         else
+         {
+-            if (use_hcursor) wayland_pointer_update_cursor_buffer(hcursor, scale);
++            if (use_hcursor)
++            {
++                if (pointer->cursor.shm_buffer) wayland_shm_buffer_unref(pointer->cursor.shm_buffer);
++                pointer->cursor.shm_buffer = image.shm_buffer;
++                pointer->cursor.hotspot_x = image.hotspot_x;
++                pointer->cursor.hotspot_y = image.hotspot_y;
++                image.shm_buffer = NULL;
++            }
+             wayland_pointer_update_cursor_surface(scale);
+             wl_pointer_set_cursor(pointer->wl_pointer,
+                                   pointer->enter_serial,
+@@ -958,6 +965,8 @@
+     }
+     pthread_mutex_unlock(&pointer->mutex);
+ 
++    if (image.shm_buffer) wayland_shm_buffer_unref(image.shm_buffer);
++
+     /* Reapply cursor clip since cursor visibility affects pointer constraint
+      * behavior. */
+     if (reapply_clip) reapply_cursor_clipping();

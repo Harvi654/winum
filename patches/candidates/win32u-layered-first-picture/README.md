@@ -1,6 +1,6 @@
 # A layered window is drawn before it is shown
 
-Status: **trial**, waits for review, for a test in Wine's test suite and for L4. Not in patches/series. In step9. After win32u-ulw-keep-layered-surface of pull request 14.
+Status: **replaced by [v2](../win32u-layered-first-picture-v2/README.md)**, together with winewayland-cursor-clip this version can hang. Kept as it was built in step9. Before that: **trial**, waits for review, for a test in Wine's test suite and for L4. Not in patches/series. In step9. After win32u-ulw-keep-layered-surface of pull request 14.
 
 In plain words: the menu of the right mouse button lies in a transparent window as large as the screen. Wine first gave the window an empty sheet, which is white, and painted it afterwards. If the desktop looked in between, it showed the white sheet. Now the sheet
 starts transparent and is painted first.

@@ -42,6 +42,7 @@ A window with a hole anywhere in the rectangle loses the confinement, too.
 
 ## Open
 
+- Since this patch a flush takes the lock of the pointer. That made the hang of step9 possible, see [winewayland-cursor-lock](../winewayland-cursor-lock/README.md). clip-stress.exe didn't find it: its window stays, so the compositor doesn't tell about a pointer in a new window. step8 didn't hang in the same test, but use this patch only together with that one.
 - Several windows of a program in one rectangle: a compositor can't hold the mouse in all of them together.
 - A program that draws its window with holes and wants the mouse kept in the rectangle, a game with an overlay for example, isn't confined on the screen.
 - Whether win32u should clip to the monitor for a layered window at all. It is Wine's own choice, not changed here.
