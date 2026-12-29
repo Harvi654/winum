@@ -15,6 +15,8 @@ on:
       - 'docs/wine-repro/winewayland-cursor-clip/run-measure.bat'
       - 'docs/wine-repro/winewayland-layered-white/layered-part.c'
       - 'docs/wine-repro/winewayland-layered-white/run-measure.bat'
+      - 'docs/wine-repro/winewayland-layered-size/layered-size.c'
+      - 'docs/wine-repro/winewayland-layered-size/run-measure.bat'
 permissions:
   contents: read
 jobs:
@@ -95,4 +97,17 @@ jobs:
         with:
           name: windows-measure-layered
           path: dist-layered/
+          if-no-files-found: error
+      - name: Build layered-size
+        run: |
+          mkdir dist-size
+          for arch in x86_64:64 i686:32; do
+            ${arch%:*}-w64-mingw32-gcc -O2 -Wall -Werror -o dist-size/layered-size${arch#*:}.exe docs/wine-repro/winewayland-layered-size/layered-size.c -lgdi32
+          done
+          cp docs/wine-repro/winewayland-layered-size/{README.md,run-measure.bat} dist-size/
+          cd dist-size && sha256sum * > SHA256SUMS && cat SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: windows-measure-size
+          path: dist-size/
           if-no-files-found: error
