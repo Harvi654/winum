@@ -2,8 +2,7 @@
  * own, for Windows. test-body.h has them unchanged from the patched
  * dlls/msi/tests, see make-test-body.py.
  *
- * It installs two small packages of its own and removes them, and makes and
- * removes the source list of a product that does not exist. Run it as
+ * It installs two small packages of its own and removes them. Run it as
  * administrator in a VM, in an empty folder of its own.
  *
  * Original, AI-assisted (Claude). LGPL-2.1-or-later.
@@ -13,7 +12,6 @@
 #include <msi.h>
 #include <msiquery.h>
 #include <msidefs.h>
-#include <sddl.h>
 #include <stdio.h>
 #include <stdarg.h>
 #include <string.h>
@@ -69,10 +67,9 @@ int main(void)
     static const struct { const char *name; void (*test)(void); } tests[] =
     {
         {"msi-where-types", test_where_types},
-        {"msi-source-list", test_change_source_list},
         {"msi-feature-valid-states", test_MsiGetFeatureValidStates},
         {"msi-verify-disk-space", test_MsiVerifyDiskSpace},
-        {"msi-enum-clients, msi-product-elevated, msi-feature-usage, msi-provide-component", test_product_use},
+        {"msi-enum-clients, msi-product-elevated, msi-feature-usage, msi-provide-component, msi-source-list", test_product_use},
     };
     unsigned int i, before, before_checks;
 

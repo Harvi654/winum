@@ -10,7 +10,6 @@ from pathlib import Path
 
 BLOCKS = (  # file, first line of the block, what follows it
     ("db.c", "static UINT where_query(", "START_TEST(db)"),
-    ("source.c", "#define CHANGE_PRODUCT ", "START_TEST(source)"),
     ("package.c", "static MSIHANDLE create_states_package(", "START_TEST(package)"),
     ("msi.c", "#define USE_MACHINE ", "START_TEST(msi)"),
 )
