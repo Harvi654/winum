@@ -423,6 +423,8 @@ int MEASURE2_MAIN(int argc, char **argv)
     GetCurrentDirectoryA(sizeof(dir), dir);
     msi = GetModuleHandleA("msi.dll");
     wine = GetProcAddress(GetModuleHandleA("ntdll.dll"), "wine_get_version") != NULL;
+    /* winum-11.23-2 crashes in some calls and does not have others; with MSI_STUBS_ALL set they are tried too */
+    if (GetEnvironmentVariableA("MSI_STUBS_ALL", NULL, 0)) wine = FALSE;
     enum_clients_ex = (void *)GetProcAddress(msi, "MsiEnumClientsExA");
     MsiSetInternalUI(INSTALLUILEVEL_NONE, NULL);
     if (argc > 1 && !strcmp(argv[1], "first")) return measure_main();

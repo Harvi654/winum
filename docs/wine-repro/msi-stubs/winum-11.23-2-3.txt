@@ -1,0 +1,115 @@
+msi measure 3, 64 bits
+
+== states and parents
+plain, CostInitialize 0:
+ pl 0 0x8; ps 0 0x8; pb 0 0x8; p8 0 0x8; p16 0 0x8; pe 0 0x8; l_l2 0 0x8; l_s2 0 0x8; l_b2 0 0x8; l_b10 0 0x8; l_b18 0 0x8; l_e2 0 0x8; l_e10 0 0x8; s_l2 0 0x8; s_b2 0 0x8; s_e2 0 0x8; b_l2 0 0x8; b_s2 0 0x8; b_b2 0 0x8; 8_b2 0 0x8; 8_l2 0 0x8; 8_b0 0 0x8; 16_b2 0 0x8; 16_l2 0 0x8; e_l2 0 0x8; e_b2 0 0x8; g_b2 0 0x8; g_b0 0 0x8; b36 0 0x8; b63 0 0x8; b5 0 0x8;
+plain, FileCost 0:
+ pl 0 0x8; ps 0 0x8; pb 0 0x8; p8 0 0x8; p16 0 0x8; pe 0 0x8; l_l2 0 0x8; l_s2 0 0x8; l_b2 0 0x8; l_b10 0 0x8; l_b18 0 0x8; l_e2 0 0x8; l_e10 0 0x8; s_l2 0 0x8; s_b2 0 0x8; s_e2 0 0x8; b_l2 0 0x8; b_s2 0 0x8; b_b2 0 0x8; 8_b2 0 0x8; 8_l2 0 0x8; 8_b0 0 0x8; 16_b2 0 0x8; 16_l2 0 0x8; e_l2 0 0x8; e_b2 0 0x8; g_b2 0 0x8; g_b0 0 0x8; b36 0 0x8; b63 0 0x8; b5 0 0x8;
+plain, CostFinalize 0:
+ pl 0 0x8; ps 0 0x8; pb 0 0x8; p8 0 0x8; p16 0 0x8; pe 0 0x8; l_l2 0 0x8; l_s2 0 0x8; l_b2 0 0x8; l_b10 0 0x8; l_b18 0 0x8; l_e2 0 0x8; l_e10 0 0x8; s_l2 0 0x8; s_b2 0 0x8; s_e2 0 0x8; b_l2 0 0x8; b_s2 0 0x8; b_b2 0 0x8; 8_b2 0 0x8; 8_l2 0 0x8; 8_b0 0 0x8; 16_b2 0 0x8; 16_l2 0 0x8; e_l2 0 0x8; e_b2 0 0x8; g_b2 0 0x8; g_b0 0 0x8; b36 0 0x8; b63 0 0x8; b5 0 0x8;
+pb to 4: 0; pb action 4 0 0x8; b_l2 action 4 0 0x8; b_s2 action 4 0 0x8; b_b2 action 4 0 0x8;
+pb to 2: 0; pb action 2 0 0x8; b_l2 action 2 0 0x8; b_s2 action 2 0 0x8; b_b2 action 2 0 0x8;
+pb to 1: 0; pb action 1 0 0x8; b_l2 action 1 0 0x8; b_s2 action 1 0 0x8; b_b2 action 1 0 0x8;
+pb to 3: 0; pb action 3 0 0x8; b_l2 action 1 0 0x8; b_s2 action 1 0 0x8; b_b2 action 1 0 0x8;
+compressed, CostFinalize 0:
+ pl 0 0x8; ps 0 0x8; pb 0 0x8; p8 0 0x8; p16 0 0x8; pe 0 0x8; l_l2 0 0x8; l_s2 0 0x8; l_b2 0 0x8; l_b10 0 0x8; l_b18 0 0x8; l_e2 0 0x8; l_e10 0 0x8; s_l2 0 0x8; s_b2 0 0x8; s_e2 0 0x8; b_l2 0 0x8; b_s2 0 0x8; b_b2 0 0x8; 8_b2 0 0x8; 8_l2 0 0x8; 8_b0 0 0x8; 16_b2 0 0x8; 16_l2 0 0x8; e_l2 0 0x8; e_b2 0 0x8; g_b2 0 0x8; g_b0 0 0x8; b36 0 0x8; b63 0 0x8; b5 0 0x8;
+disabled, CostFinalize 0:
+ pl 0 0x8; ps 0 0x8; pb 0 0x8; p8 0 0x8; p16 0 0x8; pe 0 0x8; l_l2 0 0x8; l_s2 0 0x8; l_b2 0 0x8; l_b10 0 0x8; l_b18 0 0x8; l_e2 0 0x8; l_e10 0 0x8; s_l2 0 0x8; s_b2 0 0x8; s_e2 0 0x8; b_l2 0 0x8; b_s2 0 0x8; b_b2 0 0x8; 8_b2 0 0x8; 8_l2 0 0x8; 8_b0 0 0x8; 16_b2 0 0x8; 16_l2 0 0x8; e_l2 0 0x8; e_b2 0 0x8; g_b2 0 0x8; g_b0 0 0x8; b36 0 0x8; b63 0 0x8; b5 0 0x8;
+
+== install
+commit a.msi: 0
+commit u.msi: 0
+a: 0
+u: 0
+
+== size of the sid
+ fresh after more
+A: 5, returned size is the length: 0
+ fresh after more
+W: 5, returned size is the length: 0
+ fresh after more
+A size 0 buffer 0: 5, size - length -2, size - 2 * length -4, not changed
+ fresh after more
+W size 0 buffer 0: 5, size - length -2, size - 2 * length -4, not changed
+ fresh after more
+A size 0 buffer 1: 5, size - length -2, size - 2 * length -4, not changed
+ fresh after more
+W size 0 buffer 1: 5, size - length -2, size - 2 * length -4, not changed
+ fresh after more
+A size 1 buffer 0: 5, size - length -1, size - 2 * length -3, not changed
+ fresh after more
+W size 1 buffer 0: 5, size - length -1, size - 2 * length -3, not changed
+ fresh after more
+A size 1 buffer 1: 5, size - length -1, size - 2 * length -3, not changed
+ fresh after more
+W size 1 buffer 1: 5, size - length -1, size - 2 * length -3, not changed
+ fresh after more
+A size 5 buffer 0: 5, size - length 3, size - 2 * length 1, not changed
+ fresh after more
+W size 5 buffer 0: 5, size - length 3, size - 2 * length 1, not changed
+ fresh after more
+A size 5 buffer 1: 5, size - length 3, size - 2 * length 1, not changed
+ fresh after more
+W size 5 buffer 1: 5, size - length 3, size - 2 * length 1, not changed
+ fresh after more
+A size 65535 buffer 0: 5, size - length 65533, size - 2 * length 65531, not changed
+ fresh after more
+W size 65535 buffer 0: 5, size - length 65533, size - 2 * length 65531, not changed
+ fresh after more
+A, length: 5 0
+ fresh after more
+A, length + 1: 5 1
+ fresh after more
+W, length: 5 0
+ fresh after more
+W, length + 1: 5 1
+
+== provide a component
+provide own, mode -2: 0 '\own.txt' count 57005
+provide own, mode -1: 1603 'untouched' count 57005
+provide own, mode -4: 1603 'untouched' count 57005
+provide own, mode -3: 1603 'untouched' count 57005
+provide own, mode 0: 1603 'untouched' count 57005
+provide own, mode 1: 1603 'untouched' count 57005
+provide own, mode 2: 1603 'untouched' count 57005
+provide own, mode 2: 1603 'untouched' count 57005
+provide own, mode 130: 1603 'untouched' count 57005
+provide own, mode 65536: 1603 'untouched' count 57005
+provide unknown component, mode 0: 1603 'untouched' count 57005
+provide unknown component, mode -1: 1603 'untouched' count 57005
+provide unknown feature, mode 0: 1603 'untouched' count 57005
+provide unknown feature, mode -1: 1603 'untouched' count 57005
+provide absent feature, mode -1: 1603 'untouched' count 57005
+provide unknown product, mode 0: 1603 'untouched' count 57005
+provide unknown product, mode -1: 1603 'untouched' count 57005
+provide bad product, mode -1: 1603 'untouched' count 57005
+provide no feature, mode -1: 1603 'untouched' count 57005
+provide no component, mode -1: 1603 'untouched' count 57005
+provide user, mode 0: 1603 'untouched' count 57005
+no buffer: 1603
+small buffer: 1603 not larger
+the file of the component is gone: 1
+state 3, component 2
+provide own, mode -2: 1603 'untouched' count 57005
+provide own, mode -1: 1603 'untouched' count 57005
+use, no detection 3, use, existing 3, use 3
+provide shared, in the same feature, mode -1: 1603 'untouched' count 57005
+provide own, mode 0: 1603 'untouched' count 57005
+file is back: 0
+provide own, reinstall missing, mode 2: 1603 'untouched' count 57005
+file is back: 0
+provide shared, in the same feature, mode 0: 1603 'untouched' count 57005
+file is back: 0
+provide own, source resolution off, mode -3: 1603 'untouched' count 57005
+file is back: 0
+provide own, source gone, mode 0: 1603 'untouched' count 57005
+file is back: 0
+provide own, source gone, mode -1: 1603 'untouched' count 57005
+provide absent feature, mode 0: 1603 'untouched' count 57005
+absent feature is now 2
+
+== end
+removed 0: 0, state -1
+not installed: 1
+removed 2: 0, state -1
+done
