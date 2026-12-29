@@ -230,11 +230,9 @@ static void measure_queries(void)
     MsiCloseHandle(record);
 }
 
-static void measure_calls(void)
+static void measure_views(void)
 {
-    MSIHANDLE view, record, other, info;
-    char text[64];
-    DWORD size;
+    MSIHANDLE view, record, other;
     UINT r;
 
     printf("\n== last error: views\n");
@@ -262,16 +260,16 @@ static void measure_calls(void)
     r = MsiDatabaseOpenViewA(0xdead, "SELECT * FROM `T`", &other); last_error("open, bad database", r);
     MsiCloseHandle(view);
 
+}
+
+static void measure_databases(void)
+{
+    MSIHANDLE record, other, info;
+    UINT r;
+
     printf("\n== last error: databases\n");
     r = MsiDatabaseImportA(db, "no-such-dir", "x.idt"); last_error("import, no folder", r);
     r = MsiDatabaseImportA(db, dir, "x.idt"); last_error("import, no file", r);
-    write_text("bad1.idt", "garbage"); r = MsiDatabaseImportA(db, dir, "bad1.idt"); last_error("import garbage", r);
-    write_text("bad2.idt", ""); r = MsiDatabaseImportA(db, dir, "bad2.idt"); last_error("import empty", r);
-    write_text("bad3.idt", "A\tB\r\ns72\tz9\r\nI\tA\r\nx\ty\r\n"); r = MsiDatabaseImportA(db, dir, "bad3.idt"); last_error("import a bad type", r);
-    write_text("bad4.idt", "A\tB\r\ns72\ti2\r\nI\tA\r\nx\ty\r\n"); r = MsiDatabaseImportA(db, dir, "bad4.idt"); last_error("import text for a number", r);
-    write_text("bad5.idt", "A\tB\r\ns72\ti2\r\nJ\tA\r\nx\t1\r\nx\t2\r\n"); r = MsiDatabaseImportA(db, dir, "bad5.idt"); last_error("import a key twice", r);
-    write_text("bad6.idt", "A\tB\r\ns72\ti2\r\nL\tA\r\nx\r\n"); r = MsiDatabaseImportA(db, dir, "bad6.idt"); last_error("import a short row", r);
-    write_text("bad7.idt", "A\tB\r\ns72\ti2\r\nM\tQ\r\nx\t1\r\n"); r = MsiDatabaseImportA(db, dir, "bad7.idt"); last_error("import, unknown key", r);
     r = MsiDatabaseExportA(db, "Missing", dir, "x.idt"); last_error("export, no table", r);
     r = MsiDatabaseExportA(db, "T", "no-such-dir", "x.idt"); last_error("export, no folder", r);
     r = MsiDatabaseGetPrimaryKeysA(db, "Missing", &record); last_error("primary keys, no table", r);
@@ -298,7 +296,17 @@ static void measure_calls(void)
         MsiCloseHandle(other);
     }
 
+}
+
+static void measure_records(void)
+{
+    MSIHANDLE record, other;
+    char text[64];
+    DWORD size;
+    UINT r;
+
     printf("\n== last error: records\n");
+    write_text("bad.mst", "garbage");
     record = MsiCreateRecord(2);
     r = MsiRecordSetStreamA(record, 1, "no-such.bin"); last_error("stream, no file", r);
     r = MsiRecordSetStreamA(record, 9, "bad.mst"); last_error("stream, field 9", r);
@@ -312,13 +320,28 @@ static void measure_calls(void)
     r = MsiInstallProductA("no-such.msi", NULL); last_error("install, no file", r);
     r = MsiInstallProductA("bad.mst", NULL); last_error("install garbage", r);
     r = MsiOpenPackageA("no-such.msi", &other); last_error("open package, no file", r);
-    DeleteFileA("bad.mst"); DeleteFileA("bad1.idt"); DeleteFileA("bad2.idt"); DeleteFileA("bad3.idt"); DeleteFileA("bad4.idt");
+    DeleteFileA("bad.mst");
+}
+
+static void measure_imports(void)
+{
+    UINT r;
+
+    printf("\n== last error: files to import\n");
+    write_text("bad1.idt", "garbage"); r = MsiDatabaseImportA(db, dir, "bad1.idt"); last_error("import garbage", r);
+    write_text("bad2.idt", ""); r = MsiDatabaseImportA(db, dir, "bad2.idt"); last_error("import empty", r);
+    write_text("bad3.idt", "A\tB\r\ns72\tz9\r\nI\tA\r\nx\ty\r\n"); r = MsiDatabaseImportA(db, dir, "bad3.idt"); last_error("import a bad type", r);
+    write_text("bad4.idt", "A\tB\r\ns72\ti2\r\nI\tA\r\nx\ty\r\n"); r = MsiDatabaseImportA(db, dir, "bad4.idt"); last_error("import text for a number", r);
+    write_text("bad5.idt", "A\tB\r\ns72\ti2\r\nJ\tA\r\nx\t1\r\nx\t2\r\n"); r = MsiDatabaseImportA(db, dir, "bad5.idt"); last_error("import a key twice", r);
+    write_text("bad6.idt", "A\tB\r\ns72\ti2\r\nL\tA\r\nx\r\n"); r = MsiDatabaseImportA(db, dir, "bad6.idt"); last_error("import a short row", r);
+    write_text("bad7.idt", "A\tB\r\ns72\ti2\r\nM\tQ\r\nx\t1\r\n"); r = MsiDatabaseImportA(db, dir, "bad7.idt"); last_error("import, unknown key", r);
+    DeleteFileA("bad1.idt"); DeleteFileA("bad2.idt"); DeleteFileA("bad3.idt"); DeleteFileA("bad4.idt");
     DeleteFileA("bad5.idt"); DeleteFileA("bad6.idt"); DeleteFileA("bad7.idt");
 }
 
 static void measure_keeping(void)
 {
-    MSIHANDLE record, error, view, other;
+    MSIHANDLE record, view, other;
     char text[600];
     DWORD size;
     UINT r;
@@ -358,6 +381,15 @@ static void measure_keeping(void)
     AFTER("MsiViewFetch at the end", MsiViewFetch(view, &record));
     AFTER("MsiViewClose", MsiViewClose(view));
     MsiCloseHandle(view);
+
+}
+
+static void measure_threads(void)
+{
+    MSIHANDLE error, view;
+    char text[600];
+    DWORD size;
+    UINT r;
 
     printf("\n== threads and handles\n");
     set_error(); in_thread(NULL); last_error("then here", 0);
@@ -511,14 +543,9 @@ static void measure_disk(void)
     static const char *reserve[] = {
         "CREATE TABLE `ReserveCost` (`ReserveKey` CHAR(72) NOT NULL, `Component_` CHAR(72) NOT NULL, `ReserveFolder` CHAR(72), `ReserveLocal` LONG NOT NULL, `ReserveSource` LONG NOT NULL PRIMARY KEY `ReserveKey`)",
         "INSERT INTO `ReserveCost` (`ReserveKey`, `Component_`, `ReserveFolder`, `ReserveLocal`, `ReserveSource`) VALUES ('r', 'c_a', 'TARGETDIR', 5000, 9000)", NULL};
-    static const char *modes[] = {NULL, "P", "D", "F"};
-    static const int replies[] = {0, IDOK, IDCANCEL, IDABORT, IDRETRY, IDIGNORE, -1};
-    struct part big[] = {{"huge",0,2147000000}, {"small",1,5}};
     struct part both[] = {{"a",1,100,2}};
-    ULONGLONG space = free_space();
     MSIHANDLE package;
     char path[MAX_PATH + 32];
-    INSTALLUI_HANDLER_RECORD old;
     UINT i, r;
     int cost;
 
@@ -563,14 +590,28 @@ static void measure_disk(void)
         MsiCloseHandle(package);
     }
 
-    big[0].count = (int)((space - 3000000000u) / big[0].size);
+    DeleteFileA("disk.msi"); RemoveDirectoryA("target");
+}
+
+static struct part big[] = {{"huge",400,2147000000}, {"small",1,5}};
+
+static void measure_space(void)
+{
+    static const char *modes[] = {NULL, "P", "D", "F"};
+    MSIHANDLE package;
+    char path[MAX_PATH + 32];
+    DWORD size = 16;
+    UINT i, r;
+
+    CreateDirectoryA("target", NULL);
+    big[0].count = (int)((free_space() - 3000000000u) / big[0].size);
     printf("\n== nearly all of the free space\n");
     create_disk_package("disk.msi", big, 2, NULL);
     if ((package = open_package("disk.msi", NULL)))
     {
         cost_all(package);
         act(package, "InstallValidate");
-        printf(" OutOfDiskSpace after it: "); path[0] = 0; { DWORD size = 16; MsiGetPropertyA(package, "OutOfDiskSpace", path, &size); } printf("'%s'\n", path);
+        printf(" OutOfDiskSpace after it: "); path[0] = 0; MsiGetPropertyA(package, "OutOfDiskSpace", path, &size); printf("'%s'\n", path);
         MsiCloseHandle(package);
     }
 
@@ -617,6 +658,18 @@ static void measure_disk(void)
         MsiCloseHandle(package);
     }
 
+    DeleteFileA("disk.msi"); RemoveDirectoryA("target\\sub"); RemoveDirectoryA("target");
+}
+
+static void measure_messages(void)
+{
+    static const int replies[] = {0, IDOK, IDCANCEL, IDABORT, IDRETRY, IDIGNORE, -1};
+    INSTALLUI_HANDLER_RECORD old;
+    char path[MAX_PATH + 32];
+    UINT i, r;
+
+    CreateDirectoryA("target", NULL);
+    create_disk_package("disk.msi", big, 2, NULL);
     printf("\n== messages\n");
     MsiSetExternalUIRecord(handler, 0x7fffffff, NULL, &old);
     sprintf(path, "TARGETDIR=\"%s\\target\"", dir);
@@ -646,25 +699,52 @@ static void new_database(void)
     run(db, "INSERT INTO `U` (`K`, `M`) VALUES ('a', 1)");
 }
 
-int main(void)
+static const struct { void (*measure)(void); BOOL database; } parts[] =
 {
+    {measure_queries, TRUE}, {measure_views, TRUE}, {measure_databases, TRUE}, {measure_records, TRUE}, {measure_imports, TRUE},
+    {measure_keeping, TRUE}, {measure_threads, TRUE}, {measure_disk}, {measure_space}, {measure_messages},
+};
+
+/* a part that crashes must not take the others with it */
+static void run_part(UINT i)
+{
+    STARTUPINFOA startup = {sizeof(startup)};
+    PROCESS_INFORMATION process;
+    char name[MAX_PATH], command[MAX_PATH + 16];
+    DWORD code = 0;
+
+    GetModuleFileNameA(NULL, name, sizeof(name));
+    sprintf(command, "\"%s\" %u", name, i);
+    if (!CreateProcessA(NULL, command, NULL, NULL, TRUE, 0, NULL, NULL, &startup, &process)) { printf("! part %u: %lu\n", i, GetLastError()); return; }
+    if (WaitForSingleObject(process.hProcess, 60000)) TerminateProcess(process.hProcess, 99);
+    GetExitCodeProcess(process.hProcess, &code);
+    if (code) printf("! part %u ended with %#lx\n", i, code);
+    CloseHandle(process.hThread); CloseHandle(process.hProcess);
+}
+
+int main(int argc, char *argv[])
+{
+    UINT i;
+
     setvbuf(stdout, NULL, _IONBF, 0);
     GetCurrentDirectoryA(sizeof(dir), dir);
     msi = GetModuleHandleA("msi.dll");
     wine = GetProcAddress(GetModuleHandleA("ntdll.dll"), "wine_get_version") != NULL;
-    /* winum-11.23-2 crashes in some calls and does not have others; with MSI_STUBS_ALL set they are tried too */
+    /* winum-11.23-2 does not have MsiVerifyDiskSpace; with MSI_STUBS_ALL set it is called too */
     if (GetEnvironmentVariableA("MSI_STUBS_ALL", NULL, 0)) wine = FALSE;
     MsiSetInternalUI(INSTALLUILEVEL_NONE, NULL);
 
+    if (argc > 1)
+    {
+        i = atoi(argv[1]);
+        if (parts[i].database) new_database();
+        parts[i].measure();
+        if (db) MsiCloseHandle(db);
+        return 0;
+    }
     printf("msi measure 4, %u bits\n", (UINT)sizeof(void *) * 8);
-    new_database();
-    measure_queries();
-    new_database();
-    measure_calls();
-    measure_keeping();
-    MsiCloseHandle(db);
-    DeleteFileA("error.msi"); DeleteFileA("other.msi");
-    measure_disk();
+    for (i = 0; i < sizeof(parts) / sizeof(parts[0]); i++) run_part(i);
+    DeleteFileA("error.msi"); DeleteFileA("other.msi"); DeleteFileA("bad.mst"); DeleteFileA("x.idt");
     printf("done\n");
     return 0;
 }
