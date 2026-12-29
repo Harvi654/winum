@@ -96,6 +96,60 @@ def mutexes(pid, libraries):
     return lines
 
 
+CALLS = {0: "read", 1: "write", 7: "poll", 16: "ioctl", 23: "select", 35: "nanosleep", 45: "recvfrom", 47: "recvmsg", 61: "wait4", 202: "futex",
+         230: "clock_nanosleep", 232: "epoll_wait", 270: "pselect", 271: "ppoll", 281: "epoll_pwait", 441: "epoll_pwait2", 449: "futex_waitv"}
+
+
+def waits(pid, tids, libraries):
+    """The system call each thread is in, and for a mutex the thread that holds it. Works without symbols."""
+    calls, owners = {}, {}
+    with open(f"/proc/{pid}/mem", "rb") as memory:
+        for tid in tids:
+            try:
+                f = open(f"/proc/{pid}/task/{tid}/syscall").read().split()
+            except OSError:
+                continue
+            if not f or f[0] in ("running", "-1"):
+                calls[tid] = f[0] if f else "?"
+                continue
+            number, arguments = int(f[0]), [int(x, 16) for x in f[1:7]]
+            text = CALLS.get(number, f"system call {number}")
+            if number in (0, 1, 16, 45, 47):
+                try:
+                    text += " " + re.sub(r"[^\w:]+", " ", os.path.basename(os.readlink(f"/proc/{pid}/fd/{arguments[0]}"))).strip()
+                except OSError:
+                    pass
+            if number in (7, 271):
+                try:
+                    memory.seek(arguments[0])
+                    data = memory.read(8 * min(arguments[1], 8))
+                    names = [os.path.basename(os.readlink(f"/proc/{pid}/fd/{fd}")) for fd, _ in struct.iter_unpack("ii", data) if fd >= 0]
+                    text += " " + " ".join(re.sub(r"[^\w:]+", " ", n).strip() for n in names)
+                except (OSError, struct.error):
+                    pass
+            if number == 202:
+                try:
+                    memory.seek(arguments[0])
+                    lock, count, owner, users, kind = struct.unpack("iIiIi", memory.read(20))
+                except (OSError, struct.error):
+                    lock = owner = 0
+                where = [os.path.basename(m[3]) + f" @{arguments[0] - libraries.base(m[3]):#x}" for m in libraries.maps if m[0] <= arguments[0] < m[1]]
+                text += f" {arguments[0]:#x}{' in ' + where[0] if where else ''}"
+                # The third argument is the value that the lock had: 2 is a mutex with threads that wait.
+                if arguments[2] & 0xffffffff == 2 and lock == 2 and owner in tids:
+                    owners[tid] = owner
+                    text += f", a mutex held by thread {owner}, count {count}"
+            calls[tid] = text
+    lines = [f"thread {tid} waits for thread {owner}, which is in: {calls.get(owner, '?')}" for tid, owner in owners.items()]
+    for tid in owners:
+        chain = [tid]
+        while chain[-1] in owners and owners[chain[-1]] not in chain:
+            chain.append(owners[chain[-1]])
+        if owners.get(chain[-1]) == tid and tid == min(chain):
+            lines.append("DEADLOCK: " + " -> ".join(map(str, chain + [tid])))
+    return calls, lines
+
+
 def main():
     if len(sys.argv) < 2:
         sys.exit(__doc__)
@@ -107,6 +161,7 @@ def main():
     second = threads(pid)
     libraries = Libraries(pid)
     locks = mutexes(pid, libraries)
+    calls, chains = waits(pid, second, libraries)
     out = subprocess.run(["gdb", "-nx", "-iex", "set debuginfod enabled off", "-iex", "set auto-load no", "-p", pid, "-batch",
                           "-ex", "set pagination off", "-ex", "thread apply all x/600gx $rsp"], capture_output=True, text=True, errors="replace")
     stacks, current = {}, None
@@ -119,6 +174,8 @@ def main():
                 if name and not re.match(r"(libc|ld-linux[^:]*|libpthread)\.so", name) and len(current) < 60:
                     current.append(name)
     report = [f"{program}: {len(second)} threads, {len(stacks)} stacks read", "", "Locks:"] + ["  " + x for x in locks or ["none held"]]
+    report += ["", "Threads that wait for a mutex:"] + ["  " + x for x in chains or ["none"]]
+    report += ["", f"The first thread, {pid}, is in: {calls.get(int(pid), '?')}"]
     report += ["", "Processor time in 3 seconds:"]
     ticks = os.sysconf("SC_CLK_TCK")
     busy = sorted(((second[t][2] - first[t][2], t) for t in second if t in first), reverse=True)
@@ -127,7 +184,7 @@ def main():
         report += ["", "INVALID, gdb read no stacks: " + " ".join(out.stderr.split()[-40:])]
     short = len(report)
     for tid in sorted(stacks, key=lambda t: (t != int(pid), t)):
-        report += ["", f"Thread {tid} {second.get(tid, ('?', '?'))[0]} {second.get(tid, ('?', '?'))[1]}{' (first thread)' if tid == int(pid) else ''}"]
+        report += ["", f"Thread {tid} {second.get(tid, ('?', '?'))[0]} {second.get(tid, ('?', '?'))[1]}{' (first thread)' if tid == int(pid) else ''}, in: {calls.get(tid, '?')}"]
         report += ["    " + name for name in stacks[tid]]
     with open(sys.argv[1], "w") as file:
         file.write("\n".join(report) + "\n")
