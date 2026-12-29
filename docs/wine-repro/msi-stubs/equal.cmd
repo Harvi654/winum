@@ -9,12 +9,12 @@ if exist V:\ (
     exit /b 1
 )
 set failed=1
-call diskpart.cmd make v 32 vhd mbr "assign letter=V"
+call disk.cmd make v 32 vhd mbr "assign letter=V"
 if errorlevel 1 goto clean
 mkdir V:\p V:\q
-call diskpart.cmd make p 32 vhd mbr "assign mount=V:\p"
+call disk.cmd make p 32 vhd mbr "assign mount=V:\p"
 if errorlevel 1 goto clean
-call diskpart.cmd make q 32 vhd mbr "assign mount=V:\q"
+call disk.cmd make q 32 vhd mbr "assign mount=V:\q"
 if errorlevel 1 goto clean
 set failed=0
 for %%a in (64 32) do (
@@ -24,9 +24,9 @@ for %%a in (64 32) do (
     rmdir V:\p\x V:\p\y 2>nul
 )
 :clean
-call diskpart.cmd remove p vhd
-call diskpart.cmd remove q vhd
-call diskpart.cmd remove v vhd
+call disk.cmd remove p vhd
+call disk.cmd remove q vhd
+call disk.cmd remove v vhd
 if exist script.txt del script.txt
 if %failed%==1 echo the measurement is not complete
 exit /b %failed%
