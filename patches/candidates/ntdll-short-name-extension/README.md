@@ -36,7 +36,7 @@ paths and goes back to an older Wine does not find those files.
 **L2:** kernel32 `path`, `file` (both architectures), `module`, `volume`, ntdll `directory`, `file` (x86_64), and the msi suites: no new failures.
 
 **Windows:** `LONGNA~1.DLL` and `LONGNA~1.TLB`, `~1` and `~2` for `.htm` and `.html`, measured with a program of our own on
-2026-12-28. The new test itself was not run there.
+2026-12-28. The new test passes on Windows 11 (online clone, 10.0.26300.10251, 2026-12-29): 48 checks, 0 failures, 64 and 32 bits.
 
 ## Open
 

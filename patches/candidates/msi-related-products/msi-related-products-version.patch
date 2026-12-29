@@ -1,90 +1,104 @@
 From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
-Subject: [PATCH] msi: Compare versions in the Upgrade table by their full numbers.
+Subject: [PATCH] msi: Do not cut version numbers that are too large.
 
 AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted
 upstream.
 
 SOLIDWORKS CAM and Plastics look for SOLIDWORKS up to 34.9999.9999 and
-Windows finds 34.111.0011 (measured 2026-12-28 with packages of our own).
-Wine packed the limit like the version of a product, 8 bits for the minor
-number. 9999 became 15 and the product was too new. The limits are now
-compared as they are written; the packed version of the product in the
-registry does not change.
+Windows finds 34.111.0011. Wine kept the low 8 bits of the minor number,
+so the limit was 34.15 and the product too new.
 
-Comparing number by number also avoids the signed difference of two
-unsigned values, which was wrong for major versions 128 or more apart.
+Windows (measured 2026-12-29, Windows 11, packages of our own) combines
+the three numbers into 8, 8 and 16 bits and the bits that do not fit are
+combined with the number before: 34.9999.9999 is 39.15.9999, 34.260.0 is
+35.4.0 and 35.256.0 is 35.0.0. The same holds for the version of a
+product that is installed: 36.300.5 is found as 37.44.5.
 
+Compare the packed values as unsigned numbers. The signed difference was
+wrong for major versions 128 or more apart.
+
+v2 (2026-12-29): v1 compared the numbers of the limit one by one. That was
+a guess, and the test failed on Windows for limits above 255.
+
+--- a/dlls/msi/registry.c
++++ b/dlls/msi/registry.c
+@@ -203,7 +203,8 @@ DWORD msi_version_str_to_dword(LPCWSTR p)
+             build = wcstol(p+1, NULL, 10);
+     }
+ 
+-    return MAKELONG(build, MAKEWORD(minor, major));
++    /* numbers that are too large change the one before them, like on Windows */
++    return (major << 24) | (minor << 16) | build;
+ }
+ 
+ LONG msi_reg_set_val_str( HKEY hkey, LPCWSTR name, LPCWSTR value )
 --- a/dlls/msi/tests/action.c
 +++ b/dlls/msi/tests/action.c
-@@ -5991,8 +5991,17 @@ static void test_related_products(void)
+@@ -5935,6 +5935,10 @@ related_products[] =
+      "{6C1B9E32-52D4-4E0B-8F0B-3A7E2B9C4D10}"},
+     {"related3.msi", "{1D7E8F5F-6A0B-4B3E-9A55-8C6B4D0F7E14}", "35.255.7",
+      "{6C1B9E33-52D4-4E0B-8F0B-3A7E2B9C4D10}"},
++    {"related4.msi", "{1D7E8F52-6A0B-4B3E-9A55-8C6B4D0F7E15}", "36.300.5", /* 37.44.5 */
++     "{6C1B9E34-52D4-4E0B-8F0B-3A7E2B9C4D10}"},
++    {"related5.msi", "{1D7E8F5D-6A0B-4B3E-9A55-8C6B4D0F7E16}", "200.1.1",
++     "{6C1B9E35-52D4-4E0B-8F0B-3A7E2B9C4D10}"},
+ };
+ 
+ static UINT find_related_products(const char *min, const char *max, UINT attributes)
+@@ -5991,9 +5995,25 @@ static void test_related_products(void)
          {"34.111.11", "34.112.0", 0, 0},
          {"34.111.11", "34.112.0", msidbUpgradeAttributesVersionMinInclusive, 2},
          {"34.0.0", "34.255.9999", 0, 2},
-+        /* numbers that do not fit into the packed version */
-+        {"34.0.0", "34.256.0", 0, 2},
-+        {"34.0.0", "34.260.0", 0, 2},
-+        {"34.0000.0000", "34.9999.9999", 0, 2},
-+        {"34.300.0", "34.9999.9999", 0, 0},
-+        {"35.0.0", "35.256.0", 0, 8},
-+        {"35.255.6", "35.256.0", 0, 8},
-+        {"35.256.0", "35.9999.9999", msidbUpgradeAttributesVersionMinInclusive, 0},
++        /* 8, 8 and 16 bits; what does not fit is combined with the number before it:
++         * 34.260.0 is 35.4.0, 34.9999.9999 is 39.15.9999 and 35.256.0 is 35.0.0 */
++        {"34.0.0", "34.256.0", 0, 0x2},
++        {"34.0.0", "34.260.0", 0, 0x2},
++        {"34.0000.0000", "34.9999.9999", 0, 0x1a},
++        {"34.300.0", "34.9999.9999", 0, 0x18},
++        {"35.0.0", "35.256.0", 0, 0},
++        {"35.255.6", "35.256.0", 0, 0},
++        {"35.256.0", "35.9999.9999", msidbUpgradeAttributesVersionMinInclusive, 0x18},
++        {"34.0.0", "34.110.65548", 0, 0x2},
++        {"34.0.0", "34.110.131072", 0, 0},
++        {"34.0.0", "290.111.12", 0, 0x2},
++        {"37.44.0", "37.45.0", 0, 0x10},
++        {"36.0.0", "37.0.0", 0, 0},
          /* more than one product with the upgrade code */
          {"33.0.0", "34.0.0", 0, 5},
-+        {"33.0.0", "34.9999.9999", 0, 7},
-         {"33.0.0", "", 0, 15},
+-        {"33.0.0", "", 0, 15},
++        {"33.0.0", "34.9999.9999", 0, 0x1f},
++        {"33.0.0", "", 0, 0x3f},
++        {"128.0.0", "", 0, 0x20},
          {"", "34.0.0", 0, 5},
      };
+     UINT r, i, j, found, installed = 0;
 --- a/dlls/msi/upgrade.c
 +++ b/dlls/msi/upgrade.c
-@@ -116,6 +116,22 @@ static void append_productcode( MSIPACKAGE *package, const WCHAR *action_prop, c
-     free( newprop );
- }
- 
-+/* A limit can have numbers that do not fit into the packed version of a product. */
-+static int compare_product_version( DWORD version, const WCHAR *limit )
-+{
-+    DWORD part[3] = { version >> 24, (version >> 16) & 0xff, version & 0xffff };
-+    unsigned int i;
-+
-+    for (i = 0; i < ARRAY_SIZE(part); i++)
-+    {
-+        DWORD num = limit ? wcstoul( limit, NULL, 10 ) : 0;
-+
-+        if (part[i] != num) return part[i] < num ? -1 : 1;
-+        if (limit && (limit = wcschr( limit, '.' ))) limit++;
-+    }
-+    return 0;
-+}
-+
- static UINT ITERATE_FindRelatedProducts(MSIRECORD *rec, LPVOID param)
- {
-     MSIPACKAGE *package = param;
-@@ -147,7 +163,7 @@ static UINT ITERATE_FindRelatedProducts(MSIRECORD *rec, LPVOID param)
-         {
-             WCHAR productid[GUID_SIZE];
+@@ -149,7 +149,6 @@ static UINT ITERATE_FindRelatedProducts(MSIRECORD *rec, LPVOID param)
              LPCWSTR ver, language, action_property;
--            DWORD check = 0, comp_ver, sz = 0x100;
-+            DWORD check = 0, sz = 0x100;
+             DWORD check = 0, comp_ver, sz = 0x100;
              HKEY hukey;
-             INT r;
+-            INT r;
  
-@@ -171,8 +187,7 @@ static UINT ITERATE_FindRelatedProducts(MSIRECORD *rec, LPVOID param)
-             ver = MSI_RecordGetString(rec,2);
+             TRACE( "looking at index %lu product %s\n", index, debugstr_w(product) );
+ 
+@@ -172,8 +171,7 @@ static UINT ITERATE_FindRelatedProducts(MSIRECORD *rec, LPVOID param)
              if (ver)
              {
--                comp_ver = msi_version_str_to_dword(ver);
+                 comp_ver = msi_version_str_to_dword(ver);
 -                r = check - comp_ver;
-+                r = compare_product_version(check, ver);
-                 if (r < 0 || (r == 0 && !(attributes & msidbUpgradeAttributesVersionMinInclusive)))
+-                if (r < 0 || (r == 0 && !(attributes & msidbUpgradeAttributesVersionMinInclusive)))
++                if (check < comp_ver || (check == comp_ver && !(attributes & msidbUpgradeAttributesVersionMinInclusive)))
                  {
                      TRACE("version below minimum\n");
-@@ -186,8 +201,7 @@ static UINT ITERATE_FindRelatedProducts(MSIRECORD *rec, LPVOID param)
-             ver = MSI_RecordGetString(rec,3);
+                     RegCloseKey(hukey);
+@@ -187,8 +185,7 @@ static UINT ITERATE_FindRelatedProducts(MSIRECORD *rec, LPVOID param)
              if (ver)
              {
--                comp_ver = msi_version_str_to_dword(ver);
+                 comp_ver = msi_version_str_to_dword(ver);
 -                r = check - comp_ver;
-+                r = compare_product_version(check, ver);
-                 if (r > 0 || (r == 0 && !(attributes & msidbUpgradeAttributesVersionMaxInclusive)))
+-                if (r > 0 || (r == 0 && !(attributes & msidbUpgradeAttributesVersionMaxInclusive)))
++                if (check > comp_ver || (check == comp_ver && !(attributes & msidbUpgradeAttributesVersionMaxInclusive)))
                  {
                      RegCloseKey(hukey);
+                     index ++;

@@ -42,7 +42,7 @@ other product is still found (measured 2026-12-28).
      }
 --- a/dlls/msi/tests/action.c
 +++ b/dlls/msi/tests/action.c
-@@ -6036,10 +6036,14 @@ static void test_related_products(void)
+@@ -6047,10 +6047,14 @@ static void test_related_products(void)
      }
  
  done:
@@ -53,7 +53,7 @@ other product is still found (measured 2026-12-28).
          ok(r == ERROR_SUCCESS, "%s: got %u\n", related_products[i].file, r);
 +        if (installed < ARRAY_SIZE(related_products)) continue;
 +        found = find_related_products("33.0.0", "", 0);
-+        ok(found == (0xf & ~((2u << i) - 1)), "%u removed: got %#x\n", i + 1, found);
++        ok(found == (1u << ARRAY_SIZE(related_products)) - (2u << i), "%u removed: got %#x\n", i + 1, found);
      }
      for (i = 0; i < ARRAY_SIZE(related_products); i++) DeleteFileA(related_products[i].file);
      ok(!delete_pf("msitest\\product.txt", TRUE), "file not removed\n");

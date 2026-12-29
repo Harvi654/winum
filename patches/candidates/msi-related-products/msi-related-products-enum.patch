@@ -10,7 +10,8 @@ found with an older one beside it). Wine set the size of the name buffer
 once, before the loop. After the first product it was one character too
 small, RegEnumValueW returned ERROR_MORE_DATA and the loop ended.
 
-The test uses four products; it has not run on Windows yet.
+The test uses four products. It passes on Windows 11 (online clone,
+2026-12-29) together with the two patches after this one.
 
 --- a/dlls/msi/tests/action.c
 +++ b/dlls/msi/tests/action.c
