@@ -36,6 +36,15 @@ for topic in "${topics[@]}"; do
         cp "patches/candidates/$topic/$name" "patches/$name"
         echo "$name" >> patches/series
     done
+    # A test of patches/tests-first that goes to the place where a candidate has its own: the candidate brings the same
+    # test for the new place. It has to add exactly the same lines.
+    for file in "patches/candidates/$topic/tests-first/"*.patch; do
+        [ -e "$file" ] || continue
+        old="patches/tests-first/${file##*/}"
+        cmp -s <(grep '^[+-]' "$old" | grep -v '^\(+++\|---\) ') <(grep '^[+-]' "$file" | grep -v '^\(+++\|---\) ') ||
+            { echo "$file is not the same test as $old" >&2; exit 1; }
+        cp "$file" "$old"
+    done
 done
 sed -i -E "s/^(WINUM_BUILD=\"?[0-9]+)/\1-trial-$variant/" wine/version.env
 grep -q "trial-$variant" wine/version.env || { echo "wine/version.env has no build number" >&2; exit 1; }
