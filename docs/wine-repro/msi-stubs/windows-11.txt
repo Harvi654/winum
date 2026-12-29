@@ -1,0 +1,546 @@
+msi measure, 64 bits
+
+== queries
+query `S` = 1               : open 1615
+query `S` = 0               : open 1615
+query `S` <> 1              : open 1615
+query `S` > 0               : open 1615
+query `S` = '1'             : open 0 execute 0 rows one end 259
+query `S` <> '1'            : open 0 execute 0 rows zero x null end 259
+query `S` = ''              : open 0 execute 0 rows null end 259
+query `S` <> ''             : open 0 execute 0 rows one zero x end 259
+query `S` > 'a'             : open 1615
+query `I` = 1               : open 0 execute 0 rows one end 259
+query `I` = '1'             : open 1615
+query `I` = 'x'             : open 1615
+query `I` <> 'x'            : open 1615
+query `I` = ''              : open 1615
+query `I` <> ''             : open 1615
+query `I` > ''              : open 1615
+query `I` = 0               : open 0 execute 0 rows zero end 259
+query `I` <> 1              : open 0 execute 0 rows zero x null end 259
+query `L` = '1'             : open 1615
+query `L` = ''              : open 1615
+query `L` <> ''             : open 1615
+query `S` = `I`             : open 1615
+query `I` = `S`             : open 1615
+query `I` <> `S`            : open 1615
+query `I` = `L`             : open 0 execute 0 rows one zero null end 259
+query `S` = `S2`            : open 0 execute 0 rows one x null end 259
+query `I` IS NULL           : open 0 execute 0 rows null end 259
+query `S` IS NULL           : open 0 execute 0 rows null end 259
+query 1 = 1                 : open 1615
+query 'a' = 'a'             : open 1615
+query 1 = '1'               : open 1615
+query `S` = 'x' AND `I` = '': open 1615
+query `S` = 'x' OR `I` = '' : open 1615
+query `S` = ?                ?='1': open 0 execute 0 rows one end 259
+query `S` = ?                ?='x': open 0 execute 0 rows x end 259
+query `S` = ?                ?='': open 0 execute 0 rows null end 259
+query `S` = ?                ?=1: open 0 execute 0 rows one end 259
+query `S` = ?                ?=0: open 0 execute 0 rows zero end 259
+query `S` = ?                ?=null: open 0 execute 0 rows null end 259
+query `S` = ?               : open 0 execute 1627 rows end 0
+query `S` <> ?               ?='1': open 0 execute 0 rows zero x null end 259
+query `S` <> ?               ?='x': open 0 execute 0 rows one zero null end 259
+query `S` <> ?               ?='': open 0 execute 0 rows one zero x end 259
+query `S` <> ?               ?=1: open 0 execute 0 rows zero x null end 259
+query `S` <> ?               ?=0: open 0 execute 0 rows one x null end 259
+query `S` <> ?               ?=null: open 0 execute 0 rows one zero x end 259
+query `S` <> ?              : open 0 execute 1627 rows end 0
+query `I` = ?                ?='1': open 0 execute 1627 rows end 0
+query `I` = ?                ?='x': open 0 execute 1627 rows end 0
+query `I` = ?                ?='': open 0 execute 0 rows null end 259
+query `I` = ?                ?=1: open 0 execute 0 rows one end 259
+query `I` = ?                ?=0: open 0 execute 0 rows zero end 259
+query `I` = ?                ?=null: open 0 execute 0 rows null end 259
+query `I` = ?               : open 0 execute 1627 rows end 0
+query `I` <> ?               ?='1': open 0 execute 1627 rows end 0
+query `I` <> ?               ?='x': open 0 execute 1627 rows end 0
+query `I` <> ?               ?='': open 0 execute 0 rows one zero x end 259
+query `I` <> ?               ?=1: open 0 execute 0 rows zero x null end 259
+query `I` <> ?               ?=0: open 0 execute 0 rows one x null end 259
+query `I` <> ?               ?=null: open 0 execute 0 rows one zero x end 259
+query `I` <> ?              : open 0 execute 1627 rows end 0
+query `L` = ?                ?='1': open 0 execute 1627 rows end 0
+query `L` = ?                ?='x': open 0 execute 1627 rows end 0
+query `L` = ?                ?='': open 0 execute 0 rows null end 259
+query `L` = ?                ?=1: open 0 execute 0 rows one x end 259
+query `L` = ?                ?=0: open 0 execute 0 rows zero end 259
+query `L` = ?                ?=null: open 0 execute 0 rows null end 259
+query `L` = ?               : open 0 execute 1627 rows end 0
+query ? = `S`                ?='1': open 1615
+query ? = `S`                ?='x': open 1615
+query ? = `S`                ?='': open 1615
+query ? = `S`                ?=1: open 1615
+query ? = `S`                ?=0: open 1615
+query ? = `S`                ?=null: open 1615
+query ? = `S`               : open 1615
+query ? = `I`                ?='1': open 1615
+query ? = `I`                ?='x': open 1615
+query ? = `I`                ?='': open 1615
+query ? = `I`                ?=1: open 1615
+query ? = `I`                ?=0: open 1615
+query ? = `I`                ?=null: open 1615
+query ? = `I`               : open 1615
+
+== last error record
+last error after open missing file (110): none
+last error after open broken file (110): none
+last error after close bad handle (6): none
+last error after create database (0): none
+last error after bad syntax (1615): 4 fields | null | 2238 | error.msi | SELECT nonsense |  ; again: none
+last error after missing table (1615): 4 fields | null | 2228 | error.msi | Missing | SELECT `A` FROM `Missing` ; again: none
+last error after missing column (1615): 4 fields | null | 2235 | error.msi | Q | SELECT `Q` FROM `T` ; again: none
+last error after same key again (1627): 4 fields | null | 2259 | error.msi |  |  ; again: none
+last error after success after an error (0): none
+last error after missing stream file (161): 3 fields | null | 1101 | no-such-file.bin | 2 ; again: none
+last error after import missing file (1627): 4 fields | null | 2215 | error.msi | no-such.idt |  ; again: none
+
+== a package that is open
+valid states, database handle: 6 0xdeadbeef
+open package: 0
+valid states before empty0  : 1609 0xdeadbeef
+valid states before empty4  : 1609 0xdeadbeef
+valid states before empty8  : 1609 0xdeadbeef
+valid states before empty16 : 1609 0xdeadbeef
+valid states before local0  : 1609 0xdeadbeef
+valid states before local1  : 1609 0xdeadbeef
+valid states before local4  : 1609 0xdeadbeef
+valid states before local8  : 1609 0xdeadbeef
+valid states before local16 : 1609 0xdeadbeef
+valid states before local24 : 1609 0xdeadbeef
+valid states before local32 : 1609 0xdeadbeef
+valid states before source0 : 1609 0xdeadbeef
+valid states before source8 : 1609 0xdeadbeef
+valid states before both0   : 1609 0xdeadbeef
+valid states before both1   : 1609 0xdeadbeef
+valid states before both8   : 1609 0xdeadbeef
+valid states before both24  : 1609 0xdeadbeef
+valid states before level0  : 1609 0xdeadbeef
+valid states before level9  : 1609 0xdeadbeef
+valid states before parentl : 1609 0xdeadbeef
+valid states before childb2 : 1609 0xdeadbeef
+valid states before childs0 : 1609 0xdeadbeef
+valid states before parente : 1609 0xdeadbeef
+valid states before childe0 : 1609 0xdeadbeef
+valid states before mixed   : 1609 0xdeadbeef
+verify disk space before: 0
+CostInitialize: 0
+valid states after it: 0 0xe
+FileCost: 0
+valid states after it: 0 0xe
+CostFinalize: 0
+valid states after it: 0 0xe
+valid states costed empty0  : 0 0x1e
+valid states costed empty4  : 0 0x1e
+valid states costed empty8  : 0 0x1c
+valid states costed empty16 : 0 0x1a
+valid states costed local0  : 0 0xe
+valid states costed local1  : 0 0xe
+valid states costed local4  : 0 0xe
+valid states costed local8  : 0 0xc
+valid states costed local16 : 0 0xa
+valid states costed local24 : 0 0x8
+valid states costed local32 : 0 0xe
+valid states costed source0 : 0 0x16
+valid states costed source8 : 0 0x14
+valid states costed both0   : 0 0x1e
+valid states costed both1   : 0 0x1e
+valid states costed both8   : 0 0x1c
+valid states costed both24  : 0 0x18
+valid states costed level0  : 0 0x1e
+valid states costed level9  : 0 0x1e
+valid states costed parentl : 0 0xe
+valid states costed childb2 : 0 0xe
+valid states costed childs0 : 0 0x16
+valid states costed parente : 0 0x1e
+valid states costed childe0 : 0 0xe
+valid states costed mixed   : 0 0x1e
+valid states unknown feature: 1606 0xdeadbeef
+valid states empty name: 1606 0xdeadbeef
+valid states no name: 87 0xdeadbeef
+valid states no handle: 6 0xdeadbeef
+parentl absent: 0
+valid states of its child: 0 0xe
+verify disk space costed: 0, no handle: 0x6
+
+== install
+commit a.msi: 0
+commit b.msi: 0
+commit u.msi: 0
+a: 0
+b: 0
+u: 0
+
+== clients of a component
+MsiEnumClients 0: 0 {5A0C1D12-3B77-4E0A-9C51-0D8E6F2A7B03}
+MsiEnumClients 1: 0 {5A0C1D10-3B77-4E0A-9C51-0D8E6F2A7B01}
+MsiEnumClients 2: 0 {5A0C1D11-3B77-4E0A-9C51-0D8E6F2A7B02}
+MsiEnumClients 3: 259 untouched
+clients shared, context 0, 0: 259
+clients shared, everyone, context 0, 0: 259
+clients shared, context 1, 0: 259
+clients shared, everyone, context 1, 0: 259
+clients shared, context 2, 0: 0 {5A0C1D12-3B77-4E0A-9C51-0D8E6F2A7B03} context 2 sid '<sid>' size fits
+clients shared, everyone, context 2, 0: 87
+clients shared, context 4, 0: 0 {5A0C1D10-3B77-4E0A-9C51-0D8E6F2A7B01} context 4 sid '' size fits
+clients shared, everyone, context 4, 0: 87
+clients shared, context 7, 0: 87
+clients shared, everyone, context 7, 0: 0 {5A0C1D12-3B77-4E0A-9C51-0D8E6F2A7B03} context 2 sid '<sid>' size fits
+clients shared, context 8, 0: 87
+clients shared, everyone, context 8, 0: 87
+clients shared, context 15, 0: 87
+clients shared, everyone, context 15, 0: 87
+clients shared, context 7, 0: 87
+clients shared, context 7, 1: 0 {5A0C1D12-3B77-4E0A-9C51-0D8E6F2A7B03} context 2 sid '<sid>' size fits
+clients shared, context 7, 2: 0 {5A0C1D10-3B77-4E0A-9C51-0D8E6F2A7B01} context 4 sid '' size fits
+clients shared, context 7, 3: 0 {5A0C1D11-3B77-4E0A-9C51-0D8E6F2A7B02} context 4 sid '' size fits
+clients shared, context 7, 4: 259
+clients shared, everyone, context 7, 0: 0 {5A0C1D12-3B77-4E0A-9C51-0D8E6F2A7B03} context 2 sid '<sid>' size fits
+clients shared, everyone, context 7, 1: 0 {5A0C1D10-3B77-4E0A-9C51-0D8E6F2A7B01} context 4 sid '' size fits
+clients shared, everyone, context 7, 2: 0 {5A0C1D11-3B77-4E0A-9C51-0D8E6F2A7B02} context 4 sid '' size fits
+clients shared, everyone, context 7, 3: 259
+clients shared, everyone, context 7, 4: 0 {5A0C1D12-3B77-4E0A-9C51-0D8E6F2A7B03} context 2 sid '<sid>' size fits
+clients own, context 4, 0: 87
+clients own, context 4, 1: 0 {5A0C1D10-3B77-4E0A-9C51-0D8E6F2A7B01} context 4 sid '' size fits
+clients own, context 4, 2: 259
+clients own from 1, context 4, 1: 0 {5A0C1D10-3B77-4E0A-9C51-0D8E6F2A7B01} context 4 sid '' size fits
+clients unknown, context 7, 0: 87
+clients unknown, context 7, 1: 259
+clients bad, context 7, 0: 87
+clients empty, context 7, 0: 87
+clients none, context 7, 0: 87
+clients system sid, context 7, 0: 0 {5A0C1D10-3B77-4E0A-9C51-0D8E6F2A7B01} context 2 sid 'S-1-5-18' size fits
+clients system sid, context 4, 0: 87
+clients bad sid, context 7, 0: 87
+clients empty sid, context 7, 0: 87
+clients, nothing to return: 87
+clients, sid without size: 87
+clients, only the size of the sid: 0 0
+clients, machine, size 0: 87 0
+clients, user, size 5: 234 not larger {5A0C1D12-3B77-4E0A-9C51-0D8E6F2A7B03}
+
+== elevated and usage
+elevated machine: 0 0x1
+elevated user: 0 0
+elevated unknown: 1605 0
+elevated bad: 87 0xdead
+elevated empty: 87 0xdead
+elevated none: 87 0xdead
+usage installed: 0 count 0 date 0
+use feature: 3
+usage used: 0 count 0x1 date today 0
+use feature: 3
+usage used twice: 0 count 0x2 date today 0
+usage user product: 0 count 0 date 0
+usage absent feature: 0 count 0 date 0
+usage unknown feature: 0 count 0 date 0
+usage empty feature: 0 count 0 date 0
+usage no feature: 87 count 0xdeadbeef date 0xdead
+usage unknown product: 1605 count 0xdeadbeef date 0xdead
+usage bad product: 87 count 0xdeadbeef date 0xdead
+usage no product: 87 count 0xdeadbeef date 0xdead
+usage, nothing to return: 0
+
+== sources, machine product
+  installed
+    net: [<dir>\] end 259
+    url: end 259
+    media: [1 DISK1;] end 259
+    LastUsedSource 0 [<dir>\] ;    LastUsedType 0 [n] ;    PackageName 0 [a.msi] ;    MediaPackagePath 0 [] ;    DiskPrompt 0 []
+  filled: 0
+    net: [<dir>\] [C:\one\] [C:\two\] [C:\three\] end 259
+    url: [http://one.invalid/] [http://two.invalid/] end 259
+    media: [1 DISK1;] [7 LABEL7;prompt 7] [8 LABEL8;prompt 8] end 259
+    LastUsedSource 0 [<dir>\] ;    LastUsedType 0 [n] ;    PackageName 0 [a.msi] ;    MediaPackagePath 0 [] ;    DiskPrompt 0 []
+  clear source C:\nosuch\, sid NULL, context 4, options 0x1: 0
+  clear source C:\TWO\, sid NULL, context 4, options 0x1: 0
+    net: [<dir>\] [C:\one\] [C:\three\] end 259
+    url: [http://one.invalid/] [http://two.invalid/] end 259
+    media: [1 DISK1;] [7 LABEL7;prompt 7] [8 LABEL8;prompt 8] end 259
+    LastUsedSource 0 [<dir>\] ;    LastUsedType 0 [n] ;    PackageName 0 [a.msi] ;    MediaPackagePath 0 [] ;    DiskPrompt 0 []
+  clear source C:\one, sid NULL, context 4, options 0x1: 0
+  clear source http://two.invalid, sid NULL, context 4, options 0x2: 0
+  clear source http://one.invalid/, sid NULL, context 4, options 0x1: 0
+    net: [<dir>\] [C:\three\] end 259
+    url: [http://one.invalid/] end 259
+    media: [1 DISK1;] [7 LABEL7;prompt 7] [8 LABEL8;prompt 8] end 259
+    LastUsedSource 0 [<dir>\] ;    LastUsedType 0 [n] ;    PackageName 0 [a.msi] ;    MediaPackagePath 0 [] ;    DiskPrompt 0 []
+  clear source C:\three\, sid NULL, context 4, options 0: 87
+  clear source 7, sid NULL, context 4, options 0x4: 87
+  clear source C:\three\, sid NULL, context 4, options 0x3: 87
+  clear source null, sid NULL, context 4, options 0x1: 87
+  clear source , sid NULL, context 4, options 0x1: 87
+  clear source C:\three\, sid NULL, context 2, options 0x1: 1605
+  clear source C:\three\, sid "S-1-5-18", context 4, options 0x1: 87
+  clear source C:\three\, sid EVERYONE, context 4, options 0x1: 87
+  clear source C:\three\, sid NULL, context 0, options 0x1: 87
+  clear source C:\three\, sid NULL, context 7, options 0x1: 87
+  clear source C:\three\, sid NULL, context 4, options 0x1: 1605
+  clear source C:\three\, sid NULL, context 4, options 0x1: 87
+  clear source C:\three\, sid NULL, context 4, options 0x1: 87
+    net: [<dir>\] [C:\three\] end 259
+    url: [http://one.invalid/] end 259
+    media: [1 DISK1;] [7 LABEL7;prompt 7] [8 LABEL8;prompt 8] end 259
+    LastUsedSource 0 [<dir>\] ;    LastUsedType 0 [n] ;    PackageName 0 [a.msi] ;    MediaPackagePath 0 [] ;    DiskPrompt 0 []
+  clear disk 7: 0
+  clear disk 7 again: 0
+  clear disk 0: 0
+  clear disk of unknown product: 1605
+  clear disk, options 1: 87
+    net: [<dir>\] [C:\three\] end 259
+    url: [http://one.invalid/] end 259
+    media: [1 DISK1;] [8 LABEL8;prompt 8] end 259
+    LastUsedSource 0 [<dir>\] ;    LastUsedType 0 [n] ;    PackageName 0 [a.msi] ;    MediaPackagePath 0 [] ;    DiskPrompt 0 []
+  clear source <dir>\, sid NULL, context 4, options 0x1: 0
+    net: [C:\three\] end 259
+    url: [http://one.invalid/] end 259
+    media: [1 DISK1;] [8 LABEL8;prompt 8] end 259
+    LastUsedSource 0 [] ;    LastUsedType 0 [] ;    PackageName 0 [a.msi] ;    MediaPackagePath 0 [] ;    DiskPrompt 0 []
+  force resolution: 0
+  force, reserved 1: 87
+  force, unknown product: 1605
+  force, bad product: 87
+  force, no product: 87
+    net: [C:\three\] end 259
+    url: [http://one.invalid/] end 259
+    media: [1 DISK1;] [8 LABEL8;prompt 8] end 259
+    LastUsedSource 0 [] ;    LastUsedType 0 [] ;    PackageName 0 [a.msi] ;    MediaPackagePath 0 [] ;    DiskPrompt 0 []
+  last used source set: 0
+  force ex: 0
+  force ex, options 1: 0
+  force ex, other context: 1605
+  force ex, unknown: 1605
+    net: [C:\three\] end 259
+    url: [http://one.invalid/] end 259
+    media: [1 DISK1;] [8 LABEL8;prompt 8] end 259
+    LastUsedSource 0 [] ;    LastUsedType 0 [] ;    PackageName 0 [a.msi] ;    MediaPackagePath 0 [] ;    DiskPrompt 0 []
+  filled: 0
+  clear all ex, options 0: 87
+    net: [C:\three\] [C:\one\] [C:\two\] end 259
+    url: [http://one.invalid/] [http://two.invalid/] end 259
+    media: [1 DISK1;] [8 LABEL8;prompt 8] [7 LABEL7;prompt 7] end 259
+    LastUsedSource 0 [] ;    LastUsedType 0 [] ;    PackageName 0 [a.msi] ;    MediaPackagePath 0 [] ;    DiskPrompt 0 []
+  filled: 0
+  clear all ex, options 0x1: 0
+    net: end 259
+    url: [http://one.invalid/] [http://two.invalid/] end 259
+    media: [1 DISK1;] [8 LABEL8;prompt 8] [7 LABEL7;prompt 7] end 259
+    LastUsedSource 0 [] ;    LastUsedType 0 [] ;    PackageName 0 [a.msi] ;    MediaPackagePath 0 [] ;    DiskPrompt 0 []
+  filled: 0
+  clear all ex, options 0x2: 0
+    net: [C:\one\] [C:\two\] [C:\three\] end 259
+    url: end 259
+    media: [1 DISK1;] [8 LABEL8;prompt 8] [7 LABEL7;prompt 7] end 259
+    LastUsedSource 0 [] ;    LastUsedType 0 [] ;    PackageName 0 [a.msi] ;    MediaPackagePath 0 [] ;    DiskPrompt 0 []
+  filled: 0
+  clear all ex, options 0x4: 0
+    net: [C:\one\] [C:\two\] [C:\three\] end 259
+    url: [http://one.invalid/] [http://two.invalid/] end 259
+    media: end 259
+    LastUsedSource 0 [] ;    LastUsedType 0 [] ;    PackageName 0 [a.msi] ;    MediaPackagePath 0 [] ;    DiskPrompt 0 []
+  filled: 0
+  clear all ex, options 0x3: 87
+    net: [C:\one\] [C:\two\] [C:\three\] end 259
+    url: [http://one.invalid/] [http://two.invalid/] end 259
+    media: [7 LABEL7;prompt 7] [8 LABEL8;prompt 8] end 259
+    LastUsedSource 0 [] ;    LastUsedType 0 [] ;    PackageName 0 [a.msi] ;    MediaPackagePath 0 [] ;    DiskPrompt 0 []
+  filled: 0
+  clear all ex, options 0x7: 87
+    net: [C:\one\] [C:\two\] [C:\three\] end 259
+    url: [http://one.invalid/] [http://two.invalid/] end 259
+    media: [7 LABEL7;prompt 7] [8 LABEL8;prompt 8] end 259
+    LastUsedSource 0 [] ;    LastUsedType 0 [] ;    PackageName 0 [a.msi] ;    MediaPackagePath 0 [] ;    DiskPrompt 0 []
+  filled: 0
+  clear all ex, options 0x8: 87
+    net: [C:\one\] [C:\two\] [C:\three\] end 259
+    url: [http://one.invalid/] [http://two.invalid/] end 259
+    media: [7 LABEL7;prompt 7] [8 LABEL8;prompt 8] end 259
+    LastUsedSource 0 [] ;    LastUsedType 0 [] ;    PackageName 0 [a.msi] ;    MediaPackagePath 0 [] ;    DiskPrompt 0 []
+  filled: 0
+  clear all ex, options 0x40000001: 1647
+    net: [C:\one\] [C:\two\] [C:\three\] end 259
+    url: [http://one.invalid/] [http://two.invalid/] end 259
+    media: [7 LABEL7;prompt 7] [8 LABEL8;prompt 8] end 259
+    LastUsedSource 0 [] ;    LastUsedType 0 [] ;    PackageName 0 [a.msi] ;    MediaPackagePath 0 [] ;    DiskPrompt 0 []
+  clear all ex, other context: 1605
+  clear all ex, system sid: 87
+  clear all ex, unknown: 1605
+  clear all ex, bad: 87
+  clear all ex, none: 87
+  filled: 0
+  clear all, reserved 1: 87
+  clear all, user 'nosuchuser': 2202
+  clear all, unknown: 1605
+  clear all, bad: 87
+  clear all, none: 87
+    net: [C:\one\] [C:\two\] [C:\three\] end 259
+    url: [http://one.invalid/] [http://two.invalid/] end 259
+    media: [7 LABEL7;prompt 7] [8 LABEL8;prompt 8] end 259
+    LastUsedSource 0 [] ;    LastUsedType 0 [] ;    PackageName 0 [a.msi] ;    MediaPackagePath 0 [] ;    DiskPrompt 0 []
+  clear all: 0
+    net: end 259
+    url: [http://one.invalid/] [http://two.invalid/] end 259
+    media: [7 LABEL7;prompt 7] [8 LABEL8;prompt 8] end 259
+    LastUsedSource 0 [] ;    LastUsedType 0 [] ;    PackageName 0 [a.msi] ;    MediaPackagePath 0 [] ;    DiskPrompt 0 []
+  clear all again: 0
+  add after clear all: 0
+    net: [C:\one\] end 259
+    url: [http://one.invalid/] [http://two.invalid/] end 259
+    media: [7 LABEL7;prompt 7] [8 LABEL8;prompt 8] end 259
+    LastUsedSource 0 [] ;    LastUsedType 0 [] ;    PackageName 0 [a.msi] ;    MediaPackagePath 0 [] ;    DiskPrompt 0 []
+
+== sources, user product
+  installed
+    net: [<dir>\] end 259
+    url: end 259
+    media: [1 DISK1;] end 259
+    LastUsedSource 0 [<dir>\] ;    LastUsedType 0 [n] ;    PackageName 0 [u.msi] ;    MediaPackagePath 0 [] ;    DiskPrompt 0 []
+  filled: 0
+    net: [<dir>\] [C:\one\] [C:\two\] [C:\three\] end 259
+    url: [http://one.invalid/] [http://two.invalid/] end 259
+    media: [1 DISK1;] [7 LABEL7;prompt 7] [8 LABEL8;prompt 8] end 259
+    LastUsedSource 0 [<dir>\] ;    LastUsedType 0 [n] ;    PackageName 0 [u.msi] ;    MediaPackagePath 0 [] ;    DiskPrompt 0 []
+  clear source C:\nosuch\, sid NULL, context 2, options 0x1: 0
+  clear source C:\TWO\, sid NULL, context 2, options 0x1: 0
+    net: [<dir>\] [C:\one\] [C:\three\] end 259
+    url: [http://one.invalid/] [http://two.invalid/] end 259
+    media: [1 DISK1;] [7 LABEL7;prompt 7] [8 LABEL8;prompt 8] end 259
+    LastUsedSource 0 [<dir>\] ;    LastUsedType 0 [n] ;    PackageName 0 [u.msi] ;    MediaPackagePath 0 [] ;    DiskPrompt 0 []
+  clear source C:\one, sid NULL, context 2, options 0x1: 0
+  clear source http://two.invalid, sid NULL, context 2, options 0x2: 0
+  clear source http://one.invalid/, sid NULL, context 2, options 0x1: 0
+    net: [<dir>\] [C:\three\] end 259
+    url: [http://one.invalid/] end 259
+    media: [1 DISK1;] [7 LABEL7;prompt 7] [8 LABEL8;prompt 8] end 259
+    LastUsedSource 0 [<dir>\] ;    LastUsedType 0 [n] ;    PackageName 0 [u.msi] ;    MediaPackagePath 0 [] ;    DiskPrompt 0 []
+  clear source C:\three\, sid NULL, context 2, options 0: 87
+  clear source 7, sid NULL, context 2, options 0x4: 87
+  clear source C:\three\, sid NULL, context 2, options 0x3: 87
+  clear source null, sid NULL, context 2, options 0x1: 87
+  clear source , sid NULL, context 2, options 0x1: 87
+  clear source C:\three\, sid NULL, context 4, options 0x1: 1605
+  clear source C:\three\, sid "S-1-5-18", context 2, options 0x1: 87
+  clear source C:\three\, sid EVERYONE, context 2, options 0x1: 87
+  clear source C:\three\, sid NULL, context 0, options 0x1: 87
+  clear source C:\three\, sid NULL, context 7, options 0x1: 87
+  clear source C:\three\, sid NULL, context 2, options 0x1: 1605
+  clear source C:\three\, sid NULL, context 2, options 0x1: 87
+  clear source C:\three\, sid NULL, context 2, options 0x1: 87
+    net: [<dir>\] [C:\three\] end 259
+    url: [http://one.invalid/] end 259
+    media: [1 DISK1;] [7 LABEL7;prompt 7] [8 LABEL8;prompt 8] end 259
+    LastUsedSource 0 [<dir>\] ;    LastUsedType 0 [n] ;    PackageName 0 [u.msi] ;    MediaPackagePath 0 [] ;    DiskPrompt 0 []
+  clear disk 7: 0
+  clear disk 7 again: 0
+  clear disk 0: 0
+  clear disk of unknown product: 1605
+  clear disk, options 1: 87
+    net: [<dir>\] [C:\three\] end 259
+    url: [http://one.invalid/] end 259
+    media: [1 DISK1;] [8 LABEL8;prompt 8] end 259
+    LastUsedSource 0 [<dir>\] ;    LastUsedType 0 [n] ;    PackageName 0 [u.msi] ;    MediaPackagePath 0 [] ;    DiskPrompt 0 []
+  clear source <dir>\, sid NULL, context 2, options 0x1: 0
+    net: [C:\three\] end 259
+    url: [http://one.invalid/] end 259
+    media: [1 DISK1;] [8 LABEL8;prompt 8] end 259
+    LastUsedSource 0 [] ;    LastUsedType 0 [] ;    PackageName 0 [u.msi] ;    MediaPackagePath 0 [] ;    DiskPrompt 0 []
+  force resolution: 1605
+  force, reserved 1: 87
+  force, unknown product: 1605
+  force, bad product: 87
+  force, no product: 87
+    net: [C:\three\] end 259
+    url: [http://one.invalid/] end 259
+    media: [1 DISK1;] [8 LABEL8;prompt 8] end 259
+    LastUsedSource 0 [] ;    LastUsedType 0 [] ;    PackageName 0 [u.msi] ;    MediaPackagePath 0 [] ;    DiskPrompt 0 []
+  last used source set: 0
+  force ex: 0
+  force ex, options 1: 0
+  force ex, other context: 1605
+  force ex, unknown: 1605
+    net: [C:\three\] end 259
+    url: [http://one.invalid/] end 259
+    media: [1 DISK1;] [8 LABEL8;prompt 8] end 259
+    LastUsedSource 0 [] ;    LastUsedType 0 [] ;    PackageName 0 [u.msi] ;    MediaPackagePath 0 [] ;    DiskPrompt 0 []
+  filled: 0
+  clear all ex, options 0: 87
+    net: [C:\three\] [C:\one\] [C:\two\] end 259
+    url: [http://one.invalid/] [http://two.invalid/] end 259
+    media: [1 DISK1;] [8 LABEL8;prompt 8] [7 LABEL7;prompt 7] end 259
+    LastUsedSource 0 [] ;    LastUsedType 0 [] ;    PackageName 0 [u.msi] ;    MediaPackagePath 0 [] ;    DiskPrompt 0 []
+  filled: 0
+  clear all ex, options 0x1: 0
+    net: end 259
+    url: [http://one.invalid/] [http://two.invalid/] end 259
+    media: [1 DISK1;] [8 LABEL8;prompt 8] [7 LABEL7;prompt 7] end 259
+    LastUsedSource 0 [] ;    LastUsedType 0 [] ;    PackageName 0 [u.msi] ;    MediaPackagePath 0 [] ;    DiskPrompt 0 []
+  filled: 0
+  clear all ex, options 0x2: 0
+    net: [C:\one\] [C:\two\] [C:\three\] end 259
+    url: end 259
+    media: [1 DISK1;] [8 LABEL8;prompt 8] [7 LABEL7;prompt 7] end 259
+    LastUsedSource 0 [] ;    LastUsedType 0 [] ;    PackageName 0 [u.msi] ;    MediaPackagePath 0 [] ;    DiskPrompt 0 []
+  filled: 0
+  clear all ex, options 0x4: 0
+    net: [C:\one\] [C:\two\] [C:\three\] end 259
+    url: [http://one.invalid/] [http://two.invalid/] end 259
+    media: end 259
+    LastUsedSource 0 [] ;    LastUsedType 0 [] ;    PackageName 0 [u.msi] ;    MediaPackagePath 0 [] ;    DiskPrompt 0 []
+  filled: 0
+  clear all ex, options 0x3: 87
+    net: [C:\one\] [C:\two\] [C:\three\] end 259
+    url: [http://one.invalid/] [http://two.invalid/] end 259
+    media: [7 LABEL7;prompt 7] [8 LABEL8;prompt 8] end 259
+    LastUsedSource 0 [] ;    LastUsedType 0 [] ;    PackageName 0 [u.msi] ;    MediaPackagePath 0 [] ;    DiskPrompt 0 []
+  filled: 0
+  clear all ex, options 0x7: 87
+    net: [C:\one\] [C:\two\] [C:\three\] end 259
+    url: [http://one.invalid/] [http://two.invalid/] end 259
+    media: [7 LABEL7;prompt 7] [8 LABEL8;prompt 8] end 259
+    LastUsedSource 0 [] ;    LastUsedType 0 [] ;    PackageName 0 [u.msi] ;    MediaPackagePath 0 [] ;    DiskPrompt 0 []
+  filled: 0
+  clear all ex, options 0x8: 87
+    net: [C:\one\] [C:\two\] [C:\three\] end 259
+    url: [http://one.invalid/] [http://two.invalid/] end 259
+    media: [7 LABEL7;prompt 7] [8 LABEL8;prompt 8] end 259
+    LastUsedSource 0 [] ;    LastUsedType 0 [] ;    PackageName 0 [u.msi] ;    MediaPackagePath 0 [] ;    DiskPrompt 0 []
+  filled: 0
+  clear all ex, options 0x40000001: 1647
+    net: [C:\one\] [C:\two\] [C:\three\] end 259
+    url: [http://one.invalid/] [http://two.invalid/] end 259
+    media: [7 LABEL7;prompt 7] [8 LABEL8;prompt 8] end 259
+    LastUsedSource 0 [] ;    LastUsedType 0 [] ;    PackageName 0 [u.msi] ;    MediaPackagePath 0 [] ;    DiskPrompt 0 []
+  clear all ex, other context: 1605
+  clear all ex, system sid: 87
+  clear all ex, unknown: 1605
+  clear all ex, bad: 87
+  clear all ex, none: 87
+  filled: 0
+  clear all, reserved 1: 87
+  clear all, user 'nosuchuser': 2202
+  clear all, unknown: 1605
+  clear all, bad: 87
+  clear all, none: 87
+    net: [C:\one\] [C:\two\] [C:\three\] end 259
+    url: [http://one.invalid/] [http://two.invalid/] end 259
+    media: [7 LABEL7;prompt 7] [8 LABEL8;prompt 8] end 259
+    LastUsedSource 0 [] ;    LastUsedType 0 [] ;    PackageName 0 [u.msi] ;    MediaPackagePath 0 [] ;    DiskPrompt 0 []
+  clear all: 1605
+    net: [C:\one\] [C:\two\] [C:\three\] end 259
+    url: [http://one.invalid/] [http://two.invalid/] end 259
+    media: [7 LABEL7;prompt 7] [8 LABEL8;prompt 8] end 259
+    LastUsedSource 0 [] ;    LastUsedType 0 [] ;    PackageName 0 [u.msi] ;    MediaPackagePath 0 [] ;    DiskPrompt 0 []
+  clear all again: 1605
+  add after clear all: 0
+    net: [C:\one\] [C:\two\] [C:\three\] end 259
+    url: [http://one.invalid/] [http://two.invalid/] end 259
+    media: [7 LABEL7;prompt 7] [8 LABEL8;prompt 8] end 259
+    LastUsedSource 0 [] ;    LastUsedType 0 [] ;    PackageName 0 [u.msi] ;    MediaPackagePath 0 [] ;    DiskPrompt 0 []
+
+== end
+removed 0: 0, state -1
+removed 1: 0, state -1
+removed 2: 0, state -1
+done
