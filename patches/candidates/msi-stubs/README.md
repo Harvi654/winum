@@ -1,7 +1,7 @@
 # Functions of msi.dll that did nothing
 
 AI-assisted (Claude), original code, LGPL-2.1-or-later. **Candidate only**: `patches/series` is unchanged. Written on 2026-12-29 against
-Wine 11.23 with the series of winum-11.23-2, at the maintainer's request, as the first part of the list in a static audit of `msi.dll`.
+Wine 11.23 with the series of winum-11.23-2, at the maintainer's request, as the first two parts of the list in a static audit of `msi.dll`.
 Measurements, the state of the whole list and what still differs from Windows: `docs/wine-repro/msi-stubs/`.
 
 No program is known to fail because of these functions yet, except that the log of the SOLIDWORKS setup has the message about the type of an
@@ -20,16 +20,24 @@ They come after `msi-related-products` and `msi-enum-components-speed`.
 | `msi-provide-component` | `MsiProvideComponent` failed in every mode but one |
 | `msi-source-list` | sources were not removed although the function reported success; new ones came twice and in the wrong order |
 | `msi-feature-valid-states` | every feature could only be installed locally |
-| `msi-verify-disk-space` | the function did not exist, a program that imports it ended when it called it |
+| `msi-verify-disk-space` | the function did not exist, a program that imports a program that imports it ended when it called it |
+| `msi-file-costs` | `MsiGetFeatureCost` returned 0, or crashed for the parents; the space that existing files take was not known |
+| `msi-out-of-disk-space` | an installation started on a disk that is too small, and failed in the middle |
+| `msi-database-arguments` | a crash in `MsiDatabaseExport` and `MsiDatabaseMerge`, a query that never came back |
+| `msi-last-error-record` | there was never a last error; a missing or damaged file had another result than on Windows |
 
 The tests of `msi-product-elevated`, `msi-feature-usage`, `msi-provide-component` and `msi-source-list` need the package from `msi-enum-clients`.
-`msi-provide-component` needs the code of `msi-feature-usage`.
+`msi-provide-component` needs the code of `msi-feature-usage`, `msi-out-of-disk-space` that of `msi-file-costs`.
 
 ## What a review should look at
 
 - `msi-where-types` is the change that other programs can notice: a wrong query now fails when it is opened, as on Windows, where it only found
   nothing before. A custom action or a setup that never checks the result behaves as before. One query of Wine itself was wrong
   (custom actions of type 19); the others were read and compare the right types.
+- `msi-out-of-disk-space` can stop an installation that went on before. The space comes from the sizes in the package, as on Windows. A folder that is
+  a link to another disk is looked at on its own, because prefixes are often set up that way.
+- `msi-last-error-record` changes results: 110, 1631, 1619, 1624 and 161 for files where Wine had 1627 or the error of the system. Setups that only
+  look for success do not notice. It is the largest patch; the reader for wrong statements only runs after the parser gave up.
 - `msi-provide-component` can start an installation or a repair now.
 - `msi-enum-clients` does not copy the state that Windows keeps for each thread; the reason is in the patch.
 - The change of `MsiConfigureFeature` in `msi-provide-component` is a fault of its own, but the test needs both.
@@ -38,15 +46,16 @@ The tests of `msi-product-elevated`, `msi-feature-usage`, `msi-provide-component
 
 | Check | winum-11.23-2 with the earlier msi candidates | with these patches |
 | --- | --- | --- |
-| suite `db` | crash after 12 failures | 0 failures, 20540 tests |
-| suite `msi` | crash after 52 failures | 0 failures, 4980 tests |
-| suite `package` | 40 failures | 0 failures, 5038 tests |
+| suite `db` | crash after 12 failures | 0 failures, 22321 tests |
+| suite `msi` | crash after 52 failures | 0 failures, 4979 tests |
+| suite `package` | 40 failures, with the last four tests a crash | 0 failures, 5887 tests |
 
-All failures before are in the new tests. **L2:** paired run in a container (Ubuntu 24.04, software only, no display needed), x86_64 and i386, every
-suite with its own prefix: `action`, `automation`, `db`, `format`, `install`, `msi`, `package`, `patch`, `record`, `source`, `suminfo`
-have 0 failures with the patches and the same number of todos as without them.
+All failures before are in the new tests. With only the first eight patches `db` never ends and `package` crashes after 56 failures. **L2:** paired run in a container (Ubuntu 24.04, software only, no display needed), x86_64 and i386, every
+suite with its own prefix: `action`, `automation`, `costing`, `db`, `format`, `install`, `msi`, `package`, `patch`, `record`, `source`, `suminfo`
+have 0 failures with the patches. The todos are the same as without them, less one in `install` that `msi-file-costs` makes pass (a cost in
+`custom.c`), and one more in `db` for the query with a minus.
 
-**Windows 11, online clone** (10.0.26300.10251, 2026-12-29): the new tests pass, **902 checks, 0 failures**, 64 and 32 bits.
+**Windows 11, online clone** (10.0.26300.10251, 2026-12-29): the new tests pass, **3412 checks, 0 failures**, 64 and 32 bits.
 
 The patches apply to the official source after the series and the earlier candidates with `--fuzz=0`. Each patch builds on
 its own, on top of the ones before it.
