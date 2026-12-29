@@ -1,0 +1,59 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] msi: Keep an upgrade code that other products still use.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted
+upstream.
+
+Removing a product deletes its value from the upgrade code and the key when
+no value is left. Wine asked RegQueryInfoKeyW for the longest class name
+of the subkeys instead of the number of values, one argument too early.
+That was always 0, so the key went away and with it the other products
+that have the same upgrade code.
+
+Seen while the two patches before this one were tested. On Windows the
+other product is still found (measured 2026-12-28).
+
+--- a/dlls/msi/action.c
++++ b/dlls/msi/action.c
+@@ -5259,21 +5259,21 @@ static void remove_product_upgrade_code( MSIPACKAGE *package )
+     if (!MSIREG_OpenUpgradeCodesKey( code, &hkey, FALSE ))
+     {
+         RegDeleteValueW( hkey, product );
+-        res = RegQueryInfoKeyW( hkey, NULL, NULL, NULL, NULL, NULL, &count, NULL, NULL, NULL, NULL, NULL );
++        res = RegQueryInfoKeyW( hkey, NULL, NULL, NULL, NULL, NULL, NULL, &count, NULL, NULL, NULL, NULL );
+         RegCloseKey( hkey );
+         if (!res && !count) MSIREG_DeleteUpgradeCodesKey( code );
+     }
+     if (!MSIREG_OpenUserUpgradeCodesKey( code, &hkey, FALSE ))
+     {
+         RegDeleteValueW( hkey, product );
+-        res = RegQueryInfoKeyW( hkey, NULL, NULL, NULL, NULL, NULL, &count, NULL, NULL, NULL, NULL, NULL );
++        res = RegQueryInfoKeyW( hkey, NULL, NULL, NULL, NULL, NULL, NULL, &count, NULL, NULL, NULL, NULL );
+         RegCloseKey( hkey );
+         if (!res && !count) MSIREG_DeleteUserUpgradeCodesKey( code );
+     }
+     if (!MSIREG_OpenClassesUpgradeCodesKey( code, &hkey, FALSE ))
+     {
+         RegDeleteValueW( hkey, product );
+-        res = RegQueryInfoKeyW( hkey, NULL, NULL, NULL, NULL, NULL, &count, NULL, NULL, NULL, NULL, NULL );
++        res = RegQueryInfoKeyW( hkey, NULL, NULL, NULL, NULL, NULL, NULL, &count, NULL, NULL, NULL, NULL );
+         RegCloseKey( hkey );
+         if (!res && !count) MSIREG_DeleteClassesUpgradeCodesKey( code );
+     }
+--- a/dlls/msi/tests/action.c
++++ b/dlls/msi/tests/action.c
+@@ -6029,10 +6029,14 @@ static void test_related_products(void)
+     }
+ 
+ done:
++    /* the other products with the upgrade code stay registered */
+     for (i = 0; i < installed; i++)
+     {
+         r = MsiInstallProductA(related_products[i].file, "REMOVE=ALL");
+         ok(r == ERROR_SUCCESS, "%s: got %u\n", related_products[i].file, r);
++        if (installed < ARRAY_SIZE(related_products)) continue;
++        found = find_related_products("33.0.0", "", 0);
++        ok(found == (0xf & ~((2u << i) - 1)), "%u removed: got %#x\n", i + 1, found);
+     }
+     for (i = 0; i < ARRAY_SIZE(related_products); i++) DeleteFileA(related_products[i].file);
+     ok(!delete_pf("msitest\\product.txt", TRUE), "file not removed\n");
