@@ -179,6 +179,8 @@ static void test_where_types(void)
 #define NET (MSICODE_PRODUCT | MSISOURCETYPE_NETWORK)
 #define URL (MSICODE_PRODUCT | MSISOURCETYPE_URL)
 
+static char *change_sid;
+
 static void check_source_list(unsigned int line, DWORD type, const char *expect)
 {
     char list[512] = "", source[MAX_PATH];
@@ -188,7 +190,7 @@ static void check_source_list(unsigned int line, DWORD type, const char *expect)
     for (i = 0; i < 20; i++)
     {
         size = sizeof(source);
-        r = MsiSourceListEnumSourcesA(CHANGE_PRODUCT, NULL, MSIINSTALLCONTEXT_USERUNMANAGED, type, i, source, &size);
+        r = MsiSourceListEnumSourcesA(CHANGE_PRODUCT, change_sid, MSIINSTALLCONTEXT_USERUNMANAGED, type, i, source, &size);
         if (r) break;
         sprintf(list + strlen(list), "%s|", source);
     }
@@ -213,12 +215,12 @@ static void check_last_used(unsigned int line, const char *expect)
 
 static UINT add_source(DWORD type, const char *source, DWORD index)
 {
-    return MsiSourceListAddSourceExA(CHANGE_PRODUCT, NULL, MSIINSTALLCONTEXT_USERUNMANAGED, type, source, index);
+    return MsiSourceListAddSourceExA(CHANGE_PRODUCT, change_sid, MSIINSTALLCONTEXT_USERUNMANAGED, type, source, index);
 }
 
 static UINT clear_source(DWORD type, const char *source)
 {
-    return MsiSourceListClearSourceA(CHANGE_PRODUCT, NULL, MSIINSTALLCONTEXT_USERUNMANAGED, type, source);
+    return MsiSourceListClearSourceA(CHANGE_PRODUCT, change_sid, MSIINSTALLCONTEXT_USERUNMANAGED, type, source);
 }
 
 static void test_change_source_list(void)
@@ -252,10 +254,19 @@ static void test_change_source_list(void)
     };
     HMODULE msi = GetModuleHandleA("msi.dll");
     char name[256], label[32], prompt[32];
+    char buffer[sizeof(TOKEN_USER) + SECURITY_MAX_SID_SIZE];
+    HANDLE token;
     HKEY key, list;
     DWORD i, size, size2, disk;
     LONG res;
     UINT r;
+
+    /* without its sid Windows does not find a product that was not installed */
+    OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &token);
+    size = sizeof(buffer);
+    GetTokenInformation(token, TokenUser, buffer, size, &size);
+    CloseHandle(token);
+    ConvertSidToStringSidA(((TOKEN_USER *)buffer)->User.Sid, &change_sid);
 
     pMsiSourceListClearMediaDiskA = (void *)GetProcAddress(msi, "MsiSourceListClearMediaDiskA");
     pMsiSourceListForceResolutionExA = (void *)GetProcAddress(msi, "MsiSourceListForceResolutionExA");
@@ -305,7 +316,7 @@ static void test_change_source_list(void)
     r = add_source(NET, "C:\\TWO", 0);
     ok(r == ERROR_SUCCESS, "got %u\n", r);
     check_source_list(__LINE__, NET, "C:\\one\\|C:\\two\\|C:\\new\\|C:\\three\\|C:\\four\\|");
-    r = MsiSourceListSetInfoA(CHANGE_PRODUCT, NULL, user, NET, INSTALLPROPERTY_LASTUSEDSOURCEA, "C:\\two");
+    r = MsiSourceListSetInfoA(CHANGE_PRODUCT, change_sid, user, NET, INSTALLPROPERTY_LASTUSEDSOURCEA, "C:\\two");
     ok(r == ERROR_SUCCESS, "got %u\n", r);
     r = add_source(NET, "C:\\two\\", 4);
     ok(r == ERROR_SUCCESS, "got %u\n", r);
@@ -320,7 +331,7 @@ static void test_change_source_list(void)
     r = clear_source(NET, "C:\\NEW\\");
     ok(r == ERROR_SUCCESS, "got %u\n", r);
     check_source_list(__LINE__, NET, "C:\\two\\|C:\\one\\|C:\\three\\|C:\\four\\|");
-    r = MsiSourceListSetInfoA(CHANGE_PRODUCT, NULL, user, NET, INSTALLPROPERTY_LASTUSEDSOURCEA, "C:\\three\\");
+    r = MsiSourceListSetInfoA(CHANGE_PRODUCT, change_sid, user, NET, INSTALLPROPERTY_LASTUSEDSOURCEA, "C:\\three\\");
     ok(r == ERROR_SUCCESS, "got %u\n", r);
     check_last_used(__LINE__, "n;3;C:\\three\\");
     r = clear_source(NET, "C:\\one");
@@ -333,7 +344,7 @@ static void test_change_source_list(void)
     check_source_list(__LINE__, URL, "http://one.invalid/|http://two.invalid/|");
 
     /* the source that was used last */
-    r = MsiSourceListSetInfoA(CHANGE_PRODUCT, NULL, user, URL, INSTALLPROPERTY_LASTUSEDSOURCEA, "http://one.invalid/");
+    r = MsiSourceListSetInfoA(CHANGE_PRODUCT, change_sid, user, URL, INSTALLPROPERTY_LASTUSEDSOURCEA, "http://one.invalid/");
     ok(r == ERROR_SUCCESS, "got %u\n", r);
     check_last_used(__LINE__, "u;1;http://one.invalid/");
     r = MsiSourceListForceResolutionA(CHANGE_PRODUCT, NULL, 1);
@@ -353,48 +364,48 @@ static void test_change_source_list(void)
 
     if (pMsiSourceListForceResolutionExA)
     {
-        r = MsiSourceListSetInfoA(CHANGE_PRODUCT, NULL, user, NET, INSTALLPROPERTY_LASTUSEDSOURCEA, "C:\\two\\");
+        r = MsiSourceListSetInfoA(CHANGE_PRODUCT, change_sid, user, NET, INSTALLPROPERTY_LASTUSEDSOURCEA, "C:\\two\\");
         ok(r == ERROR_SUCCESS, "got %u\n", r);
         check_last_used(__LINE__, "n;1;C:\\two\\");
         r = pMsiSourceListForceResolutionExA(CHANGE_PRODUCT, NULL, MSIINSTALLCONTEXT_MACHINE, MSICODE_PRODUCT);
         ok(r == ERROR_UNKNOWN_PRODUCT, "got %u\n", r);
-        r = pMsiSourceListForceResolutionExA(CHANGE_PRODUCT, NULL, user, MSICODE_PRODUCT);
+        r = pMsiSourceListForceResolutionExA(CHANGE_PRODUCT, change_sid, user, MSICODE_PRODUCT);
         ok(r == ERROR_SUCCESS, "got %u\n", r);
         check_last_used(__LINE__, "none");
     }
     else win_skip("MsiSourceListForceResolutionExA is not available\n");
 
     /* disks */
-    r = MsiSourceListAddMediaDiskA(CHANGE_PRODUCT, NULL, user, MSICODE_PRODUCT, 1, "one", "prompt one");
+    r = MsiSourceListAddMediaDiskA(CHANGE_PRODUCT, change_sid, user, MSICODE_PRODUCT, 1, "one", "prompt one");
     ok(r == ERROR_SUCCESS, "got %u\n", r);
-    r = MsiSourceListAddMediaDiskA(CHANGE_PRODUCT, NULL, user, MSICODE_PRODUCT, 7, "seven", "prompt seven");
+    r = MsiSourceListAddMediaDiskA(CHANGE_PRODUCT, change_sid, user, MSICODE_PRODUCT, 7, "seven", "prompt seven");
     ok(r == ERROR_SUCCESS, "got %u\n", r);
     if (pMsiSourceListClearMediaDiskA)
     {
-        r = pMsiSourceListClearMediaDiskA(CHANGE_PRODUCT, NULL, user, MSICODE_PRODUCT | MSISOURCETYPE_NETWORK, 7);
+        r = pMsiSourceListClearMediaDiskA(CHANGE_PRODUCT, change_sid, user, MSICODE_PRODUCT | MSISOURCETYPE_NETWORK, 7);
         ok(r == ERROR_INVALID_PARAMETER, "got %u\n", r);
         r = pMsiSourceListClearMediaDiskA(CHANGE_UNKNOWN, NULL, user, MSICODE_PRODUCT, 7);
         ok(r == ERROR_UNKNOWN_PRODUCT, "got %u\n", r);
         for (i = 0; i < 2; i++)
         {
-            r = pMsiSourceListClearMediaDiskA(CHANGE_PRODUCT, NULL, user, MSICODE_PRODUCT, 7);
+            r = pMsiSourceListClearMediaDiskA(CHANGE_PRODUCT, change_sid, user, MSICODE_PRODUCT, 7);
             ok(r == ERROR_SUCCESS, "got %u\n", r);
         }
         size = sizeof(label);
         size2 = sizeof(prompt);
-        r = MsiSourceListEnumMediaDisksA(CHANGE_PRODUCT, NULL, user, MSICODE_PRODUCT, 0, &disk, label, &size, prompt, &size2);
+        r = MsiSourceListEnumMediaDisksA(CHANGE_PRODUCT, change_sid, user, MSICODE_PRODUCT, 0, &disk, label, &size, prompt, &size2);
         ok(r == ERROR_SUCCESS, "got %u\n", r);
         ok(disk == 1, "got %lu\n", disk);
         ok(!strcmp(label, "one"), "got %s\n", label);
         size = sizeof(label);
         size2 = sizeof(prompt);
-        r = MsiSourceListEnumMediaDisksA(CHANGE_PRODUCT, NULL, user, MSICODE_PRODUCT, 1, &disk, label, &size, prompt, &size2);
+        r = MsiSourceListEnumMediaDisksA(CHANGE_PRODUCT, change_sid, user, MSICODE_PRODUCT, 1, &disk, label, &size, prompt, &size2);
         ok(r == ERROR_NO_MORE_ITEMS, "got %u\n", r);
     }
     else win_skip("MsiSourceListClearMediaDiskA is not available\n");
 
     /* clear all of one kind */
-    r = MsiSourceListSetInfoA(CHANGE_PRODUCT, NULL, user, URL, INSTALLPROPERTY_LASTUSEDSOURCEA, "http://one.invalid/");
+    r = MsiSourceListSetInfoA(CHANGE_PRODUCT, change_sid, user, URL, INSTALLPROPERTY_LASTUSEDSOURCEA, "http://one.invalid/");
     ok(r == ERROR_SUCCESS, "got %u\n", r);
     r = MsiSourceListClearAllA(CHANGE_PRODUCT, name, 1);
     ok(r == ERROR_INVALID_PARAMETER, "got %u\n", r);
@@ -406,20 +417,21 @@ static void test_change_source_list(void)
     check_source_list(__LINE__, NET, "");
     check_source_list(__LINE__, URL, "http://one.invalid/|http://two.invalid/|");
     check_last_used(__LINE__, "u;1;http://one.invalid/");
-    r = MsiSourceListClearAllExA(CHANGE_PRODUCT, NULL, user, URL);
+    r = MsiSourceListClearAllExA(CHANGE_PRODUCT, change_sid, user, URL);
     ok(r == ERROR_SUCCESS, "got %u\n", r);
     check_source_list(__LINE__, URL, "");
     check_last_used(__LINE__, "none");
-    r = MsiSourceListClearAllExA(CHANGE_PRODUCT, NULL, user, MSISOURCETYPE_MEDIA);
+    r = MsiSourceListClearAllExA(CHANGE_PRODUCT, change_sid, user, MSISOURCETYPE_MEDIA);
     ok(r == ERROR_SUCCESS, "got %u\n", r);
-    r = MsiSourceListEnumMediaDisksA(CHANGE_PRODUCT, NULL, user, MSICODE_PRODUCT, 0, NULL, NULL, NULL, NULL, NULL);
+    r = MsiSourceListEnumMediaDisksA(CHANGE_PRODUCT, change_sid, user, MSICODE_PRODUCT, 0, NULL, NULL, NULL, NULL, NULL);
     ok(r == ERROR_NO_MORE_ITEMS, "got %u\n", r);
-    r = MsiSourceListClearAllExA(CHANGE_PRODUCT, NULL, user, NET);
+    r = MsiSourceListClearAllExA(CHANGE_PRODUCT, change_sid, user, NET);
     ok(r == ERROR_SUCCESS, "got %u\n", r);
     r = add_source(NET, "C:\\again", 0);
     ok(r == ERROR_SUCCESS, "got %u\n", r);
     check_source_list(__LINE__, NET, "C:\\again\\|");
 
+    LocalFree(change_sid);
     RegDeleteKeyA(list, "Net");
     RegDeleteKeyA(list, "URL");
     RegDeleteKeyA(list, "Media");
@@ -783,6 +795,9 @@ static void check_use_clients(void)
     DWORD i, size, len;
     UINT r;
 
+    r = MsiEnumClientsA(USE_UNKNOWN, 0, product);
+    ok(r == ERROR_UNKNOWN_COMPONENT, "got %u\n", r);
+
     /* the clients of the user come before those of the machine */
     r = MsiEnumClientsA(USE_SHARED, 0, product);
     ok(r == ERROR_SUCCESS, "got %u\n", r);
@@ -792,8 +807,6 @@ static void check_use_clients(void)
     ok(!strcmp(product, USE_MACHINE), "got %s\n", product);
     r = MsiEnumClientsA(USE_SHARED, 2, product);
     ok(r == ERROR_NO_MORE_ITEMS, "got %u\n", r);
-    r = MsiEnumClientsA(USE_UNKNOWN, 0, product);
-    ok(r == ERROR_UNKNOWN_COMPONENT, "got %u\n", r);
 
     pMsiEnumClientsExA = (void *)GetProcAddress(msi, "MsiEnumClientsExA");
     pMsiEnumClientsExW = (void *)GetProcAddress(msi, "MsiEnumClientsExW");

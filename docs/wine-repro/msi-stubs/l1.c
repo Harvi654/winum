@@ -13,6 +13,7 @@
 #include <msi.h>
 #include <msiquery.h>
 #include <msidefs.h>
+#include <sddl.h>
 #include <stdio.h>
 #include <stdarg.h>
 #include <string.h>
