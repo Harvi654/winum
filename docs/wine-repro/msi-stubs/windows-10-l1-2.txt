@@ -1,0 +1,155 @@
+
+Microsoft Windows [Version 10.0.19045.6466]
+commit 26ab2cab19640e96d946b22524e7dc3fcee05168
+msi tests, 64 bits
+msi-where-types: 134 checks, 0 failures
+msi-database-arguments: 9 checks, 0 failures
+  the last error belongs to the process
+msi-last-error-record, queries: 1573 checks, 0 failures
+  a database that is opened as a patch leaves no error
+msi-last-error-record, files: 208 checks, 0 failures
+msi-feature-valid-states: 230 checks, 0 failures
+msi-verify-disk-space: 43 checks, 0 failures
+msi-file-costs: 1109 checks, 0 failures
+msi-out-of-disk-space: 170 checks, 0 failures
+msi-enum-clients, msi-product-elevated, msi-feature-usage, msi-provide-component, msi-source-list, msi-removed-feature-state, msi-rollback-installed, msi-configure-feature: 962 checks, 0 failures
+all: 4438 checks, 0 failures, 0 skipped
+--- the next two must fail
+control 1, a failure is expected in msi-last-error-record, queries
+msi tests, 64 bits
+msi-where-types: 134 checks, 0 failures
+msi-database-arguments: 9 checks, 0 failures
+FAIL line 605 : the other thread got '', this one ''
+  the last error belongs to the process
+msi-last-error-record, queries: 1566 checks, 1 failures
+  a database that is opened as a patch leaves no error
+msi-last-error-record, files: 208 checks, 0 failures
+msi-feature-valid-states: 230 checks, 0 failures
+msi-verify-disk-space: 43 checks, 0 failures
+msi-file-costs: 1109 checks, 0 failures
+msi-out-of-disk-space: 170 checks, 0 failures
+msi-enum-clients, msi-product-elevated, msi-feature-usage, msi-provide-component, msi-source-list, msi-removed-feature-state, msi-rollback-installed, msi-configure-feature: 962 checks, 0 failures
+all: 4431 checks, 1 failures, 0 skipped
+control 2, a failure is expected in msi-last-error-record, queries
+msi tests, 64 bits
+msi-where-types: 134 checks, 0 failures
+msi-database-arguments: 9 checks, 0 failures
+FAIL line 259 : field 4 is null
+FAIL line 605 : the other thread got '2238|#|SELECT nonsense|', this one '2238|#|SELECT nonsense|'
+  the last error belongs to the thread
+msi-last-error-record, queries: 1580 checks, 2 failures
+  a database that is opened as a patch leaves no error
+msi-last-error-record, files: 208 checks, 0 failures
+msi-feature-valid-states: 230 checks, 0 failures
+msi-verify-disk-space: 43 checks, 0 failures
+msi-file-costs: 1109 checks, 0 failures
+msi-out-of-disk-space: 170 checks, 0 failures
+msi-enum-clients, msi-product-elevated, msi-feature-usage, msi-provide-component, msi-source-list, msi-removed-feature-state, msi-rollback-installed, msi-configure-feature: 962 checks, 0 failures
+all: 4445 checks, 2 failures, 0 skipped
+--- short names x86_64
+two files with one former name, test-library-95.dll first
+  test-library-95.dll, short name TEST-L~1.DLL C
+  test-library-10260.dll, short name TEST-L~2.DLL D
+two files with one former name, test-library-10260.dll first
+  test-library-95.dll, short name TEST-L~1.DLL C
+  test-library-10260.dll, short name TEST-L~2.DLL D
+0 failures
+both files, the first one first
+  test-library-182.dll                         A
+  its short name TEST-L~1.DLL                  A
+    long name of that                          test-library-182.dll
+  test-library-211.dll                         B
+  its short name TEST-L~2.DLL                  B
+    long name of that                          test-library-211.dll
+both files, the second one first
+  test-library-182.dll                         A
+  its short name TEST-L~1.DLL                  A
+    long name of that                          test-library-182.dll
+  test-library-211.dll                         B
+  its short name TEST-L~2.DLL                  B
+    long name of that                          test-library-211.dll
+only the first file
+  test-library-182.dll                         A
+  its short name TEST-L~1.DLL                  A
+    long name of that                          test-library-182.dll
+only the second file
+  test-library-211.dll                         B
+  its short name TEST-L~2.DLL                  B
+    long name of that                          test-library-211.dll
+0 failures
+msi tests, 32 bits
+msi-where-types: 134 checks, 0 failures
+msi-database-arguments: 9 checks, 0 failures
+  the last error belongs to the process
+msi-last-error-record, queries: 1573 checks, 0 failures
+  a database that is opened as a patch leaves no error
+msi-last-error-record, files: 208 checks, 0 failures
+msi-feature-valid-states: 230 checks, 0 failures
+msi-verify-disk-space: 43 checks, 0 failures
+msi-file-costs: 1109 checks, 0 failures
+msi-out-of-disk-space: 170 checks, 0 failures
+msi-enum-clients, msi-product-elevated, msi-feature-usage, msi-provide-component, msi-source-list, msi-removed-feature-state, msi-rollback-installed, msi-configure-feature: 962 checks, 0 failures
+all: 4438 checks, 0 failures, 0 skipped
+--- the next two must fail
+control 1, a failure is expected in msi-last-error-record, queries
+msi tests, 32 bits
+msi-where-types: 134 checks, 0 failures
+msi-database-arguments: 9 checks, 0 failures
+FAIL line 605 : the other thread got '', this one ''
+  the last error belongs to the process
+msi-last-error-record, queries: 1566 checks, 1 failures
+  a database that is opened as a patch leaves no error
+msi-last-error-record, files: 208 checks, 0 failures
+msi-feature-valid-states: 230 checks, 0 failures
+msi-verify-disk-space: 43 checks, 0 failures
+msi-file-costs: 1109 checks, 0 failures
+msi-out-of-disk-space: 170 checks, 0 failures
+msi-enum-clients, msi-product-elevated, msi-feature-usage, msi-provide-component, msi-source-list, msi-removed-feature-state, msi-rollback-installed, msi-configure-feature: 962 checks, 0 failures
+all: 4431 checks, 1 failures, 0 skipped
+control 2, a failure is expected in msi-last-error-record, queries
+msi tests, 32 bits
+msi-where-types: 134 checks, 0 failures
+msi-database-arguments: 9 checks, 0 failures
+FAIL line 259 : field 4 is null
+FAIL line 605 : the other thread got '2238|#|SELECT nonsense|', this one '2238|#|SELECT nonsense|'
+  the last error belongs to the thread
+msi-last-error-record, queries: 1580 checks, 2 failures
+  a database that is opened as a patch leaves no error
+msi-last-error-record, files: 208 checks, 0 failures
+msi-feature-valid-states: 230 checks, 0 failures
+msi-verify-disk-space: 43 checks, 0 failures
+msi-file-costs: 1109 checks, 0 failures
+msi-out-of-disk-space: 170 checks, 0 failures
+msi-enum-clients, msi-product-elevated, msi-feature-usage, msi-provide-component, msi-source-list, msi-removed-feature-state, msi-rollback-installed, msi-configure-feature: 962 checks, 0 failures
+all: 4445 checks, 2 failures, 0 skipped
+--- short names i386
+two files with one former name, test-library-95.dll first
+  test-library-95.dll, short name TEST-L~1.DLL C
+  test-library-10260.dll, short name TEST-L~2.DLL D
+two files with one former name, test-library-10260.dll first
+  test-library-95.dll, short name TEST-L~1.DLL C
+  test-library-10260.dll, short name TEST-L~2.DLL D
+0 failures
+both files, the first one first
+  test-library-182.dll                         A
+  its short name TEST-L~1.DLL                  A
+    long name of that                          test-library-182.dll
+  test-library-211.dll                         B
+  its short name TEST-L~2.DLL                  B
+    long name of that                          test-library-211.dll
+both files, the second one first
+  test-library-182.dll                         A
+  its short name TEST-L~1.DLL                  A
+    long name of that                          test-library-182.dll
+  test-library-211.dll                         B
+  its short name TEST-L~2.DLL                  B
+    long name of that                          test-library-211.dll
+only the first file
+  test-library-182.dll                         A
+  its short name TEST-L~1.DLL                  A
+    long name of that                          test-library-182.dll
+only the second file
+  test-library-211.dll                         B
+  its short name TEST-L~2.DLL                  B
+    long name of that                          test-library-211.dll
+0 failures

@@ -15,7 +15,7 @@ packages and databases that they make themselves.
 | `disks.cmd`, `equal.cmd`, `disk.cmd`; `check-disks.cmd` | make the volumes for `measure7.c volumes` and `measure9.c` on Windows; check that they leave alone what is not theirs |
 | `folders.c`, `folders.sh`, `patched-folders.txt` | volumes behind the folders of a drive that is too small, for Wine only |
 | `disks.sh`, `volumes.sh`; `check-volumes.sh` | the same volumes for Wine; check that the scripts leave a prefix alone |
-| `windows-10-6.txt`, `windows-10-8.txt`, `windows-10-l1.txt` | the output on offline Windows 10, 10.0.19045.6466, 64 bits (the last one also 32) |
+| `windows-10-6.txt` to `-9`, `windows-10-l1.txt`, `windows-10-l1-2.txt` | the output on offline Windows 10, 10.0.19045.6466, 64 bits (the last two also 32) |
 | `components.c` | components of several users, for Wine only |
 | `level.c` | whether asking for the level changes it |
 | `review-2026-12-29.md`, `review-2026-12-29-2.md` | **the answers to every point of both reviews** |
@@ -39,7 +39,8 @@ Run them as administrator in a VM, each in an empty folder: they install two sma
 | winum-11.23-2 with the candidates | 4440 checks, 0 failures, 64 and 32 bits (the number depends on the free space) |
 | winum-11.23-2 | crashes in the first test, after 12 failures |
 | Windows 10, offline (L1), 10.0.19045.6466, 2026-12-29, the state before the review | 3400 checks, 3 failures, 64 and 32 bits: the last error is kept for the process, and a database opened as a patch leaves the error 2219. The tests accept both now |
-| the same, the state after the first review (`53d8f1d`) | **4430 checks, 0 failures**, 64 and 32 bits. The check of two threads has been made strict since and has to run once more |
+| the same, the state after the first review (`53d8f1d`) | **4430 checks, 0 failures**, 64 and 32 bits. The check of two threads has been made strict since |
+| the same, the state after the second review (`26ab2ca`) | **4438 checks, 0 failures**, 64 and 32 bits; both controls fail as they have to |
 
 Windows corrected the tests three times: it does not accept a product that is only a key in the registry (two runs), and it remembers where an
 enumeration of clients is. In the second part it corrected four: `MsiViewModify` looks at the mode before the handles, `INSTALLSTATE_DEFAULT` of a

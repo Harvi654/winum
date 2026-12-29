@@ -73,6 +73,8 @@ suite with its own prefix: `action`, `ancestor`, `automation`, `costing`, `db`, 
 tests of `msi-last-error-record`, where Windows 10 is different from Windows 11. The other patches of that state have **L1** with it, for the tests they
 had then. The state after the first review: **4430 checks, 0 failures**, both architectures, **L1** for all patches here. Since then only the check of
 two threads in `msi-last-error-record` has changed, and `msi-out-of-disk-space` for volumes behind folders, which that test does not reach.
+The state after the second review: **4438 checks, 0 failures**, both architectures, and the measurements of the full drive (`measure9.c`) are the same as on
+Windows 11. Results from the online Windows 11 are marked as that and do not count as L1 (maintainer, 2026-12-29).
 
 The patches apply to the official source after the series and the earlier candidates with `--fuzz=0`. Each patch builds on
 its own, on top of the ones before it.
@@ -80,8 +82,6 @@ its own, on top of the ones before it.
 ## Open
 
 - **Cross review** of the revised state by a second assistant.
-- **L1 on offline Windows 10** for the strict check of two threads. Results from the online Windows 11 are marked as that and do not count as L1
-  (maintainer, 2026-12-29).
 - **L0 and L2 in CI**: see [TRIAL.md](TRIAL.md).
 - **L4:** SOLIDWORKS setup with CAM, Plastics, Marketplace, Inspection and Exchange, and an Inventor installation, because `msi.dll` is shared.
 - The text of a custom action of type 19 has no test, it would need a message box.

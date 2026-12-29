@@ -1,0 +1,182 @@
+msi measure 7, 64 bits 
+
+== one component, 512 files
+  <dir>\target: 512 files of 2147000000
+ CostInitialize: 0
+ FileCost: 0
+ CostFinalize: 0
+   message 0x7000005 4 fields | {{Disk full: }}Out of disk space -- Volume: '[2]'; required space: [3] KB; available space: [4] KB.  Free some disk space and retry. | 1601 (int) | C: | 1,073,500,352 | 29,761,068 -> 0
+ InstallValidate: 1603
+ validated: OutOfDiskSpace '1'; primary 'C:' required '2147000560' available free space remaining '18446744071622073192'
+  cost of c0, state 3: [C: 2147000320 0] end 259
+  cost of , state 3: [C: 0 some] end 259
+
+== one component, 513 files
+  <dir>\target: 513 files of 2147000000
+ CostInitialize: 0
+ FileCost: 0
+ CostFinalize: 0
+ InstallValidate: 0
+ validated: OutOfDiskSpace '0'; primary 'C:' required '-2143773368' available free space remaining '2203295496'
+  cost of c0, state 3: [C: -2143773616 0] end 259
+  cost of , state 3: [C: 0 some] end 259
+
+== one component, 1024 files
+  <dir>\target: 1024 files of 2147000000
+ CostInitialize: 0
+ FileCost: 0
+ CostFinalize: 0
+ InstallValidate: 0
+ validated: OutOfDiskSpace '0'; primary 'C:' required '-966248' available free space remaining '60488336'
+  cost of c0, state 3: [C: -966656 0] end 259
+  cost of , state 3: [C: 0 some] end 259
+
+== one component, 1025 files
+  <dir>\target: 1025 files of 2147000000
+ CostInitialize: 0
+ FileCost: 0
+ CostFinalize: 0
+ InstallValidate: 0
+ validated: OutOfDiskSpace '0'; primary 'C:' required '3227112' available free space remaining '56294976'
+  cost of c0, state 3: [C: 3226704 0] end 259
+  cost of , state 3: [C: 0 some] end 259
+
+== one component, 1100 files
+  <dir>\target: 1100 files of 2147000000
+ CostInitialize: 0
+ FileCost: 0
+ CostFinalize: 0
+   message 0x7000005 4 fields | {{Disk full: }}Out of disk space -- Volume: '[2]'; required space: [3] KB; available space: [4] KB.  Free some disk space and retry. | 1601 (int) | C: | 158,864,712 | 29,761,044 -> 0
+ InstallValidate: 1603
+ validated: OutOfDiskSpace '1'; primary 'C:' required '317729128' available free space remaining '18446744073451344576'
+  cost of c0, state 3: [C: 317728704 0] end 259
+  cost of , state 3: [C: 0 some] end 259
+
+== many components, a tree of features
+ CostInitialize: 0
+ FileCost: 0
+ CostFinalize: 0
+ InstallValidate: 0
+ validated: OutOfDiskSpace '0'; primary 'C:' required '-1867977936' available free space remaining '1927499992'
+  feature f0, state 3: 0 1258008000, with children 0 -1880558592
+  feature f1, state 3: 0 1258008000, with children 0 1258008000
+  feature f2, state 3: 0 2096680000, with children 0 -101607296
+  feature f3, state 3: 0 2096680000, with children 0 2096680000
+  feature f4, state 3: 0 -1766371216, with children 0 -1766371216
+  cost of c0, state 3: [C: 1258008000 0] end 259
+
+== a file that exists, small
+ CostInitialize: 0
+ FileCost: 0
+ CostFinalize: 0
+ InstallValidate: 0
+  cost of c0, state 3: [C: -16 24] end 259
+  cost of c0, state 2: [C: -24 24] end 259
+  feature f0, state 3: 0 -16, with children 0 -16
+  feature f0, state 2: 0 -24, with children 0 -24
+
+== a file that exists, 2 GB
+ CostInitialize: 0
+ FileCost: 0
+ CostFinalize: 0
+ InstallValidate: 0
+  cost of c0, state 3: [C: -4194296 4194304] end 259
+  cost of c0, state 2: [C: -4194304 4194304] end 259
+  feature f0, state 3: 0 -4194296, with children 0 -4194296
+  feature f0, state 2: 0 -4194304, with children 0 -4194304
+
+== a file that exists, 4 GB - 1
+ CostInitialize: 0
+ FileCost: 0
+ CostFinalize: 0
+ InstallValidate: 0
+  cost of c0, state 3: [C: 8 0] end 259
+  cost of c0, state 2: [C: 0 0] end 259
+  feature f0, state 3: 0 8, with children 0 8
+  feature f0, state 2: 0 0, with children 0 0
+
+== a file that exists, 4 GB + 100
+ CostInitialize: 0
+ FileCost: 0
+ CostFinalize: 0
+ InstallValidate: 0
+  cost of c0, state 3: [C: 0 8] end 259
+  cost of c0, state 2: [C: -8 8] end 259
+  feature f0, state 3: 0 0, with children 0 0
+  feature f0, state 2: 0 -8, with children 0 -8
+
+== a file that exists, 5 GB
+ CostInitialize: 0
+ FileCost: 0
+ CostFinalize: 0
+ InstallValidate: 0
+  cost of c0, state 3: [C: -2097144 2097152] end 259
+  cost of c0, state 2: [C: -2097152 2097152] end 259
+  feature f0, state 3: 0 -2097144, with children 0 -2097144
+  feature f0, state 2: 0 -2097152, with children 0 -2097152
+
+== a file that exists, 5 GB, new one has 2 GB
+ CostInitialize: 0
+ FileCost: 0
+ CostFinalize: 0
+ InstallValidate: 0
+  cost of c0, state 3: [C: 2096208 2097152] end 259
+  cost of c0, state 2: [C: -2097152 2097152] end 259
+  feature f0, state 3: 0 2096208, with children 0 2096208
+  feature f0, state 2: 0 -2097152, with children 0 -2097152
+
+== the primary folder is on a drive that does not exist
+  Q:\winum: 1 files of 5
+  <dir>: 1 files of 5
+ CostInitialize: 0
+ FileCost: 0
+   message 0x1000000 2 fields | {{Error [1]. }}Invalid Drive: [2] | 1327 (int) | Q:\
+ CostFinalize: 1603
+ InstallValidate: 0
+ validated: OutOfDiskSpace '0'; primary '' required '0' available free space remaining free space
+  cost of c0, state 3: end 1627
+  cost of c1, state 3: [C: 0 0] end 259
+  cost of , state 3: [C: 0 0] end 259
+
+== no primary folder
+  <dir>: 1 files of 5
+  <dir>: 1 files of 5
+ CostInitialize: 0
+ FileCost: 0
+ CostFinalize: 0
+ InstallValidate: 0
+ validated: OutOfDiskSpace '0'; primary '' required '0' available free space remaining free space
+  cost of c0, state 3: [C: 8 0] end 259
+  cost of c1, state 3: [C: 8 0] end 259
+  cost of , state 3: [C: 0 some] end 259
+
+== a primary folder that is no folder
+  <dir>: 1 files of 5
+  <dir>: 1 files of 5
+ CostInitialize: 0
+ FileCost: 0
+ CostFinalize: 0
+ InstallValidate: 0
+ validated: OutOfDiskSpace '0'; primary '' required '0' available free space remaining free space
+  cost of c0, state 3: [C: 8 0] end 259
+  cost of c1, state 3: [C: 8 0] end 259
+  cost of , state 3: [C: 0 some] end 259
+
+== 400 GB, more than there is
+ CostInitialize: 0
+ FileCost: 0
+ CostFinalize: 0
+   message 0x7000005 4 fields | {{Disk full: }}Out of disk space -- Volume: '[2]'; required space: [3] KB; available space: [4] KB.  Free some disk space and retry. | 1601 (int) | C: | 392,079,264 | 29,761,072 -> 0
+ InstallValidate: 1603
+ OutOfDiskSpace '1'
+
+== errors in two threads
+ thread 0, read 0: none
+ thread 0, read 1: none
+ thread 1, read 0: 2238 SELECT nonsense
+ thread 1, read 1: none
+ this thread -> 0: none
+ read in another thread -> 0: 4 fields | null | 2238 (int) | error.msi | SELECT nonsense | ''
+ here, after another thread has read -> 0: none
+ here, after another thread had an error -> 0: 4 fields | null | 2238 (int) | error.msi | SELECT nonsense | ''
+done
