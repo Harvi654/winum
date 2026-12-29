@@ -94,6 +94,7 @@ On 2026-12-29 Inventor hung after the menu had been opened for some time. Two th
 The stress test of step8 had missed it, there is a test for it now. For the review: every new lock in a flush has to be read against the locks that win32u holds there.
 
 step10 in Inventor 2027, 2026-12-29, DirectX 12: no hang with fast clicking, the lines are gone, a longer session with a part and a static analysis went well. Still open there: a white window that flashes now and then, and the one click that is needed before the panels react in the first document.
+A later run found that the edge of the model tree can't be taken with the mouse any more, and in AutoCAD the menus of the status bar open in the middle of the screen. Both are in the [review request for step6 to step10](review-request-step10.md), and are corrected after it.
 
 ### One patch for each responsibility
 

@@ -1,0 +1,77 @@
+# Review request: step6 to step10
+
+[Guide](README.md) · [The review of step5 and its answers](review-step5.md) · [One build from both sides](consolidation.md)
+
+For an independent reviewer who did not write the patches. Read only, nothing is approved for patches/series. Findings continue at R93. No correction of the two new problems below is made before the review.
+
+Commits: `de64877..` up to the commit of this file, on `topic/compatibility-guide`. Build: **step10**, run 52420818542, commit 0c0e89e. step5 stays the reference.
+
+## What the maintainer saw with step10, 2026-12-29
+
+KDE Plasma, Wayland, AMD. NVIDIA and Hyprland were not run.
+
+| | Seconds | Exit code | Images of the GL process: created, queued, given back | Unhandled exceptions |
+| --- | --- | --- | --- | --- |
+| Inventor 2027, run 1 | 1685 | 0 | 19, 679, 679 | 0 |
+| Inventor 2027, run 2 | 633 | 0 | 71, 1512, 1506 | 0 |
+| Inventor 2027, run 3 | 100 | 0 | 5, 206, 206 | 0 |
+| AutoCAD 2027 | 414 | 0 | 18, 840, 840 | 0 |
+
+Inventor was run with DirectX 11 and 12, which run had which wasn't written down **[?]**.
+
+- **Right:** no hang with fast clicking of the right mouse button, the lines at that menu are gone, a longer session with a part and a static analysis.
+- **Wrong, new to us:** N1 and N2 below.
+- **Still open:** a white window flashes now and then in Inventor, and the first document of a session needs one click before the panels react.
+- Not reported either way for AutoCAD: dragging the edges, dialogs, dimensions, saving.
+
+## The two new problems
+
+### N1. Menus of AutoCAD's status bar open in the middle of the screen
+
+- **Measured in a test program:** a small window without an owner that is activated becomes a window of its own, the compositor puts it in the middle, and the menu that it owns goes along. [popup-place](../wine-repro/winewayland-popup-place/README.md), case b. step5 does the same, so it isn't from step6 to step10.
+- **Measured, found on the way:** a popup of an owner that was never shown isn't on the screen at all (case d), and one that begins above the screen becomes a window of its own (case h).
+- **Source:** is_window_managed(), "activated windows are managed", in Wine 11.23 without our patches. That was read, not run.
+- **Hypothesis:** AutoCAD does what case b does. The trace that would show it isn't there yet.
+
+### N2. The edge of Inventor's model tree can't be taken with the mouse
+
+- **Seen by the maintainer,** DirectX 11 and 12. On step5 the edge could be dragged, so it was lost between step6 and step10.
+- **Not reproduced:** six kinds of borders are right with step5, step7 and step10, [splitter](../wine-repro/winewayland-splitter/README.md).
+- **No cause known.** To be asked first: step7 and step8 in Inventor, to find the step.
+
+## New patches since step5, in their order in the series
+
+| Step | Patch | What to look at |
+| --- | --- | --- |
+| 6 | [winewayland-window-on-screen-v2](../../patches/candidates/winewayland-window-on-screen-v2/README.md) | R82. The message has no point any more. Can it still move a window that should stay? |
+| 6 | [winewayland-client-clip-v2](../../patches/candidates/winewayland-client-clip-v2/README.md) | R79, R80, R84. Counting the images on their way, and changes during one |
+| 6 | [winewayland-release-after-drag-v2](../../patches/candidates/winewayland-release-after-drag-v2/README.md) | the code is that of v1. R87 is accepted |
+| 6 | [winewayland-dialog-parent-v2](../../patches/candidates/winewayland-dialog-parent-v2/README.md) | R85, R86. The search for the owner at each change, the circle |
+| 6 | [winewayland-window-info](../../patches/candidates/winewayland-window-info/README.md) | win32u is asked before the win_data is locked, again if something changed. Can that loop go on for long, or use old values? |
+| 7 | [win32u-padded-border-v2](../../patches/candidates/win32u-padded-border-v2/README.md) | R81. Changes the frame of every window. Expected values from Windows 10 and 11 |
+| 8 | [winewayland-cursor-clip](../../patches/candidates/winewayland-cursor-clip/README.md) | the pointer isn't held if the window doesn't take the mouse in the whole rectangle. **A flush now takes pointer.mutex** |
+| 9 | [winewayland-buffer-edge](../../patches/candidates/winewayland-buffer-edge/README.md) | the row next to the window in the buffer |
+| 9 | [winewayland-ack-order](../../patches/candidates/winewayland-ack-order/README.md) | no older config is acknowledged after a newer one |
+| 10 | [win32u-layered-first-picture-v2](../../patches/candidates/win32u-layered-first-picture-v2/README.md) | for all drivers. The bounds of the surface are taken away while the window changes and put back afterwards. Can a flush get lost? winex11 wasn't run |
+| 10 | [winewayland-cursor-lock](../../patches/candidates/winewayland-cursor-lock/README.md) | the cursor is loaded before pointer.mutex is locked. Can an old cursor win over a newer one? |
+
+[win32u-layered-first-picture](../../patches/candidates/win32u-layered-first-picture/README.md) (v1) was only in step9 and is replaced.
+
+## A mistake of ours to learn from
+
+step9 could hang Inventor: the flush of a layered window came with the user lock held and wanted pointer.mutex, the thread of the events held that one and wanted the user lock. Two of our own patches met there, and the tests of step8 and step9 didn't find it. menu-stress.exe finds it after 0 to 4 rounds.
+**Please read the order of all locks in the whole series again, and not only in the patch in front of you:** user lock, surfaces_lock, the lock of a window surface, win_data, pointer.mutex, seat.mutex, frame_mutex. That is the part of this review that matters most to us.
+
+## Tests
+
+As for step5, and new: [cases.py](../wine-repro/common/README.md) (an incomplete run is INVALID), [cursor-clip](../wine-repro/winewayland-cursor-clip/README.md), [layered-white](../wine-repro/winewayland-layered-white/README.md), [menu-stress](../wine-repro/winewayland-cursor-lock/README.md), popup-place and splitter.
+Measured on Windows 10 and 11 since step5: metrics, short, padded, clip, layered. All other tests ran in Weston and KWin 5.27 with software rendering.
+
+## Questions
+
+1. Is there another circle of locks in the series, or a call into win32u with a lock of the driver held?
+2. N1: how should a window without an owner and a caption that is activated be placed? As a part of the window that was active before, as an xdg_popup, or something else? What would that break: splash screens, message boxes, floating tool windows, menus of a program without a main window? Which cases should be measured on Windows first?
+3. N1, cases d and h: the same patch, or their own?
+4. N2: which of the patches from step6 to step10 can do this, from the source?
+5. The white flash: every surface of win32u that isn't layered starts white too. Is it time to measure that on Windows, or does it wait for Wine 12.0?
+6. What has to be corrected before the last stable build on 11.23, and what can wait? Our proposal: N1, N2 and any circle of locks before it. The flash and the first click after it.

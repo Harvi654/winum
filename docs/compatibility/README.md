@@ -15,6 +15,7 @@ can still hide a regression in another renderer or window arrangement.
 | What was found reading the AutoCAD patches of the first step? | [Second reading](review-autocad-step1.md) |
 | How are both programs compared on both references? | [Baseline](baseline.md) |
 | What did the review of step5 find, and what comes next? | [Review of step5 and roadmap](review-step5.md) |
+| What has to be reviewed in step6 to step10? | [Review request](review-request-step10.md) |
 | Which candidates were selected, duplicated or blocked? | [Patch inventory](inventory.md) |
 | What changes on Wine 12 and what should we retest? | [External comparison](external-comparison.md) |
 | Is the UI waiting, losing input or doing expensive work? | [Input, text and waits](input.md) |
