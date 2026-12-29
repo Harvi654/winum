@@ -19,6 +19,7 @@ on:
       - 'docs/wine-repro/winewayland-layered-size/run-measure.bat'
       - 'docs/wine-repro/winewayland-layered-parts/layered-parts.c'
       - 'docs/wine-repro/winewayland-layered-parts/run-measure.bat'
+      - 'docs/wine-repro/winewayland-layered-parts/run-quick.bat'
       - 'docs/wine-repro/win32u-first-show/first-show.c'
       - 'docs/wine-repro/server-last-mousemove/last-move.c'
 permissions:
@@ -123,7 +124,7 @@ jobs:
             ${arch%:*}-w64-mingw32-gcc -O2 -Wall -Werror -o dist-parts/first-show${arch#*:}.exe docs/wine-repro/win32u-first-show/first-show.c -lgdi32
             ${arch%:*}-w64-mingw32-gcc -O2 -Wall -Werror -o dist-parts/last-move${arch#*:}.exe docs/wine-repro/server-last-mousemove/last-move.c -lgdi32
           done
-          cp docs/wine-repro/winewayland-layered-parts/{README.md,run-measure.bat} dist-parts/
+          cp docs/wine-repro/winewayland-layered-parts/{README.md,run-measure.bat,run-quick.bat} dist-parts/
           cd dist-parts && sha256sum * > SHA256SUMS && cat SHA256SUMS
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:

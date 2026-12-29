@@ -5,7 +5,7 @@
 The thirteenth independent review (Codex, read only, e9dad77) has twenty-one findings, R93 to R113. It keeps all eleven patches of step6 to step10, approves win32u-narrow-shape as a candidate for further validation, and approves nothing for patches/series. It recommends step10 as the build to go on with, not yet as the last stable one for Wine 11.23. The answers are of 2026-12-29.
 
 **Measured** = a test shows it. **With help** = a wait or a failure was built into the test build at the place in question, the same in both builds. **Source** = read, not made to happen. **Hypothesis** = neither.
-"Here" is KWin 5.27.11 in Xvfb without a graphics card, x86_64. **No CAD program has run with these corrections yet.**
+"Here" is KWin 5.27.11 in Xvfb without a graphics card, x86_64. **step12 and step13 haven't run in a CAD program yet, step11 has.**
 
 ## Builds
 
@@ -14,6 +14,7 @@ The thirteenth independent review (Codex, read only, e9dad77) has twenty-one fin
 | **step11** | step10 and [win32u-narrow-shape](../../patches/candidates/win32u-narrow-shape/README.md), nothing else. As the review asks: one correction alone, for the edge in Inventor |
 | **step11-trace** | the same, and it [says why](../../patches/debug/place-and-layer-trace/README.md) a window is placed by the compositor, and what is given to UpdateLayeredWindow(). For measurements only |
 | **step12** | step11 and the seven corrections below |
+| **step13** | step12, with [winewayland-hidden-owner](../../patches/candidates/winewayland-hidden-owner/README.md) for the menus of AutoCAD and [server-keep-last-mouse-message](../../patches/candidates/server-keep-last-mouse-message/README.md) |
 
 ## Findings in the patches
 
@@ -29,7 +30,7 @@ The thirteenth independent review (Codex, read only, e9dad77) has twenty-one fin
 | R100 | get_window_info() asks again without an end | **Measured, and a limit doesn't help.** See below | none |
 | R101 | one of two held buttons is released | **Measured:** the window is moved with a button held | [winewayland-held-buttons](../../patches/candidates/winewayland-held-buttons/README.md) |
 | R102 | a picture is sent between the drawing and the new attributes | **Source.** Could only be seen for one picture | in win32u-layered-source-dc, as both are the same lock |
-| R103 | N1, menus of AutoCAD's status bar | **Measured, the reason is open.** See below | waits for step11-trace |
+| R103 | N1, menus of AutoCAD's status bar | **Measured, the reason is known** since the evening of 2026-12-29. See below | [winewayland-hidden-owner](../../patches/candidates/winewayland-hidden-owner/README.md), in step13 |
 | R104 | N2, narrow windows | **Measured,** now with 1 to 8 wide, narrow parts and narrow regions | win32u-narrow-shape, in step11 |
 | R106, R107 | buffer-edge, ack-order | **Agreed,** both stay and can wait | none |
 | R109 | N3, how long the picture of a layered window lives | **Measured** on Windows and here. Not before the stable 11.23, as the review says | none |
@@ -42,7 +43,9 @@ The thirteenth independent review (Codex, read only, e9dad77) has twenty-one fin
 
 ### R103, what is known
 
-AutoCAD asks for the right places. Its window of 1x1 becomes a window of its own, and the compositor places it. Why the driver takes it for one is known only for our own program: there it is that the window is activated, or is the active one. [popup-place](../wine-repro/winewayland-popup-place/README.md) has the cases with AutoCAD's style now. The flags AutoCAD gives (0x1837) would also fit a window whose caption was taken away afterwards **[?]**. step11-trace writes the reason for the window itself. No correction before that. The review's limits for it are kept: no change of the rule for activated windows, no rule for 1x1 windows, cases d and h apart.
+AutoCAD asks for the right places. step11-trace says why its window of 1x1 becomes a window of its own: it is the active one, and it has an owner, but one that is **never shown**. WPF does that for each window without a taskbar button, and our own WPF program is wrong in the same way, with the same style and flags. So neither the size nor the activation alone is the reason, and AutoCAD does nothing special.
+
+The correction keeps the limits of the review: no change for activated windows without an owner, no rule for 1x1, the real owner stays. It also ends case d for windows with a hidden owner, as that has the same reason. Case h is apart and open.
 
 ## Findings in the measurements
 
@@ -57,7 +60,7 @@ AutoCAD asks for the right places. Its window of 1x1 becomes a window of its own
 
 The white flash: [first-show](../wine-repro/win32u-first-show/README.md) measures what Windows shows before a window has painted. Whether that is Inventor's flash isn't known.
 
-**Windows, waiting:** windows-measure-parts (layered-parts, first-show and last-move), for Windows 10 and 11. It has the sequence for the L1 of narrow-shape and the missing cases for R94, R109 and R112E.
+**Windows 11, 2026-12-29:** [layered-parts](../wine-repro/winewayland-layered-parts/README.md#windows-11-2026-12-29) has all narrow cases as Wine with narrow-shape. [first-show](../wine-repro/win32u-first-show/README.md#windows-11-2026-12-29): no popup is white before it has painted. [last-move](../wine-repro/server-last-mousemove/README.md#windows-11-2026-12-29): the last move always comes. **Windows 10 didn't finish, twice.** It gets a shorter one, run-quick.bat.
 
 ## Nothing else broke
 
@@ -81,7 +84,13 @@ The tests of Wine (L2 as AGENTS.md has it) weren't run.
 
 ## A new finding: the last move of the mouse gets lost
 
-**Measured, in Wine's server, not in Wayland.** If the mouse moves once more while the program takes the last move out of its queue, the new place is thrown away with the old message. 22 of 30 rounds in a test that aims at it, also for turns of the wheel. Found because single points of layered-size had no mouse message. [server-keep-last-mouse-message](../../patches/candidates/server-keep-last-mouse-message/README.md) corrects it, two lines, 0 of 5000. It is a proposal: not in step12, not measured on Windows, for the next review. No problem of a CAD program is known to come from it.
+**Measured, in Wine's server, not in Wayland.** If the mouse moves once more while the program takes the last move out of its queue, the new place is thrown away with the old message. 22 of 30 rounds in a test that aims at it, also for turns of the wheel. Found because single points of layered-size had no mouse message. [server-keep-last-mouse-message](../../patches/candidates/server-keep-last-mouse-message/README.md) corrects it, two lines, 0 of 5000. It is in step13, for the next review. On Windows 11 the last move always came. No problem of a CAD program is known to come from it.
+
+## The edge of the tree follows slowly
+
+Reported before and again for step11, both DirectX versions. In the trace the steps are often 100 to 120 ms apart, with others of 10 to 30 ms in between. A video of step5 had about 10 places a second, too. What takes the 100 ms isn't known. [drag-report.py](../wine-repro/winewayland-inventor/drag-report.py) looks for it in the trace that exists, timeline-report.py in a new run. Our splitter.exe has 43 to 50 steps a second in the container, so a layered narrow window alone isn't slow.
+
+R110: Inventor gives the size, 5x3 and then 5x872, with each picture. So N3, a picture without a size, has nothing to do with this edge.
 
 ## L4, R108
 
@@ -93,18 +102,18 @@ What was run, and what wasn't written down:
 | Inventor 2027, DirectX 11 | **ran,** said by the maintainer without more: the edge of the tree can't be taken there either |
 | AutoCAD 2027 | **ran.** Its graphics setup (Wine's Direct3D or DXVK) wasn't written down |
 | save, open again, start again | **not written down** for either |
-| the numbers of narrow-shape | from a trial DLL, not from a build |
+| the numbers of narrow-shape | from a trial DLL. **step11, 2026-12-29:** Inventor 2027 with DirectX 12 (331 s, 855 images given and 855 back) and 11 (154 s, 521 and 521), in the order that was asked for. The maintainer: the edge works in both, all the rest is fine. Saving and opening again was asked for, and not named in the answer. AutoCAD on step11-trace, 45 s, 366 and 366 |
 | 1512 images given, 1506 back, run 2 | not explained. Images that are on their way when the program ends would give that **[?]** |
 
 For the last 11.23 build, for each program and each of its graphics setups: start, part or drawing, assembly, save, open again, start again, and the thing that was corrected.
 
 ## Order
 
-1. Inventor on step11, DirectX 11 and 12: the whole edge of the tree.
-2. AutoCAD on step11-trace: the two menus of the status bar. Inventor on step11-trace: what it gives to layered windows.
-3. Windows 10 and 11: windows-measure-parts.
-4. N1 corrected, on top of step12.
-5. Review of the corrections in step12 and of server-keep-last-mouse-message, then both programs in full, then the reference for 11.23.
+1. **Done:** Inventor on step11, DirectX 11 and 12. The edge can be taken along its whole length. It still follows slowly, see below.
+2. **Done:** the traces of AutoCAD and Inventor on step11-trace, and Windows 11.
+3. Windows 10, run-quick.bat.
+4. Both programs on step13.
+5. Review of the corrections in step12 and step13, then both programs in full, then the reference for 11.23.
 
 After that: N3, the white flash, the first click in Inventor, NVIDIA and Hyprland with krokosik, tidying up, Wine 12.0, SOLIDWORKS.
 

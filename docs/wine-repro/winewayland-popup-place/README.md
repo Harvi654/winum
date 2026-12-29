@@ -2,7 +2,7 @@
 
 AutoCAD 2027 on step10, 2026-12-29: the menus of the status bar (scale, workspace) open near the middle of the screen, not at their button. The maintainer's pictures from Windows show them at the button. Their lower ends are at the same height, about 518 of 1080, whatever their size.
 
-popup-place.exe opens a popup (100x300, has to be at 1000,440) in nine ways, in four of them with a small anchor window below it (20x20, at 1000,740). popup-place.py finds both on the screen by their colour.
+popup-place.exe opens a popup (100x300, has to be at 1000,440) in twenty ways, a to i first, in four of them with a small anchor window below it (20x20, at 1000,740). popup-place.py finds both on the screen by their colour.
 
     x86_64-w64-mingw32-gcc -O2 -o popup-place.exe popup-place.c -lgdi32
     DISPLAY=:50 WAYLAND_DISPLAY=wl-test python3 popup-place.py wine popup-place.exe
@@ -57,9 +57,30 @@ Six more cases, step11-trace, KWin 5.27.11. The anchor has the style 0x16080000,
 | n | as l, owned by the main window | right | none |
 | o | as k, and the popup is topmost and a tool window | right | none |
 
-AutoCAD's own reason isn't known yet. **step11-trace** writes it:
+**AutoCAD's own reason, step11-trace, 2026-12-29:** ACTIVE, and `owner=yes`, but no visible owner. None of the cases above has that.
 
-    export L4_TRACE=windows
-    bash docs/wine-repro/winewayland-inventor/l4.sh "$CLIP_WORK" step11-trace wayland gl
+## An owner that is never shown
 
-Then place-report.py on the trace.
+Cases p to t. The owner is a window that was never shown. KWin 5.27.11, x86_64 and with the patch also i686:
+
+| | Case | step12 | with [winewayland-hidden-owner](../../../patches/candidates/winewayland-hidden-owner/README.md) |
+| --- | --- | --- | --- |
+| p | the anchor has AutoCAD's style, 1x1, activated | **639,399** | right |
+| q | 20x20, not activated | **neither is on the screen** | right |
+| r | activated at 300,300, then both are moved | **630,390** | right |
+| s | the window below is hidden. The anchor has to stay, the place is up to the compositor | stays | stays |
+| t | and it is shown again | the anchor is behind it | the same |
+
+d, a popup whose owner is never shown, is right with the patch too. All others are the same.
+
+## A WPF program
+
+wpf-menu opens a window of 1x1 without a frame, transparent, ShowInTaskbar=false, with a popup on it. It has the style 0x16080000, ex_style 0x00080000, a hidden owner and at the end the flags 0x1837, all as AutoCAD's.
+
+    dotnet publish -c Release -r win-x64 --self-contained true -o out
+    DISPLAY=:50 WAYLAND_DISPLAY=wl-test python3 popup-place.py wine out/wpfmenu.exe
+
+| | step11-trace | with the patch |
+| --- | --- | --- |
+| w, activated | popup 639,99, small window 639,399 | 1000,440 and 1000,740, right |
+| x, not activated | popup right, small window not shown | both right |

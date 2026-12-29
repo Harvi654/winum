@@ -34,6 +34,12 @@ static LRESULT CALLBACK window_proc( HWND hwnd, UINT msg, WPARAM wparam, LPARAM 
         got.y = (short)HIWORD( lparam );
     }
     if (msg == WM_MOUSEACTIVATE) return MA_NOACTIVATE;
+    if (msg == WM_CLOSE)
+    {
+        printf( "\nINVALID, a window was closed\n" );
+        fflush( stdout );
+        ExitProcess( 3 );
+    }
     if (msg == WM_ERASEBKGND)
     {
         HBRUSH brush = CreateSolidBrush( hwnd == source ? RGB( 0, 255, 0 ) : RGB( 0, 0, 160 ) );
@@ -369,6 +375,7 @@ int main( int argc, char **argv )
 
     for (; number <= last; number++)
     {
+        DWORD started = GetTickCount(), looked = 0;
         const char *name = run( number );
         char seen[12][16] = {{ 0 }};
         RECT rect;
@@ -401,6 +408,7 @@ int main( int argc, char **argv )
             }
             DeleteDC( hdc );
             DeleteObject( bitmap );
+            looked = GetTickCount();
         }
         GetWindowRect( window, &rect );
         if (driven) printf( "RESULT %d", number );
@@ -430,7 +438,9 @@ int main( int argc, char **argv )
             }
         }
         if (driven) printf( "\nEND %d", number );
-        printf( " | window %ldx%ld |%s | %s\n", rect.right - rect.left, rect.bottom - rect.top, returned, name );
+        printf( " | window %ldx%ld |%s | %s", rect.right - rect.left, rect.bottom - rect.top, returned, name );
+        if (!driven) printf( " | %lu + %lu ms", looked - started, GetTickCount() - looked );
+        printf( "\n" );
         fflush( stdout );
         DestroyWindow( window );
         window = 0;

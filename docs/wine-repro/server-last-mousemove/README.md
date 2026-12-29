@@ -21,4 +21,15 @@ The driver `null` shows nothing. It is used so that no compositor has a part in 
 
 A lost round takes a second, so without the patch 30 rounds are enough.
 
-**Windows: not measured yet.** It is in the package windows-measure-parts.
+## Windows 11, 2026-12-29
+
+1000 rounds each, [results](../winewayland-layered-parts/result-windows11.txt):
+
+| | 64 bit | 32 bit |
+| --- | --- | --- |
+| two moves | **lost 0,** 1002 messages | **lost 0,** 1003 messages |
+| wheel | lost 2, 1993 messages | lost 17, 1962 messages |
+
+- **The last move always comes on Windows.** Windows nearly always makes one message of the two, with the last place.
+- For the wheel Windows 11 loses a few too, 2 and 17 of 1000. Where they went isn't known **[?]**. So for the wheel there is no clean reference, only that it is seldom there, and 16 of 25 in Wine.
+- Windows 10 wasn't reached. It is in run-quick.bat.

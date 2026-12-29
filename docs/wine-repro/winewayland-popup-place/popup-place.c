@@ -1,7 +1,8 @@
-/* Menus and the small window below them, in fifteen ways. AI-assisted (Claude), original code; LGPL-2.1-or-later.
+/* Menus and the small window below them, in twenty ways. popup-place.exe [FROM [TO]], letters. AI-assisted (Claude), original code; LGPL-2.1-or-later.
    main covers the screen, popup (green, 100x300) has to be at 1000,440, anchor (red, 20x20) at 1000,740.
    j to o: the anchor is 1x1 with the style that AutoCAD's has, 0x16080000. Windows adds a caption to such a window when it is
-   created, so the program must have taken it away afterwards. */
+   created, so the program must have taken it away afterwards.
+   p to t: the anchor has an owner that is never shown, as WPF does it for a window without a taskbar button. */
 #include <windows.h>
 #include <stdio.h>
 static LRESULT CALLBACK proc(HWND h, UINT m, WPARAM w, LPARAM l)
@@ -52,7 +53,8 @@ int main(int c, char **v)
     pump(1500);
     DWORD tool = WS_EX_TOOLWINDOW | WS_EX_TOPMOST;
     int k;
-    for (k = 'a'; k <= 'o'; k++)
+    HWND H = mk(0, WS_OVERLAPPEDWINDOW, 0, 0, 300, 200, 0, 0, "hidden");
+    for (k = c > 1 ? v[1][0] : 'a'; k <= (c > 2 ? v[2][0] : 't'); k++)
     {
         T = P = 0;
 #define A(o, sw) (T = mk(tool, WS_POPUP, 1000, 740, 20, 20, o, RGB(255, 0, 0), "t"), ShowWindow(T, sw), pump(300))
@@ -141,6 +143,35 @@ int main(int c, char **v)
             P = mk(WS_EX_TOOLWINDOW | WS_EX_TOPMOST, WS_POPUP, 1000, 440, 100, 300, T, RGB(0, 255, 0), "p");
             ShowWindow(P, SW_SHOW);
             break;
+        case 'p': /* activated */
+            C(H, 0);
+            BARE();
+            ShowWindow(T, SW_SHOW);
+            pump(300);
+            B(T);
+            break;
+        case 'q': /* not activated */
+            A(H, SW_SHOWNA);
+            B(T);
+            break;
+        case 'r': /* both are moved there from another place */
+            T = mk(tool, WS_POPUP, 300, 300, 20, 20, H, RGB(255, 0, 0), "t");
+            ShowWindow(T, SW_SHOW);
+            pump(300);
+            P = mk(tool, WS_POPUP, 300, 50, 100, 300, T, RGB(0, 255, 0), "p");
+            ShowWindow(P, SW_SHOWNA);
+            pump(300);
+            SetWindowPos(T, 0, 1000, 740, 0, 0, SWP_NOSIZE | SWP_NOZORDER);
+            SetWindowPos(P, 0, 1000, 440, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+            break;
+        case 's': /* the window below is hidden, the anchor has to stay. Where is up to the compositor then */
+        case 't': /* and it comes back */
+            A(H, SW_SHOW);
+            ShowWindow(M, SW_HIDE);
+            pump(600);
+            if (k == 's') break;
+            ShowWindow(M, SW_SHOWNA);
+            break;
         }
         pump(900);
         printf("%c\n", k);
@@ -150,6 +181,8 @@ int main(int c, char **v)
             DestroyWindow(P);
         if (T)
             DestroyWindow(T);
+        if (!IsWindowVisible(M))
+            ShowWindow(M, SW_SHOWMAXIMIZED);
         SetForegroundWindow(M);
         pump(300);
     }

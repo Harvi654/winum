@@ -19,7 +19,7 @@ Each point is `x,y`, what is seen (g green, - the window below, ? another color)
     x86_64-w64-mingw32-gcc -O2 -Wall -o layered-parts.exe layered-parts.c -lgdi32
     DISPLAY=:50 WAYLAND_DISPLAY=wl-test python3 layered-parts.py wine layered-parts.exe driven
 
-On Windows: run-measure.bat of the package windows-measure-parts, about seven minutes, with [first-show](../win32u-first-show/README.md) and [last-move](../server-last-mousemove/README.md). **Not measured on Windows yet.**
+On Windows: run-measure.bat of the package windows-measure-parts, about seven minutes, with [first-show](../win32u-first-show/README.md) and [last-move](../server-last-mousemove/README.md). A slow machine gets run-quick.bat, with the cases for narrow windows only.
 
 ## Wine, KWin 5.27.11, x86_64, 2026-12-29
 
@@ -37,3 +37,26 @@ step10, against step10 with the corrections of the review. Only what differs, al
 - Case 22, 7 to 9, was right in both: it goes over a border of 8.
 - Cases 53 and 54, alpha 1 and 0 for the whole window: the green is seen in full. KWin 5.27 has no wp_alpha_modifier, so the driver can't tell it. Not run with a compositor that has it.
 - In some runs a single point missed its mouse message, in step10 and later. It isn't the driver: [the server loses it](../../../patches/candidates/server-keep-last-mouse-message/README.md).
+
+## Windows 11, 2026-12-29
+
+[result-windows11.txt](result-windows11.txt), offline VM, all 54 cases, 64 and 32 bit. What is seen is the same in both. In 16 places one of the two runs has no mouse message where the other has one, in different cases each time. The program waits 40 ms there. Taken as heard if one of the two heard it.
+
+**Cases 1 to 24 and 28 to 30, all narrow windows, parts and regions: the same as Wine with win32u-narrow-shape, in what is seen and in the mouse.** 25 and 26 too, 27 but for one step of color.
+
+What is different from Wine (KWin 5.27.11):
+
+| Case | Windows 11 | Wine |
+| --- | --- | --- |
+| 31, a picture without a size after the window was made larger | the picture of 10 stays the size, 10 rows | 600 rows |
+| 36, 42, hidden and shown | the picture is there | nothing |
+| 39, SetLayeredWindowAttributes after a picture | nothing is seen, the mouse is heard | the picture stays |
+| 40, not layered and layered again | the picture is there | nothing |
+| 43, 200 to 127 high and back | all 200 | the last part is gone |
+| 45, 46, from the DC of a window | the picture | nothing |
+| 47, layered, never a picture | nothing is seen, **the mouse is heard** | not heard |
+| 38, 48 to 51, 53, 54, alpha for the whole window | is seen. With 3 of 3 and with 0 the mouse goes through | not seen, KWin 5.27 has no wp_alpha_modifier |
+
+All but the last row belong to N3, R109, after the stable 11.23.
+
+**Windows 10: not complete, twice.** The program was very slow, and after case 2 its windows were gone (error 1400), so only cases 1 and 2 count: the picture is seen in full, 1 and 2 wide. No mouse message was heard in them. Why is not known **[?]**. The program now says INVALID when a window is closed, and how long each case takes.

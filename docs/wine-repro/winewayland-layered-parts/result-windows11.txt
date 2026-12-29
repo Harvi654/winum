@@ -1,0 +1,246 @@
+
+Microsoft Windows [Version 10.0.26300.10251]
+### layered-parts64.exe
+CASES 1 54 1280x800, 96 dpi
+ 1 | 0,1 g1 0,100 g1 0,599 g1 1,1 -0 0,600 -0 | window 1x600 | update 1 update 1 | 1 wide, picture 3, sized to 600, picture 600
+ 2 | 0,1 g1 1,1 g1 0,100 g1 1,100 g1 0,599 g1 1,599 g1 2,1 -0 0,600 -0 | window 2x600 | update 1 update 1 | 2 wide, picture 3, sized to 600, picture 600
+ 3 | 0,1 g1 2,1 g1 0,100 g1 2,100 g1 0,599 g1 2,599 g1 3,1 -0 0,600 -0 | window 3x600 | update 1 update 1 | 3 wide, picture 3, sized to 600, picture 600
+ 4 | 0,1 g1 3,1 g1 0,100 g1 3,100 g0 0,599 g1 3,599 g1 4,1 -0 0,600 -0 | window 4x600 | update 1 update 1 | 4 wide, picture 3, sized to 600, picture 600
+ 5 | 0,1 g0 4,1 g1 0,100 g1 4,100 g1 0,599 g1 4,599 g1 5,1 -0 0,600 -0 | window 5x600 | update 1 update 1 | 5 wide, picture 3, sized to 600, picture 600
+ 6 | 0,1 g1 5,1 g1 0,100 g1 5,100 g1 0,599 g1 5,599 g1 6,1 -0 0,600 -0 | window 6x600 | update 1 update 1 | 6 wide, picture 3, sized to 600, picture 600
+ 7 | 0,1 g1 6,1 g1 0,100 g1 6,100 g1 0,599 g1 6,599 g1 7,1 -0 0,600 -0 | window 7x600 | update 1 update 1 | 7 wide, picture 3, sized to 600, picture 600
+ 8 | 0,1 g1 7,1 g1 0,100 g1 7,100 g1 0,599 g1 7,599 g1 8,1 -0 0,600 -0 | window 8x600 | update 1 update 1 | 8 wide, picture 3, sized to 600, picture 600
+ 9 | 0,1 g0 8,1 g1 0,100 g1 8,100 g1 0,599 g1 8,599 g1 9,1 -0 0,600 -0 | window 9x600 | update 1 update 1 | 9 wide, picture 3, sized to 600, picture 600
+10 | 0,1 g1 11,1 g1 0,100 g1 11,100 g1 0,599 g1 11,599 g1 12,1 -0 0,600 -0 | window 12x600 | update 1 update 1 | 12 wide, picture 3, sized to 600, picture 600
+11 | 0,1 g1 15,1 g1 0,100 g1 15,100 g1 0,599 g1 15,599 g1 16,1 -0 0,600 -0 | window 16x600 | update 1 update 1 | 16 wide, picture 3, sized to 600, picture 600
+12 | 0,1 g1 16,1 g1 0,100 g1 16,100 g1 0,599 g1 16,599 g1 17,1 -0 0,600 -0 | window 17x600 | update 1 update 1 | 17 wide, picture 3, sized to 600, picture 600
+13 | 0,1 g0 4,1 g1 0,100 g1 4,100 g1 0,599 g1 4,599 g1 5,1 -0 0,600 -0 | window 5x600 | update 1 update 1 update 1 update 1 | 5 wide, 3, 600, 3 and 600 again, always with a picture
+14 | 0,1 g1 4,1 g1 0,100 g1 4,100 g1 0,126 g1 4,126 g1 5,1 -0 0,127 -0 | window 5x127 | update 1 update 1 | 5 wide, picture 3, sized to 127, picture 127
+15 | 0,1 g1 4,1 g1 0,100 g1 4,100 g1 0,127 g1 4,127 g1 5,1 -0 0,128 -0 | window 5x128 | update 1 update 1 | 5 wide, picture 3, sized to 128, picture 128
+16 | 0,1 g1 4,1 g1 0,100 g1 4,100 g1 0,128 g1 4,128 g1 5,1 -0 0,129 -0 | window 5x129 | update 1 update 1 | 5 wide, picture 3, sized to 129, picture 129
+17 | 0,1 g1 0,199 g1 0,100 g1 1,100 -0 150,100 -0 | window 200x200 | update 1 indirect 1 | 200 wide, transparent, then green with 0,1 wide dirty
+18 | 0,1 g1 0,199 g1 7,100 g1 8,100 -0 150,100 -0 | window 200x200 | update 1 indirect 1 | 200 wide, transparent, then green with 0,8 wide dirty
+19 | 0,100 -0 1,1 g1 1,199 g1 3,100 g1 4,100 -0 150,100 -0 | window 200x200 | update 1 indirect 1 | 200 wide, transparent, then green with 1,3 wide dirty
+20 | 4,100 -0 5,1 g1 5,199 g1 7,100 g1 8,100 -0 150,100 -0 | window 200x200 | update 1 indirect 1 | 200 wide, transparent, then green with 5,3 wide dirty
+21 | 6,100 -0 7,1 g1 7,199 g1 7,100 g1 8,100 -0 150,100 -0 | window 200x200 | update 1 indirect 1 | 200 wide, transparent, then green with 7,1 wide dirty
+22 | 6,100 -0 7,1 g1 7,199 g1 8,100 g1 9,100 -0 150,100 -0 | window 200x200 | update 1 indirect 1 | 200 wide, transparent, then green with 7,2 wide dirty
+23 | 7,100 -0 8,1 g1 8,199 g1 15,100 g1 16,100 -0 150,100 -0 | window 200x200 | update 1 indirect 1 | 200 wide, transparent, then green with 8,8 wide dirty
+24 | 12,100 -0 13,1 g1 13,199 g1 17,100 g1 18,100 -0 150,100 -0 | window 200x200 | update 1 indirect 1 | 200 wide, transparent, then green with 13,5 wide dirty
+25 | 0,1 -0 4,1 -0 0,100 -0 4,100 -0 0,599 -0 4,599 -0 5,1 -0 0,600 -0 | window 5x600 | update 1 update 1 | 5 wide, picture 3, sized to 600, picture 600 with alpha 0
+26 | 0,1 ?00019f1 4,1 ?00019f1 0,100 ?00019f1 4,100 ?00019f1 0,599 ?00019f1 4,599 ?00019f1 5,1 -0 0,600 -0 | window 5x600 | update 1 update 1 | 5 wide, picture 3, sized to 600, picture 600 with alpha 1
+27 | 0,1 ?00039e1 4,1 ?00039e1 0,100 ?00039e1 4,100 ?00039e1 0,599 ?00039e0 4,599 ?00039e1 5,1 -0 0,600 -0 | window 5x600 | update 1 update 1 | 5 wide, picture 3, sized to 600, picture 600 with alpha 3
+28 | 0,1 g1 4,1 g1 0,100 g1 4,100 g1 0,599 g1 4,599 g1 5,1 -0 0,600 -0 | window 5x600 | update 1 update 1 | 5 wide, picture 3, sized to 600, picture 600 with alpha 255
+29 | 0,1 -0 4,1 -0 0,100 -0 4,100 -0 0,599 -0 4,599 -0 5,1 -0 0,600 -0 1,300 g1 3,300 g1 | window 5x600 | update 1 update 1 | 5 wide, region from 1 to 4, picture 3, sized to 600, picture 600
+30 | 4,100 -0 5,100 g1 7,100 g1 8,100 -0 | window 200x200 | update 1 | 200 wide, region from 5 to 8, picture
+31 | 0,1 g1 11,1 g1 0,100 -0 11,100 -0 0,599 -0 11,599 -0 12,1 -0 0,600 -0 | window 12x600 | update 1 update 1 | 12 wide, picture 10, sized to 600, picture 600 without a size
+32 | 0,1 g1 11,1 g1 0,100 g1 11,100 g1 0,599 g1 11,599 g1 12,1 -0 0,600 -0 | window 12x600 | update 1 update 1 | the same with a size
+33 | 0,1 g1 11,1 g1 0,100 g1 11,100 g1 0,599 g1 11,599 g1 12,1 -0 0,600 -0 | window 12x600 | update 1 bad flags 0 error 87 | picture 600, then a call with bad flags
+34 | 0,1 g1 11,1 g1 0,100 g1 11,100 g1 0,599 g1 11,599 g1 12,1 -0 0,600 -0 | window 12x600 | update 1 indirect 0 error 31 | picture 600, then a transparent one of 300 with NORESIZE
+35 | 0,1 g1 11,1 g0 0,100 g1 11,100 g1 0,599 g1 11,599 g1 12,1 -0 0,600 -0 | window 12x600 | update 1 indirect 1 | the same with one of 600
+36 | 0,1 g1 11,1 g1 0,100 g1 11,100 g1 0,599 g0 11,599 g1 12,1 -0 0,600 -0 | window 12x600 | update 1 | picture 600, hidden and shown three times
+37 | 0,100 -0 19,100 -0 20,100 g1 31,599 g1 32,100 -0 | window 12x600 | update 1 place 1 | picture 600, then only another place, 20 to the right
+38 | 0,1 ?0080501 11,1 ?0080501 0,100 ?0080500 11,100 ?0080501 0,599 ?0080501 11,599 ?0080501 12,1 -0 0,600 -0 | window 12x600 | update 1 alpha 1 | picture 600, then only alpha 128 for the window
+39 | 0,1 -0 11,1 -1 0,100 -1 11,100 -1 0,599 -1 11,599 -1 12,1 -0 0,600 -0 | window 12x600 | update 1 attributes 1 | picture 600, then SetLayeredWindowAttributes
+40 | 0,1 g1 11,1 g1 0,100 g1 11,100 g1 0,599 g1 11,599 g0 12,1 -0 0,600 -0 | window 12x600 | update 1 | picture 600, not layered and layered again
+41 | 0,1 g1 11,1 g1 0,100 g1 11,100 g1 0,599 g1 11,599 g1 12,1 -0 0,600 -0 | window 12x600 | update 1 update 1 | the same and a new picture
+42 | 0,1 g1 11,1 g1 0,100 g1 11,100 g1 0,299 g1 11,299 g1 12,1 -0 0,300 -0 | window 12x300 | update 1 update 1 | picture 600, hidden, picture 300, shown
+43 | 0,1 g1 11,1 g1 0,100 g0 11,100 g1 0,199 g1 11,199 g1 12,1 -0 0,200 -0 | window 12x200 | update 1 | picture 200, sized to 127 and back
+44 | 0,1 g1 11,1 g1 0,100 g1 11,100 g1 0,199 g1 11,199 g1 12,1 -0 0,200 -0 | window 12x200 | update 1 | picture 200, sized to 129 and back
+45 | 0,0 g0 199,100 g1 100,199 g1 200,100 -0 | window 200x200 | update 1 | the source is the DC of a green window
+46 | 0,0 g1 199,100 g1 100,199 g1 200,100 -0 | window 200x200 | update 1 | the same, and that window has just moved
+47 | 0,1 -1 11,1 -1 0,100 -1 11,100 -1 0,599 -1 11,599 -1 12,1 -0 0,600 -0 | window 12x600 | | no picture at all
+48 | 0,1 -0 6,300 -0 12,1 -0 | window 12x600 | update 1 | picture 600 with alpha 3, alpha 3 for the window
+49 | 0,1 ?00019f1 6,300 ?00019f1 12,1 -0 | window 12x600 | update 1 | picture 600 with alpha 3, alpha 84 for the window
+50 | 0,1 ?00019f1 6,300 ?00019f1 12,1 -0 | window 12x600 | update 1 | picture 600 with alpha 3, alpha 85 for the window
+51 | 0,1 ?00029f1 6,300 ?00029f1 12,1 -0 | window 12x600 | update 1 | picture 600 with alpha 3, alpha 128 for the window
+52 | 0,1 ?00019f1 6,300 ?00019f1 12,1 -0 | window 12x600 | update 1 | picture 600 with alpha 1, alpha 254 for the window
+53 | 0,1 ?00019f1 6,300 ?00019f1 12,1 -0 | window 12x600 | update 1 | picture 600 with alpha 255, alpha 1 for the window
+54 | 0,1 -0 6,300 -0 12,1 -0 | window 12x600 | update 1 | picture 600 with alpha 255, alpha 0 for the window
+DONE
+exit 0
+### layered-parts32.exe
+CASES 1 54 1280x800, 96 dpi
+ 1 | 0,1 g1 0,100 g1 0,599 g1 1,1 -0 0,600 -0 | window 1x600 | update 1 update 1 | 1 wide, picture 3, sized to 600, picture 600
+ 2 | 0,1 g1 1,1 g1 0,100 g1 1,100 g1 0,599 g0 1,599 g1 2,1 -0 0,600 -0 | window 2x600 | update 1 update 1 | 2 wide, picture 3, sized to 600, picture 600
+ 3 | 0,1 g1 2,1 g1 0,100 g1 2,100 g1 0,599 g1 2,599 g1 3,1 -0 0,600 -0 | window 3x600 | update 1 update 1 | 3 wide, picture 3, sized to 600, picture 600
+ 4 | 0,1 g1 3,1 g1 0,100 g1 3,100 g1 0,599 g1 3,599 g1 4,1 -0 0,600 -0 | window 4x600 | update 1 update 1 | 4 wide, picture 3, sized to 600, picture 600
+ 5 | 0,1 g1 4,1 g1 0,100 g1 4,100 g1 0,599 g1 4,599 g0 5,1 -0 0,600 -0 | window 5x600 | update 1 update 1 | 5 wide, picture 3, sized to 600, picture 600
+ 6 | 0,1 g1 5,1 g1 0,100 g1 5,100 g1 0,599 g1 5,599 g1 6,1 -0 0,600 -0 | window 6x600 | update 1 update 1 | 6 wide, picture 3, sized to 600, picture 600
+ 7 | 0,1 g1 6,1 g1 0,100 g1 6,100 g1 0,599 g1 6,599 g1 7,1 -0 0,600 -0 | window 7x600 | update 1 update 1 | 7 wide, picture 3, sized to 600, picture 600
+ 8 | 0,1 g1 7,1 g1 0,100 g1 7,100 g1 0,599 g1 7,599 g1 8,1 -0 0,600 -0 | window 8x600 | update 1 update 1 | 8 wide, picture 3, sized to 600, picture 600
+ 9 | 0,1 g1 8,1 g1 0,100 g1 8,100 g1 0,599 g1 8,599 g1 9,1 -0 0,600 -0 | window 9x600 | update 1 update 1 | 9 wide, picture 3, sized to 600, picture 600
+10 | 0,1 g1 11,1 g1 0,100 g1 11,100 g1 0,599 g1 11,599 g1 12,1 -0 0,600 -0 | window 12x600 | update 1 update 1 | 12 wide, picture 3, sized to 600, picture 600
+11 | 0,1 g1 15,1 g1 0,100 g1 15,100 g1 0,599 g1 15,599 g1 16,1 -0 0,600 -0 | window 16x600 | update 1 update 1 | 16 wide, picture 3, sized to 600, picture 600
+12 | 0,1 g1 16,1 g1 0,100 g1 16,100 g1 0,599 g1 16,599 g1 17,1 -0 0,600 -0 | window 17x600 | update 1 update 1 | 17 wide, picture 3, sized to 600, picture 600
+13 | 0,1 g1 4,1 g1 0,100 g1 4,100 g1 0,599 g1 4,599 g1 5,1 -0 0,600 -0 | window 5x600 | update 1 update 1 update 1 update 1 | 5 wide, 3, 600, 3 and 600 again, always with a picture
+14 | 0,1 g1 4,1 g1 0,100 g1 4,100 g1 0,126 g1 4,126 g1 5,1 -0 0,127 -0 | window 5x127 | update 1 update 1 | 5 wide, picture 3, sized to 127, picture 127
+15 | 0,1 g1 4,1 g1 0,100 g1 4,100 g1 0,127 g1 4,127 g1 5,1 -0 0,128 -0 | window 5x128 | update 1 update 1 | 5 wide, picture 3, sized to 128, picture 128
+16 | 0,1 g1 4,1 g1 0,100 g1 4,100 g1 0,128 g1 4,128 g1 5,1 -0 0,129 -0 | window 5x129 | update 1 update 1 | 5 wide, picture 3, sized to 129, picture 129
+17 | 0,1 g1 0,199 g1 0,100 g1 1,100 -0 150,100 -0 | window 200x200 | update 1 indirect 1 | 200 wide, transparent, then green with 0,1 wide dirty
+18 | 0,1 g1 0,199 g1 7,100 g1 8,100 -0 150,100 -0 | window 200x200 | update 1 indirect 1 | 200 wide, transparent, then green with 0,8 wide dirty
+19 | 0,100 -0 1,1 g1 1,199 g1 3,100 g1 4,100 -0 150,100 -0 | window 200x200 | update 1 indirect 1 | 200 wide, transparent, then green with 1,3 wide dirty
+20 | 4,100 -0 5,1 g1 5,199 g1 7,100 g1 8,100 -0 150,100 -0 | window 200x200 | update 1 indirect 1 | 200 wide, transparent, then green with 5,3 wide dirty
+21 | 6,100 -0 7,1 g1 7,199 g1 7,100 g1 8,100 -0 150,100 -0 | window 200x200 | update 1 indirect 1 | 200 wide, transparent, then green with 7,1 wide dirty
+22 | 6,100 -0 7,1 g1 7,199 g1 8,100 g0 9,100 -0 150,100 -0 | window 200x200 | update 1 indirect 1 | 200 wide, transparent, then green with 7,2 wide dirty
+23 | 7,100 -0 8,1 g1 8,199 g1 15,100 g1 16,100 -0 150,100 -0 | window 200x200 | update 1 indirect 1 | 200 wide, transparent, then green with 8,8 wide dirty
+24 | 12,100 -0 13,1 g1 13,199 g1 17,100 g1 18,100 -0 150,100 -0 | window 200x200 | update 1 indirect 1 | 200 wide, transparent, then green with 13,5 wide dirty
+25 | 0,1 -0 4,1 -0 0,100 -0 4,100 -0 0,599 -0 4,599 -0 5,1 -0 0,600 -0 | window 5x600 | update 1 update 1 | 5 wide, picture 3, sized to 600, picture 600 with alpha 0
+26 | 0,1 ?00019f1 4,1 ?00019f1 0,100 ?00019f1 4,100 ?00019f1 0,599 ?00019f1 4,599 ?00019f1 5,1 -0 0,600 -0 | window 5x600 | update 1 update 1 | 5 wide, picture 3, sized to 600, picture 600 with alpha 1
+27 | 0,1 ?00039e1 4,1 ?00039e1 0,100 ?00039e1 4,100 ?00039e1 0,599 ?00039e0 4,599 ?00039e1 5,1 -0 0,600 -0 | window 5x600 | update 1 update 1 | 5 wide, picture 3, sized to 600, picture 600 with alpha 3
+28 | 0,1 g1 4,1 g1 0,100 g1 4,100 g1 0,599 g1 4,599 g1 5,1 -0 0,600 -0 | window 5x600 | update 1 update 1 | 5 wide, picture 3, sized to 600, picture 600 with alpha 255
+29 | 0,1 -0 4,1 -0 0,100 -0 4,100 -0 0,599 -0 4,599 -0 5,1 -0 0,600 -0 1,300 g1 3,300 g1 | window 5x600 | update 1 update 1 | 5 wide, region from 1 to 4, picture 3, sized to 600, picture 600
+30 | 4,100 -0 5,100 g1 7,100 g1 8,100 -0 | window 200x200 | update 1 | 200 wide, region from 5 to 8, picture
+31 | 0,1 g1 11,1 g1 0,100 -0 11,100 -0 0,599 -0 11,599 -0 12,1 -0 0,600 -0 | window 12x600 | update 1 update 1 | 12 wide, picture 10, sized to 600, picture 600 without a size
+32 | 0,1 g1 11,1 g1 0,100 g1 11,100 g1 0,599 g1 11,599 g1 12,1 -0 0,600 -0 | window 12x600 | update 1 update 1 | the same with a size
+33 | 0,1 g1 11,1 g1 0,100 g1 11,100 g1 0,599 g1 11,599 g0 12,1 -0 0,600 -0 | window 12x600 | update 1 bad flags 0 error 87 | picture 600, then a call with bad flags
+34 | 0,1 g1 11,1 g1 0,100 g1 11,100 g1 0,599 g1 11,599 g1 12,1 -0 0,600 -0 | window 12x600 | update 1 indirect 0 error 31 | picture 600, then a transparent one of 300 with NORESIZE
+35 | 0,1 g1 11,1 g1 0,100 g1 11,100 g1 0,599 g1 11,599 g1 12,1 -0 0,600 -0 | window 12x600 | update 1 indirect 1 | the same with one of 600
+36 | 0,1 g1 11,1 g1 0,100 g1 11,100 g1 0,599 g1 11,599 g1 12,1 -0 0,600 -0 | window 12x600 | update 1 | picture 600, hidden and shown three times
+37 | 0,100 -0 19,100 -0 20,100 g1 31,599 g1 32,100 -0 | window 12x600 | update 1 place 1 | picture 600, then only another place, 20 to the right
+38 | 0,1 ?0080501 11,1 ?0080501 0,100 ?0080501 11,100 ?0080501 0,599 ?0080501 11,599 ?0080501 12,1 -0 0,600 -0 | window 12x600 | update 1 alpha 1 | picture 600, then only alpha 128 for the window
+39 | 0,1 -1 11,1 -1 0,100 -1 11,100 -0 0,599 -1 11,599 -1 12,1 -0 0,600 -0 | window 12x600 | update 1 attributes 1 | picture 600, then SetLayeredWindowAttributes
+40 | 0,1 g1 11,1 g1 0,100 g1 11,100 g1 0,599 g1 11,599 g0 12,1 -0 0,600 -0 | window 12x600 | update 1 | picture 600, not layered and layered again
+41 | 0,1 g1 11,1 g1 0,100 g1 11,100 g1 0,599 g1 11,599 g1 12,1 -0 0,600 -0 | window 12x600 | update 1 update 1 | the same and a new picture
+42 | 0,1 g1 11,1 g1 0,100 g1 11,100 g1 0,299 g1 11,299 g1 12,1 -0 0,300 -0 | window 12x300 | update 1 update 1 | picture 600, hidden, picture 300, shown
+43 | 0,1 g1 11,1 g1 0,100 g1 11,100 g0 0,199 g1 11,199 g1 12,1 -0 0,200 -0 | window 12x200 | update 1 | picture 200, sized to 127 and back
+44 | 0,1 g1 11,1 g1 0,100 g1 11,100 g1 0,199 g1 11,199 g1 12,1 -0 0,200 -0 | window 12x200 | update 1 | picture 200, sized to 129 and back
+45 | 0,0 g1 199,100 g1 100,199 g1 200,100 -0 | window 200x200 | update 1 | the source is the DC of a green window
+46 | 0,0 g1 199,100 g1 100,199 g1 200,100 -0 | window 200x200 | update 1 | the same, and that window has just moved
+47 | 0,1 -1 11,1 -1 0,100 -1 11,100 -1 0,599 -1 11,599 -1 12,1 -0 0,600 -0 | window 12x600 | | no picture at all
+48 | 0,1 -0 6,300 -0 12,1 -0 | window 12x600 | update 1 | picture 600 with alpha 3, alpha 3 for the window
+49 | 0,1 ?00019f1 6,300 ?00019f1 12,1 -0 | window 12x600 | update 1 | picture 600 with alpha 3, alpha 84 for the window
+50 | 0,1 ?00019f1 6,300 ?00019f1 12,1 -0 | window 12x600 | update 1 | picture 600 with alpha 3, alpha 85 for the window
+51 | 0,1 ?00029f1 6,300 ?00029f1 12,1 -0 | window 12x600 | update 1 | picture 600 with alpha 3, alpha 128 for the window
+52 | 0,1 ?00019f1 6,300 ?00019f1 12,1 -0 | window 12x600 | update 1 | picture 600 with alpha 1, alpha 254 for the window
+53 | 0,1 ?00019f1 6,300 ?00019f1 12,1 -0 | window 12x600 | update 1 | picture 600 with alpha 255, alpha 1 for the window
+54 | 0,1 -0 6,300 -0 12,1 -0 | window 12x600 | update 1 | picture 600 with alpha 255, alpha 0 for the window
+DONE
+exit 0
+### first-show64.exe
+CASES 13
+ 1 popup, brush
+  shown: 0 below, 20 brush, 50 brush, 100 brush, 200 brush, 300 brush, 1 erased, 0 painted; later painted, 1 erased, 1 painted
+  larger, the new part: 0 below, 20 brush, 50 brush, 100 brush, 200 brush, 300 brush, 1 erased, 0 painted; later painted, 1 erased, 1 painted
+  hidden and shown again: 0 below, 20 brush, 50 brush, 100 brush, 200 brush, 300 brush, 1 erased, 0 painted; later painted, 1 erased, 1 painted
+ 2 popup, no brush
+  shown: 0 below, 20 below, 50 below, 100 below, 200 below, 300 below, 1 erased, 0 painted; later painted, 1 erased, 1 painted
+  larger, the new part: 0 below, 20 below, 50 below, 100 below, 200 below, 300 below, 1 erased, 0 painted; later painted, 1 erased, 1 painted
+  hidden and shown again: 0 below, 20 below, 50 below, 100 below, 200 below, 300 below, 1 erased, 0 painted; later painted, 1 erased, 1 painted
+ 3 popup, no brush, WM_ERASEBKGND returns 1
+  shown: 0 below, 20 below, 50 below, 100 below, 200 below, 300 below, 1 erased, 0 painted; later painted, 1 erased, 1 painted
+  larger, the new part: 0 below, 20 below, 50 below, 100 below, 200 below, 300 below, 1 erased, 0 painted; later painted, 1 erased, 1 painted
+  hidden and shown again: 0 below, 20 below, 50 below, 100 below, 200 below, 300 below, 1 erased, 0 painted; later painted, 1 erased, 1 painted
+ 4 popup, brush, WM_ERASEBKGND returns 0
+  shown: 0 below, 20 below, 50 below, 100 below, 200 below, 300 below, 1 erased, 0 painted; later painted, 1 erased, 1 painted
+  larger, the new part: 0 below, 20 below, 50 below, 100 below, 200 below, 300 below, 1 erased, 0 painted; later painted, 1 erased, 1 painted
+  hidden and shown again: 0 below, 20 below, 50 below, 100 below, 200 below, 300 below, 1 erased, 0 painted; later painted, 1 erased, 1 painted
+ 5 caption, brush
+  shown: 0 brush, 20 brush, 50 brush, 100 brush, 200 brush, 300 brush, 1 erased, 0 painted; later painted, 1 erased, 1 painted
+  larger, the new part: 0 painted, 20 brush, 50 brush, 100 brush, 200 brush, 300 brush, 1 erased, 0 painted; later painted, 1 erased, 1 painted
+  hidden and shown again: 0 below, 20 brush, 50 brush, 100 brush, 200 brush, 300 brush, 1 erased, 0 painted; later painted, 1 erased, 1 painted
+ 6 caption, no brush
+  shown: 0 below, 20 white, 50 white, 100 white, 200 white, 300 white, 1 erased, 0 painted; later painted, 1 erased, 1 painted
+  larger, the new part: 0 painted, 20 black, 50 black, 100 black, 200 black, 300 black, 1 erased, 0 painted; later painted, 1 erased, 1 painted
+  hidden and shown again: 0 below, 20 white, 50 white, 100 white, 200 white, 300 white, 1 erased, 0 painted; later painted, 1 erased, 1 painted
+ 7 layered, attributes before it is shown, brush
+  shown: 0 below, 20 brush, 50 brush, 100 brush, 200 brush, 300 brush, 1 erased, 0 painted; later painted, 1 erased, 1 painted
+  larger, the new part: 0 painted, 20 brush, 50 brush, 100 brush, 200 brush, 300 brush, 1 erased, 0 painted; later painted, 1 erased, 1 painted
+  hidden and shown again: 0 brush, 20 brush, 50 brush, 100 brush, 200 brush, 300 brush, 1 erased, 0 painted; later painted, 1 erased, 1 painted
+ 8 layered, attributes before it is shown, no brush
+  shown: 0 below, 20 below, 50 below, 100 below, 200 below, 300 below, 1 erased, 0 painted; later painted, 1 erased, 1 painted
+  larger, the new part: 0 painted, 20 black, 50 black, 100 black, 200 black, 300 black, 1 erased, 0 painted; later painted, 1 erased, 1 painted
+  hidden and shown again: 0 painted, 20 painted, 50 painted, 100 painted, 200 painted, 300 painted, 1 erased, 0 painted; later painted, 1 erased, 1 painted
+ 9 layered, attributes after 100 ms, no brush
+  before that below
+  shown: 0 below, 20 below, 50 below, 100 below, 200 below, 300 below, 0 erased, 0 painted; later painted, 1 erased, 1 painted
+  larger, the new part: 0 painted, 20 black, 50 black, 100 black, 200 black, 300 black, 1 erased, 0 painted; later painted, 1 erased, 1 painted
+  hidden and shown again: 0 painted, 20 painted, 50 painted, 100 painted, 200 painted, 300 painted, 1 erased, 0 painted; later painted, 1 erased, 1 painted
+10 layered, picture before it is shown
+  shown: 0 picture, 20 picture, 50 picture, 100 picture, 200 picture, 300 picture, 0 erased, 0 painted; later picture, 0 erased, 0 painted
+  larger, the new part: 0 below, 20 below, 50 below, 100 below, 200 below, 300 below, 0 erased, 0 painted; later below, 0 erased, 0 painted
+  hidden and shown again: 0 picture, 20 picture, 50 picture, 100 picture, 200 picture, 300 picture, 0 erased, 0 painted; later picture, 0 erased, 0 painted
+11 layered, picture after 100 ms
+  before that below
+  shown: 0 picture, 20 picture, 50 picture, 100 picture, 200 picture, 300 picture, 0 erased, 0 painted; later picture, 0 erased, 0 painted
+  larger, the new part: 0 below, 20 below, 50 below, 100 below, 200 below, 300 below, 0 erased, 0 painted; later below, 0 erased, 0 painted
+  hidden and shown again: 0 picture, 20 picture, 50 picture, 100 picture, 200 picture, 300 picture, 0 erased, 0 painted; later picture, 0 erased, 0 painted
+12 layered, nothing at all
+  shown: 0 below, 20 below, 50 below, 100 below, 200 below, 300 below, 0 erased, 0 painted; later below, 0 erased, 0 painted
+  larger, the new part: 0 below, 20 below, 50 below, 100 below, 200 below, 300 below, 0 erased, 0 painted; later below, 0 erased, 0 painted
+  hidden and shown again: 0 below, 20 below, 50 below, 100 below, 200 below, 300 below, 0 erased, 0 painted; later below, 0 erased, 0 painted
+13 composited, no brush
+  shown: 0 below, 20 below, 50 below, 100 below, 200 below, 300 below, 0 erased, 0 painted; later painted, 1 erased, 1 painted
+  larger, the new part: 0 below, 20 below, 50 below, 100 below, 200 below, 300 below, 0 erased, 0 painted; later painted, 1 erased, 1 painted
+  hidden and shown again: 0 below, 20 below, 50 below, 100 below, 200 below, 300 below, 0 erased, 0 painted; later painted, 1 erased, 1 painted
+DONE
+exit 0
+### first-show32.exe
+CASES 13
+ 1 popup, brush
+  shown: 0 below, 20 brush, 50 brush, 100 brush, 200 brush, 300 brush, 1 erased, 0 painted; later painted, 1 erased, 1 painted
+  larger, the new part: 0 below, 20 brush, 50 brush, 100 brush, 200 brush, 300 brush, 1 erased, 0 painted; later painted, 1 erased, 1 painted
+  hidden and shown again: 0 below, 20 brush, 50 brush, 100 brush, 200 brush, 300 brush, 1 erased, 0 painted; later painted, 1 erased, 1 painted
+ 2 popup, no brush
+  shown: 0 below, 20 below, 50 below, 100 below, 200 below, 300 below, 1 erased, 0 painted; later painted, 1 erased, 1 painted
+  larger, the new part: 0 below, 20 below, 50 below, 100 below, 200 below, 300 below, 1 erased, 0 painted; later painted, 1 erased, 1 painted
+  hidden and shown again: 0 below, 20 below, 50 below, 100 below, 200 below, 300 below, 1 erased, 0 painted; later painted, 1 erased, 1 painted
+ 3 popup, no brush, WM_ERASEBKGND returns 1
+  shown: 0 below, 20 below, 50 below, 100 below, 200 below, 300 below, 1 erased, 0 painted; later painted, 1 erased, 1 painted
+  larger, the new part: 0 below, 20 below, 50 below, 100 below, 200 below, 300 below, 1 erased, 0 painted; later painted, 1 erased, 1 painted
+  hidden and shown again: 0 below, 20 below, 50 below, 100 below, 200 below, 300 below, 1 erased, 0 painted; later painted, 1 erased, 1 painted
+ 4 popup, brush, WM_ERASEBKGND returns 0
+  shown: 0 below, 20 below, 50 below, 100 below, 200 below, 300 below, 1 erased, 0 painted; later painted, 1 erased, 1 painted
+  larger, the new part: 0 below, 20 below, 50 below, 100 below, 200 below, 300 below, 1 erased, 0 painted; later painted, 1 erased, 1 painted
+  hidden and shown again: 0 below, 20 below, 50 below, 100 below, 200 below, 300 below, 1 erased, 0 painted; later painted, 1 erased, 1 painted
+ 5 caption, brush
+  shown: 0 below, 20 brush, 50 brush, 100 brush, 200 brush, 300 brush, 1 erased, 0 painted; later painted, 1 erased, 1 painted
+  larger, the new part: 0 painted, 20 brush, 50 brush, 100 brush, 200 brush, 300 brush, 1 erased, 0 painted; later painted, 1 erased, 1 painted
+  hidden and shown again: 0 below, 20 brush, 50 brush, 100 brush, 200 brush, 300 brush, 1 erased, 0 painted; later painted, 1 erased, 1 painted
+ 6 caption, no brush
+  shown: 0 below, 20 white, 50 white, 100 white, 200 white, 300 white, 1 erased, 0 painted; later painted, 1 erased, 1 painted
+  larger, the new part: 0 painted, 20 black, 50 black, 100 black, 200 black, 300 black, 1 erased, 0 painted; later painted, 1 erased, 1 painted
+  hidden and shown again: 0 below, 20 white, 50 white, 100 white, 200 white, 300 white, 1 erased, 0 painted; later painted, 1 erased, 1 painted
+ 7 layered, attributes before it is shown, brush
+  shown: 0 below, 20 brush, 50 brush, 100 brush, 200 brush, 300 brush, 1 erased, 0 painted; later painted, 1 erased, 1 painted
+  larger, the new part: 0 painted, 20 brush, 50 brush, 100 brush, 200 brush, 300 brush, 1 erased, 0 painted; later painted, 1 erased, 1 painted
+  hidden and shown again: 0 brush, 20 brush, 50 brush, 100 brush, 200 brush, 300 brush, 1 erased, 0 painted; later painted, 1 erased, 1 painted
+ 8 layered, attributes before it is shown, no brush
+  shown: 0 below, 20 below, 50 below, 100 below, 200 below, 300 below, 1 erased, 0 painted; later painted, 1 erased, 1 painted
+  larger, the new part: 0 painted, 20 black, 50 black, 100 black, 200 black, 300 black, 1 erased, 0 painted; later painted, 1 erased, 1 painted
+  hidden and shown again: 0 painted, 20 painted, 50 painted, 100 painted, 200 painted, 300 painted, 1 erased, 0 painted; later painted, 1 erased, 1 painted
+ 9 layered, attributes after 100 ms, no brush
+  before that below
+  shown: 0 below, 20 below, 50 below, 100 below, 200 below, 300 below, 0 erased, 0 painted; later painted, 1 erased, 1 painted
+  larger, the new part: 0 black, 20 black, 50 black, 100 black, 200 black, 300 black, 1 erased, 0 painted; later painted, 1 erased, 1 painted
+  hidden and shown again: 0 painted, 20 painted, 50 painted, 100 painted, 200 painted, 300 painted, 1 erased, 0 painted; later painted, 1 erased, 1 painted
+10 layered, picture before it is shown
+  shown: 0 picture, 20 picture, 50 picture, 100 picture, 200 picture, 300 picture, 0 erased, 0 painted; later picture, 0 erased, 0 painted
+  larger, the new part: 0 below, 20 below, 50 below, 100 below, 200 below, 300 below, 0 erased, 0 painted; later below, 0 erased, 0 painted
+  hidden and shown again: 0 picture, 20 picture, 50 picture, 100 picture, 200 picture, 300 picture, 0 erased, 0 painted; later picture, 0 erased, 0 painted
+11 layered, picture after 100 ms
+  before that below
+  shown: 0 picture, 20 picture, 50 picture, 100 picture, 200 picture, 300 picture, 0 erased, 0 painted; later picture, 0 erased, 0 painted
+  larger, the new part: 0 below, 20 below, 50 below, 100 below, 200 below, 300 below, 0 erased, 0 painted; later below, 0 erased, 0 painted
+  hidden and shown again: 0 picture, 20 picture, 50 picture, 100 picture, 200 picture, 300 picture, 0 erased, 0 painted; later picture, 0 erased, 0 painted
+12 layered, nothing at all
+  shown: 0 below, 20 below, 50 below, 100 below, 200 below, 300 below, 0 erased, 0 painted; later below, 0 erased, 0 painted
+  larger, the new part: 0 below, 20 below, 50 below, 100 below, 200 below, 300 below, 0 erased, 0 painted; later below, 0 erased, 0 painted
+  hidden and shown again: 0 below, 20 below, 50 below, 100 below, 200 below, 300 below, 0 erased, 0 painted; later below, 0 erased, 0 painted
+13 composited, no brush
+  shown: 0 below, 20 below, 50 below, 100 below, 200 below, 300 below, 0 erased, 0 painted; later painted, 1 erased, 1 painted
+  larger, the new part: 0 below, 20 below, 50 below, 100 below, 200 below, 300 below, 0 erased, 0 painted; later painted, 1 erased, 1 painted
+  hidden and shown again: 0 below, 20 below, 50 below, 100 below, 200 below, 300 below, 0 erased, 0 painted; later painted, 1 erased, 1 painted
+DONE
+exit 0
+### last-move64.exe move
+move: 1000 rounds, 1002 messages, lost 0, not judged 0
+exit 0
+### last-move64.exe wheel
+wheel: 1000 rounds, 1993 messages, lost 2, not judged 0
+exit 1
+### last-move32.exe move
+move: 1000 rounds, 1003 messages, lost 0, not judged 0
+exit 0
+### last-move32.exe wheel
+wheel: 1000 rounds, 1962 messages, lost 17, not judged 0
+exit 1
