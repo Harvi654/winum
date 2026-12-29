@@ -27,6 +27,13 @@ MediaPackage as disks.
 The products of other users and patches are not supported, as in the
 functions that were there before.
 
+v2 (2026-12-29, after a review by Codex; measured on Windows 11): a source
+that is moved or removed under another spelling, in upper case or with the
+separator the other way, is found for LastUsedSource too, so its index
+follows the list and the value goes away with the source. The value keeps
+the spelling in which it was set and is a REG_EXPAND_SZ. It is only changed
+after the list has been written.
+
 --- a/dlls/msi/msi.spec
 +++ b/dlls/msi/msi.spec
 @@ -254,8 +254,8 @@
@@ -171,18 +178,18 @@ functions that were there before.
  {
      struct media_info *iter;
 -    BOOL found = FALSE;
- 
--    if (index) *index = 0;
 -
+-    if (index) *index = 0;
+ 
 -    if (list_empty(sourcelist))
--    {
++    LIST_FOR_EACH_ENTRY( iter, sourcelist, struct media_info, entry )
+     {
 -        list_add_head(sourcelist, &info->entry);
 -        return;
 -    }
 -
 -    LIST_FOR_EACH_ENTRY(iter, sourcelist, struct media_info, entry)
-+    LIST_FOR_EACH_ENTRY( iter, sourcelist, struct media_info, entry )
-     {
+-    {
 -        if (!found && info->index < iter->index)
 -        {
 -            found = TRUE;
@@ -212,16 +219,35 @@ functions that were there before.
      }
  
  error:
-@@ -1027,6 +956,155 @@ error:
+@@ -1027,6 +956,160 @@ error:
      return ERROR_OUTOFMEMORY;
  }
  
++/* A separator at the end and the case do not matter. */
++static BOOL is_same_source( const WCHAR *source, const WCHAR *other, WCHAR postfix )
++{
++    DWORD len = wcslen( source ), len2 = wcslen( other );
++
++    if (len && source[len - 1] == postfix) len--;
++    if (len2 && other[len2 - 1] == postfix) len2--;
++    return len == len2 && !wcsnicmp( source, other, len );
++}
++
++static struct media_info *find_source( struct list *sourcelist, const WCHAR *source, WCHAR postfix )
++{
++    struct media_info *info;
++
++    LIST_FOR_EACH_ENTRY( info, sourcelist, struct media_info, entry )
++        if (is_same_source( info->path, source, postfix )) return info;
++    return NULL;
++}
++
 +/* LastUsedSource is "<type>;<index>;<source>". Forget the source when it was removed, and correct the index
 + * of the others. */
 +static void update_last_used_source( HKEY source, WCHAR typechar, const struct list *sourcelist, const WCHAR *removed )
 +{
 +    const struct media_info *info;
-+    WCHAR *last, *path, *buffer;
++    WCHAR *last, *path, *buffer, postfix = typechar == 'n' ? '\\' : '/';
 +    DWORD size, index = 0;
 +
 +    if (!(last = msi_reg_get_val_str( source, INSTALLPROPERTY_LASTUSEDSOURCEW ))) return;
@@ -233,7 +259,7 @@ functions that were there before.
 +    }
 +    path++;
 +
-+    if (removed && !wcsicmp( removed, path ))
++    if (removed && is_same_source( removed, path, postfix ))
 +    {
 +        RegDeleteValueW( source, INSTALLPROPERTY_LASTUSEDSOURCEW );
 +        free( last );
@@ -243,13 +269,14 @@ functions that were there before.
 +    LIST_FOR_EACH_ENTRY( info, sourcelist, const struct media_info, entry )
 +    {
 +        index++;
-+        if (wcsicmp( info->path, path )) continue;
++        if (!is_same_source( info->path, path, postfix )) continue;
 +
 +        size = wcslen( path ) + 14;
 +        if ((buffer = malloc( size * sizeof(WCHAR) )))
 +        {
 +            swprintf( buffer, size, L"%c;%u;%s", typechar, index, path );
-+            msi_reg_set_val_str( source, INSTALLPROPERTY_LASTUSEDSOURCEW, buffer );
++            RegSetValueExW( source, INSTALLPROPERTY_LASTUSEDSOURCEW, 0, REG_EXPAND_SZ, (const BYTE *)buffer,
++                            (wcslen( buffer ) + 1) * sizeof(WCHAR) );
 +            free( buffer );
 +        }
 +        break;
@@ -278,21 +305,6 @@ functions that were there before.
 +        if (info->index > index) RegDeleteValueW( key, info->szIndex );
 +    }
 +    return ERROR_SUCCESS;
-+}
-+
-+static struct media_info *find_source( struct list *sourcelist, const WCHAR *source, WCHAR postfix )
-+{
-+    struct media_info *info;
-+    DWORD len = wcslen( source );
-+
-+    if (source[len - 1] == postfix) len--;
-+    LIST_FOR_EACH_ENTRY( info, sourcelist, struct media_info, entry )
-+    {
-+        if (!wcsnicmp( info->path, source, len ) &&
-+            (!info->path[len] || (info->path[len] == postfix && !info->path[len + 1])))
-+            return info;
-+    }
-+    return NULL;
 +}
 +
 +UINT msi_set_last_used_source(LPCWSTR product, LPCWSTR usersid,
@@ -358,7 +370,7 @@ functions that were there before.
 +
 +    size = (lstrlenW(buffer) + 1) * sizeof(WCHAR);
 +    r = RegSetValueExW(source, INSTALLPROPERTY_LASTUSEDSOURCEW, 0,
-+                       REG_SZ, (LPBYTE)buffer, size);
++                       REG_EXPAND_SZ, (LPBYTE)buffer, size);
 +    free(buffer);
 +
 +    RegCloseKey(source);
@@ -368,7 +380,7 @@ functions that were there before.
  /******************************************************************
   *  MsiSourceListAddSourceExW (MSI.@)
   */
-@@ -1036,10 +1114,11 @@ UINT WINAPI MsiSourceListAddSourceExW( const WCHAR *szProduct, const WCHAR *szUs
+@@ -1036,10 +1119,11 @@ UINT WINAPI MsiSourceListAddSourceExW( const WCHAR *szProduct, const WCHAR *szUs
      HKEY sourcekey, typekey;
      UINT rc;
      struct list sourcelist;
@@ -383,7 +395,7 @@ functions that were there before.
  
      TRACE( "%s, %s, %d, %#lx, %s, %lu\n", debugstr_w(szProduct), debugstr_w(szUserSid), dwContext, dwOptions,
             debugstr_w(szSource), dwIndex );
-@@ -1101,48 +1180,40 @@ UINT WINAPI MsiSourceListAddSourceExW( const WCHAR *szProduct, const WCHAR *szUs
+@@ -1101,48 +1185,40 @@ UINT WINAPI MsiSourceListAddSourceExW( const WCHAR *szProduct, const WCHAR *szUs
      if (rc != ERROR_NO_MORE_ITEMS)
          goto done;
  
@@ -454,7 +466,7 @@ functions that were there before.
      free_source_list(&sourcelist);
      free(source);
      RegCloseKey(typekey);
-@@ -1241,13 +1312,105 @@ UINT WINAPI MsiSourceListAddMediaDiskW( const WCHAR *szProduct, const WCHAR *szU
+@@ -1241,13 +1317,105 @@ UINT WINAPI MsiSourceListAddMediaDiskW( const WCHAR *szProduct, const WCHAR *szU
      return ERROR_SUCCESS;
  }
  
@@ -562,7 +574,7 @@ functions that were there before.
  }
  
  /******************************************************************
-@@ -1255,8 +1418,14 @@ UINT WINAPI MsiSourceListClearAllA( const char *szProduct, const char *szUserNam
+@@ -1255,8 +1423,14 @@ UINT WINAPI MsiSourceListClearAllA( const char *szProduct, const char *szUserNam
   */
  UINT WINAPI MsiSourceListClearAllW( const WCHAR *szProduct, const WCHAR *szUserName, DWORD dwReserved )
  {
@@ -579,7 +591,7 @@ functions that were there before.
  }
  
  /******************************************************************
-@@ -1265,8 +1434,18 @@ UINT WINAPI MsiSourceListClearAllW( const WCHAR *szProduct, const WCHAR *szUserN
+@@ -1265,8 +1439,18 @@ UINT WINAPI MsiSourceListClearAllW( const WCHAR *szProduct, const WCHAR *szUserN
  UINT WINAPI MsiSourceListClearAllExA( const char *szProduct, const char *szUserSid, MSIINSTALLCONTEXT dwContext,
                                        DWORD dwOptions )
  {
@@ -600,7 +612,7 @@ functions that were there before.
  }
  
  /******************************************************************
-@@ -1275,7 +1454,43 @@ UINT WINAPI MsiSourceListClearAllExA( const char *szProduct, const char *szUserS
+@@ -1275,7 +1459,43 @@ UINT WINAPI MsiSourceListClearAllExA( const char *szProduct, const char *szUserS
  UINT WINAPI MsiSourceListClearAllExW( const WCHAR *szProduct, const WCHAR *szUserSid, MSIINSTALLCONTEXT dwContext,
                                        DWORD dwOptions )
  {
@@ -645,7 +657,7 @@ functions that were there before.
      return ERROR_SUCCESS;
  }
  
-@@ -1285,9 +1500,21 @@ UINT WINAPI MsiSourceListClearAllExW( const WCHAR *szProduct, const WCHAR *szUse
+@@ -1285,9 +1505,21 @@ UINT WINAPI MsiSourceListClearAllExW( const WCHAR *szProduct, const WCHAR *szUse
  UINT WINAPI MsiSourceListClearSourceA( const char *szProductCodeOrPatchCode, const char *szUserSid,
                                         MSIINSTALLCONTEXT dwContext, DWORD dwOptions, const char *szSource )
  {
@@ -669,7 +681,7 @@ functions that were there before.
  }
  
  /******************************************************************
-@@ -1296,8 +1523,104 @@ UINT WINAPI MsiSourceListClearSourceA( const char *szProductCodeOrPatchCode, con
+@@ -1296,8 +1528,104 @@ UINT WINAPI MsiSourceListClearSourceA( const char *szProductCodeOrPatchCode, con
  UINT WINAPI MsiSourceListClearSourceW( const WCHAR *szProductCodeOrPatchCode, const WCHAR *szUserSid,
                                         MSIINSTALLCONTEXT dwContext, DWORD dwOptions, LPCWSTR szSource )
  {
@@ -715,7 +727,7 @@ functions that were there before.
 +            list_remove( &info->entry );
 +            RegDeleteValueW( key, info->szIndex );
 +            r = write_source_list( key, &sourcelist );
-+            update_last_used_source( source, dwOptions & MSISOURCETYPE_NETWORK ? 'n' : 'u', &sourcelist, info->path );
++            if (!r) update_last_used_source( source, dwOptions & MSISOURCETYPE_NETWORK ? 'n' : 'u', &sourcelist, info->path );
 +            free( info->path );
 +            free( info );
 +        }
@@ -775,7 +787,7 @@ functions that were there before.
      return ERROR_SUCCESS;
  }
  
-@@ -1306,8 +1629,17 @@ UINT WINAPI MsiSourceListClearSourceW( const WCHAR *szProductCodeOrPatchCode, co
+@@ -1306,8 +1634,17 @@ UINT WINAPI MsiSourceListClearSourceW( const WCHAR *szProductCodeOrPatchCode, co
   */
  UINT WINAPI MsiSourceListForceResolutionA( const char *product, const char *user, DWORD reserved )
  {
@@ -795,7 +807,7 @@ functions that were there before.
  }
  
  /******************************************************************
-@@ -1315,6 +1647,51 @@ UINT WINAPI MsiSourceListForceResolutionA( const char *product, const char *user
+@@ -1315,6 +1652,51 @@ UINT WINAPI MsiSourceListForceResolutionA( const char *product, const char *user
   */
  UINT WINAPI MsiSourceListForceResolutionW( const WCHAR *product, const WCHAR *user, DWORD reserved )
  {
@@ -850,7 +862,7 @@ functions that were there before.
  }
 --- a/dlls/msi/tests/msi.c
 +++ b/dlls/msi/tests/msi.c
-@@ -14110,6 +14110,257 @@ static void check_use_provide(void)
+@@ -14110,6 +14110,332 @@ static void check_use_provide(void)
      ok(state == INSTALLSTATE_LOCAL, "got %d\n", state);
  }
  
@@ -877,14 +889,15 @@ functions that were there before.
 +static void check_last_used(unsigned int line, const char *expect)
 +{
 +    char value[MAX_PATH] = "";
-+    DWORD size = sizeof(value);
++    DWORD type, size = sizeof(value);
 +    HKEY key;
 +    LONG res;
 +
 +    res = RegOpenKeyA(HKEY_CURRENT_USER, "Software\\Microsoft\\Installer\\Products\\14C0F1B635A4B0D4E8C6F3A2D9B7E513\\SourceList", &key);
 +    ok(!res, "line %u: got %ld\n", line, res);
-+    res = RegQueryValueExA(key, "LastUsedSource", NULL, NULL, (BYTE *)value, &size);
++    res = RegQueryValueExA(key, "LastUsedSource", NULL, &type, (BYTE *)value, &size);
 +    if (res) strcpy(value, "none");
++    else ok(type == REG_EXPAND_SZ, "line %u: got type %lu\n", line, type);
 +    ok(!strcmp(value, expect), "line %u: got %s, expected %s\n", line, value, expect);
 +    RegCloseKey(key);
 +}
@@ -897,6 +910,66 @@ functions that were there before.
 +static UINT clear_source(DWORD type, const char *source)
 +{
 +    return MsiSourceListClearSourceA(USE_USER, NULL, MSIINSTALLCONTEXT_USERUNMANAGED, type, source);
++}
++
++/* the source that was used last follows the list, whatever its spelling is */
++static void check_use_last_source(DWORD type, BOOL separator)
++{
++    static const struct
++    {
++        int action; /* 0: used, -1: removed, else: moved to this place */
++        const char *name;
++        BOOL other; /* the separator is the other way */
++        int index;
++        const char *last;
++    }
++    steps[] =
++    {
++        {0, "two", FALSE, 2, "two"}, {4, "two", FALSE, 4, "two"}, {1, "two", FALSE, 1, "two"},
++        {3, "TWO", TRUE, 3, "two"}, {1, "three", FALSE, 3, "two"}, {-1, "one", FALSE, 2, "two"},
++        {0, "two", TRUE, 2, "two"}, {1, "two", FALSE, 1, "two"}, {0, "TWO", FALSE, 1, "TWO"},
++        {1, "four", FALSE, 2, "TWO"}, {-1, "two", TRUE, 0, NULL}, {0, "new", FALSE, 3, "new"},
++        {-1, "four", FALSE, 2, "new"},
++    };
++    static const char *names[] = {"one", "two", "three", "four"};
++    const char *format = type == URL ? "http://%s.invalid%s" : "C:\\%s%s", *end = type == URL ? "/" : "\\";
++    BOOL last_separator = separator;
++    char source[64], expect[64];
++    unsigned int i, r;
++
++    r = MsiSourceListClearAllExA(USE_USER, NULL, MSIINSTALLCONTEXT_USERUNMANAGED, type);
++    ok(r == ERROR_SUCCESS, "got %u\n", r);
++    for (i = 0; i < ARRAY_SIZE(names); i++)
++    {
++        sprintf(source, format, names[i], "");
++        r = add_source(type, source, 0);
++        ok(r == ERROR_SUCCESS, "got %u\n", r);
++    }
++    for (i = 0; i < ARRAY_SIZE(steps); i++)
++    {
++        winetest_push_context("%lu, %d, %u", type, separator, i);
++        sprintf(source, format, steps[i].name, separator != steps[i].other ? end : "");
++        if (!steps[i].action)
++        {
++            r = MsiSourceListSetInfoA(USE_USER, NULL, MSIINSTALLCONTEXT_USERUNMANAGED, type,
++                                      INSTALLPROPERTY_LASTUSEDSOURCEA, source);
++            last_separator = separator != steps[i].other;
++        }
++        else if (steps[i].action < 0) r = clear_source(type, source);
++        else r = add_source(type, source, steps[i].action);
++        ok(r == ERROR_SUCCESS, "got %u\n", r);
++
++        if (!steps[i].last) strcpy(expect, "none");
++        else
++        {
++            sprintf(expect, "%c;%d;", type == URL ? 'u' : 'n', steps[i].index);
++            sprintf(expect + strlen(expect), format, steps[i].last, last_separator ? end : "");
++        }
++        check_last_used(__LINE__, expect);
++        winetest_pop_context();
++    }
++    r = MsiSourceListClearAllExA(USE_USER, NULL, MSIINSTALLCONTEXT_USERUNMANAGED, type);
++    ok(r == ERROR_SUCCESS, "got %u\n", r);
 +}
 +
 +static void check_use_sources(void)
@@ -1073,6 +1146,20 @@ functions that were there before.
 +    }
 +    else win_skip("MsiSourceListClearMediaDiskA is not available\n");
 +
++    for (i = 0; i < 2; i++)
++    {
++        check_use_last_source(NET, i);
++        check_use_last_source(URL, i);
++    }
++    r = add_source(NET, "C:\\two", 0);
++    ok(r == ERROR_SUCCESS, "got %u\n", r);
++    r = add_source(NET, "C:\\four", 0);
++    ok(r == ERROR_SUCCESS, "got %u\n", r);
++    r = add_source(URL, "http://one.invalid", 0);
++    ok(r == ERROR_SUCCESS, "got %u\n", r);
++    r = add_source(URL, "http://two.invalid", 0);
++    ok(r == ERROR_SUCCESS, "got %u\n", r);
++
 +    /* clear all of one kind */
 +    r = MsiSourceListSetInfoA(USE_USER, NULL, user, URL, INSTALLPROPERTY_LASTUSEDSOURCEA, "http://one.invalid/");
 +    ok(r == ERROR_SUCCESS, "got %u\n", r);
@@ -1108,7 +1195,7 @@ functions that were there before.
  static void test_product_use(void)
  {
      static const char *files[] = {"msiuse\\shared.txt", "msiuse\\own.txt"};
-@@ -14145,6 +14396,7 @@ static void test_product_use(void)
+@@ -14145,6 +14471,7 @@ static void test_product_use(void)
      check_use_usage();
      check_use_broken();
      check_use_provide();

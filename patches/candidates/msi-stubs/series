@@ -10,3 +10,6 @@ msi-file-costs.patch
 msi-out-of-disk-space.patch
 msi-database-arguments.patch
 msi-last-error-record.patch
+msi-removed-feature-state.patch
+msi-rollback-installed.patch
+msi-configure-feature.patch

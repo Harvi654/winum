@@ -38,6 +38,11 @@ Not done: for a custom action the record is not kept, its handles belong to
 another process. A table twice in a query, a column that is in two tables
 and VALIDATE_NEW without a table _Validation are errors on Windows only.
 
+v2 (2026-12-29): the code is the same. The tests also accept Windows 10
+(10.0.19045.6466, offline), which keeps one record for the process and not
+for each thread, and has a record with the error 2219 for a database that is
+opened as a patch.
+
 --- a/dlls/msi/Makefile.in
 +++ b/dlls/msi/Makefile.in
 @@ -27,6 +27,7 @@ SOURCES = \
@@ -1544,7 +1549,7 @@ and VALIDATE_NEW without a table _Validation are errors on Windows only.
          r = transform_view->ops->add_column( transform_view, L"new",
 --- a/dlls/msi/tests/db.c
 +++ b/dlls/msi/tests/db.c
-@@ -9821,6 +9821,540 @@ static void test_database_arguments(void)
+@@ -9821,6 +9821,551 @@ static void test_database_arguments(void)
      DeleteFileA("arguments2.msi");
  }
  
@@ -1640,7 +1645,9 @@ and VALIDATE_NEW without a table _Validation are errors on Windows only.
 +
 +static DWORD WINAPI last_error_thread(void *arg)
 +{
-+    ok(!MsiGetLastErrorRecord(), "got the error of another thread\n");
++    MSIHANDLE record = MsiGetLastErrorRecord();
++    ok(!record || broken(!!record) /* before Windows 11 */, "got the error of another thread\n");
++    MsiCloseHandle(record);
 +    return 0;
 +}
 +
@@ -1924,13 +1931,19 @@ and VALIDATE_NEW without a table _Validation are errors on Windows only.
 +    r = MsiDatabaseCommit(0);
 +    check_last_error(r, ERROR_INVALID_HANDLE, "2238|#|SELECT nonsense|");
 +
-+    /* it belongs to the thread, and the record to the caller */
++    /* it belongs to the thread, before Windows 11 to the process, and the record to the caller */
 +    set_error();
 +    thread = CreateThread(NULL, 0, last_error_thread, NULL, 0, NULL);
 +    WaitForSingleObject(thread, 10000);
 +    CloseHandle(thread);
 +    record = MsiGetLastErrorRecord();
++    ok(record || broken(!record) /* before Windows 11 */, "the error is gone\n");
 +    set_error();
++    if (!record)
++    {
++        record = MsiGetLastErrorRecord();
++        set_error();
++    }
 +    r = MsiRecordSetStringA(record, 2, "changed");
 +    ok(r == ERROR_SUCCESS, "got %u\n", r);
 +    copy = MsiGetLastErrorRecord();
@@ -1967,6 +1980,7 @@ and VALIDATE_NEW without a table _Validation are errors on Windows only.
 +        "CREATE TABLE `W` (`K` CHAR(8) NOT NULL, `N` SHORT PRIMARY KEY `K`)",
 +    };
 +    char dir[MAX_PATH], sql[128];
++    const char *error;
 +    MSIHANDLE db, other, record;
 +    unsigned int i, r;
 +
@@ -2077,7 +2091,9 @@ and VALIDATE_NEW without a table _Validation are errors on Windows only.
 +    ok(r == ERROR_SUCCESS, "got %u\n", r);
 +    MsiCloseHandle(db);
 +    r = MsiOpenDatabaseW(L"error.msi", (const WCHAR *)32, &other);
-+    check_last_error(r, ERROR_OPEN_FAILED, "");
++    ok(r == ERROR_OPEN_FAILED, "got %u\n", r);
++    error = last_error(NULL);
++    ok(!*error || broken(!strcmp(error, "2219|#||")) /* before Windows 11 */, "got %s\n", error);
 +    DeleteFileA("other.msi");
 +    DeleteFileA("error.msi");
 +}
@@ -2085,7 +2101,7 @@ and VALIDATE_NEW without a table _Validation are errors on Windows only.
  START_TEST(db)
  {
      test_msidatabase();
-@@ -9885,4 +10419,6 @@ START_TEST(db)
+@@ -9885,4 +10430,6 @@ START_TEST(db)
      test_viewfetch_wraparound();
      test_where_types();
      test_database_arguments();

@@ -1,0 +1,174 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] msi: Keep a feature that is removed as absent.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted
+upstream.
+
+MsiQueryFeatureState returned INSTALLSTATE_ADVERTISED for a feature that
+was removed from an installed product. PublishFeatures did nothing when no
+feature is installed in the same transaction, so the feature kept its value
+in the registry and only its components were gone.
+
+Windows (measured 2026-12-29, Windows 11, a package of our own) returns
+INSTALLSTATE_ABSENT, and its value starts with the mark of an absent
+feature. Now the features are also published when some are removed and the
+product stays.
+
+--- a/dlls/msi/action.c
++++ b/dlls/msi/action.c
+@@ -4530,20 +4530,6 @@ static BOOL check_publish(MSIPACKAGE *package)
+     return FALSE;
+ }
+ 
+-static BOOL check_unpublish(MSIPACKAGE *package)
+-{
+-    MSIFEATURE *feature;
+-
+-    LIST_FOR_EACH_ENTRY(feature, &package->features, MSIFEATURE, entry)
+-    {
+-        feature->Action = msi_get_feature_action( package, feature );
+-        if (feature->Action != INSTALLSTATE_ABSENT)
+-            return FALSE;
+-    }
+-
+-    return TRUE;
+-}
+-
+ static UINT publish_patches( MSIPACKAGE *package )
+ {
+     WCHAR patch_squashed[GUID_SIZE];
+@@ -5135,6 +5121,31 @@ static UINT ACTION_SelfUnregModules( MSIPACKAGE *package )
+     return rc;
+ }
+ 
++static BOOL check_unpublish(MSIPACKAGE *package)
++{
++    MSIFEATURE *feature;
++
++    LIST_FOR_EACH_ENTRY(feature, &package->features, MSIFEATURE, entry)
++    {
++        feature->Action = msi_get_feature_action( package, feature );
++        if (feature->Action != INSTALLSTATE_ABSENT)
++            return FALSE;
++    }
++
++    return TRUE;
++}
++
++/* Some features go away and the product stays. */
++static BOOL check_removed_feature(MSIPACKAGE *package)
++{
++    MSIFEATURE *feature;
++
++    if (check_unpublish(package)) return FALSE;
++    LIST_FOR_EACH_ENTRY(feature, &package->features, MSIFEATURE, entry)
++        if (feature->Action == INSTALLSTATE_ABSENT && feature->Installed != INSTALLSTATE_ABSENT) return TRUE;
++    return FALSE;
++}
++
+ static UINT ACTION_PublishFeatures(MSIPACKAGE *package)
+ {
+     MSIFEATURE *feature;
+@@ -5144,7 +5155,7 @@ static UINT ACTION_PublishFeatures(MSIPACKAGE *package)
+     if (package->script == SCRIPT_NONE)
+         return msi_schedule_action(package, SCRIPT_INSTALL, L"PublishFeatures");
+ 
+-    if (!check_publish(package))
++    if (!check_publish(package) && !check_removed_feature(package))
+         return ERROR_SUCCESS;
+ 
+     rc = MSIREG_OpenFeaturesKey(package->ProductCode, NULL, package->Context,
+--- a/dlls/msi/tests/msi.c
++++ b/dlls/msi/tests/msi.c
+@@ -13630,6 +13630,8 @@ static void test_command_line_parsing(void)
+ #define USE_UNKNOWN  "{6B1F0C42-4A53-4D0B-8E6C-3F2A9D7B5E32}"
+ #define USE_SHARED   "{6B1F0C43-4A53-4D0B-8E6C-3F2A9D7B5E33}"
+ #define USE_OWN      "{6B1F0C44-4A53-4D0B-8E6C-3F2A9D7B5E34}"
++#define USE_THIRD   "{6B1F0C48-4A53-4D0B-8E6C-3F2A9D7B5E38}"
++#define USE_EXTRA   "{6B1F0C49-4A53-4D0B-8E6C-3F2A9D7B5E39}"
+ 
+ /* a product with the feature "main" that is installed and "absent" that is not */
+ static void create_use_package(const char *file, const char *product, const char *package, BOOL machine)
+@@ -14436,6 +14438,74 @@ static void check_use_sources(void)
+ #undef NET
+ #undef URL
+ 
++static void check_use_configured(unsigned int line, INSTALLSTATE expect)
++{
++    INSTALLSTATE state;
++    char name[32];
++    DWORD size;
++    UINT r;
++
++    state = MsiQueryProductStateA(USE_THIRD);
++    ok(state == INSTALLSTATE_DEFAULT, "line %u: got %d\n", line, state);
++    state = MsiQueryFeatureStateA(USE_THIRD, "main");
++    ok(state == INSTALLSTATE_LOCAL, "line %u: got %d\n", line, state);
++    state = MsiQueryFeatureStateA(USE_THIRD, "absent");
++    ok(state == expect, "line %u: got %d, expected %d\n", line, state, expect);
++    size = sizeof(name);
++    r = MsiGetProductInfoA(USE_THIRD, "InstalledProductName", name, &size);
++    ok(r == ERROR_SUCCESS, "line %u: got %u\n", line, r);
++}
++
++/* a feature that goes away stays known */
++static void check_use_configure(void)
++{
++    static const char *extra[] =
++    {
++        "INSERT INTO `Component` (`Component`, `ComponentId`, `Directory_`, `Attributes`, `KeyPath`) VALUES ('extra', '" USE_EXTRA "', 'APP', 0, 'extra.txt')",
++        "INSERT INTO `File` (`File`, `Component_`, `FileName`, `FileSize`, `Attributes`, `Sequence`) VALUES ('extra.txt', 'extra', 'extra.txt', 5, 8192, 3)",
++        "INSERT INTO `FeatureComponents` (`Feature_`, `Component_`) VALUES ('absent', 'extra')",
++    };
++    MSIHANDLE db, view;
++    unsigned int i, r;
++    BOOL ret;
++
++    create_use_package("msiuse3.msi", USE_THIRD, "{6B1F0C47-4A53-4D0B-8E6C-3F2A9D7B5E37}", TRUE);
++    r = MsiOpenDatabaseA("msiuse3.msi", MSIDBOPEN_TRANSACT, &db);
++    ok(r == ERROR_SUCCESS, "got %u\n", r);
++    for (i = 0; i < ARRAY_SIZE(extra); i++)
++    {
++        r = MsiDatabaseOpenViewA(db, extra[i], &view);
++        ok(r == ERROR_SUCCESS, "%u: got %u\n", i, r);
++        r = MsiViewExecute(view, 0);
++        ok(r == ERROR_SUCCESS, "%u: got %u\n", i, r);
++        MsiCloseHandle(view);
++    }
++    r = MsiDatabaseCommit(db);
++    ok(r == ERROR_SUCCESS, "got %u\n", r);
++    MsiCloseHandle(db);
++    ret = CopyFileA("msiuse\\own.txt", "msiuse\\extra.txt", FALSE);
++    ok(ret, "got error %lu\n", GetLastError());
++
++    MsiSetInternalUI(INSTALLUILEVEL_NONE, NULL);
++    r = MsiInstallProductA("msiuse3.msi", NULL);
++    ok(r == ERROR_SUCCESS, "got %u\n", r);
++
++    check_use_configured(__LINE__, INSTALLSTATE_ABSENT);
++    r = MsiConfigureFeatureA(USE_THIRD, "absent", INSTALLSTATE_LOCAL);
++    ok(r == ERROR_SUCCESS, "got %u\n", r);
++    check_use_configured(__LINE__, INSTALLSTATE_LOCAL);
++    r = MsiConfigureFeatureA(USE_THIRD, "absent", INSTALLSTATE_ABSENT);
++    ok(r == ERROR_SUCCESS, "got %u\n", r);
++    check_use_configured(__LINE__, INSTALLSTATE_ABSENT);
++
++    MsiSetInternalUI(INSTALLUILEVEL_NONE, NULL);
++    r = MsiInstallProductA("msiuse3.msi", "REMOVE=ALL");
++    ok(r == ERROR_SUCCESS, "got %u\n", r);
++
++    DeleteFileA("msiuse\\extra.txt");
++    DeleteFileA("msiuse3.msi");
++}
++
+ static void test_product_use(void)
+ {
+     static const char *files[] = {"msiuse\\shared.txt", "msiuse\\own.txt"};
+@@ -14472,6 +14542,7 @@ static void test_product_use(void)
+     check_use_broken();
+     check_use_provide();
+     check_use_sources();
++    check_use_configure();
+ 
+     MsiSetInternalUI(INSTALLUILEVEL_NONE, NULL);
+     r = MsiInstallProductA("msiuse2.msi", "REMOVE=ALL");

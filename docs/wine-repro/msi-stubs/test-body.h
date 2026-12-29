@@ -2272,6 +2272,9 @@ static void check_use_configure(void)
         r = MsiProvideComponentA(USE_THIRD, "absent", USE_EXTRA, INSTALLMODE_DEFAULT, path, &size);
         ok(r == ERROR_INSTALL_FAILURE, "got %u\n", r);
         check_use_configured(__LINE__, levels[i], INSTALLSTATE_ABSENT);
+        r = MsiInstallProductA("msiuse3.msi", "ADDLOCAL=absent");
+        ok(r == ERROR_INSTALL_FAILURE, "got %u\n", r);
+        check_use_configured(__LINE__, levels[i], INSTALLSTATE_ABSENT);
         ret = MoveFileA("msiuse_moved", "msiuse");
         ok(ret, "got error %lu\n", GetLastError());
         winetest_pop_context();
