@@ -3,11 +3,14 @@
  * Both are subsurfaces in winewayland, one on the other. In between, before the other one is updated, each of them
  * would lie on the other, which is a protocol error and ends the program.
  *
+ * owner-circle.exe NUMBER puts so many small windows between the two, each one owned by the one before.
+ *
  * owner-circle.py looks at the screen: red and green overlap by a half, and the one on top is seen in full.
  *
  * AI-assisted (Claude), original code; LGPL-2.1-or-later. */
 #include <windows.h>
 #include <stdio.h>
+#include <stdlib.h>
 
 static DWORD WINAPI read_line(void *arg)
 {
@@ -58,17 +61,20 @@ static void exchange(HWND main, HWND window, HWND other)
     SetWindowLongPtrA(other, GWLP_HWNDPARENT, (LONG_PTR)window);
 }
 
-int main(void)
+int main(int argc, char **argv)
 {
     const UINT stay = SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE;
-    HWND main, red, green;
+    int i, between = argc > 1 ? atoi(argv[1]) : 0;
+    HWND main, red, green, owner;
     RECT r;
     BOOL ok;
 
     main = create("owner-circle", RGB(200, 200, 200), WS_OVERLAPPEDWINDOW, 0, 100, 100, 600, 400);
     GetWindowRect(main, &r);
     red = create("red", RGB(220, 0, 0), WS_POPUP, main, r.left + 100, r.top + 100, 200, 150);
-    green = create("green", RGB(0, 160, 0), WS_POPUP, red, r.left + 200, r.top + 100, 200, 150);
+    for (i = 0, owner = red; i < between; i++)
+        owner = create("between", RGB(200, 200, 200), WS_POPUP, owner, r.left + 20 + i % 40, r.top + 60, 4, 4);
+    green = create("green", RGB(0, 160, 0), WS_POPUP, owner, r.left + 200, r.top + 100, 200, 150);
 
     printf("CASES 5\n");
     ok = look(1, "green", "green is owned by red");

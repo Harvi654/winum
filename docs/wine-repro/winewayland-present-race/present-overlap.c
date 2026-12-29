@@ -10,6 +10,11 @@
  * queues are what has to be synchronized. With a single queue the program has to do it one after the other. The test uses one queue if there is only one. The
  * host doesn't get the two calls at the same time then either, the first one waits in Wine.
  *
+ * present-overlap.exe FILE failed
+ *
+ * Two surfaces of one window, one after the other. The first image of the second one fails. The picture of the first one has to stay
+ * then, as nothing else was shown. present-failed.py looks at the screen.
+ *
  * AI-assisted (Claude), original code; LGPL-2.1-or-later. */
 #include <windows.h>
 #include <stdio.h>
@@ -62,14 +67,15 @@ static void create(struct chain *chain, int width, int height, VkSwapchainKHR ol
     CHECK(p_vkGetSwapchainImagesKHR(device, chain->swapchain, &count, chain->images));
 }
 
-/* takes an image and makes it green */
+static VkClearColorValue color = {{0, 200 / 255.0f, 0, 1}};
+
+/* takes an image and gives it the color, green if not changed */
 static void acquire(struct chain *chain)
 {
     VkCommandBufferAllocateInfo alloc = {VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO, NULL, pool, VK_COMMAND_BUFFER_LEVEL_PRIMARY, 1};
     VkCommandBufferBeginInfo begin = {VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO};
     VkImageMemoryBarrier barrier = {VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER, NULL, 0, VK_ACCESS_TRANSFER_WRITE_BIT, VK_IMAGE_LAYOUT_UNDEFINED,
         VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_QUEUE_FAMILY_IGNORED, VK_QUEUE_FAMILY_IGNORED, 0, {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1}};
-    VkClearColorValue green = {{0, 200 / 255.0f, 0, 1}};
     VkSubmitInfo submit = {VK_STRUCTURE_TYPE_SUBMIT_INFO};
     VkCommandBuffer cmd;
 
@@ -80,7 +86,7 @@ static void acquire(struct chain *chain)
     CHECK(p_vkBeginCommandBuffer(cmd, &begin));
     barrier.image = chain->images[chain->index];
     p_vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 0, NULL, 0, NULL, 1, &barrier);
-    p_vkCmdClearColorImage(cmd, barrier.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &green, 1, &barrier.subresourceRange);
+    p_vkCmdClearColorImage(cmd, barrier.image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &color, 1, &barrier.subresourceRange);
     barrier.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
     barrier.dstAccessMask = 0;
     barrier.oldLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
@@ -98,6 +104,60 @@ static DWORD WINAPI present(void *arg)
     struct chain *chain = arg;
     VkPresentInfoKHR info = {VK_STRUCTURE_TYPE_PRESENT_INFO_KHR, NULL, 0, NULL, 1, &chain->swapchain, &chain->index};
     chain->result = p_vkQueuePresentKHR(chain->queue, &info);
+    return 0;
+}
+
+static DWORD WINAPI read_line(void *arg)
+{
+    char line[16];
+    return fgets(line, sizeof(line), stdin) != NULL;
+}
+
+static void look(int number, const char *text)
+{
+    HANDLE thread;
+    int i;
+
+    pump(400);
+    printf("LOOK %d %s\n", number, text);
+    fflush(stdout);
+    thread = CreateThread(NULL, 0, read_line, NULL, 0, NULL);
+    for (i = 0; i < 200 && WaitForSingleObject(thread, 0); i++) pump(50);
+    CloseHandle(thread);
+}
+
+static void paint(int green, int blue)
+{
+    color.float32[1] = green / 255.0f;
+    color.float32[2] = blue / 255.0f;
+}
+
+/* surface is the first one of the window. What Windows does isn't measured, so LOOK 0 is only an observation. */
+static int failed(const char *file, VkInstance instance, VkWin32SurfaceCreateInfoKHR *info)
+{
+    struct chain first = {0}, second = {0};
+    int i;
+
+    printf("CASES 4\n");
+    first.queue = second.queue = queues[0];
+    create(&first, 400, 300, VK_NULL_HANDLE);
+    for (i = 0; i < 3; i++) { acquire(&first); present(&first); pump(50); }
+    look(1, "green the first surface has an image");
+    CHECK(p_vkCreateWin32SurfaceKHR(instance, info, NULL, &surface));
+    look(0, "green the second surface was created, it has no image");
+    create(&second, 400, 300, VK_NULL_HANDLE);
+    acquire(&first); present(&first);
+    look(2, "green the first surface has another image");
+    paint(0, 220);
+    acquire(&second);
+    hook(file, "fail");
+    present(&second);
+    hook(file, "none");
+    if (second.result >= 0) printf("INVALID the image didn't fail: %d\n", second.result);
+    look(3, "green the first image of the second surface failed");
+    create(&second, 400, 300, second.swapchain);
+    for (i = 0; i < 3; i++) { acquire(&second); present(&second); pump(50); }
+    look(4, "blue the second surface has an image");
     return 0;
 }
 
@@ -157,6 +217,7 @@ int main(int argc, char **argv)
     CHECK(p_vkCreateCommandPool(device, &pool_info, NULL, &pool));
     CHECK(p_vkCreateFence(device, &fence_info, NULL, &fence));
 
+    if (argc > 2) return failed(argv[1], instance, &surface_info);
     create(&small, 400, 300, VK_NULL_HANDLE);
     small.queue = queues[0];
     large.queue = queues[1];

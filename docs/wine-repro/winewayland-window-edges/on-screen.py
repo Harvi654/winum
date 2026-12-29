@@ -51,6 +51,10 @@ for line in program.stdout:
             steps += ["mousedown", "1"]
         elif word == "release":
             steps += ["mouseup", "1"]
+        elif word == "right-press":
+            steps += ["mousedown", "3"]
+        elif word == "right-release":
+            steps += ["mouseup", "3"]
         elif word == "wave":
             for i in range(12):
                 steps += ["mousemove", str(x + 20 + 5 * (i % 4)), str(y + i), "sleep", ".03"]

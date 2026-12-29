@@ -17,6 +17,9 @@ on:
       - 'docs/wine-repro/winewayland-layered-white/run-measure.bat'
       - 'docs/wine-repro/winewayland-layered-size/layered-size.c'
       - 'docs/wine-repro/winewayland-layered-size/run-measure.bat'
+      - 'docs/wine-repro/winewayland-layered-parts/layered-parts.c'
+      - 'docs/wine-repro/winewayland-layered-parts/run-measure.bat'
+      - 'docs/wine-repro/win32u-first-show/first-show.c'
 permissions:
   contents: read
 jobs:
@@ -110,4 +113,18 @@ jobs:
         with:
           name: windows-measure-size
           path: dist-size/
+          if-no-files-found: error
+      - name: Build layered-parts and first-show
+        run: |
+          mkdir dist-parts
+          for arch in x86_64:64 i686:32; do
+            ${arch%:*}-w64-mingw32-gcc -O2 -Wall -Werror -o dist-parts/layered-parts${arch#*:}.exe docs/wine-repro/winewayland-layered-parts/layered-parts.c -lgdi32
+            ${arch%:*}-w64-mingw32-gcc -O2 -Wall -Werror -o dist-parts/first-show${arch#*:}.exe docs/wine-repro/win32u-first-show/first-show.c -lgdi32
+          done
+          cp docs/wine-repro/winewayland-layered-parts/{README.md,run-measure.bat} dist-parts/
+          cd dist-parts && sha256sum * > SHA256SUMS && cat SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: windows-measure-parts
+          path: dist-parts/
           if-no-files-found: error

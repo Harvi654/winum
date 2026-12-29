@@ -58,3 +58,14 @@ pr14-core-9 to step5 are older than this test. The hang: [winewayland-window-inf
 
     x86_64-w64-mingw32-gcc -O2 -Wall -o owner-circle.exe owner-circle.c -lgdi32
     DISPLAY=:N python3 owner-circle.py wine owner-circle.exe
+
+## Thirteenth review, 2026-12-29
+
+**R99, measured:** `owner-circle.exe NUMBER` puts so many small windows between the two that change places. KWin 5.27.11, x86_64:
+
+| Windows in between | step10 | without the limit of 64 |
+| --- | --- | --- |
+| 0, 61, 62, 63 | 5 of 5 | 5 of 5 (0, 61 and 63 run) |
+| 64, 65, 128 | **ends with the protocol error** after the first case | 5 of 5 (64 and 128 run) |
+
+Weston 13 can't be used with so many: it was busy without an end with 61, both builds.

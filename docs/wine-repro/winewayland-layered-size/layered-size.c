@@ -6,7 +6,8 @@
  * layered-size.exe driven    layered-size.py moves the mouse and looks at the screen, for Wine on Wayland
  *
  * The window is 12 wide (or -DWIDTH=5, 8, 9), at 400,100 above a blue one. Its picture is green, with a few columns of white with
- * alpha 3 at both sides. Nothing is judged here, there are no expected values.
+ * alpha 3 at both sides. "ret" is 1 if each picture of the case was taken. Until 2026-12-29 it was that of one call only, of the first
+ * one in case 21, and a mouse message at the neighbouring point counted too. Nothing is judged here, there are no expected values.
  */
 #include <windows.h>
 #include <stdio.h>
@@ -21,10 +22,11 @@
 
 static HWND main_window, window;
 static int hits;
+static POINT target;    /* in the window */
 
 static LRESULT CALLBACK window_proc( HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam )
 {
-    if (hwnd == window && msg == WM_MOUSEMOVE) hits++;
+    if (hwnd == window && msg == WM_MOUSEMOVE && (short)LOWORD( lparam ) == target.x && (short)HIWORD( lparam ) == target.y) hits++;
     if (msg == WM_MOUSEACTIVATE) return MA_NOACTIVATE;
     if (msg == WM_ERASEBKGND)
     {
@@ -112,8 +114,8 @@ static const char *run( int number, BOOL *ret )
         create( 10 ); show( TRUE ); *ret = picture( 10, 10, 255, NULL ); pump( 100 ); size( 600, 0 );
         return "picture 10, sized to 600";
     case 3:
-        create( 10 ); show( TRUE ); picture( 10, 10, 255, NULL ); pump( 100 ); size( 600, 0 ); pump( 100 );
-        *ret = picture( 600, 0, 255, NULL );
+        create( 10 ); show( TRUE ); *ret = picture( 10, 10, 255, NULL ); pump( 100 ); size( 600, 0 ); pump( 100 );
+        *ret &= picture( 600, 0, 255, NULL );
         return "picture 10, sized to 600, picture 600 without a size";
     case 4:
         create( 10 ); show( TRUE ); *ret = picture( 10, 600, 255, NULL );
@@ -158,7 +160,7 @@ static const char *run( int number, BOOL *ret )
         create( 10 ); *ret = picture( 10, 10, 255, NULL ); size( 600, SWP_SHOWWINDOW );
         return "hidden: picture 10, sized to 600 and shown at once";
     case 18:
-        create( 10 ); picture( 10, 10, 255, NULL ); size( 600, 0 ); *ret = picture( 600, 0, 255, NULL ); show( TRUE );
+        create( 10 ); *ret = picture( 10, 10, 255, NULL ); size( 600, 0 ); *ret &= picture( 600, 0, 255, NULL ); show( TRUE );
         return "hidden: picture 10, sized to 600, picture 600 without a size, then shown";
     case 19:
         create( 600 ); show( TRUE ); *ret = picture( 600, 600, 255, NULL ); pump( 100 ); size( 10, 0 ); pump( 100 ); size( 600, 0 );
@@ -168,7 +170,7 @@ static const char *run( int number, BOOL *ret )
         return "hidden: picture 600, sized to 10 and back, then shown";
     case 21:
         create( 10 ); *ret = picture( 10, 10, 255, NULL ); size( 600, 0 ); show( TRUE ); pump( 100 );
-        picture( 600, 0, 255, NULL );
+        *ret &= picture( 600, 0, 255, NULL );
         return "hidden: picture 10, sized to 600, shown, picture 600 without a size";
     case 22:
         create( 600 ); show( TRUE );
@@ -230,7 +232,7 @@ int main( int argc, char **argv )
         RECT rect;
 
         pump( 300 );
-        if (driven) printf( "SHOT\n" );
+        if (driven) printf( "SHOT %d %d\n", number, LEFT + WIDTH / 2 );
         else SetCursorPos( 900, 500 );
         fflush( stdout );
         pump( 300 );
@@ -241,6 +243,8 @@ int main( int argc, char **argv )
             {
                 int x = LEFT + (columns ? 0 : WIDTH / 2), y = TOP + heights[i];
 
+                target.x = x - LEFT;
+                target.y = y - TOP;
                 hits = 0;
                 if (driven) printf( "AT %d %d\n", x, y );
                 else
@@ -264,5 +268,6 @@ int main( int argc, char **argv )
         window = 0;
         pump( 80 );
     }
+    if (driven) printf( "DONE\n" );
     return 0;
 }

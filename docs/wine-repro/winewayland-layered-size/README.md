@@ -32,7 +32,7 @@ wpf-edge/ is a real WPF program (.NET 10) with a transparent window that does th
 
     gcc -fsanitize=address,undefined -o shape-rect shape-rect.c && ./shape-rect
     dotnet publish -c Release -o out          # in wpf-edge, a copy outside of the repository
-    DISPLAY=:50 WAYLAND_DISPLAY=wl-test python3 wpf-edge.py /tmp/o wine out/wpfedge.exe Z:/tmp/o
+    DISPLAY=:50 WAYLAND_DISPLAY=wl-test python3 wpf-edge.py /tmp wine out/wpfedge.exe FILE
 
 ## The 22 cases
 
@@ -86,3 +86,14 @@ Case 8 is 10 on Windows, as on step10. So the white 128 points of step8 were wro
 ## Not run
 
 Windows with a window 5 wide, and with a second, larger picture that gives its size (cases 3, 18 and 21 give none). winex11, a window that Wine scales for its DPI.
+
+## Corrected on 2026-12-29, R112 and R113
+
+- Case 21 printed the result of its first picture only. Now "ret" is 1 if every picture of a case was taken. The result files of Windows are from before.
+- A mouse message at the neighbouring point counted as well. Now it has to be exactly the point. The middle was looked at in column 402 for every width, now it is LEFT + WIDTH / 2.
+- layered-size.py is INVALID if one of the 22 cases is missing. With the corrections of the review it has all 22, KWin 5.27.11. With three programs at once single points missed their message, alone all were there.
+- wpf-edge.py writes to a new directory each time, keeps all pictures, and is INVALID without its four places, END and exit code 0. 144 dpi: step10 nothing and mouse 0000, corrected all 600 and 1111.
+
+      DISPLAY=:50 WAYLAND_DISPLAY=wl-test python3 wpf-edge.py /tmp wine out/wpfedge.exe FILE
+
+- More widths, parts, regions and alpha are in [layered-parts](../winewayland-layered-parts/README.md).

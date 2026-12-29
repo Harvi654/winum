@@ -110,3 +110,5 @@ The same video shows graphics that stand out of the window while it is resized: 
     DISPLAY=:N python3 on-screen.py wine on-screen.exe
 
 edge-drag with `asked` needs a program made for Windows 6.0 (`-Wl,--major-subsystem-version=6,--minor-subsystem-version=0`), an older one is told no padding and can't be dragged at all. 7 of 8 with step5 and step6, x86_64 and step6 i686; the upper edge has no padding there.
+
+**2026-12-29, R101:** a ninth case, the left button is held, the right one is pressed and released. step10 moved the window, 8 of 9. With the buttons counted one by one 9 of 9, x86_64 and i686.

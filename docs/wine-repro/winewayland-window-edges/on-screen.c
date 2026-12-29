@@ -89,6 +89,7 @@ int main(void)
         {"the pointer leaves the window, the program is busy", "outer away", TRUE, FALSE, -60, 0},
         {"a button is pressed, the program is busy", "outer press", TRUE, FALSE, -60, 0},
         {"the button is released again and the pointer moved", "outer press release outer", TRUE, FALSE, 0, 1},
+        {"two buttons are pressed and one of them released", "outer press right-press right-release outer", TRUE, FALSE, -60, 0},
         {"the program doesn't let the window be moved", "outer wave", FALSE, TRUE, -60, 1},
         {"it doesn't, and the pointer comes a second time", "outer wave inner outer wave", FALSE, TRUE, -60, 2},
     };

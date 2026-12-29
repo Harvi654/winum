@@ -1,5 +1,7 @@
-/* A border between two panes that is dragged with the mouse, in six ways. AI-assisted (Claude), original code;
-   LGPL-2.1-or-later. splitter.py moves the mouse, the border goes from 300 to 450. */
+/* A border between two panes that is dragged with the mouse, in seven ways. AI-assisted (Claude), original code;
+   LGPL-2.1-or-later. splitter.py moves the mouse, the border goes from 300 to 450. In mode 6
+   a layered window 5 wide lies on the border and takes the mouse, as in Inventor: it is made 5x3, gets a picture, is made as
+   high as the pane and gets a second picture. The exit code is 1 if a border is wrong or its messages are. */
 #include <windows.h>
 #include <stdio.h>
 static int X = 300, mode, drag, down, up, moves, curset;
@@ -16,8 +18,49 @@ static void lay(void)
     }
     MoveWindow(L, 0, 0, X - 4, r.bottom, TRUE);
     MoveWindow(R, X + 4, 0, r.right - X - 4, r.bottom, TRUE);
-    if (D)
+    if (D && mode == 6)
+    {
+        POINT p = {X - 2, 0};
+        ClientToScreen(M, &p);
+        SetWindowPos(D, 0, p.x, p.y, 0, 0, SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOZORDER);
+    }
+    else if (D)
         MoveWindow(D, X - 4, 0, 8, r.bottom, TRUE);
+}
+static BOOL picture(HWND hwnd, int height)
+{
+    BITMAPINFO info = {{sizeof(info.bmiHeader), 5, -height, 1, 32}};
+    BLENDFUNCTION blend = {AC_SRC_OVER, 0, 255, AC_SRC_ALPHA};
+    SIZE size = {5, height};
+    HDC hdc = CreateCompatibleDC(0);
+    POINT origin = {0, 0};
+    HBITMAP bitmap;
+    DWORD *bits;
+    BOOL ret;
+    int i;
+    bitmap = CreateDIBSection(hdc, &info, 0, (void **)&bits, 0, 0);
+    for (i = 0; i < 5 * height; i++) bits[i] = 0x01010101;
+    SelectObject(hdc, bitmap);
+    ret = UpdateLayeredWindow(hwnd, 0, 0, &size, hdc, &origin, 0, &blend, ULW_ALPHA);
+    DeleteDC(hdc);
+    DeleteObject(bitmap);
+    return ret;
+}
+/* returns FALSE if one of the pictures was refused */
+static BOOL edge(void)
+{
+    MSG msg;
+    POINT p = {X - 2, 0};
+    RECT r;
+    BOOL ret;
+    GetClientRect(M, &r);
+    ClientToScreen(M, &p);
+    D = CreateWindowExA(WS_EX_TOOLWINDOW | WS_EX_LAYERED, "sp", "", WS_POPUP, -1, -1, 5, 3, M, 0, 0, 0);
+    ShowWindow(D, SW_SHOWNA);
+    ret = picture(D, 3);
+    while (PeekMessageA(&msg, 0, 0, 0, PM_REMOVE)) DispatchMessageA(&msg);
+    SetWindowPos(D, 0, p.x, p.y, 5, r.bottom, SWP_NOACTIVATE | SWP_NOZORDER);
+    return picture(D, r.bottom) && ret;
 }
 static LRESULT CALLBACK proc(HWND h, UINT m, WPARAM w, LPARAM l)
 {
@@ -117,13 +160,14 @@ static void pump(DWORD ms)
 }
 int main(void)
 {
+    int bad = 0;
     WNDCLASSA wc = {0};
     wc.lpfnWndProc = proc;
     wc.lpszClassName = "sp";
     wc.hCursor = LoadCursorA(0, (char *)IDC_ARROW);
     RegisterClassA(&wc);
     M = CreateWindowA("sp", "m", WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN, 50, 50, 600, 400, 0, 0, 0, 0);
-    for (mode = 0; mode < 6; mode++)
+    for (mode = 0; mode < 7; mode++)
     {
         X = 300;
         down = up = moves = curset = 0;
@@ -137,6 +181,8 @@ int main(void)
         ShowWindow(M, SW_MAXIMIZE);
         SetForegroundWindow(M);
         lay();
+        if (mode == 6 && !edge())
+            printf("INVALID no picture\n");
         pump(mode ? 300 : 1500);
         {
             POINT p = {X, 300};
@@ -145,8 +191,12 @@ int main(void)
             fflush(stdout);
         }
         pump(2200);
-        printf("mode %d: x=%d down=%d up=%d moves=%d cursor=%d%s\n", mode, X, down, up, moves, curset,
-               X > 420 && X < 480 ? "  ok" : "  WRONG");
+        {
+            /* in mode 3 the system drags, it takes the button and the cursor */
+            BOOL ok = X > 420 && X < 480 && moves && (mode == 3 || (down == 1 && up == 1 && curset));
+            printf("mode %d: x=%d down=%d up=%d moves=%d cursor=%d%s\n", mode, X, down, up, moves, curset, ok ? "  ok" : "  WRONG");
+            if (!ok) bad++;
+        }
         fflush(stdout);
         if (GetCapture())
             ReleaseCapture();
@@ -156,5 +206,6 @@ int main(void)
         DestroyWindow(L);
         DestroyWindow(R);
     }
-    return 0;
+    printf("DONE\n");
+    return !!bad;
 }
