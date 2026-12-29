@@ -1,0 +1,80 @@
+# What the unfinished functions of msi.dll do on Windows
+
+Measured for `patches/candidates/msi-stubs/`, starting from a static audit of `msi.dll` in winum-11.23-2 (2026-12-29): 73 of 296 exports are
+stubs, return a fixed error or report success without doing anything. Original programs, AI-assisted (Claude), LGPL-2.1-or-later. They only use
+packages and databases that they make themselves.
+
+| File | What it is |
+| --- | --- |
+| `measure.c`, `measure2.c`, `measure3.c` | print what each function returns, without a judgement |
+| `windows-11.txt`, `-2`, `-3` | the output on Windows 11, online clone, 10.0.26300.10251, 64 bits; 32 bits gave the same |
+| `winum-11.23-2.txt`, `-2`, `-3` | the output of winum-11.23-2. Calls that crash it or do not exist there are left out |
+| `patched.txt`, `-2`, `-3` | winum-11.23-2 with the candidates, all calls; 32 bits gave the same |
+| `l1.c`, `test-body.h` | the Wine tests of the candidates as a program for Windows |
+| `make-test-body.py` | makes `test-body.h` from the patched Wine source; run it again when a test changes |
+
+## How to repeat it
+
+```sh
+x86_64-w64-mingw32-gcc -O2 -s -static -o measure-x86_64.exe measure.c -lmsi
+x86_64-w64-mingw32-gcc -O2 -s -static -o l1-x86_64.exe l1.c -lmsi
+i686-w64-mingw32-gcc -O2 -s -static -o l1-x86.exe l1.c -lmsi
+```
+
+Run them as administrator in a VM, each in an empty folder: they install two small packages and remove them again. In Wine, set
+`MSI_STUBS_ALL=1` for the measure programs when the candidates are in the build.
+
+| `l1.c` | Result |
+| --- | --- |
+| Windows 11, online clone, 10.0.26300.10251, 2026-12-29, compiled there with Zig 0.17.1 | **902 checks, 0 failures**, 64 and 32 bits |
+| winum-11.23-2 with the candidates | 902 checks, 0 failures, 64 and 32 bits |
+| winum-11.23-2 | crashes in the first test, after 12 failures |
+| Windows 10, offline (L1) | not run yet |
+
+Windows corrected the tests three times: it does not accept a product that is only a key in the registry (two runs), and it remembers where an
+enumeration of clients is.
+
+## The audit's list
+
+| Exports | State |
+| --- | --- |
+| `MsiGetFeatureUsage`, `MsiGetFeatureValidStates`, `MsiVerifyDiskSpace`, `MsiIsProductElevated`, `MsiEnumClientsEx`, `MsiSourceListClearSource`, `-ClearAll`, `-ClearAllEx`, `-ClearMediaDisk`, `-ForceResolution`, `-ForceResolutionEx` (21 with A and W) | **candidate** |
+| `MsiGetLastErrorRecord` | measured, not written |
+| `MsiBeginTransaction`, `MsiJoinTransaction`, `MsiEndTransaction` | open |
+| `MsiRemovePatches`, `MsiGetPatchFileList`, `MsiExtractPatchXMLData` | open |
+| `MsiDatabaseGenerateTransform`, `MsiCreateTransformSummaryInfo` | open |
+| `MsiAdvertiseProduct(Ex)`, `MsiAdvertiseScript`, `MsiProcessAdvertiseScript`, `MsiGetProductInfoFromScript` | open |
+| `MsiProvideComponentFromDescriptor`, `MsiConfigureFeatureFromDescriptor`, `MsiReinstallFeatureFromDescriptor`, `MsiQueryFeatureStateFromDescriptor`, `MsiProvideAssembly` | open |
+| `MsiInstallMissingComponent`, `MsiInstallMissingFile`, `MsiPreviewBillboard`, `MsiGetProductCodeFromPackageCode` | open |
+| `MsiInvalidateFeatureCache`, `MsiNotifySidChange`, `MsiDeleteUserData`, `Migrate10CachedPackages`, `MsiSetOfflineContext`, `QueryInstanceCount` | open |
+
+Of the conditional limits, `MsiProvideComponent`, `MsiUseFeature` and the comparison of different types in a query are candidates too. Open are the
+actions `IsolateComponents`, `RMCCPSearch`, `RegisterComPlus`, `UnregisterComPlus`, `InstallSFPCatalogFile`, the rest of `MigrateFeatureStates`
+and the empty results of the COM automation.
+
+## Faults that were not in the audit
+
+- `MsiViewExecute` crashes when a query has a `?` and gets no record.
+- A null in a number column is smaller than every number, so `<` finds it.
+- `MsiSourceListAddSourceEx` mixes up a list of more than two sources, adds a source twice, and stores a wrong index for the last used one.
+- `MsiSourceListEnumMediaDisks` returns the values `DiskPrompt` and `MediaPackage` as disks.
+- `MsiProvideComponent` fails with the usual mode even when everything is installed.
+- `MsiEnumClients` leaves out the products of the machine when the user has components.
+- `MsiConfigureFeature` uses memory that was not initialized for a product of the machine.
+- A custom action of type 19 cannot find its message in the table `Error`.
+
+## What still differs from Windows with the candidates
+
+**On purpose:** Windows remembers for each thread where an enumeration of clients is. It returns 87 once when another one starts early, and for an
+index out of order. The candidate only looks at the arguments. A program that counts up from 0 sees no difference.
+
+**Left open**, each visible in the two outputs:
+
+- `OutOfDiskSpace` is never set, so `MsiVerifyDiskSpace` cannot return 112, and `InstallValidate` succeeds where Windows returns 1603.
+- `MsiGetLastErrorRecord` returns nothing. A missing or damaged database returns 1627, not 110; a missing file for a stream 2, not 161.
+- `S > ?` with a string column can be opened on Windows. A fetch after `UPDATE` returns a row in Wine.
+- A feature without a parent that has the attribute to follow its parent makes `CostFinalize` fail on Windows.
+- The action states of child features after `MsiSetFeatureState`.
+- The order of media disks, empty `DiskPrompt` and `MediaPackage` values that stay, and `LastUsedSource` as `REG_SZ`, not `REG_EXPAND_SZ`.
+
+**Not measured:** managed products of a user, products of other users, source lists of patches, and a feature whose registry key (not file) is missing.

@@ -1,0 +1,381 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] msi: Install or repair the feature in MsiProvideComponent.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted
+upstream.
+
+MsiProvideComponent returned ERROR_INSTALL_FAILURE for every mode except
+INSTALLMODE_NODETECTION, so also for the usual INSTALLMODE_DEFAULT, even
+when the component was there.
+
+Windows (measured 2026-12-29, Windows 11, packages of our own) returns the
+path and counts a use of the feature. INSTALLMODE_EXISTING fails with
+ERROR_FILE_NOT_FOUND when the feature is not installed or a file of it is
+missing. INSTALLMODE_DEFAULT and the REINSTALLMODE flags install or repair
+the feature first. INSTALLMODE_NOSOURCERESOLUTION returns the path without
+a look at the file.
+
+The path comes from the context of the product. With any context the
+component was not found when a product of the machine had it too.
+
+MsiConfigureFeature took the source from the user's products, for a
+product of the machine it used a path from memory that was not
+initialized. Use the context of the product there too.
+
+--- a/dlls/msi/msi.c
++++ b/dlls/msi/msi.c
+@@ -3860,6 +3860,7 @@ end:
+ UINT WINAPI MsiConfigureFeatureW(LPCWSTR szProduct, LPCWSTR szFeature, INSTALLSTATE eInstallState)
+ {
+     MSIPACKAGE *package = NULL;
++    MSIINSTALLCONTEXT context;
+     UINT r;
+     WCHAR sourcepath[MAX_PATH], filename[MAX_PATH];
+     DWORD sz;
+@@ -3888,14 +3889,24 @@ UINT WINAPI MsiConfigureFeatureW(LPCWSTR szProduct, LPCWSTR szFeature, INSTALLST
+     if (r != ERROR_SUCCESS)
+         return r;
+ 
+-    sz = sizeof(sourcepath);
+-    MsiSourceListGetInfoW(szProduct, NULL, MSIINSTALLCONTEXT_USERUNMANAGED,
++    r = msi_locate_product( szProduct, &context );
++    if (r != ERROR_SUCCESS)
++        goto end;
++
++    sourcepath[0] = filename[0] = 0;
++    sz = ARRAY_SIZE(sourcepath);
++    MsiSourceListGetInfoW(szProduct, NULL, context,
+                 MSICODE_PRODUCT, INSTALLPROPERTY_LASTUSEDSOURCEW, sourcepath, &sz);
+ 
+-    sz = sizeof(filename);
+-    MsiSourceListGetInfoW(szProduct, NULL, MSIINSTALLCONTEXT_USERUNMANAGED,
++    sz = ARRAY_SIZE(filename);
++    MsiSourceListGetInfoW(szProduct, NULL, context,
+                 MSICODE_PRODUCT, INSTALLPROPERTY_PACKAGENAMEW, filename, &sz);
+ 
++    if (lstrlenW( sourcepath ) + lstrlenW( filename ) >= ARRAY_SIZE(sourcepath))
++    {
++        r = ERROR_INSTALL_SOURCE_ABSENT;
++        goto end;
++    }
+     lstrcatW( sourcepath, filename );
+ 
+     MsiSetInternalUI( INSTALLUILEVEL_BASIC, NULL );
+@@ -4313,6 +4324,84 @@ UINT WINAPI MsiInstallMissingComponentA( LPCSTR product, LPCSTR component, INSTA
+     return r;
+ }
+ 
++static UINT provide_component( const WCHAR *product, const WCHAR *feature, const WCHAR *component, DWORD mode,
++                               awstring *buf, DWORD *buflen )
++{
++    static const DWORD all_modes = REINSTALLMODE_PACKAGE | (REINSTALLMODE_PACKAGE - 1);
++    WCHAR squashed[SQUASHED_GUID_SIZE];
++    MSIINSTALLCONTEXT context;
++    INSTALLSTATE state;
++    BOOL detect;
++    UINT r;
++
++    if (!product || !squash_guid( product, squashed ) || !feature || !component || !squash_guid( component, squashed ))
++        return ERROR_INVALID_PARAMETER;
++
++    switch (mode)
++    {
++    case INSTALLMODE_DEFAULT:
++    case INSTALLMODE_EXISTING:
++        detect = TRUE;
++        break;
++    case INSTALLMODE_NODETECTION:
++    case INSTALLMODE_NOSOURCERESOLUTION:
++        detect = FALSE;
++        break;
++    default:
++        if (mode & ~all_modes) return ERROR_INVALID_PARAMETER;
++        detect = TRUE;
++        break;
++    }
++
++    if (msi_locate_product( product, &context )) return ERROR_UNKNOWN_PRODUCT;
++
++    state = MsiQueryFeatureStateW( product, feature );
++    TRACE("feature state: %d\n", state);
++    if (state == INSTALLSTATE_UNKNOWN) return ERROR_UNKNOWN_FEATURE;
++
++    if (state != INSTALLSTATE_LOCAL && state != INSTALLSTATE_SOURCE)
++    {
++        if (mode == INSTALLMODE_EXISTING) return ERROR_FILE_NOT_FOUND;
++        if (detect && (r = MsiConfigureFeatureW( product, feature, INSTALLSTATE_LOCAL )))
++        {
++            WARN( "failed to install %s: %u\n", debugstr_w(feature), r );
++            return ERROR_INSTALL_FAILURE;
++        }
++    }
++    else if (detect && is_feature_broken( product, feature ))
++    {
++        if (mode == INSTALLMODE_EXISTING) return ERROR_FILE_NOT_FOUND;
++        if ((r = MsiReinstallFeatureW( product, feature, mode ? mode : REINSTALLMODE_FILEMISSING )))
++        {
++            WARN( "failed to repair %s: %u\n", debugstr_w(feature), r );
++            return ERROR_INSTALL_FAILURE;
++        }
++    }
++
++    state = MSI_GetComponentPath( product, component, NULL, context, buf, buflen );
++    TRACE("component state: %d\n", state);
++    switch (state)
++    {
++    case INSTALLSTATE_INVALIDARG:
++        return ERROR_INVALID_PARAMETER;
++
++    case INSTALLSTATE_MOREDATA:
++        return ERROR_MORE_DATA;
++
++    case INSTALLSTATE_ABSENT:
++        if (detect) return ERROR_INSTALL_FAILURE;
++        /* fall through */
++    case INSTALLSTATE_ADVERTISED:
++    case INSTALLSTATE_LOCAL:
++    case INSTALLSTATE_SOURCE:
++        count_feature_use( product, feature );
++        return ERROR_SUCCESS;
++
++    default:
++        return ERROR_INSTALL_FAILURE;
++    }
++}
++
+ /***********************************************************************
+  * MsiInstallMissingComponentW     [MSI.@]
+  */
+@@ -4325,10 +4414,9 @@ UINT WINAPI MsiInstallMissingComponentW(LPCWSTR szProduct, LPCWSTR szComponent,
+ UINT WINAPI MsiProvideComponentA( const char *product, const char *feature, const char *component, DWORD mode,
+                                   char *buf, DWORD *buflen )
+ {
+-    WCHAR *productW = NULL, *componentW = NULL, *featureW = NULL, *bufW = NULL;
++    WCHAR *productW = NULL, *componentW = NULL, *featureW = NULL;
+     UINT r = ERROR_OUTOFMEMORY;
+-    DWORD lenW = 0;
+-    int len;
++    awstring path;
+ 
+     TRACE( "%s, %s, %s, %#lx, %p, %p\n", debugstr_a(product), debugstr_a(component), debugstr_a(feature), mode,
+            buf, buflen );
+@@ -4337,79 +4425,28 @@ UINT WINAPI MsiProvideComponentA( const char *product, const char *feature, cons
+     if (feature && !(featureW = strdupAtoW( feature ))) goto done;
+     if (component && !(componentW = strdupAtoW( component ))) goto done;
+ 
+-    r = MsiProvideComponentW( productW, featureW, componentW, mode, NULL, &lenW );
+-    if (r != ERROR_SUCCESS)
+-        goto done;
+-
+-    if (!(bufW = malloc( ++lenW * sizeof(WCHAR) )))
+-    {
+-        r = ERROR_OUTOFMEMORY;
+-        goto done;
+-    }
+-
+-    r = MsiProvideComponentW( productW, featureW, componentW, mode, bufW, &lenW );
+-    if (r != ERROR_SUCCESS)
+-        goto done;
+-
+-    len = WideCharToMultiByte( CP_ACP, 0, bufW, -1, NULL, 0, NULL, NULL );
+-    if (buf)
+-    {
+-        if (len > *buflen)
+-            r = ERROR_MORE_DATA;
+-        else
+-            WideCharToMultiByte( CP_ACP, 0, bufW, -1, buf, *buflen, NULL, NULL );
+-    }
+-
+-    *buflen = len - 1;
++    path.unicode = FALSE;
++    path.str.a = buf;
++    r = provide_component( productW, featureW, componentW, mode, &path, buflen );
+ 
+ done:
+     free( productW );
+     free( featureW );
+     free( componentW );
+-    free( bufW );
+     return r;
+ }
+ 
+ UINT WINAPI MsiProvideComponentW( const WCHAR *product, const WCHAR *feature, const WCHAR *component, DWORD mode,
+                                   WCHAR *buf, DWORD *buflen )
+ {
+-    INSTALLSTATE state;
++    awstring path;
+ 
+     TRACE( "%s, %s, %s, %#lx, %p, %p\n", debugstr_w(product), debugstr_w(component), debugstr_w(feature), mode,
+-           buf, buflen);
+-
+-    state = MsiQueryFeatureStateW( product, feature );
+-    TRACE("feature state: %d\n", state);
+-    switch (mode)
+-    {
+-    case INSTALLMODE_NODETECTION:
+-        break;
+-
+-    default:
+-        FIXME( "mode %#lx not implemented\n", mode );
+-        return ERROR_INSTALL_FAILURE;
+-    }
+-
+-    state = MsiGetComponentPathW( product, component, buf, buflen );
+-    TRACE("component state: %d\n", state);
+-    switch (state)
+-    {
+-    case INSTALLSTATE_INVALIDARG:
+-        return ERROR_INVALID_PARAMETER;
+-
+-    case INSTALLSTATE_MOREDATA:
+-        return ERROR_MORE_DATA;
+-
+-    case INSTALLSTATE_ADVERTISED:
+-    case INSTALLSTATE_LOCAL:
+-    case INSTALLSTATE_SOURCE:
+-        MsiUseFeatureW( product, feature );
+-        return ERROR_SUCCESS;
++           buf, buflen );
+ 
+-    default:
+-        TRACE("MsiGetComponentPathW returned %d\n", state);
+-        return ERROR_INSTALL_FAILURE;
+-    }
++    path.unicode = TRUE;
++    path.str.w = buf;
++    return provide_component( product, feature, component, mode, &path, buflen );
+ }
+ 
+ /***********************************************************************
+--- a/dlls/msi/tests/msi.c
++++ b/dlls/msi/tests/msi.c
+@@ -13995,6 +13995,121 @@ static void check_use_broken(void)
+     ok(ret, "got error %lu\n", GetLastError());
+ }
+ 
++static void check_use_provide(void)
++{
++    static const struct
++    {
++        const char *product, *feature, *component;
++        DWORD mode;
++        UINT ret;
++    }
++    tests[] =
++    {
++        {USE_MACHINE, "main", USE_OWN, INSTALLMODE_NODETECTION, ERROR_SUCCESS},
++        {USE_MACHINE, "main", USE_OWN, INSTALLMODE_EXISTING, ERROR_SUCCESS},
++        {USE_MACHINE, "main", USE_OWN, INSTALLMODE_NOSOURCERESOLUTION, ERROR_SUCCESS},
++        {USE_MACHINE, "main", USE_OWN, INSTALLMODE_DEFAULT, ERROR_SUCCESS},
++        {USE_MACHINE, "main", USE_OWN, REINSTALLMODE_FILEMISSING, ERROR_SUCCESS},
++        {USE_MACHINE, "main", USE_OWN, INSTALLMODE_NODETECTION_ANY, ERROR_INVALID_PARAMETER},
++        {USE_MACHINE, "main", USE_OWN, 0x10000, ERROR_INVALID_PARAMETER},
++        {USE_MACHINE, "main", USE_UNKNOWN, INSTALLMODE_DEFAULT, ERROR_INSTALL_FAILURE},
++        {USE_MACHINE, "main", USE_UNKNOWN, INSTALLMODE_EXISTING, ERROR_INSTALL_FAILURE},
++        {USE_MACHINE, "nosuch", USE_OWN, INSTALLMODE_DEFAULT, ERROR_UNKNOWN_FEATURE},
++        {USE_MACHINE, "nosuch", USE_OWN, INSTALLMODE_EXISTING, ERROR_UNKNOWN_FEATURE},
++        {USE_MACHINE, "absent", USE_OWN, INSTALLMODE_EXISTING, ERROR_FILE_NOT_FOUND},
++        {USE_UNKNOWN, "main", USE_OWN, INSTALLMODE_DEFAULT, ERROR_UNKNOWN_PRODUCT},
++        {USE_UNKNOWN, "main", USE_OWN, INSTALLMODE_EXISTING, ERROR_UNKNOWN_PRODUCT},
++        {"garbage", "main", USE_OWN, INSTALLMODE_EXISTING, ERROR_INVALID_PARAMETER},
++        {USE_MACHINE, NULL, USE_OWN, INSTALLMODE_EXISTING, ERROR_INVALID_PARAMETER},
++        {USE_MACHINE, "main", NULL, INSTALLMODE_EXISTING, ERROR_INVALID_PARAMETER},
++        /* its component is also the one of the other product */
++        {USE_USER, "main", USE_SHARED, INSTALLMODE_DEFAULT, ERROR_SUCCESS},
++    };
++    char path[MAX_PATH], file[MAX_PATH];
++    DWORD i, size, uses = 3;
++    INSTALLSTATE state;
++    BOOL ret;
++    UINT r;
++
++    size = sizeof(file);
++    state = MsiGetComponentPathA(USE_MACHINE, USE_OWN, file, &size);
++    ok(state == INSTALLSTATE_LOCAL, "got %d\n", state);
++    check_use_count(__LINE__, uses);
++
++    for (i = 0; i < ARRAY_SIZE(tests); i++)
++    {
++        winetest_push_context("%lu", i);
++        path[0] = 0;
++        size = sizeof(path);
++        r = MsiProvideComponentA(tests[i].product, tests[i].feature, tests[i].component, tests[i].mode, path, &size);
++        ok(r == tests[i].ret, "got %u, expected %u\n", r, tests[i].ret);
++        if (!tests[i].ret) ok(path[0], "got no path\n");
++        if (!tests[i].ret && !strcmp(tests[i].product, USE_MACHINE)) uses++;
++        check_use_count(__LINE__, uses);
++        winetest_pop_context();
++    }
++
++    size = 3;
++    r = MsiProvideComponentA(USE_MACHINE, "main", USE_OWN, INSTALLMODE_DEFAULT, path, &size);
++    ok(r == ERROR_MORE_DATA, "got %u\n", r);
++    ok(size == strlen(file), "got %lu\n", size);
++    check_use_count(__LINE__, uses);
++
++    /* a file is missing */
++    ret = DeleteFileA(file);
++    ok(ret, "got error %lu\n", GetLastError());
++    size = sizeof(path);
++    r = MsiProvideComponentA(USE_MACHINE, "main", USE_OWN, INSTALLMODE_NODETECTION, path, &size);
++    ok(r == ERROR_SUCCESS, "got %u\n", r);
++    ok(!strcmp(path, file), "got %s\n", path);
++    size = sizeof(path);
++    r = MsiProvideComponentA(USE_MACHINE, "main", USE_OWN, INSTALLMODE_EXISTING, path, &size);
++    ok(r == ERROR_FILE_NOT_FOUND, "got %u\n", r);
++    /* the whole feature is checked */
++    size = sizeof(path);
++    r = MsiProvideComponentA(USE_MACHINE, "main", USE_SHARED, INSTALLMODE_EXISTING, path, &size);
++    ok(r == ERROR_FILE_NOT_FOUND, "got %u\n", r);
++    size = sizeof(path);
++    r = MsiProvideComponentA(USE_MACHINE, "main", USE_OWN, INSTALLMODE_NOSOURCERESOLUTION, path, &size);
++    ok(r == ERROR_SUCCESS, "got %u\n", r);
++    ok(GetFileAttributesA(file) == INVALID_FILE_ATTRIBUTES, "file exists\n");
++    size = sizeof(path);
++    r = MsiProvideComponentA(USE_MACHINE, "main", USE_SHARED, INSTALLMODE_DEFAULT, path, &size);
++    ok(r == ERROR_SUCCESS, "got %u\n", r);
++    ok(GetFileAttributesA(file) != INVALID_FILE_ATTRIBUTES, "file is missing\n");
++
++    ret = DeleteFileA(file);
++    ok(ret, "got error %lu\n", GetLastError());
++    size = sizeof(path);
++    r = MsiProvideComponentA(USE_MACHINE, "main", USE_OWN, REINSTALLMODE_FILEMISSING, path, &size);
++    ok(r == ERROR_SUCCESS, "got %u\n", r);
++    ok(GetFileAttributesA(file) != INVALID_FILE_ATTRIBUTES, "file is missing\n");
++
++    /* the source is missing too */
++    ret = DeleteFileA(file);
++    ok(ret, "got error %lu\n", GetLastError());
++    ret = MoveFileA("msiuse", "msiuse2");
++    ok(ret, "got error %lu\n", GetLastError());
++    size = sizeof(path);
++    r = MsiProvideComponentA(USE_MACHINE, "main", USE_OWN, INSTALLMODE_DEFAULT, path, &size);
++    ok(r == ERROR_INSTALL_FAILURE, "got %u\n", r);
++    ret = MoveFileA("msiuse2", "msiuse");
++    ok(ret, "got error %lu\n", GetLastError());
++    size = sizeof(path);
++    r = MsiProvideComponentA(USE_MACHINE, "main", USE_OWN, INSTALLMODE_DEFAULT, path, &size);
++    ok(r == ERROR_SUCCESS, "got %u\n", r);
++    ok(GetFileAttributesA(file) != INVALID_FILE_ATTRIBUTES, "file is missing\n");
++
++    /* a feature that is not installed */
++    state = MsiQueryFeatureStateA(USE_MACHINE, "absent");
++    ok(state == INSTALLSTATE_ABSENT, "got %d\n", state);
++    size = sizeof(path);
++    r = MsiProvideComponentA(USE_MACHINE, "absent", USE_OWN, INSTALLMODE_DEFAULT, path, &size);
++    ok(r == ERROR_SUCCESS, "got %u\n", r);
++    state = MsiQueryFeatureStateA(USE_MACHINE, "absent");
++    ok(state == INSTALLSTATE_LOCAL, "got %d\n", state);
++}
++
+ static void test_product_use(void)
+ {
+     static const char *files[] = {"msiuse\\shared.txt", "msiuse\\own.txt"};
+@@ -14029,6 +14144,7 @@ static void test_product_use(void)
+     check_use_elevated();
+     check_use_usage();
+     check_use_broken();
++    check_use_provide();
+ 
+     MsiSetInternalUI(INSTALLUILEVEL_NONE, NULL);
+     r = MsiInstallProductA("msiuse2.msi", "REMOVE=ALL");

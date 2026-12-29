@@ -1,0 +1,347 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] msi: Implement MsiGetFeatureValidStates.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted
+upstream.
+
+The function always returned that a feature can only be installed locally.
+
+Windows (measured 2026-12-29, Windows 11, packages of our own) returns
+ERROR_INVALID_HANDLE_STATE before CostInitialize. After it the states come
+from the components of the feature: local, from the source, or both, and
+always advertised and absent. After CostFinalize the attributes
+DisallowAdvertise and UIDisallowAbsent remove a state, and a feature that
+follows its parent can only run where the parent does.
+
+It also works for custom actions, with the handle of the installation.
+
+--- a/dlls/msi/install.c
++++ b/dlls/msi/install.c
+@@ -1816,15 +1816,101 @@ UINT WINAPI MsiSetInstallLevel(MSIHANDLE hInstall, int iInstallLevel)
+     return r;
+ }
+ 
++/* from where can the components of the feature run? */
++static void get_feature_locations( const MSIFEATURE *feature, BOOL *local, BOOL *source )
++{
++    const ComponentList *cl;
++
++    *local = *source = FALSE;
++    LIST_FOR_EACH_ENTRY( cl, &feature->Components, ComponentList, entry )
++    {
++        if (cl->component->Attributes & msidbComponentAttributesOptional) *local = *source = TRUE;
++        else if (cl->component->Attributes & msidbComponentAttributesSourceOnly) *source = TRUE;
++        else *local = TRUE;
++    }
++    if (!*local && !*source) *local = *source = TRUE;
++}
++
++static UINT MSI_GetFeatureValidStates( MSIPACKAGE *package, const WCHAR *name, DWORD *states )
++{
++    BOOL local, source, parent_local, parent_source;
++    MSIFEATURE *feature, *parent;
++    INSTALLSTATE state;
++    WCHAR *costing;
++
++    /* set to 0 by CostInitialize and to 1 by CostFinalize */
++    if (!(costing = msi_dup_property( package->db, L"CostingComplete" )))
++        return ERROR_INVALID_HANDLE_STATE;
++    free( costing );
++
++    if (!(feature = msi_get_loaded_feature( package, name )))
++        return ERROR_UNKNOWN_FEATURE;
++
++    get_feature_locations( feature, &local, &source );
++
++    *states = (1 << INSTALLSTATE_ADVERTISED) | (1 << INSTALLSTATE_ABSENT);
++    if (local) *states |= 1 << INSTALLSTATE_LOCAL;
++    if (source) *states |= 1 << INSTALLSTATE_SOURCE;
++
++    if (!msi_get_property_int( package->db, L"CostingComplete", 0 )) return ERROR_SUCCESS;
++
++    if (feature->Attributes & msidbFeatureAttributesDisallowAdvertise) *states &= ~(1 << INSTALLSTATE_ADVERTISED);
++    if (feature->Attributes & msidbFeatureAttributesUIDisallowAbsent) *states &= ~(1 << INSTALLSTATE_ABSENT);
++
++    if (local && source && (feature->Attributes & msidbFeatureAttributesFollowParent) &&
++        feature->Feature_Parent && (parent = msi_get_loaded_feature( package, feature->Feature_Parent )))
++    {
++        state = parent->ActionRequest == INSTALLSTATE_UNKNOWN ? parent->Installed : parent->ActionRequest;
++        /* also when the parent is not selected, what it cannot be is not possible for this one */
++        get_feature_locations( parent, &parent_local, &parent_source );
++        if (!parent_source) state = INSTALLSTATE_LOCAL;
++        else if (!parent_local) state = INSTALLSTATE_SOURCE;
++        if (state == INSTALLSTATE_LOCAL)
++            *states &= ~(1 << INSTALLSTATE_SOURCE);
++        else if (state == INSTALLSTATE_SOURCE)
++            *states &= ~((1 << INSTALLSTATE_LOCAL) | (1 << INSTALLSTATE_ADVERTISED));
++    }
++    return ERROR_SUCCESS;
++}
++
+ /***********************************************************************
+  * MsiGetFeatureValidStatesW (MSI.@)
+  */
+ UINT WINAPI MsiGetFeatureValidStatesW( MSIHANDLE hInstall, const WCHAR *szFeature, DWORD *pInstallState )
+ {
+-    if (pInstallState) *pInstallState = 1 << INSTALLSTATE_LOCAL;
+-    FIXME( "%lu, %s, %p stub returning %lu\n", hInstall, debugstr_w(szFeature), pInstallState,
+-           pInstallState ? *pInstallState : 0 );
+-    return ERROR_SUCCESS;
++    MSIPACKAGE *package;
++    DWORD states = 0;
++    UINT ret;
++
++    TRACE( "%lu, %s, %p\n", hInstall, debugstr_w(szFeature), pInstallState );
++
++    if (!szFeature || !pInstallState) return ERROR_INVALID_PARAMETER;
++
++    if (!(package = msihandle2msiinfo( hInstall, MSIHANDLETYPE_PACKAGE )))
++    {
++        MSIHANDLE remote;
++
++        if (!(remote = msi_get_remote( hInstall )))
++            return ERROR_INVALID_HANDLE;
++
++        __TRY
++        {
++            ret = remote_GetFeatureValidStates( remote, szFeature, &states );
++        }
++        __EXCEPT( rpc_filter )
++        {
++            ret = GetExceptionCode();
++        }
++        __ENDTRY
++    }
++    else
++    {
++        ret = MSI_GetFeatureValidStates( package, szFeature, &states );
++        msiobj_release( &package->hdr );
++    }
++
++    if (!ret) *pInstallState = states;
++    return ret;
+ }
+ 
+ /***********************************************************************
+--- a/dlls/msi/package.c
++++ b/dlls/msi/package.c
+@@ -2500,6 +2500,11 @@ UINT __cdecl s_remote_GetFeatureState(MSIHANDLE hinst, LPCWSTR feature,
+     return MsiGetFeatureStateW(hinst, feature, installed, action);
+ }
+ 
++UINT __cdecl s_remote_GetFeatureValidStates(MSIHANDLE hinst, LPCWSTR feature, DWORD *states)
++{
++    return MsiGetFeatureValidStatesW(hinst, feature, states);
++}
++
+ UINT __cdecl s_remote_SetFeatureState(MSIHANDLE hinst, LPCWSTR feature, INSTALLSTATE state)
+ {
+     return MsiSetFeatureStateW(hinst, feature, state);
+--- a/dlls/msi/tests/package.c
++++ b/dlls/msi/tests/package.c
+@@ -9602,6 +9602,187 @@ static void test_desktopfolder(void)
+     DeleteFileA(msifile);
+ }
+ 
++static MSIHANDLE create_states_package(void)
++{
++    static const char *tables[] =
++    {
++        "CREATE TABLE `Property` (`Property` CHAR(72) NOT NULL, `Value` CHAR(255) PRIMARY KEY `Property`)",
++        "CREATE TABLE `Directory` (`Directory` CHAR(72) NOT NULL, `Directory_Parent` CHAR(72), `DefaultDir` CHAR(255) NOT NULL PRIMARY KEY `Directory`)",
++        "CREATE TABLE `Component` (`Component` CHAR(72) NOT NULL, `ComponentId` CHAR(38), `Directory_` CHAR(72) NOT NULL, `Attributes` SHORT NOT NULL, `Condition` CHAR(255), `KeyPath` CHAR(72) PRIMARY KEY `Component`)",
++        "CREATE TABLE `Feature` (`Feature` CHAR(38) NOT NULL, `Feature_Parent` CHAR(38), `Title` CHAR(64), `Description` CHAR(255), `Display` SHORT, `Level` SHORT NOT NULL, `Directory_` CHAR(72), `Attributes` SHORT NOT NULL PRIMARY KEY `Feature`)",
++        "CREATE TABLE `FeatureComponents` (`Feature_` CHAR(38) NOT NULL, `Component_` CHAR(72) NOT NULL PRIMARY KEY `Feature_`, `Component_`)",
++        "CREATE TABLE `File` (`File` CHAR(72) NOT NULL, `Component_` CHAR(72) NOT NULL, `FileName` CHAR(255) NOT NULL, `FileSize` LONG NOT NULL, `Version` CHAR(72), `Language` CHAR(20), `Attributes` SHORT, `Sequence` SHORT NOT NULL PRIMARY KEY `File`)",
++        "CREATE TABLE `Media` (`DiskId` SHORT NOT NULL, `LastSequence` LONG NOT NULL, `DiskPrompt` CHAR(64), `Cabinet` CHAR(255), `VolumeLabel` CHAR(32), `Source` CHAR(72) PRIMARY KEY `DiskId`)",
++        "INSERT INTO `Property` (`Property`, `Value`) VALUES ('ProductCode', '{6B1F0C30-4A53-4D0B-8E6C-3F2A9D7B5E20}')",
++        "INSERT INTO `Property` (`Property`, `Value`) VALUES ('ProductName', 'valid states')",
++        "INSERT INTO `Property` (`Property`, `Value`) VALUES ('ProductVersion', '1.0.0')",
++        "INSERT INTO `Property` (`Property`, `Value`) VALUES ('ProductLanguage', '1033')",
++        "INSERT INTO `Property` (`Property`, `Value`) VALUES ('Manufacturer', 'Wine')",
++        "INSERT INTO `Property` (`Property`, `Value`) VALUES ('INSTALLLEVEL', '3')",
++        "INSERT INTO `Directory` (`Directory`, `Directory_Parent`, `DefaultDir`) VALUES ('TARGETDIR', '', 'SourceDir')",
++        "INSERT INTO `Directory` (`Directory`, `Directory_Parent`, `DefaultDir`) VALUES ('ProgramFilesFolder', 'TARGETDIR', '.')",
++        "INSERT INTO `Media` (`DiskId`, `LastSequence`) VALUES (1, 99)",
++    };
++    MSIHANDLE db, view, info;
++    UINT i, r;
++
++    DeleteFileA("states.msi");
++    r = MsiOpenDatabaseA("states.msi", (const char *)MSIDBOPEN_CREATE, &db);
++    ok(r == ERROR_SUCCESS, "got %u\n", r);
++    for (i = 0; i < ARRAY_SIZE(tables); i++)
++    {
++        r = MsiDatabaseOpenViewA(db, tables[i], &view);
++        ok(r == ERROR_SUCCESS, "%u: got %u\n", i, r);
++        r = MsiViewExecute(view, 0);
++        ok(r == ERROR_SUCCESS, "%u: got %u\n", i, r);
++        MsiCloseHandle(view);
++    }
++    r = MsiGetSummaryInformationA(db, NULL, 10, &info);
++    ok(r == ERROR_SUCCESS, "got %u\n", r);
++    MsiSummaryInfoSetPropertyA(info, PID_TITLE, VT_LPSTR, 0, NULL, "Installation Database");
++    MsiSummaryInfoSetPropertyA(info, PID_TEMPLATE, VT_LPSTR, 0, NULL, ";1033");
++    MsiSummaryInfoSetPropertyA(info, PID_REVNUMBER, VT_LPSTR, 0, NULL, "{6B1F0C31-4A53-4D0B-8E6C-3F2A9D7B5E21}");
++    MsiSummaryInfoSetPropertyA(info, PID_PAGECOUNT, VT_I4, 100, NULL, NULL);
++    MsiSummaryInfoSetPropertyA(info, PID_WORDCOUNT, VT_I4, 0, NULL, NULL);
++    r = MsiSummaryInfoPersist(info);
++    ok(r == ERROR_SUCCESS, "got %u\n", r);
++    MsiCloseHandle(info);
++    return db;
++}
++
++static void test_MsiGetFeatureValidStates(void)
++{
++#define A (1 << INSTALLSTATE_ADVERTISED)
++#define N (1 << INSTALLSTATE_ABSENT)
++#define L (1 << INSTALLSTATE_LOCAL)
++#define S (1 << INSTALLSTATE_SOURCE)
++    static const struct
++    {
++        const char *name, *parent;
++        int attributes, component; /* attributes of its component, -1 without one */
++        DWORD open, costed;        /* states after CostInitialize and after CostFinalize */
++    }
++    features[] =
++    {
++        {"plocal", "", 0, 0, A|N|L, A|N|L},
++        {"psource", "", 0, 1, A|N|S, A|N|S},
++        {"pboth", "", 0, 2, A|N|L|S, A|N|L|S},
++        {"pempty", "", 0, -1, A|N|L|S, A|N|L|S},
++        {"noadvertise", "", msidbFeatureAttributesDisallowAdvertise, 2, A|N|L|S, N|L|S},
++        {"noabsent", "", msidbFeatureAttributesUIDisallowAbsent, 2, A|N|L|S, A|L|S},
++        {"favorsource", "", msidbFeatureAttributesFavorSource, 0, A|N|L, A|N|L},
++        {"favoradvertise", "", msidbFeatureAttributesFavorAdvertise, 0, A|N|L, A|N|L},
++        {"local_local", "plocal", msidbFeatureAttributesFollowParent, 0, A|N|L, A|N|L},
++        {"local_source", "plocal", msidbFeatureAttributesFollowParent, 1, A|N|S, A|N|S},
++        {"local_both", "plocal", msidbFeatureAttributesFollowParent, 2, A|N|L|S, A|N|L},
++        {"local_free", "plocal", 0, 2, A|N|L|S, A|N|L|S},
++        {"source_both", "psource", msidbFeatureAttributesFollowParent, 2, A|N|L|S, N|S},
++        {"source_local", "psource", msidbFeatureAttributesFollowParent, 0, A|N|L, A|N|L},
++        {"both_both", "pboth", msidbFeatureAttributesFollowParent, 2, A|N|L|S, A|N|L},
++    };
++    char sql[512], path[MAX_PATH + 16];
++    MSIHANDLE db, view, package;
++    DWORD states;
++    UINT i, j, r;
++
++    db = create_states_package();
++    for (i = 0; i < ARRAY_SIZE(features); i++)
++    {
++        for (j = 0; j < (features[i].component < 0 ? 1 : 4); j++)
++        {
++            if (j == 0) sprintf(sql, "INSERT INTO `Feature` (`Feature`, `Feature_Parent`, `Display`, `Level`, `Attributes`) VALUES ('%s', '%s', %u, 1, %d)",
++                                features[i].name, features[i].parent, i + 1, features[i].attributes);
++            if (j == 1) sprintf(sql, "INSERT INTO `Component` (`Component`, `ComponentId`, `Directory_`, `Attributes`, `KeyPath`) VALUES ('c%s', '{6B1F0C32-4A53-4D0B-8E6C-3F2A9D7B5E%02X}', 'ProgramFilesFolder', %d, 'f%s')",
++                                features[i].name, i, features[i].component, features[i].name);
++            if (j == 2) sprintf(sql, "INSERT INTO `File` (`File`, `Component_`, `FileName`, `FileSize`, `Attributes`, `Sequence`) VALUES ('f%s', 'c%s', 'states%u.txt', 5, 8192, %u)",
++                                features[i].name, features[i].name, i, i + 1);
++            if (j == 3) sprintf(sql, "INSERT INTO `FeatureComponents` (`Feature_`, `Component_`) VALUES ('%s', 'c%s')",
++                                features[i].name, features[i].name);
++            r = MsiDatabaseOpenViewA(db, sql, &view);
++            ok(r == ERROR_SUCCESS, "%s: got %u\n", sql, r);
++            r = MsiViewExecute(view, 0);
++            ok(r == ERROR_SUCCESS, "%s: got %u\n", sql, r);
++            MsiCloseHandle(view);
++        }
++    }
++    r = MsiDatabaseCommit(db);
++    ok(r == ERROR_SUCCESS, "got %u\n", r);
++    r = MsiGetFeatureValidStatesA(db, "plocal", &states);
++    ok(r == ERROR_INVALID_HANDLE, "got %u\n", r);
++    MsiCloseHandle(db);
++
++    MsiSetInternalUI(INSTALLUILEVEL_NONE, NULL);
++    GetCurrentDirectoryA(MAX_PATH, path);
++    strcat(path, "\\states.msi");
++    r = MsiOpenPackageA(path, &package);
++    if (r == ERROR_INSTALL_PACKAGE_REJECTED)
++    {
++        skip("Not enough rights to perform tests\n");
++        DeleteFileA("states.msi");
++        return;
++    }
++    ok(r == ERROR_SUCCESS, "got %u\n", r);
++
++    states = 0xdead;
++    r = MsiGetFeatureValidStatesA(package, "plocal", &states);
++    ok(r == ERROR_INVALID_HANDLE_STATE, "got %u\n", r);
++    ok(states == 0xdead, "got %#lx\n", states);
++    r = MsiGetFeatureValidStatesA(0, "plocal", &states);
++    ok(r == ERROR_INVALID_HANDLE, "got %u\n", r);
++
++    r = MsiDoActionA(package, "CostInitialize");
++    ok(r == ERROR_SUCCESS, "got %u\n", r);
++    for (i = 0; i < ARRAY_SIZE(features); i++)
++    {
++        states = 0xdead;
++        r = MsiGetFeatureValidStatesA(package, features[i].name, &states);
++        ok(r == ERROR_SUCCESS, "%s: got %u\n", features[i].name, r);
++        ok(states == features[i].open, "%s: got %#lx, expected %#lx\n", features[i].name, states, features[i].open);
++    }
++    r = MsiGetFeatureValidStatesA(package, "nosuch", &states);
++    ok(r == ERROR_UNKNOWN_FEATURE, "got %u\n", r);
++    r = MsiGetFeatureValidStatesA(package, "", &states);
++    ok(r == ERROR_UNKNOWN_FEATURE, "got %u\n", r);
++    r = MsiGetFeatureValidStatesA(package, NULL, &states);
++    ok(r == ERROR_INVALID_PARAMETER, "got %u\n", r);
++
++    r = MsiDoActionA(package, "FileCost");
++    ok(r == ERROR_SUCCESS, "got %u\n", r);
++    r = MsiDoActionA(package, "CostFinalize");
++    ok(r == ERROR_SUCCESS, "got %u\n", r);
++    for (i = 0; i < ARRAY_SIZE(features); i++)
++    {
++        states = 0xdead;
++        r = MsiGetFeatureValidStatesA(package, features[i].name, &states);
++        ok(r == ERROR_SUCCESS, "%s: got %u\n", features[i].name, r);
++        ok(states == features[i].costed, "%s: got %#lx, expected %#lx\n", features[i].name, states, features[i].costed);
++    }
++
++    /* the parent decides where the feature can run */
++    r = MsiSetFeatureStateA(package, "pboth", INSTALLSTATE_SOURCE);
++    ok(r == ERROR_SUCCESS, "got %u\n", r);
++    r = MsiGetFeatureValidStatesA(package, "both_both", &states);
++    ok(r == ERROR_SUCCESS, "got %u\n", r);
++    ok(states == (N|S), "got %#lx\n", states);
++    r = MsiSetFeatureStateA(package, "pboth", INSTALLSTATE_ABSENT);
++    ok(r == ERROR_SUCCESS, "got %u\n", r);
++    r = MsiGetFeatureValidStatesA(package, "both_both", &states);
++    ok(r == ERROR_SUCCESS, "got %u\n", r);
++    ok(states == (A|N|L|S), "got %#lx\n", states);
++    r = MsiSetFeatureStateA(package, "plocal", INSTALLSTATE_ABSENT);
++    ok(r == ERROR_SUCCESS, "got %u\n", r);
++    r = MsiGetFeatureValidStatesA(package, "local_both", &states);
++    ok(r == ERROR_SUCCESS, "got %u\n", r);
++    ok(states == (A|N|L), "got %#lx\n", states);
++
++    MsiCloseHandle(package);
++    DeleteFileA("states.msi");
++#undef A
++#undef N
++#undef L
++#undef S
++}
++
+ START_TEST(package)
+ {
+     char temp_path[MAX_PATH], prev_path[MAX_PATH];
+@@ -9660,6 +9841,7 @@ START_TEST(package)
+     test_controlevent();
+     test_top_level_action();
+     test_desktopfolder();
++    test_MsiGetFeatureValidStates();
+ 
+     SetCurrentDirectoryA(prev_path);
+ }
+--- a/dlls/msi/winemsi.idl
++++ b/dlls/msi/winemsi.idl
+@@ -94,6 +94,7 @@ interface IWineMsiRemote
+     BOOL remote_GetMode( [in] MSIHANDLE hinst, [in] MSIRUNMODE mode );
+     UINT remote_SetMode( [in] MSIHANDLE hinst, [in] MSIRUNMODE mode, [in] BOOL state );
+     UINT remote_GetFeatureState( [in] MSIHANDLE hinst, [in, string] LPCWSTR feature, [out] INSTALLSTATE *installed, [out] INSTALLSTATE *action );
++    UINT remote_GetFeatureValidStates( [in] MSIHANDLE hinst, [in, string] LPCWSTR feature, [out] DWORD *states );
+     UINT remote_SetFeatureState( [in] MSIHANDLE hinst, [in, string] LPCWSTR feature, [in] INSTALLSTATE state );
+     UINT remote_GetComponentState( [in] MSIHANDLE hinst, [in, string] LPCWSTR component, [out] INSTALLSTATE *installed, [out] INSTALLSTATE *action );
+     UINT remote_SetComponentState( [in] MSIHANDLE hinst, [in, string] LPCWSTR component, [in] INSTALLSTATE state );

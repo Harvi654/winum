@@ -1,0 +1,8 @@
+msi-where-types.patch
+msi-enum-clients.patch
+msi-product-elevated.patch
+msi-feature-usage.patch
+msi-provide-component.patch
+msi-source-list.patch
+msi-feature-valid-states.patch
+msi-verify-disk-space.patch

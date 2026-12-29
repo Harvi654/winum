@@ -1,0 +1,116 @@
+msi measure 3, 64 bits
+
+== states and parents
+plain, CostInitialize 0:
+ pl 0 0xe; ps 0 0x16; pb 0 0x1e; p8 0 0x1e; p16 0 0x1e; pe 0 0x1e; l_l2 0 0xe; l_s2 0 0x16; l_b2 0 0x1e; l_b10 0 0x1e; l_b18 0 0x1e; l_e2 0 0x1e; l_e10 0 0x1e; s_l2 0 0xe; s_b2 0 0x1e; s_e2 0 0x1e; b_l2 0 0xe; b_s2 0 0x16; b_b2 0 0x1e; 8_b2 0 0x1e; 8_l2 0 0xe; 8_b0 0 0x1e; 16_b2 0 0x1e; 16_l2 0 0xe; e_l2 0 0xe; e_b2 0 0x1e; g_b2 0 0x1e; g_b0 0 0x1e; b36 0 0x1e; b63 0 0x1e; b5 0 0x1e;
+plain, FileCost 0:
+ pl 0 0xe; ps 0 0x16; pb 0 0x1e; p8 0 0x1e; p16 0 0x1e; pe 0 0x1e; l_l2 0 0xe; l_s2 0 0x16; l_b2 0 0x1e; l_b10 0 0x1e; l_b18 0 0x1e; l_e2 0 0x1e; l_e10 0 0x1e; s_l2 0 0xe; s_b2 0 0x1e; s_e2 0 0x1e; b_l2 0 0xe; b_s2 0 0x16; b_b2 0 0x1e; 8_b2 0 0x1e; 8_l2 0 0xe; 8_b0 0 0x1e; 16_b2 0 0x1e; 16_l2 0 0xe; e_l2 0 0xe; e_b2 0 0x1e; g_b2 0 0x1e; g_b0 0 0x1e; b36 0 0x1e; b63 0 0x1e; b5 0 0x1e;
+plain, CostFinalize 0:
+ pl 0 0xe; ps 0 0x16; pb 0 0x1e; p8 0 0x1c; p16 0 0x1a; pe 0 0x1e; l_l2 0 0xe; l_s2 0 0x16; l_b2 0 0xe; l_b10 0 0xc; l_b18 0 0xa; l_e2 0 0xe; l_e10 0 0xc; s_l2 0 0xe; s_b2 0 0x14; s_e2 0 0x14; b_l2 0 0xe; b_s2 0 0x16; b_b2 0 0xe; 8_b2 0 0xe; 8_l2 0 0xe; 8_b0 0 0x1e; 16_b2 0 0xe; 16_l2 0 0xe; e_l2 0 0xe; e_b2 0 0xe; g_b2 0 0xe; g_b0 0 0x1e; b36 0 0x1e; b63 0 0x18; b5 0 0x1e;
+pb to 4: 0; pb action 4 0 0x1e; b_l2 action 4 0 0xe; b_s2 action 4 0 0x16; b_b2 action 4 0 0x14;
+pb to 2: 0; pb action 2 0 0x1e; b_l2 action 2 0 0xe; b_s2 action 2 0 0x16; b_b2 action 2 0 0x1e;
+pb to 1: 0; pb action 1 0 0x1e; b_l2 action 1 0 0xe; b_s2 action 1 0 0x16; b_b2 action 1 0 0x1e;
+pb to 3: 0; pb action 3 0 0x1e; b_l2 action 1 0 0xe; b_s2 action 1 0 0x16; b_b2 action 1 0 0xe;
+compressed, CostFinalize 0:
+ pl 0 0xe; ps 0 0x16; pb 0 0x1e; p8 0 0x1c; p16 0 0x1a; pe 0 0x1e; l_l2 0 0xe; l_s2 0 0x16; l_b2 0 0xe; l_b10 0 0xc; l_b18 0 0xa; l_e2 0 0xe; l_e10 0 0xc; s_l2 0 0xe; s_b2 0 0x14; s_e2 0 0x14; b_l2 0 0xe; b_s2 0 0x16; b_b2 0 0xe; 8_b2 0 0xe; 8_l2 0 0xe; 8_b0 0 0x1e; 16_b2 0 0xe; 16_l2 0 0xe; e_l2 0 0xe; e_b2 0 0xe; g_b2 0 0xe; g_b0 0 0x1e; b36 0 0x1e; b63 0 0x18; b5 0 0x1e;
+disabled, CostFinalize 0:
+ pl 0 0xe; ps 0 0x16; pb 0 0x1e; p8 0 0x1c; p16 0 0x1a; pe 0 0x1e; l_l2 0 0xe; l_s2 0 0x16; l_b2 0 0xe; l_b10 0 0xc; l_b18 0 0xa; l_e2 0 0xe; l_e10 0 0xc; s_l2 0 0xe; s_b2 0 0x14; s_e2 0 0x14; b_l2 0 0xe; b_s2 0 0x16; b_b2 0 0xe; 8_b2 0 0xe; 8_l2 0 0xe; 8_b0 0 0x1e; 16_b2 0 0xe; 16_l2 0 0xe; e_l2 0 0xe; e_b2 0 0xe; g_b2 0 0xe; g_b0 0 0x1e; b36 0 0x1e; b63 0 0x18; b5 0 0x1e;
+
+== install
+commit a.msi: 0
+commit u.msi: 0
+a: 0
+u: 0
+
+== size of the sid
+ fresh after at most one call
+A: 0, returned size is the length: 1
+ fresh after at most one call
+W: 0, returned size is the length: 1
+ fresh after at most one call
+A size 0 buffer 0: 234, size - length -19, size - 2 * length -38, not changed
+ fresh after at most one call
+W size 0 buffer 0: 234, size - length 0, size - 2 * length -19
+ fresh after at most one call
+A size 0 buffer 1: 234, size - length -19, size - 2 * length -38, not changed
+ fresh after at most one call
+W size 0 buffer 1: 234, size - length 0, size - 2 * length -19
+ fresh after at most one call
+A size 1 buffer 0: 234, size - length -18, size - 2 * length -37, not changed
+ fresh after at most one call
+W size 1 buffer 0: 234, size - length 0, size - 2 * length -19
+ fresh after at most one call
+A size 1 buffer 1: 234, size - length -18, size - 2 * length -37, not changed
+ fresh after at most one call
+W size 1 buffer 1: 234, size - length 0, size - 2 * length -19
+ fresh after at most one call
+A size 5 buffer 0: 234, size - length -14, size - 2 * length -33, not changed
+ fresh after at most one call
+W size 5 buffer 0: 234, size - length 0, size - 2 * length -19
+ fresh after at most one call
+A size 5 buffer 1: 234, size - length -14, size - 2 * length -33, not changed
+ fresh after at most one call
+W size 5 buffer 1: 234, size - length 0, size - 2 * length -19
+ fresh after at most one call
+A size 65535 buffer 0: 234, size - length 65516, size - 2 * length 65497, not changed
+ fresh after at most one call
+W size 65535 buffer 0: 234, size - length 0, size - 2 * length -19
+ fresh after at most one call
+A, length: 234 0
+ fresh after at most one call
+A, length + 1: 0 0
+ fresh after at most one call
+W, length: 234 0
+ fresh after at most one call
+W, length + 1: 0 0
+
+== provide a component
+provide own, mode -2: 0 '\own.txt' count 1
+provide own, mode -1: 0 '\own.txt' count 2
+provide own, mode -4: 87 'untouched' count 2
+provide own, mode -3: 0 '\own.txt' count 3
+provide own, mode 0: 0 '\own.txt' count 4
+provide own, mode 1: 0 '\own.txt' count 5
+provide own, mode 2: 0 '\own.txt' count 6
+provide own, mode 2: 0 '\own.txt' count 7
+provide own, mode 130: 0 '\own.txt' count 8
+provide own, mode 65536: 87 'untouched' count 8
+provide unknown component, mode 0: 1603 'untouched' count 8
+provide unknown component, mode -1: 1603 'untouched' count 8
+provide unknown feature, mode 0: 1606 'untouched' count 8
+provide unknown feature, mode -1: 1606 'untouched' count 8
+provide absent feature, mode -1: 2 'untouched' count 8
+provide unknown product, mode 0: 1605 'untouched' count 8
+provide unknown product, mode -1: 1605 'untouched' count 8
+provide bad product, mode -1: 87 'untouched' count 8
+provide no feature, mode -1: 87 'untouched' count 8
+provide no component, mode -1: 87 'untouched' count 8
+provide user, mode 0: 0 '\shared.txt' count 8
+no buffer: 0
+small buffer: 234 larger
+the file of the component is gone: 1
+state 3, component 2
+provide own, mode -2: 0 '\own.txt' count 10
+provide own, mode -1: 2 'untouched' count 10
+use, no detection 3, use, existing -2, use 0
+provide shared, in the same feature, mode -1: 2 'untouched' count 11
+provide own, mode 0: 0 '\own.txt' count 12
+file is back: 1
+provide own, reinstall missing, mode 2: 0 '\own.txt' count 13
+file is back: 1
+provide shared, in the same feature, mode 0: 0 '\shared.txt' count 14
+file is back: 1
+provide own, source resolution off, mode -3: 0 '\own.txt' count 15
+file is back: 0
+provide own, source gone, mode 0: 1603 'untouched' count 15
+file is back: 0
+provide own, source gone, mode -1: 2 'untouched' count 15
+provide absent feature, mode 0: 0 '\own.txt' count 15
+absent feature is now 3
+
+== end
+removed 0: 0, state -1
+not installed: 1
+removed 2: 0, state -1
+elevated, nothing to return: 87
+done

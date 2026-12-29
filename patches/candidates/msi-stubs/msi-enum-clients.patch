@@ -1,0 +1,538 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] msi: Implement MsiEnumClientsEx, and list the clients of the user and the machine.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted
+upstream.
+
+MsiEnumClientsEx returned ERROR_ACCESS_DENIED, and MsiEnumClients looked
+only at the components of the user when there were any.
+
+Windows (measured 2026-12-29, Windows 11, packages of our own) returns the
+products of the user first and then those of the machine, in both
+functions. MsiEnumClientsExW returns the size that a buffer for the SID
+needs, MsiEnumClientsExA leaves the size as it was.
+
+Windows also remembers for each thread where the enumeration is, and
+returns ERROR_INVALID_PARAMETER once when another one starts before its
+end. This is not done here: a call only depends on its arguments, so an
+index that Windows refuses returns its product or ERROR_NO_MORE_ITEMS.
+
+--- a/dlls/msi/registry.c
++++ b/dlls/msi/registry.c
+@@ -1318,6 +1318,91 @@ UINT WINAPI MsiEnumComponentsExW( const WCHAR *user_sid, DWORD ctx, DWORD index,
+     return r;
+ }
+ 
++/* find a client of a component in the data of one user, idx counts the ones before */
++static UINT fetch_client( const WCHAR *component, const WCHAR *user, DWORD ctx, DWORD index, DWORD *idx,
++                          WCHAR product[GUID_SIZE], MSIINSTALLCONTEXT *installed_ctx )
++{
++    WCHAR squashed[SQUASHED_GUID_SIZE], guid[GUID_SIZE];
++    HKEY key, managed;
++    DWORD i, len;
++    UINT r;
++
++    if (MSIREG_OpenUserDataComponentKey( component, user, &key, FALSE )) return ERROR_NO_MORE_ITEMS;
++
++    for (i = 0;; i++)
++    {
++        MSIINSTALLCONTEXT found = MSIINSTALLCONTEXT_MACHINE;
++
++        len = ARRAY_SIZE( squashed );
++        r = RegEnumValueW( key, i, squashed, &len, NULL, NULL, NULL, NULL );
++        if (r == ERROR_MORE_DATA) continue;
++        if (r) break;
++        if (!unsquash_guid( squashed, guid )) continue;
++
++        if (ctx != MSIINSTALLCONTEXT_MACHINE)
++        {
++            found = MSIINSTALLCONTEXT_USERUNMANAGED;
++            if (!MSIREG_OpenProductKey( guid, user, MSIINSTALLCONTEXT_USERMANAGED, &managed, FALSE ))
++            {
++                found = MSIINSTALLCONTEXT_USERMANAGED;
++                RegCloseKey( managed );
++            }
++            if (!(ctx & found)) continue;
++        }
++        if ((*idx)++ != index) continue;
++
++        lstrcpyW( product, guid );
++        *installed_ctx = found;
++        break;
++    }
++    RegCloseKey( key );
++    return r ? ERROR_NO_MORE_ITEMS : ERROR_SUCCESS;
++}
++
++static UINT enum_clients( const WCHAR *component, const WCHAR *usersid, DWORD ctx, DWORD index,
++                          WCHAR product[GUID_SIZE], MSIINSTALLCONTEXT *installed_ctx, WCHAR user[128] )
++{
++    DWORD user_ctx = ctx & (MSIINSTALLCONTEXT_USERMANAGED | MSIINSTALLCONTEXT_USERUNMANAGED);
++    DWORD i, len, idx = 0;
++    UINT r = ERROR_NO_MORE_ITEMS;
++    HKEY key;
++
++    if (user_ctx && usersid && !wcsicmp( usersid, L"S-1-1-0" ))
++    {
++        if (!RegOpenKeyExW( HKEY_LOCAL_MACHINE, L"Software\\Microsoft\\Windows\\CurrentVersion\\Installer\\UserData",
++                            0, KEY_ENUMERATE_SUB_KEYS | KEY_WOW64_64KEY, &key ))
++        {
++            for (i = 0; r; i++)
++            {
++                len = 128;
++                if (RegEnumKeyExW( key, i, user, &len, NULL, NULL, NULL, NULL )) break;
++                if (!wcscmp( user, L"S-1-5-18" )) continue;
++                r = fetch_client( component, user, user_ctx, index, &idx, product, installed_ctx );
++            }
++            RegCloseKey( key );
++        }
++    }
++    else if (user_ctx)
++    {
++        WCHAR *current = NULL;
++
++        if (!usersid) usersid = current = get_user_sid();
++        if (usersid)
++        {
++            lstrcpynW( user, usersid, 128 );
++            r = fetch_client( component, user, user_ctx, index, &idx, product, installed_ctx );
++        }
++        LocalFree( current );
++    }
++
++    if (r && (ctx & MSIINSTALLCONTEXT_MACHINE))
++    {
++        user[0] = 0;
++        r = fetch_client( component, L"S-1-5-18", MSIINSTALLCONTEXT_MACHINE, index, &idx, product, installed_ctx );
++    }
++    return r;
++}
++
+ UINT WINAPI MsiEnumClientsA( const char *szComponent, DWORD index, char *szProduct )
+ {
+     DWORD r;
+@@ -1347,59 +1432,111 @@ UINT WINAPI MsiEnumClientsA( const char *szComponent, DWORD index, char *szProdu
+ 
+ UINT WINAPI MsiEnumClientsW( const WCHAR *szComponent, DWORD index, WCHAR *szProduct )
+ {
+-    HKEY hkeyComp = 0;
+-    DWORD r, sz;
+-    WCHAR szValName[SQUASHED_GUID_SIZE];
++    MSIINSTALLCONTEXT context;
++    WCHAR user[128];
++    HKEY key;
++    UINT r;
+ 
+     TRACE( "%s, %lu, %p\n", debugstr_w(szComponent), index, szProduct );
+ 
+     if (!szComponent || !*szComponent || !szProduct)
+         return ERROR_INVALID_PARAMETER;
+ 
+-    if (MSIREG_OpenUserDataComponentKey(szComponent, NULL, &hkeyComp, FALSE) != ERROR_SUCCESS &&
+-        MSIREG_OpenUserDataComponentKey(szComponent, L"S-1-5-18", &hkeyComp, FALSE) != ERROR_SUCCESS)
+-        return ERROR_UNKNOWN_COMPONENT;
+-
+-    /* see if there are any products at all */
+-    sz = SQUASHED_GUID_SIZE;
+-    r = RegEnumValueW(hkeyComp, 0, szValName, &sz, NULL, NULL, NULL, NULL);
+-    if (r != ERROR_SUCCESS)
++    r = enum_clients( szComponent, NULL, MSIINSTALLCONTEXT_ALL, index, szProduct, &context, user );
++    if (r)
+     {
+-        RegCloseKey(hkeyComp);
++        WCHAR first[GUID_SIZE];
+ 
+-        if (index != 0)
+-            return ERROR_INVALID_PARAMETER;
++        /* see if there are any products at all */
++        if (MSIREG_OpenUserDataComponentKey( szComponent, NULL, &key, FALSE ) &&
++            MSIREG_OpenUserDataComponentKey( szComponent, L"S-1-5-18", &key, FALSE ))
++            return ERROR_UNKNOWN_COMPONENT;
++        RegCloseKey( key );
+ 
+-        return ERROR_UNKNOWN_COMPONENT;
++        if (!index) return ERROR_UNKNOWN_COMPONENT;
++        if (enum_clients( szComponent, NULL, MSIINSTALLCONTEXT_ALL, 0, first, &context, user ))
++            return ERROR_INVALID_PARAMETER;
++        return r;
+     }
+ 
+-    sz = SQUASHED_GUID_SIZE;
+-    r = RegEnumValueW(hkeyComp, index, szValName, &sz, NULL, NULL, NULL, NULL);
+-    if( r == ERROR_SUCCESS )
+-    {
+-        unsquash_guid(szValName, szProduct);
+-        TRACE("-> %s\n", debugstr_w(szProduct));
+-    }
+-    RegCloseKey(hkeyComp);
+-    return r;
++    TRACE("-> %s\n", debugstr_w(szProduct));
++    return ERROR_SUCCESS;
+ }
+ 
+ UINT WINAPI MsiEnumClientsExA( const char *component, const char *usersid, DWORD ctx, DWORD index,
+                                char installed_product[GUID_SIZE], MSIINSTALLCONTEXT *installed_ctx, char *sid,
+                                DWORD *sid_len )
+ {
+-    FIXME( "%s, %s, %#lx, %lu, %p, %p, %p, %p\n", debugstr_a(component), debugstr_a(usersid), ctx, index,
++    WCHAR *componentW = NULL, *usersidW = NULL, productW[GUID_SIZE], sidW[128];
++    DWORD len = ARRAY_SIZE( sidW );
++    UINT r = ERROR_OUTOFMEMORY;
++
++    TRACE( "%s, %s, %#lx, %lu, %p, %p, %p, %p\n", debugstr_a(component), debugstr_a(usersid), ctx, index,
+            installed_product, installed_ctx, sid, sid_len );
+-    return ERROR_ACCESS_DENIED;
++
++    if (sid && !sid_len) return ERROR_INVALID_PARAMETER;
++    if (component && !(componentW = strdupAtoW( component ))) goto done;
++    if (usersid && !(usersidW = strdupAtoW( usersid ))) goto done;
++
++    if (sid_len) len = min( *sid_len, len );
++    r = MsiEnumClientsExW( componentW, usersidW, ctx, index, installed_product ? productW : NULL, installed_ctx,
++                           sid ? sidW : NULL, sid_len ? &len : NULL );
++    if ((!r || r == ERROR_MORE_DATA) && installed_product)
++        WideCharToMultiByte( CP_ACP, 0, productW, -1, installed_product, GUID_SIZE, NULL, NULL );
++    if (!r && sid_len)
++    {
++        /* unlike the W function this one does not return the size that is needed */
++        if (sid && *sid_len) WideCharToMultiByte( CP_ACP, 0, sidW, -1, sid, *sid_len, NULL, NULL );
++        *sid_len = len;
++    }
++
++done:
++    free( componentW );
++    free( usersidW );
++    return r;
+ }
+ 
+ UINT WINAPI MsiEnumClientsExW( const WCHAR *component, const WCHAR *usersid, DWORD ctx, DWORD index,
+                                WCHAR installed_product[GUID_SIZE], MSIINSTALLCONTEXT *installed_ctx, WCHAR *sid,
+                                DWORD *sid_len )
+ {
+-    FIXME( "%s, %s, %#lx, %lu, %p, %p, %p, %p\n", debugstr_w(component), debugstr_w(usersid), ctx, index,
++    WCHAR squashed[SQUASHED_GUID_SIZE], product[GUID_SIZE], user[128], name[2], domain[2];
++    DWORD len, name_len = ARRAY_SIZE( name ), domain_len = ARRAY_SIZE( domain );
++    MSIINSTALLCONTEXT found;
++    SID_NAME_USE use;
++    PSID psid;
++    UINT r;
++
++    TRACE( "%s, %s, %#lx, %lu, %p, %p, %p, %p\n", debugstr_w(component), debugstr_w(usersid), ctx, index,
+            installed_product, installed_ctx, sid, sid_len );
+-    return ERROR_ACCESS_DENIED;
++
++    if (!component || !squash_guid( component, squashed ) || (sid && !sid_len) ||
++        (!installed_product && !installed_ctx && !sid_len) || ctx > MSIINSTALLCONTEXT_ALL ||
++        (usersid && ctx == MSIINSTALLCONTEXT_MACHINE))
++        return ERROR_INVALID_PARAMETER;
++
++    if (usersid)
++    {
++        BOOL known;
++
++        if (!ConvertStringSidToSidW( usersid, &psid )) return ERROR_INVALID_PARAMETER;
++        known = LookupAccountSidW( NULL, psid, name, &name_len, domain, &domain_len, &use ) ||
++                GetLastError() == ERROR_INSUFFICIENT_BUFFER;
++        LocalFree( psid );
++        if (!known) return ERROR_INVALID_PARAMETER;
++    }
++
++    if ((r = enum_clients( component, usersid, ctx, index, product, &found, user ))) return r;
++
++    if (installed_product) lstrcpyW( installed_product, product );
++    if (installed_ctx) *installed_ctx = found;
++    if (!sid_len) return ERROR_SUCCESS;
++
++    len = wcslen( user );
++    if (len && (!sid || *sid_len <= len)) r = ERROR_MORE_DATA;
++    else if (sid && *sid_len) lstrcpyW( sid, user );
++    *sid_len = len;
++    return r;
+ }
+ 
+ static UINT MSI_EnumComponentQualifiers( const WCHAR *szComponent, DWORD iIndex, awstring *lpQualBuf,
+--- a/dlls/msi/tests/msi.c
++++ b/dlls/msi/tests/msi.c
+@@ -13625,6 +13625,274 @@ static void test_command_line_parsing(void)
+     delete_test_files();
+ }
+ 
++#define USE_MACHINE  "{6B1F0C40-4A53-4D0B-8E6C-3F2A9D7B5E30}"
++#define USE_USER     "{6B1F0C41-4A53-4D0B-8E6C-3F2A9D7B5E31}"
++#define USE_UNKNOWN  "{6B1F0C42-4A53-4D0B-8E6C-3F2A9D7B5E32}"
++#define USE_SHARED   "{6B1F0C43-4A53-4D0B-8E6C-3F2A9D7B5E33}"
++#define USE_OWN      "{6B1F0C44-4A53-4D0B-8E6C-3F2A9D7B5E34}"
++
++/* a product with the feature "main" that is installed and "absent" that is not */
++static void create_use_package(const char *file, const char *product, const char *package, BOOL machine)
++{
++    static const char *common[] =
++    {
++        "CREATE TABLE `Property` (`Property` CHAR(72) NOT NULL, `Value` CHAR(255) PRIMARY KEY `Property`)",
++        "CREATE TABLE `Directory` (`Directory` CHAR(72) NOT NULL, `Directory_Parent` CHAR(72), `DefaultDir` CHAR(255) NOT NULL PRIMARY KEY `Directory`)",
++        "CREATE TABLE `Component` (`Component` CHAR(72) NOT NULL, `ComponentId` CHAR(38), `Directory_` CHAR(72) NOT NULL, `Attributes` SHORT NOT NULL, `Condition` CHAR(255), `KeyPath` CHAR(72) PRIMARY KEY `Component`)",
++        "CREATE TABLE `Feature` (`Feature` CHAR(38) NOT NULL, `Feature_Parent` CHAR(38), `Title` CHAR(64), `Description` CHAR(255), `Display` SHORT, `Level` SHORT NOT NULL, `Directory_` CHAR(72), `Attributes` SHORT NOT NULL PRIMARY KEY `Feature`)",
++        "CREATE TABLE `FeatureComponents` (`Feature_` CHAR(38) NOT NULL, `Component_` CHAR(72) NOT NULL PRIMARY KEY `Feature_`, `Component_`)",
++        "CREATE TABLE `File` (`File` CHAR(72) NOT NULL, `Component_` CHAR(72) NOT NULL, `FileName` CHAR(255) NOT NULL, `FileSize` LONG NOT NULL, `Version` CHAR(72), `Language` CHAR(20), `Attributes` SHORT, `Sequence` SHORT NOT NULL PRIMARY KEY `File`)",
++        "CREATE TABLE `Media` (`DiskId` SHORT NOT NULL, `LastSequence` LONG NOT NULL, `DiskPrompt` CHAR(64), `Cabinet` CHAR(255), `VolumeLabel` CHAR(32), `Source` CHAR(72) PRIMARY KEY `DiskId`)",
++        "CREATE TABLE `InstallExecuteSequence` (`Action` CHAR(72) NOT NULL, `Condition` CHAR(255), `Sequence` SHORT PRIMARY KEY `Action`)",
++        "INSERT INTO `Property` (`Property`, `Value`) VALUES ('ProductName', 'product use')",
++        "INSERT INTO `Property` (`Property`, `Value`) VALUES ('ProductVersion', '1.0.0')",
++        "INSERT INTO `Property` (`Property`, `Value`) VALUES ('ProductLanguage', '1033')",
++        "INSERT INTO `Property` (`Property`, `Value`) VALUES ('Manufacturer', 'Wine')",
++        "INSERT INTO `Property` (`Property`, `Value`) VALUES ('INSTALLLEVEL', '3')",
++        "INSERT INTO `Property` (`Property`, `Value`) VALUES ('MSIFASTINSTALL', '7')",
++        "INSERT INTO `Directory` (`Directory`, `Directory_Parent`, `DefaultDir`) VALUES ('TARGETDIR', '', 'SourceDir')",
++        "INSERT INTO `Directory` (`Directory`, `Directory_Parent`, `DefaultDir`) VALUES ('ProgramFilesFolder', 'TARGETDIR', '.')",
++        "INSERT INTO `Directory` (`Directory`, `Directory_Parent`, `DefaultDir`) VALUES ('APP', 'ProgramFilesFolder', 'msiuse')",
++        "INSERT INTO `Media` (`DiskId`, `LastSequence`) VALUES (1, 9)",
++        "INSERT INTO `Component` (`Component`, `ComponentId`, `Directory_`, `Attributes`, `KeyPath`) VALUES ('shared', '" USE_SHARED "', 'APP', 0, 'shared.txt')",
++        "INSERT INTO `File` (`File`, `Component_`, `FileName`, `FileSize`, `Attributes`, `Sequence`) VALUES ('shared.txt', 'shared', 'shared.txt', 5, 8192, 1)",
++        "INSERT INTO `Feature` (`Feature`, `Display`, `Level`, `Attributes`) VALUES ('main', 1, 1, 0)",
++        "INSERT INTO `Feature` (`Feature`, `Display`, `Level`, `Attributes`) VALUES ('absent', 2, 100, 0)",
++        "INSERT INTO `FeatureComponents` (`Feature_`, `Component_`) VALUES ('main', 'shared')",
++        "INSERT INTO `InstallExecuteSequence` (`Action`, `Sequence`) VALUES ('CostInitialize', 800)",
++        "INSERT INTO `InstallExecuteSequence` (`Action`, `Sequence`) VALUES ('FileCost', 900)",
++        "INSERT INTO `InstallExecuteSequence` (`Action`, `Sequence`) VALUES ('CostFinalize', 1000)",
++        "INSERT INTO `InstallExecuteSequence` (`Action`, `Sequence`) VALUES ('InstallValidate', 1400)",
++        "INSERT INTO `InstallExecuteSequence` (`Action`, `Sequence`) VALUES ('InstallInitialize', 1500)",
++        "INSERT INTO `InstallExecuteSequence` (`Action`, `Sequence`) VALUES ('ProcessComponents', 1600)",
++        "INSERT INTO `InstallExecuteSequence` (`Action`, `Sequence`) VALUES ('UnpublishFeatures', 1800)",
++        "INSERT INTO `InstallExecuteSequence` (`Action`, `Sequence`) VALUES ('RemoveFiles', 3500)",
++        "INSERT INTO `InstallExecuteSequence` (`Action`, `Sequence`) VALUES ('InstallFiles', 4000)",
++        "INSERT INTO `InstallExecuteSequence` (`Action`, `Sequence`) VALUES ('RegisterProduct', 6100)",
++        "INSERT INTO `InstallExecuteSequence` (`Action`, `Sequence`) VALUES ('PublishFeatures', 6300)",
++        "INSERT INTO `InstallExecuteSequence` (`Action`, `Sequence`) VALUES ('PublishProduct', 6400)",
++        "INSERT INTO `InstallExecuteSequence` (`Action`, `Sequence`) VALUES ('InstallFinalize', 6600)",
++    };
++    static const char *machine_only[] =
++    {
++        "INSERT INTO `Property` (`Property`, `Value`) VALUES ('ALLUSERS', '1')",
++        "INSERT INTO `Component` (`Component`, `ComponentId`, `Directory_`, `Attributes`, `KeyPath`) VALUES ('own', '" USE_OWN "', 'APP', 0, 'own.txt')",
++        "INSERT INTO `File` (`File`, `Component_`, `FileName`, `FileSize`, `Attributes`, `Sequence`) VALUES ('own.txt', 'own', 'own.txt', 5, 8192, 2)",
++        "INSERT INTO `FeatureComponents` (`Feature_`, `Component_`) VALUES ('main', 'own')",
++    };
++    UINT i, r, count = ARRAY_SIZE(common) + 1 + (machine ? ARRAY_SIZE(machine_only) : 0);
++    MSIHANDLE db, view, info;
++    char sql[256];
++
++    DeleteFileA(file);
++    r = MsiOpenDatabaseA(file, (const char *)MSIDBOPEN_CREATE, &db);
++    ok(r == ERROR_SUCCESS, "got %u\n", r);
++    sprintf(sql, "INSERT INTO `Property` (`Property`, `Value`) VALUES ('ProductCode', '%s')", product);
++    for (i = 0; i < count; i++)
++    {
++        r = MsiDatabaseOpenViewA(db, i < ARRAY_SIZE(common) ? common[i] : i == ARRAY_SIZE(common) ? sql :
++                                 machine_only[i - ARRAY_SIZE(common) - 1], &view);
++        ok(r == ERROR_SUCCESS, "%u: got %u\n", i, r);
++        r = MsiViewExecute(view, 0);
++        ok(r == ERROR_SUCCESS, "%u: got %u\n", i, r);
++        MsiCloseHandle(view);
++    }
++    r = MsiGetSummaryInformationA(db, NULL, 10, &info);
++    ok(r == ERROR_SUCCESS, "got %u\n", r);
++    MsiSummaryInfoSetPropertyA(info, PID_TITLE, VT_LPSTR, 0, NULL, "Installation Database");
++    MsiSummaryInfoSetPropertyA(info, PID_TEMPLATE, VT_LPSTR, 0, NULL, ";1033");
++    MsiSummaryInfoSetPropertyA(info, PID_REVNUMBER, VT_LPSTR, 0, NULL, package);
++    MsiSummaryInfoSetPropertyA(info, PID_PAGECOUNT, VT_I4, 100, NULL, NULL);
++    MsiSummaryInfoSetPropertyA(info, PID_WORDCOUNT, VT_I4, 0, NULL, NULL);
++    r = MsiSummaryInfoPersist(info);
++    ok(r == ERROR_SUCCESS, "got %u\n", r);
++    MsiCloseHandle(info);
++    r = MsiDatabaseCommit(db);
++    ok(r == ERROR_SUCCESS, "got %u\n", r);
++    MsiCloseHandle(db);
++}
++
++static void check_use_clients(void)
++{
++    UINT (WINAPI *pMsiEnumClientsExA)(const char *, const char *, DWORD, DWORD, char *, MSIINSTALLCONTEXT *, char *, DWORD *);
++    UINT (WINAPI *pMsiEnumClientsExW)(const WCHAR *, const WCHAR *, DWORD, DWORD, WCHAR *, MSIINSTALLCONTEXT *, WCHAR *, DWORD *);
++    static const WCHAR sharedW[] = {'{','6','B','1','F','0','C','4','3','-','4','A','5','3','-','4','D','0','B','-','8','E','6','C','-',
++                                    '3','F','2','A','9','D','7','B','5','E','3','3','}',0};
++    static const struct
++    {
++        const char *component, *sid;
++        DWORD context;
++    }
++    errors[] =
++    {
++        {NULL, NULL, 7},
++        {"", NULL, 7},
++        {"garbage", NULL, 7},
++        {USE_SHARED, NULL, 8},
++        {USE_SHARED, "", 7},
++        {USE_SHARED, "garbage", 7},
++        {USE_SHARED, "S-1-5-18", MSIINSTALLCONTEXT_MACHINE},
++        {USE_SHARED, "S-1-1-0", MSIINSTALLCONTEXT_MACHINE},
++    };
++    HMODULE msi = GetModuleHandleA("msi.dll");
++    MSIINSTALLCONTEXT context;
++    char product[39], sid[256];
++    WCHAR productW[39], sidW[256];
++    DWORD i, size, len;
++    UINT r;
++
++    r = MsiEnumClientsA(USE_UNKNOWN, 0, product);
++    ok(r == ERROR_UNKNOWN_COMPONENT, "got %u\n", r);
++
++    /* the clients of the user come before those of the machine */
++    r = MsiEnumClientsA(USE_SHARED, 0, product);
++    ok(r == ERROR_SUCCESS, "got %u\n", r);
++    ok(!strcmp(product, USE_USER), "got %s\n", product);
++    r = MsiEnumClientsA(USE_SHARED, 1, product);
++    ok(r == ERROR_SUCCESS, "got %u\n", r);
++    ok(!strcmp(product, USE_MACHINE), "got %s\n", product);
++    r = MsiEnumClientsA(USE_SHARED, 2, product);
++    ok(r == ERROR_NO_MORE_ITEMS, "got %u\n", r);
++
++    pMsiEnumClientsExA = (void *)GetProcAddress(msi, "MsiEnumClientsExA");
++    pMsiEnumClientsExW = (void *)GetProcAddress(msi, "MsiEnumClientsExW");
++    if (!pMsiEnumClientsExA)
++    {
++        win_skip("MsiEnumClientsExA is not available\n");
++        return;
++    }
++
++    for (i = 0; i < ARRAY_SIZE(errors); i++)
++    {
++        size = sizeof(sid);
++        r = pMsiEnumClientsExA(errors[i].component, errors[i].sid, errors[i].context, 0, product, &context, sid, &size);
++        ok(r == ERROR_INVALID_PARAMETER, "%lu: got %u\n", i, r);
++    }
++
++    /* Windows remembers the last enumeration, and fails once when another one follows before its end */
++    for (i = 0; i < 3; i++)
++    {
++        r = pMsiEnumClientsExA(USE_UNKNOWN, NULL, MSIINSTALLCONTEXT_ALL, 0, product, NULL, NULL, NULL);
++        if (r == ERROR_NO_MORE_ITEMS) break;
++    }
++    ok(r == ERROR_NO_MORE_ITEMS, "got %u\n", r);
++
++    for (i = 0; i < 2; i++)
++    {
++        winetest_push_context("%lu", i);
++        size = sizeof(sid);
++        context = 0xdead;
++        r = pMsiEnumClientsExA(USE_SHARED, i ? "S-1-1-0" : NULL, MSIINSTALLCONTEXT_ALL, 0, product, &context, sid, &size);
++        ok(r == ERROR_SUCCESS, "got %u\n", r);
++        ok(!strcmp(product, USE_USER), "got %s\n", product);
++        ok(context == MSIINSTALLCONTEXT_USERUNMANAGED, "got %d\n", context);
++        ok(!strncmp(sid, "S-1-", 4), "got %s\n", sid);
++        ok(size == strlen(sid), "got %lu\n", size);
++        size = sizeof(sid);
++        r = pMsiEnumClientsExA(USE_SHARED, i ? "S-1-1-0" : NULL, MSIINSTALLCONTEXT_ALL, 1, product, &context, sid, &size);
++        ok(r == ERROR_SUCCESS, "got %u\n", r);
++        ok(!strcmp(product, USE_MACHINE), "got %s\n", product);
++        ok(context == MSIINSTALLCONTEXT_MACHINE, "got %d\n", context);
++        ok(!sid[0], "got a sid\n");
++        ok(!size, "got %lu\n", size);
++        r = pMsiEnumClientsExA(USE_SHARED, i ? "S-1-1-0" : NULL, MSIINSTALLCONTEXT_ALL, 2, product, &context, NULL, NULL);
++        ok(r == ERROR_NO_MORE_ITEMS, "got %u\n", r);
++        winetest_pop_context();
++    }
++
++    r = pMsiEnumClientsExA(USE_UNKNOWN, NULL, MSIINSTALLCONTEXT_ALL, 0, product, NULL, NULL, NULL);
++    ok(r == ERROR_NO_MORE_ITEMS, "got %u\n", r);
++    r = pMsiEnumClientsExA(USE_SHARED, NULL, 0, 0, product, NULL, NULL, NULL);
++    ok(r == ERROR_NO_MORE_ITEMS, "got %u\n", r);
++    r = pMsiEnumClientsExA(USE_SHARED, NULL, MSIINSTALLCONTEXT_USERMANAGED, 0, product, NULL, NULL, NULL);
++    ok(r == ERROR_NO_MORE_ITEMS, "got %u\n", r);
++
++    r = pMsiEnumClientsExA(USE_SHARED, NULL, MSIINSTALLCONTEXT_MACHINE, 0, product, NULL, NULL, NULL);
++    ok(r == ERROR_SUCCESS, "got %u\n", r);
++    ok(!strcmp(product, USE_MACHINE), "got %s\n", product);
++    r = pMsiEnumClientsExA(USE_SHARED, NULL, MSIINSTALLCONTEXT_MACHINE, 1, product, NULL, NULL, NULL);
++    ok(r == ERROR_NO_MORE_ITEMS, "got %u\n", r);
++
++    r = pMsiEnumClientsExA(USE_SHARED, NULL, MSIINSTALLCONTEXT_ALL, 0, NULL, NULL, NULL, NULL);
++    ok(r == ERROR_INVALID_PARAMETER, "got %u\n", r);
++    r = pMsiEnumClientsExA(USE_SHARED, NULL, MSIINSTALLCONTEXT_ALL, 0, product, &context, sid, NULL);
++    ok(r == ERROR_INVALID_PARAMETER, "got %u\n", r);
++
++    /* the size of the sid */
++    size = sizeof(sid);
++    r = pMsiEnumClientsExA(USE_SHARED, NULL, MSIINSTALLCONTEXT_USERUNMANAGED, 0, product, NULL, sid, &size);
++    ok(r == ERROR_SUCCESS, "got %u\n", r);
++    len = strlen(sid);
++    r = pMsiEnumClientsExA(USE_SHARED, NULL, MSIINSTALLCONTEXT_USERUNMANAGED, 1, product, NULL, NULL, NULL);
++    ok(r == ERROR_NO_MORE_ITEMS, "got %u\n", r);
++    size = 5;
++    r = pMsiEnumClientsExA(USE_SHARED, NULL, MSIINSTALLCONTEXT_USERUNMANAGED, 0, product, NULL, sid, &size);
++    ok(r == ERROR_MORE_DATA, "got %u\n", r);
++    ok(size == 5, "got %lu\n", size);
++    size = len + 1;
++    r = pMsiEnumClientsExA(USE_SHARED, NULL, MSIINSTALLCONTEXT_USERUNMANAGED, 0, product, NULL, sid, &size);
++    ok(r == ERROR_SUCCESS, "got %u\n", r);
++    ok(size == len, "got %lu\n", size);
++    r = pMsiEnumClientsExA(USE_SHARED, NULL, MSIINSTALLCONTEXT_USERUNMANAGED, 1, product, NULL, NULL, NULL);
++    ok(r == ERROR_NO_MORE_ITEMS, "got %u\n", r);
++    size = len;
++    r = pMsiEnumClientsExW(sharedW, NULL, MSIINSTALLCONTEXT_USERUNMANAGED, 0, productW, NULL, sidW, &size);
++    ok(r == ERROR_MORE_DATA, "got %u\n", r);
++    ok(size == len, "got %lu\n", size);
++    size = 0;
++    r = pMsiEnumClientsExW(sharedW, NULL, MSIINSTALLCONTEXT_USERUNMANAGED, 0, productW, NULL, NULL, &size);
++    ok(r == ERROR_MORE_DATA, "got %u\n", r);
++    ok(size == len, "got %lu\n", size);
++    size = len + 1;
++    r = pMsiEnumClientsExW(sharedW, NULL, MSIINSTALLCONTEXT_USERUNMANAGED, 0, productW, NULL, sidW, &size);
++    ok(r == ERROR_SUCCESS, "got %u\n", r);
++    ok(size == len, "got %lu\n", size);
++}
++
++static void test_product_use(void)
++{
++    static const char *files[] = {"msiuse\\shared.txt", "msiuse\\own.txt"};
++    DWORD i, size;
++    HANDLE file;
++    UINT r;
++
++    if (!is_process_elevated())
++    {
++        skip("process is limited\n");
++        return;
++    }
++
++    CreateDirectoryA("msiuse", NULL);
++    for (i = 0; i < ARRAY_SIZE(files); i++)
++    {
++        file = CreateFileA(files[i], GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, 0, NULL);
++        ok(file != INVALID_HANDLE_VALUE, "got error %lu\n", GetLastError());
++        WriteFile(file, "wine", 5, &size, NULL);
++        CloseHandle(file);
++    }
++    create_use_package("msiuse1.msi", USE_MACHINE, "{6B1F0C45-4A53-4D0B-8E6C-3F2A9D7B5E35}", TRUE);
++    create_use_package("msiuse2.msi", USE_USER, "{6B1F0C46-4A53-4D0B-8E6C-3F2A9D7B5E36}", FALSE);
++
++    MsiSetInternalUI(INSTALLUILEVEL_NONE, NULL);
++    r = MsiInstallProductA("msiuse1.msi", NULL);
++    ok(r == ERROR_SUCCESS, "got %u\n", r);
++    r = MsiInstallProductA("msiuse2.msi", NULL);
++    ok(r == ERROR_SUCCESS, "got %u\n", r);
++
++    check_use_clients();
++
++    MsiSetInternalUI(INSTALLUILEVEL_NONE, NULL);
++    r = MsiInstallProductA("msiuse2.msi", "REMOVE=ALL");
++    ok(r == ERROR_SUCCESS, "got %u\n", r);
++    r = MsiInstallProductA("msiuse1.msi", "REMOVE=ALL");
++    ok(r == ERROR_SUCCESS, "got %u\n", r);
++
++    DeleteFileA("msiuse1.msi");
++    DeleteFileA("msiuse2.msi");
++    for (i = 0; i < ARRAY_SIZE(files); i++) DeleteFileA(files[i]);
++    RemoveDirectoryA("msiuse");
++}
++
+ START_TEST(msi)
+ {
+     DWORD len;
+@@ -13684,6 +13952,7 @@ START_TEST(msi)
+     test_concurrentinstall();
+     test_command_line_parsing();
+     test_MsiProvideQualifiedComponentEx();
++    test_product_use();
+ 
+     SetCurrentDirectoryA(prev_path);
+ }

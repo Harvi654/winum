@@ -1,0 +1,104 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] msi: Return if a product was installed with elevated rights.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted
+upstream.
+
+MsiIsProductElevated returned TRUE for everything, also for products that
+do not exist.
+
+Windows (measured 2026-12-29, Windows 11, packages of our own) returns
+TRUE for a product of the machine, FALSE for one that a user installed,
+ERROR_UNKNOWN_PRODUCT and FALSE for an unknown one, and
+ERROR_INVALID_PARAMETER without a change of the result for no product
+code. A managed product of a user was not measured, TRUE is assumed.
+
+--- a/dlls/msi/msi.c
++++ b/dlls/msi/msi.c
+@@ -4150,10 +4150,18 @@ UINT WINAPI MsiAdvertiseScriptA( const char *szScriptFile, DWORD dwFlags, HKEY *
+  */
+ UINT WINAPI MsiIsProductElevatedW( LPCWSTR szProduct, BOOL *pfElevated )
+ {
+-    FIXME("%s %p - stub\n",
+-          debugstr_w( szProduct ), pfElevated );
+-    *pfElevated = TRUE;
+-    return ERROR_SUCCESS;
++    WCHAR squashed[SQUASHED_GUID_SIZE];
++    MSIINSTALLCONTEXT context;
++    UINT r;
++
++    TRACE( "%s, %p\n", debugstr_w(szProduct), pfElevated );
++
++    if (!szProduct || !squash_guid( szProduct, squashed ) || !pfElevated)
++        return ERROR_INVALID_PARAMETER;
++
++    r = msi_locate_product( szProduct, &context );
++    *pfElevated = !r && context != MSIINSTALLCONTEXT_USERUNMANAGED;
++    return r;
+ }
+ 
+ /***********************************************************************
+@@ -4161,10 +4169,15 @@ UINT WINAPI MsiIsProductElevatedW( LPCWSTR szProduct, BOOL *pfElevated )
+  */
+ UINT WINAPI MsiIsProductElevatedA( LPCSTR szProduct, BOOL *pfElevated )
+ {
+-    FIXME("%s %p - stub\n",
+-          debugstr_a( szProduct ), pfElevated );
+-    *pfElevated = TRUE;
+-    return ERROR_SUCCESS;
++    WCHAR *product = NULL;
++    UINT r;
++
++    TRACE( "%s, %p\n", debugstr_a(szProduct), pfElevated );
++
++    if (szProduct && !(product = strdupAtoW( szProduct ))) return ERROR_OUTOFMEMORY;
++    r = MsiIsProductElevatedW( product, pfElevated );
++    free( product );
++    return r;
+ }
+ 
+ /***********************************************************************
+--- a/dlls/msi/tests/msi.c
++++ b/dlls/msi/tests/msi.c
+@@ -13849,6 +13849,33 @@ static void check_use_clients(void)
+     ok(size == len, "got %lu\n", size);
+ }
+ 
++static void check_use_elevated(void)
++{
++    BOOL elevated;
++    UINT r;
++
++    elevated = 0xdead;
++    r = MsiIsProductElevatedA(USE_MACHINE, &elevated);
++    ok(r == ERROR_SUCCESS, "got %u\n", r);
++    ok(elevated == TRUE, "got %d\n", elevated);
++    elevated = 0xdead;
++    r = MsiIsProductElevatedA(USE_USER, &elevated);
++    ok(r == ERROR_SUCCESS, "got %u\n", r);
++    ok(elevated == FALSE, "got %d\n", elevated);
++    elevated = 0xdead;
++    r = MsiIsProductElevatedA(USE_UNKNOWN, &elevated);
++    ok(r == ERROR_UNKNOWN_PRODUCT, "got %u\n", r);
++    ok(elevated == FALSE, "got %d\n", elevated);
++    elevated = 0xdead;
++    r = MsiIsProductElevatedA("garbage", &elevated);
++    ok(r == ERROR_INVALID_PARAMETER, "got %u\n", r);
++    r = MsiIsProductElevatedA(NULL, &elevated);
++    ok(r == ERROR_INVALID_PARAMETER, "got %u\n", r);
++    ok(elevated == 0xdead, "got %d\n", elevated);
++    r = MsiIsProductElevatedA(USE_MACHINE, NULL);
++    ok(r == ERROR_INVALID_PARAMETER, "got %u\n", r);
++}
++
+ static void test_product_use(void)
+ {
+     static const char *files[] = {"msiuse\\shared.txt", "msiuse\\own.txt"};
+@@ -13880,6 +13907,7 @@ static void test_product_use(void)
+     ok(r == ERROR_SUCCESS, "got %u\n", r);
+ 
+     check_use_clients();
++    check_use_elevated();
+ 
+     MsiSetInternalUI(INSTALLUILEVEL_NONE, NULL);
+     r = MsiInstallProductA("msiuse2.msi", "REMOVE=ALL");
