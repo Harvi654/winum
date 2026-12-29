@@ -2,7 +2,7 @@
 
 [Guide](README.md) · [The review of step5 and its answers](review-step5.md) · [One build from both sides](consolidation.md)
 
-For an independent reviewer who did not write the patches. Read only, nothing is approved for patches/series. Findings continue at R93. No correction of the two new problems below is made before the review.
+For an independent reviewer who did not write the patches. Read only, nothing is approved for patches/series. Findings continue at R93. No correction of the two new problems below goes into a build before the review. For N2 there is a proposal.
 
 Commits: `de64877..` up to the commit of this file, on `topic/compatibility-guide`. Build: **step10**, run 52420818542, commit 0c0e89e. step5 stays the reference.
 
@@ -31,15 +31,20 @@ Inventor was run with DirectX 11 and 12, which run had which wasn't written down
 - **Measured in a test program:** a small window without an owner that is activated becomes a window of its own, the compositor puts it in the middle, and the menu that it owns goes along. [popup-place](../wine-repro/winewayland-popup-place/README.md), case b. step5 does the same, so it isn't from step6 to step10.
 - **Measured, found on the way:** a popup of an owner that was never shown isn't on the screen at all (case d), and one that begins above the screen becomes a window of its own (case h).
 - **Source:** is_window_managed(), "activated windows are managed", in Wine 11.23 without our patches. That was read, not run.
-- **Hypothesis:** AutoCAD does what case b does. The trace that would show it isn't there yet.
+- **Measured in AutoCAD, 2026-12-29:** it makes a window of 1x1 at the button and puts the menu on it, at the right places. The compositor puts the 1x1 window in the middle. Its style is 0x16080000, not a popup, and it may not be activated. Why is_window_managed() says yes for it isn't shown yet **[?]**.
 
 ### N2. The edge of Inventor's model tree can't be taken with the mouse
 
 - **Seen by the maintainer,** DirectX 11 and 12: step10 nowhere, step5, step7 and step8 only in the upper 128 points, Windows along all of it. The 128 were measured in the pictures.
-- **Measured in a test program:** a layered window that gets its picture while it is small and hidden, and is then sized and shown, takes the mouse in 128 points on step8 and only in its picture on step10. [layered-size](../wine-repro/winewayland-layered-size/README.md), case 8.
-- **Source:** the 128 points are the white of a new surface, which win32u-layered-first-picture-v2 takes away. So the edge was wrong before, too, and step10 only shows it.
-- **Measured, found on the way:** a layered window that is hidden and shown again without a new picture shows nothing and takes no mouse (cases 10 and 11), on step5 as well.
-- **Hypothesis:** Inventor's edge is such a window. The trace isn't there yet. What Windows does in the 22 cases is being measured. Ordinary borders are right, [splitter](../wine-repro/winewayland-splitter/README.md).
+- **Traced in Inventor, 2026-12-29:** a layered window 5 points wide. It gets a picture of 5x3, is made 872 high, and gets a picture of 5x872.
+- **Cause, in Wine 11.23 without our patches:** set_surface_shape_rect() uses `l_mask & r_mask` where it needs `l_mask & ~r_mask`. In a strip of up to 8 points, points that weren't visible before stay invisible. Measured: 5 and 8 wide fail, 9 and 12 work, a WPF program that does the same steps fails in the same way (128 points on step8, none on step10). [layered-size](../wine-repro/winewayland-layered-size/README.md)
+- **Our first explanation was wrong** (case 8, sized while hidden). Case 8 gives the same on Windows as on step10. The 128 points were the white of a new surface, which win32u-layered-first-picture-v2 takes away rightly.
+- **Proposal, in no build:** [win32u-narrow-shape](../../patches/candidates/win32u-narrow-shape/README.md), one character. Right in both test programs, not run in Inventor.
+
+### N3. Layered windows that are hidden or sized lose their picture
+
+- **Measured on Windows 10 and 11, four equal runs:** the picture has a size of its own and survives hiding and sizing. In Wine it is a part of the window's surface. The worst: hidden and shown again, the window is empty. step5 has that too. [The table](../wine-repro/winewayland-layered-size/README.md)
+- It isn't the reason for N2. That a program needs it isn't known. No patch is proposed.
 
 ## New patches since step5, in their order in the series
 
@@ -74,6 +79,6 @@ Measured on Windows 10 and 11 since step5: metrics, short, padded, clip, layered
 1. Is there another circle of locks in the series, or a call into win32u with a lock of the driver held?
 2. N1: how should a window without an owner and a caption that is activated be placed? As a part of the window that was active before, as an xdg_popup, or something else? What would that break: splash screens, message boxes, floating tool windows, menus of a program without a main window? Which cases should be measured on Windows first?
 3. N1, cases d and h: the same patch, or their own?
-4. N2: where should the contents of a layered window be kept when its size changes or it is hidden: in win32u-ulw-keep-layered-surface (B09, by krokosik), which already does a part of it, or elsewhere? Which cases are missing in the measurement?
+4. N2: is win32u-narrow-shape right and complete? N3: where should the contents of a layered window be kept when its size changes or it is hidden: in win32u-ulw-keep-layered-surface (B09, by krokosik), which already does a part of it, or elsewhere? Which cases are missing in the measurement?
 5. The white flash: every surface of win32u that isn't layered starts white too. Is it time to measure that on Windows, or does it wait for Wine 12.0?
-6. What has to be corrected before the last stable build on 11.23, and what can wait? Our proposal: N1, N2 and any circle of locks before it. The flash and the first click after it.
+6. What has to be corrected before the last stable build on 11.23, and what can wait? Our proposal: N1, N2 and any circle of locks before it. N3, the flash and the first click after it.

@@ -1,6 +1,6 @@
 # A border between two panes is dragged
 
-Inventor 2027 on step10, 2026-12-29, DirectX 11 and 12: the edge of the model tree on the left can't be taken with the mouse any more. On step5, step7 and step8 it could, but only its upper 128 points. The likely reason is a layered window, see [layered-size](../winewayland-layered-size/README.md).
+Inventor 2027 on step10, 2026-12-29, DirectX 11 and 12: the edge of the model tree on the left can't be taken with the mouse any more. On step5, step7 and step8 it could, but only its upper 128 points. The reason is a layered window 5 points wide, see [layered-size](../winewayland-layered-size/README.md).
 
 splitter.exe has a border in six ways: drawn by the main window, a child window, a child window that clips the mouse, a pane with a sizing frame, a child window with a layered picture that is moved, and one next to a static control.
 

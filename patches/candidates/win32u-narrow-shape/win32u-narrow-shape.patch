@@ -1,0 +1,25 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] win32u: Set the shape of a narrow part of a window surface.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted upstream.
+
+set_surface_shape_rect() marks the visible pixels of a rectangle in a bitmap with one bit for each pixel. l_mask has the
+bits from the left edge on, r_mask those after the right edge. If both edges are in the same byte, the pixels are
+l_mask & ~r_mask, but it used l_mask & r_mask. That is nothing if the rectangle ends with the byte, and the pixels after
+the rectangle otherwise. window_surface_flush() makes the rectangle a multiple of 8 wide, so in a layered window that is
+up to 8 pixels wide, pixels that weren't visible before stayed invisible when they were drawn. They weren't shown and
+didn't take the mouse.
+
+---
+diff -urN a/dlls/win32u/dce.c b/dlls/win32u/dce.c
+--- a/dlls/win32u/dce.c
++++ b/dlls/win32u/dce.c
+@@ -367,7 +367,7 @@
+     if (r_mask == 0xff) { r--; r_mask = 0; } /* avoid writing to the next byte */
+ 
+     if (rect->right - rect->left == 8 * stride) memset( begin, 0xff, end - begin );
+-    else if (l == r) for (bits = begin; bits < end; bits += stride) bits[l] |= l_mask & r_mask;
++    else if (l == r) for (bits = begin; bits < end; bits += stride) bits[l] |= l_mask & ~r_mask;
+     else if (l < r)
+     {
+         for (bits = begin; bits < end; bits += stride)

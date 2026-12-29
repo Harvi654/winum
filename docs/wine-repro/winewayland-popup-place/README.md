@@ -29,12 +29,16 @@ Weston: the same cases are wrong, only the places differ.
 
 **Source, Wine 11.23:** is_window_managed() says yes for every window that is activated when it is shown. Then it is an xdg_toplevel, and the compositor chooses its place. The popup is a part of the anchor, so it keeps its distance to it and moves along. In case h win32u looks for a window below the left upper corner, there is none, and the popup becomes a window of its own. The rule is in Wine without our patches; there it was read, not run.
 
-**That AutoCAD does what case b does is a hypothesis [?].** It fits: both menus end at the middle of the work area, and one that begins above the screen is not what a compositor does with a window of its own. To be shown with
+**AutoCAD does it, traced by the maintainer on step10, 2026-12-29**, with `L4_TRACE=windows` and place-report.py. For every opening of the two menus, three times each:
 
-    export L4_TRACE=windows
-    python3 docs/wine-repro/winewayland-inventor/place-report.py LOG_DIRECTORY
+| | Window 1x1 | Menu |
+| --- | --- | --- |
+| scale | 1706,1012 | 141x614 at 1706,398 |
+| workspace | 1771,1012 | 194x178 at 1726,834 |
 
-It lists the small windows that the compositor places, and what lies on them.
+AutoCAD asks for the right places, both menus end at the 1x1 window at the button. The compositor puts the 1x1 window, a window of its own, in the middle of the screen, and the menu goes along.
+
+**Differs from case b:** the style of the 1x1 window is 0x16080000: visible, WS_SYSMENU, neither WS_POPUP nor WS_CAPTION, and its last flags contain SWP_NOACTIVATE. So "activated" may not be the reason that it is managed, is_window_managed() has others, such as owning a popup **[?]**. A case with exactly this style is missing.
 
 ## Not run
 

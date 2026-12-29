@@ -24,7 +24,7 @@ def rows():
     image = Image.open(io.BytesIO(shot)).convert('RGB')
     kinds = []
     for y in range(100, 720):
-        red, green, blue = image.getpixel((406, y))
+        red, green, blue = image.getpixel((402, y))
         kind = ('white' if red > 100 else 'green') if green > 100 else 'below' if blue > 100 else 'dark'
         if not kinds or kinds[-1][0] != kind:
             kinds.append([kind, y - 100, 0])

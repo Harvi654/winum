@@ -1,0 +1,52 @@
+
+Microsoft Windows [Version 10.0.19045.6466]
+### layered-size64.exe 
+1920x1080, 96 dpi
+ 1 rows: green 0-600 below 600-620 | ret 1 high 600 | mouse at 5,100,300,580: middle 1111 edge 1111 | picture 600, window 600
+ 2 rows: green 0-10 below 10-620 | ret 1 high 600 | mouse at 5,100,300,580: middle 1000 edge 1000 | picture 10, sized to 600
+ 3 rows: green 0-10 below 10-620 | ret 1 high 600 | mouse at 5,100,300,580: middle 1000 edge 1000 | picture 10, sized to 600, picture 600 without a size
+ 4 rows: below 0-620 | ret 1 high 600 | mouse at 5,100,300,580: middle 0000 edge 0000 | bitmap 10, size 600
+ 5 rows: below 0-620 | ret 1 high 600 | mouse at 5,100,300,580: middle 0000 edge 0000 | window 600, bitmap 10 without a size
+ 6 rows: green 0-600 below 600-620 | ret 1 high 600 | mouse at 5,100,300,580: middle 1111 edge 1111 | attributes, window 600
+ 7 rows: green 0-600 below 600-620 | ret 1 high 600 | mouse at 5,100,300,580: middle 1111 edge 1111 | attributes, sized from 10 to 600
+ 8 rows: green 0-10 below 10-620 | ret 1 high 600 | mouse at 5,100,300,580: middle 1000 edge 1000 | hidden: picture 10, sized to 600, then shown
+ 9 rows: green 0-600 below 600-620 | ret 1 high 600 | mouse at 5,100,300,580: middle 1111 edge 1111 | hidden: picture 600, then shown
+10 rows: green 0-600 below 600-620 | ret 1 high 600 | mouse at 5,100,300,580: middle 1111 edge 1111 | picture 600, hidden, shown
+11 rows: green 0-10 below 10-620 | ret 1 high 600 | mouse at 5,100,300,580: middle 1000 edge 1000 | picture 10, hidden, sized to 600, shown
+12 rows: green 0-500 below 500-620 | ret 1 high 500 | mouse at 5,100,300,580: middle 1110 edge 1110 | picture 600, sized to 500
+13 rows: green 0-300 below 300-620 | ret 1 high 600 | mouse at 5,100,300,580: middle 1100 edge 1100 | picture 300, sized to 600
+14 rows: below 0-620 | ret 1 high 600 | mouse at 5,100,300,580: middle 1111 edge 0000 | picture 600, alpha 3 for the whole window
+15 rows: below 0-620 | ret 1 high 600 | mouse at 5,100,300,580: middle 0000 edge 0000 | no picture, only alpha 200 for the whole window
+16 rows: green 0-10 below 10-620 | ret 1 high 600 | mouse at 5,100,300,580: middle 1000 edge 1000 | picture 600, only 10 of it dirty
+17 rows: green 0-10 below 10-620 | ret 1 high 600 | mouse at 5,100,300,580: middle 1000 edge 1000 | hidden: picture 10, sized to 600 and shown at once
+18 rows: green 0-10 below 10-620 | ret 1 high 600 | mouse at 5,100,300,580: middle 1000 edge 1000 | hidden: picture 10, sized to 600, picture 600 without a size, then shown
+19 rows: green 0-600 below 600-620 | ret 1 high 600 | mouse at 5,100,300,580: middle 1111 edge 1111 | picture 600, sized to 10 and back
+20 rows: green 0-600 below 600-620 | ret 1 high 600 | mouse at 5,100,300,580: middle 1111 edge 1111 | hidden: picture 600, sized to 10 and back, then shown
+21 rows: green 0-10 below 10-620 | ret 1 high 600 | mouse at 5,100,300,580: middle 1000 edge 1000 | hidden: picture 10, sized to 600, shown, picture 600 without a size
+22 rows: below 0-620 | ret 1 high 600 | mouse at 5,100,300,580: middle 1111 edge 1111 | no picture at all
+exit 0 
+### layered-size32.exe 
+1920x1080, 96 dpi
+ 1 rows: green 0-600 below 600-620 | ret 1 high 600 | mouse at 5,100,300,580: middle 1111 edge 1111 | picture 600, window 600
+ 2 rows: green 0-10 below 10-620 | ret 1 high 600 | mouse at 5,100,300,580: middle 1000 edge 1000 | picture 10, sized to 600
+ 3 rows: green 0-10 below 10-620 | ret 1 high 600 | mouse at 5,100,300,580: middle 1000 edge 1000 | picture 10, sized to 600, picture 600 without a size
+ 4 rows: below 0-620 | ret 1 high 600 | mouse at 5,100,300,580: middle 0000 edge 0000 | bitmap 10, size 600
+ 5 rows: below 0-620 | ret 1 high 600 | mouse at 5,100,300,580: middle 0000 edge 0000 | window 600, bitmap 10 without a size
+ 6 rows: green 0-600 below 600-620 | ret 1 high 600 | mouse at 5,100,300,580: middle 1111 edge 1111 | attributes, window 600
+ 7 rows: green 0-600 below 600-620 | ret 1 high 600 | mouse at 5,100,300,580: middle 1111 edge 1111 | attributes, sized from 10 to 600
+ 8 rows: green 0-10 below 10-620 | ret 1 high 600 | mouse at 5,100,300,580: middle 1000 edge 1000 | hidden: picture 10, sized to 600, then shown
+ 9 rows: green 0-600 below 600-620 | ret 1 high 600 | mouse at 5,100,300,580: middle 1111 edge 1111 | hidden: picture 600, then shown
+10 rows: green 0-600 below 600-620 | ret 1 high 600 | mouse at 5,100,300,580: middle 1111 edge 1111 | picture 600, hidden, shown
+11 rows: green 0-10 below 10-620 | ret 1 high 600 | mouse at 5,100,300,580: middle 1000 edge 1000 | picture 10, hidden, sized to 600, shown
+12 rows: green 0-500 below 500-620 | ret 1 high 500 | mouse at 5,100,300,580: middle 1110 edge 1110 | picture 600, sized to 500
+13 rows: green 0-300 below 300-620 | ret 1 high 600 | mouse at 5,100,300,580: middle 1100 edge 1100 | picture 300, sized to 600
+14 rows: below 0-620 | ret 1 high 600 | mouse at 5,100,300,580: middle 1111 edge 0000 | picture 600, alpha 3 for the whole window
+15 rows: below 0-620 | ret 1 high 600 | mouse at 5,100,300,580: middle 0000 edge 0000 | no picture, only alpha 200 for the whole window
+16 rows: green 0-10 below 10-620 | ret 1 high 600 | mouse at 5,100,300,580: middle 1000 edge 1000 | picture 600, only 10 of it dirty
+17 rows: green 0-10 below 10-620 | ret 1 high 600 | mouse at 5,100,300,580: middle 1000 edge 1000 | hidden: picture 10, sized to 600 and shown at once
+18 rows: green 0-10 below 10-620 | ret 1 high 600 | mouse at 5,100,300,580: middle 1000 edge 1000 | hidden: picture 10, sized to 600, picture 600 without a size, then shown
+19 rows: green 0-600 below 600-620 | ret 1 high 600 | mouse at 5,100,300,580: middle 1111 edge 1111 | picture 600, sized to 10 and back
+20 rows: green 0-600 below 600-620 | ret 1 high 600 | mouse at 5,100,300,580: middle 1111 edge 1111 | hidden: picture 600, sized to 10 and back, then shown
+21 rows: green 0-10 below 10-620 | ret 1 high 600 | mouse at 5,100,300,580: middle 1000 edge 1000 | hidden: picture 10, sized to 600, shown, picture 600 without a size
+22 rows: below 0-620 | ret 1 high 600 | mouse at 5,100,300,580: middle 1111 edge 1111 | no picture at all
+exit 0 

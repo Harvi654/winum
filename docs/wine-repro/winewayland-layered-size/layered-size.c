@@ -5,14 +5,17 @@
  * layered-size.exe           measures by itself, for Windows
  * layered-size.exe driven    layered-size.py moves the mouse and looks at the screen, for Wine on Wayland
  *
- * The window is 12 wide, at 400,100 above a blue one. Its picture is green, with two columns of white with
+ * The window is 12 wide (or -DWIDTH=5, 8, 9), at 400,100 above a blue one. Its picture is green, with a few columns of white with
  * alpha 3 at both sides. Nothing is judged here, there are no expected values.
  */
 #include <windows.h>
 #include <stdio.h>
 #include <string.h>
 
+#ifndef WIDTH
 #define WIDTH 12
+#endif
+#define EDGE (WIDTH / 5)
 #define LEFT 400
 #define TOP 100
 
@@ -63,7 +66,7 @@ static BOOL picture( int bitmap_height, int height, BYTE alpha, const RECT *dirt
 
     bitmap = CreateDIBSection( screen, &info, 0, (void **)&bits, 0, 0 );
     for (y = 0; y < bitmap_height; y++)
-        for (x = 0; x < WIDTH; x++) bits[y * WIDTH + x] = x < 2 || x >= WIDTH - 2 ? 0x03030303 : 0xff00ff00;
+        for (x = 0; x < WIDTH; x++) bits[y * WIDTH + x] = x < EDGE || x >= WIDTH - EDGE ? 0x03030303 : 0xff00ff00;
     SelectObject( hdc, bitmap );
     if (dirty)
     {
