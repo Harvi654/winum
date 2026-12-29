@@ -37,6 +37,10 @@ related_products[] =
      "{6C1B9E32-52D4-4E0B-8F0B-3A7E2B9C4D10}"},
     {"related3.msi", "{1D7E8F5F-6A0B-4B3E-9A55-8C6B4D0F7E14}", "35.255.7",
      "{6C1B9E33-52D4-4E0B-8F0B-3A7E2B9C4D10}"},
+    {"related4.msi", "{1D7E8F52-6A0B-4B3E-9A55-8C6B4D0F7E15}", "36.300.5", /* 37.44.5 */
+     "{6C1B9E34-52D4-4E0B-8F0B-3A7E2B9C4D10}"},
+    {"related5.msi", "{1D7E8F5D-6A0B-4B3E-9A55-8C6B4D0F7E16}", "200.1.1",
+     "{6C1B9E35-52D4-4E0B-8F0B-3A7E2B9C4D10}"},
 };
 
 static UINT find_related_products(const char *min, const char *max, UINT attributes)
@@ -93,18 +97,25 @@ static void test_related_products(void)
         {"34.111.11", "34.112.0", 0, 0},
         {"34.111.11", "34.112.0", msidbUpgradeAttributesVersionMinInclusive, 2},
         {"34.0.0", "34.255.9999", 0, 2},
-        /* numbers that do not fit into the packed version */
-        {"34.0.0", "34.256.0", 0, 2},
-        {"34.0.0", "34.260.0", 0, 2},
-        {"34.0000.0000", "34.9999.9999", 0, 2},
-        {"34.300.0", "34.9999.9999", 0, 0},
-        {"35.0.0", "35.256.0", 0, 8},
-        {"35.255.6", "35.256.0", 0, 8},
-        {"35.256.0", "35.9999.9999", msidbUpgradeAttributesVersionMinInclusive, 0},
+        /* 8, 8 and 16 bits; what does not fit is combined with the number before it:
+         * 34.260.0 is 35.4.0, 34.9999.9999 is 39.15.9999 and 35.256.0 is 35.0.0 */
+        {"34.0.0", "34.256.0", 0, 0x2},
+        {"34.0.0", "34.260.0", 0, 0x2},
+        {"34.0000.0000", "34.9999.9999", 0, 0x1a},
+        {"34.300.0", "34.9999.9999", 0, 0x18},
+        {"35.0.0", "35.256.0", 0, 0},
+        {"35.255.6", "35.256.0", 0, 0},
+        {"35.256.0", "35.9999.9999", msidbUpgradeAttributesVersionMinInclusive, 0x18},
+        {"34.0.0", "34.110.65548", 0, 0x2},
+        {"34.0.0", "34.110.131072", 0, 0},
+        {"34.0.0", "290.111.12", 0, 0x2},
+        {"37.44.0", "37.45.0", 0, 0x10},
+        {"36.0.0", "37.0.0", 0, 0},
         /* more than one product with the upgrade code */
         {"33.0.0", "34.0.0", 0, 5},
-        {"33.0.0", "34.9999.9999", 0, 7},
-        {"33.0.0", "", 0, 15},
+        {"33.0.0", "34.9999.9999", 0, 0x1f},
+        {"33.0.0", "", 0, 0x3f},
+        {"128.0.0", "", 0, 0x20},
         {"", "34.0.0", 0, 5},
     };
     UINT r, i, j, found, installed = 0;
@@ -145,7 +156,7 @@ done:
         ok(r == ERROR_SUCCESS, "%s: got %u\n", related_products[i].file, r);
         if (installed < ARRAY_SIZE(related_products)) continue;
         found = find_related_products("33.0.0", "", 0);
-        ok(found == (0xf & ~((2u << i) - 1)), "%u removed: got %#x\n", i + 1, found);
+        ok(found == (1u << ARRAY_SIZE(related_products)) - (2u << i), "%u removed: got %#x\n", i + 1, found);
     }
     for (i = 0; i < ARRAY_SIZE(related_products); i++) DeleteFileA(related_products[i].file);
     ok(!delete_pf("msitest\\product.txt", TRUE), "file not removed\n");
