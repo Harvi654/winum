@@ -418,6 +418,8 @@ int main( int argc, char **argv )
                 printf( "\nAT %d %d\n", x, y );
                 fflush( stdout );
                 pump( 130 );
+                /* xdotool may need longer, a message that never comes stays away */
+                if (got.x + rect.left != x || got.y + rect.top != y) pump( 400 );
                 printf( "MOUSE %d", x == LEFT + points[i].x && got.x + rect.left == x && got.y + rect.top == y );
             }
             else

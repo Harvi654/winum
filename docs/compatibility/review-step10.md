@@ -57,7 +57,7 @@ AutoCAD asks for the right places. Its window of 1x1 becomes a window of its own
 
 The white flash: [first-show](../wine-repro/win32u-first-show/README.md) measures what Windows shows before a window has painted. Whether that is Inventor's flash isn't known.
 
-**Windows, waiting:** windows-measure-parts (layered-parts and first-show), for Windows 10 and 11. It has the sequence for the L1 of narrow-shape and the missing cases for R94, R109 and R112E.
+**Windows, waiting:** windows-measure-parts (layered-parts, first-show and last-move), for Windows 10 and 11. It has the sequence for the L1 of narrow-shape and the missing cases for R94, R109 and R112E.
 
 ## Nothing else broke
 
@@ -66,11 +66,22 @@ The driver and win32u of step12, built here from the patches as the build does i
 | | |
 | --- | --- |
 | dialog-owner | 13 of 13, x86_64 and i686 |
-| on-screen | 9 of 9, i686. x86_64 with the same files before they were split into patches |
+| on-screen | 9 of 9, x86_64 and i686 |
 | edge-drag, drag-release | 8 of 8 (two ways), 4 of 4 |
-| cursor-clip | 24 of 24 |
-| owner-circle, owner-stress | 5 of 5 (i686), no error of the protocol |
+| cursor-clip | 24 of 24, x86_64 and i686 |
+| owner-circle, owner-stress | 5 of 5 (i686), no error of the protocol with 1 and 4 threads |
+| present-race | 9 of 9, x86_64 and i686, the same win32u and a driver that also had a limit for R100 |
 | lock-stress | no hang, no call failed |
+| menu-stress | 195 and 177 rounds in 20 s, no hang |
+| shapes of the cursor | labwc and KWin set them, no error |
+| popup-place, a to i | the same cases right and wrong as step10 |
+| splitter, layered-parts | 7 of 7, and the same as with the corrections before they were split. Case 12 of layered-parts lost one mouse message there, see below |
+
+The tests of Wine (L2 as AGENTS.md has it) weren't run.
+
+## A new finding: the last move of the mouse gets lost
+
+**Measured, in Wine's server, not in Wayland.** If the mouse moves once more while the program takes the last move out of its queue, the new place is thrown away with the old message. 22 of 30 rounds in a test that aims at it, also for turns of the wheel. Found because single points of layered-size had no mouse message. [server-keep-last-mouse-message](../../patches/candidates/server-keep-last-mouse-message/README.md) corrects it, two lines, 0 of 5000. It is a proposal: not in step12, not measured on Windows, for the next review. No problem of a CAD program is known to come from it.
 
 ## L4, R108
 
@@ -93,7 +104,7 @@ For the last 11.23 build, for each program and each of its graphics setups: star
 2. AutoCAD on step11-trace: the two menus of the status bar. Inventor on step11-trace: what it gives to layered windows.
 3. Windows 10 and 11: windows-measure-parts.
 4. N1 corrected, on top of step12.
-5. Review of the corrections in step12, then both programs in full, then the reference for 11.23.
+5. Review of the corrections in step12 and of server-keep-last-mouse-message, then both programs in full, then the reference for 11.23.
 
 After that: N3, the white flash, the first click in Inventor, NVIDIA and Hyprland with krokosik, tidying up, Wine 12.0, SOLIDWORKS.
 

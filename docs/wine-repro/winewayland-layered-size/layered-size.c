@@ -257,6 +257,8 @@ int main( int argc, char **argv )
                 }
                 fflush( stdout );
                 pump( driven ? 160 : 60 );
+                /* xdotool may need longer, a message that never comes stays away */
+                if (driven && !hits) pump( 500 );
                 (columns ? edge : middle)[i] = !!hits;
             }
         }

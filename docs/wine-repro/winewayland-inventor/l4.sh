@@ -31,6 +31,7 @@
 #          step10     the same without the hang
 #          step11     step10 with one correction: layered windows up to 8 points wide, for the edge of the tree in Inventor
 #          step11-trace  the same, tells more with L4_TRACE=windows and L4_TRACE=layers. Not for normal use
+#          step12     step11 with seven corrections after the review of step10: three hangs or crashes, cursor, buttons, owners, failed images
 #          acad       the reference of AutoCAD, 9b6b87c
 #          acad-edit  the same with the two patches for EDIT, 8190ece
 # DRIVER   x11 | wayland
@@ -54,7 +55,7 @@
 # project makes for X11, to see the empty Home page again.
 set -euo pipefail
 umask 077
-usage() { sed -n '4,47p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
+usage() { sed -n '4,48p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
 [[ $# == 4 ]] || usage
 root=$(realpath "$1") build=$2 driver=$3 webview=$4
 [[ $driver == x11 || $driver == wayland ]] || usage
@@ -108,6 +109,8 @@ case $build in
         expect="trial-variant: $build" ;;
     step5) run=52306244522 revision=7b359dc2a15a94a2688f83153bf9e2c657bb9440 workflow=test-pr14-comparison.yml artifact=$build
         expect="trial-variant: $build" ;;
+    step12) run=52565937770 revision=7949d8b50ace0e02d8474fa11ce21ae3e34a52aa workflow=test-pr14-comparison.yml artifact=step12
+        expect='trial-variant: step12' ;;
     step11|step11-trace) run=52554165814 revision=fb3bde5517a4c123bfaacafb130ee24a4c088c70 workflow=test-pr14-comparison.yml artifact=$build
         expect="trial-variant: $build" ;;
     step10) run=52420818542 revision=0c0e89e3dc8d3866fc5557af4174b798473a240b workflow=test-pr14-comparison.yml artifact=$build

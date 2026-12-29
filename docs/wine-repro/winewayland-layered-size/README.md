@@ -91,7 +91,7 @@ Windows with a window 5 wide, and with a second, larger picture that gives its s
 
 - Case 21 printed the result of its first picture only. Now "ret" is 1 if every picture of a case was taken. The result files of Windows are from before.
 - A mouse message at the neighbouring point counted as well. Now it has to be exactly the point. The middle was looked at in column 402 for every width, now it is LEFT + WIDTH / 2.
-- layered-size.py is INVALID if one of the 22 cases is missing. With the corrections of the review it has all 22, KWin 5.27.11. With three programs at once single points missed their message, alone all were there.
+- layered-size.py is INVALID if one of the 22 cases is missing. With the corrections of the review it has all 22, KWin 5.27.11. Single points missed their message in some runs, in every build. The program waits longer now, and they still did: [the server loses the last move](../../../patches/candidates/server-keep-last-mouse-message/README.md). With that corrected all are there, also with three programs at once.
 - wpf-edge.py writes to a new directory each time, keeps all pictures, and is INVALID without its four places, END and exit code 0. 144 dpi: step10 nothing and mouse 0000, corrected all 600 and 1111.
 
       DISPLAY=:50 WAYLAND_DISPLAY=wl-test python3 wpf-edge.py /tmp wine out/wpfedge.exe FILE

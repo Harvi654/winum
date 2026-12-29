@@ -19,7 +19,7 @@ Each point is `x,y`, what is seen (g green, - the window below, ? another color)
     x86_64-w64-mingw32-gcc -O2 -Wall -o layered-parts.exe layered-parts.c -lgdi32
     DISPLAY=:50 WAYLAND_DISPLAY=wl-test python3 layered-parts.py wine layered-parts.exe driven
 
-On Windows: run-measure.bat of the package windows-measure-parts, about five minutes, with [first-show](../win32u-first-show/README.md). **Not measured on Windows yet.**
+On Windows: run-measure.bat of the package windows-measure-parts, about seven minutes, with [first-show](../win32u-first-show/README.md) and [last-move](../server-last-mousemove/README.md). **Not measured on Windows yet.**
 
 ## Wine, KWin 5.27.11, x86_64, 2026-12-29
 
@@ -36,4 +36,4 @@ step10, against step10 with the corrections of the review. Only what differs, al
 - 9 wide and more is right in both.
 - Case 22, 7 to 9, was right in both: it goes over a border of 8.
 - Cases 53 and 54, alpha 1 and 0 for the whole window: the green is seen in full. KWin 5.27 has no wp_alpha_modifier, so the driver can't tell it. Not run with a compositor that has it.
-- In one of four runs a single point missed its mouse message (case 12). Three programs ran at once. Again alone, it was there. Run it alone.
+- In some runs a single point missed its mouse message, in step10 and later. It isn't the driver: [the server loses it](../../../patches/candidates/server-keep-last-mouse-message/README.md).
