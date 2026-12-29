@@ -62,8 +62,15 @@ static void ok_check(int condition, const char *format, ...)
 #define ok_(file, line) ok_line = line, ok_check
 #define skip(...) (skipped++, printf(__VA_ARGS__))
 #define win_skip skip
+/* Windows has to pass these too, Wine does not yet */
+#define todo_wine if (!is_wine())
 #define winetest_push_context(...) snprintf(where, sizeof(where), __VA_ARGS__)
 #define winetest_pop_context() (where[0] = 0)
+
+static BOOL is_wine(void)
+{
+    return !!GetProcAddress(GetModuleHandleA("ntdll.dll"), "wine_get_version");
+}
 
 static BOOL is_process_elevated(void)
 {
@@ -72,7 +79,7 @@ static BOOL is_process_elevated(void)
     DWORD size;
 
     /* a program is not elevated there, but the installation works */
-    if (GetProcAddress(GetModuleHandleA("ntdll.dll"), "wine_get_version")) return TRUE;
+    if (is_wine()) return TRUE;
     if (!OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &token)) return FALSE;
     GetTokenInformation(token, TokenElevation, &elevation, sizeof(elevation), &size);
     CloseHandle(token);
@@ -108,6 +115,7 @@ int main(int argc, char *argv[])
     static const struct { const char *name; void (*test)(void); } tests[] =
     {
         {"msi-where-types", test_where_types},
+        {"msi-database-arguments", test_database_arguments},
         {"msi-last-error-record, queries", test_last_error_queries},
         {"msi-last-error-record, files", test_last_error_files},
         {"msi-feature-valid-states", test_MsiGetFeatureValidStates},

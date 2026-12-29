@@ -6,3 +6,7 @@ msi-provide-component.patch
 msi-source-list.patch
 msi-feature-valid-states.patch
 msi-verify-disk-space.patch
+msi-file-costs.patch
+msi-out-of-disk-space.patch
+msi-database-arguments.patch
+msi-last-error-record.patch

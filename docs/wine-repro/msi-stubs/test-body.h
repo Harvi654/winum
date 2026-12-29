@@ -172,6 +172,48 @@ static void test_where_types(void)
     DeleteFileA("wheretypes.msi");
 }
 
+static void test_database_arguments(void)
+{
+    static const char *tables[] =
+    {
+        "CREATE TABLE `T` (`K` CHAR(8) NOT NULL, `N` SHORT PRIMARY KEY `K`)",
+        "INSERT INTO `T` (`K`, `N`) VALUES ('a', %u)",
+    };
+    MSIHANDLE db[2], view;
+    unsigned int i, j, r;
+    char dir[MAX_PATH], sql[128];
+
+    for (i = 0; i < ARRAY_SIZE(db); i++)
+    {
+        r = MsiOpenDatabaseA(i ? "arguments2.msi" : "arguments.msi", MSIDBOPEN_CREATE, &db[i]);
+        ok(r == ERROR_SUCCESS, "got %u\n", r);
+        for (j = 0; j < ARRAY_SIZE(tables); j++)
+        {
+            sprintf(sql, tables[j], i);
+            r = run_query(db[i], 0, sql);
+            ok(r == ERROR_SUCCESS, "got %u\n", r);
+        }
+    }
+
+    /* a query that ends with a minus */
+    r = MsiDatabaseOpenViewA(db[0], "SELECT * FROM `T` WHERE `N` = -", &view);
+    todo_wine ok(r == ERROR_SUCCESS, "got %u\n", r);
+    if (!r) MsiCloseHandle(view);
+
+    GetCurrentDirectoryA(sizeof(dir), dir);
+    r = MsiDatabaseExportA(db[0], NULL, dir, "arguments.idt");
+    ok(r == ERROR_INVALID_PARAMETER, "got %u\n", r);
+
+    /* a conflict without a table for it */
+    r = MsiDatabaseMergeA(db[0], db[1], NULL);
+    ok(r == ERROR_FUNCTION_FAILED, "got %u\n", r);
+
+    MsiCloseHandle(db[0]);
+    MsiCloseHandle(db[1]);
+    DeleteFileA("arguments.msi");
+    DeleteFileA("arguments2.msi");
+}
+
 struct query
 {
     const char *sql, *error;

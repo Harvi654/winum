@@ -1,0 +1,112 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] msi: Fix two crashes and an endless loop in database functions.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted
+upstream.
+
+MsiDatabaseExport crashed without a table, Windows (measured 2026-12-29,
+Windows 11) returns ERROR_INVALID_PARAMETER. MsiDatabaseMerge crashed when
+there were conflicts and no name for the table that lists them, which is
+optional.
+
+A query that ends with a minus never came back: the tokenizer returned -1
+as the length of the last token. Windows opens such a query, here it is a
+syntax error now.
+
+--- a/dlls/msi/database.c
++++ b/dlls/msi/database.c
+@@ -1081,7 +1081,7 @@ static UINT MSI_DatabaseExport( MSIDATABASE *db, LPCWSTR table, LPCWSTR folder,
+     TRACE("%p %s %s %s\n", db, debugstr_w(table),
+           debugstr_w(folder), debugstr_w(file) );
+ 
+-    if (!folder || !file)
++    if (!table || !folder || !file)
+         return ERROR_INVALID_PARAMETER;
+ 
+     len = lstrlenW(folder) + lstrlenW(file) + 2;
+@@ -1888,6 +1888,9 @@ UINT WINAPI MsiDatabaseMergeW( MSIHANDLE hDatabase, MSIHANDLE hDatabaseMerge, co
+         {
+             conflicts = TRUE;
+ 
++            /* the table for the conflicts is optional */
++            if (!szTableName) continue;
++
+             r = update_merge_errors(db, szTableName, table->name,
+                                     table->numconflicts);
+             if (r != ERROR_SUCCESS)
+--- a/dlls/msi/tests/db.c
++++ b/dlls/msi/tests/db.c
+@@ -9779,6 +9779,48 @@ static void test_where_types(void)
+     DeleteFileA("wheretypes.msi");
+ }
+ 
++static void test_database_arguments(void)
++{
++    static const char *tables[] =
++    {
++        "CREATE TABLE `T` (`K` CHAR(8) NOT NULL, `N` SHORT PRIMARY KEY `K`)",
++        "INSERT INTO `T` (`K`, `N`) VALUES ('a', %u)",
++    };
++    MSIHANDLE db[2], view;
++    unsigned int i, j, r;
++    char dir[MAX_PATH], sql[128];
++
++    for (i = 0; i < ARRAY_SIZE(db); i++)
++    {
++        r = MsiOpenDatabaseA(i ? "arguments2.msi" : "arguments.msi", MSIDBOPEN_CREATE, &db[i]);
++        ok(r == ERROR_SUCCESS, "got %u\n", r);
++        for (j = 0; j < ARRAY_SIZE(tables); j++)
++        {
++            sprintf(sql, tables[j], i);
++            r = run_query(db[i], 0, sql);
++            ok(r == ERROR_SUCCESS, "got %u\n", r);
++        }
++    }
++
++    /* a query that ends with a minus */
++    r = MsiDatabaseOpenViewA(db[0], "SELECT * FROM `T` WHERE `N` = -", &view);
++    todo_wine ok(r == ERROR_SUCCESS, "got %u\n", r);
++    if (!r) MsiCloseHandle(view);
++
++    GetCurrentDirectoryA(sizeof(dir), dir);
++    r = MsiDatabaseExportA(db[0], NULL, dir, "arguments.idt");
++    ok(r == ERROR_INVALID_PARAMETER, "got %u\n", r);
++
++    /* a conflict without a table for it */
++    r = MsiDatabaseMergeA(db[0], db[1], NULL);
++    ok(r == ERROR_FUNCTION_FAILED, "got %u\n", r);
++
++    MsiCloseHandle(db[0]);
++    MsiCloseHandle(db[1]);
++    DeleteFileA("arguments.msi");
++    DeleteFileA("arguments2.msi");
++}
++
+ START_TEST(db)
+ {
+     test_msidatabase();
+@@ -9842,4 +9884,5 @@ START_TEST(db)
+     test_view_get_error();
+     test_viewfetch_wraparound();
+     test_where_types();
++    test_database_arguments();
+ }
+--- a/dlls/msi/tokenize.c
++++ b/dlls/msi/tokenize.c
+@@ -179,7 +179,6 @@ int sqliteGetToken(const WCHAR *z, int *tokenType, int *skip){
+       *tokenType = TK_SPACE;
+       return i;
+     case '-':
+-      if( z[1]==0 ) return -1;
+       *tokenType = TK_MINUS;
+       return 1;
+     case '(':
+@@ -216,7 +215,7 @@ int sqliteGetToken(const WCHAR *z, int *tokenType, int *skip){
+     case '!':
+       if( z[1]!='=' ){
+         *tokenType = TK_ILLEGAL;
+-        return 2;
++        return z[1] ? 2 : 1;
+       }else{
+         *tokenType = TK_NE;
+         return 2;

@@ -1,0 +1,195 @@
+msi measure 5, 64 bits
+
+== more queries
+ open    SELECT FROM `T` -> 1615: 4 fields | null | 2227 (int) | error.msi | FROM | SELECT FROM `T`
+ open    SELECT DISTINCT -> 1615: 4 fields | null | 2238 (int) | error.msi | SELECT DISTINCT | ''
+ open    SELECT DISTINCT `K` -> 1615: 4 fields | null | 2238 (int) | error.msi | SELECT DISTINCT `K` | ''
+ open    SELECT `K` `N` FROM `T` -> 1615: 4 fields | null | 2237 (int) | error.msi | SELECT `K` `N` FROM `T` | ''
+ open    SELECT `K FROM `T` -> 1615: 4 fields | null | 2238 (int) | error.msi | SELECT `K FROM `T` | ''
+ open    SELECT * FROM `T -> 1615: 4 fields | null | 2227 (int) | error.msi | '' | SELECT * FROM `T
+ open    SELECT * FROM 'T' -> 1615: 4 fields | null | 2227 (int) | error.msi | T | SELECT * FROM 'T'
+ open    SELECT * FROM -> 1615: 4 fields | null | 2227 (int) | error.msi | '' | SELECT * FROM
+ open    SELECT * FROM `T`, -> 1615: 4 fields | null | 2227 (int) | error.msi | '' | SELECT * FROM `T`,
+ open    SELECT * FROM `T` ORDER -> 1615: 4 fields | null | 2237 (int) | error.msi | SELECT * FROM `T` ORDER | ''
+ open    SELECT * FROM `T` ORDER BY -> 1615: 4 fields | null | 2227 (int) | error.msi | '' | SELECT * FROM `T` ORDER BY
+ open    SELECT * FROM `T` ORDER BY `K`, -> 1615: 4 fields | null | 2227 (int) | error.msi | '' | SELECT * FROM `T` ORDER BY `K`,
+ open    SELECT * FROM `T` WHERE = 'a' -> 1615: 4 fields | null | 2232 (int) | error.msi | = | SELECT * FROM `T` WHERE = 'a'
+ open    SELECT * FROM `T` WHERE `K` 'a' -> 1615: 4 fields | null | 2236 (int) | error.msi | a | SELECT * FROM `T` WHERE `K` 'a'
+ open    SELECT * FROM `T` WHERE `K` = FROM -> 1615: 4 fields | null | 2232 (int) | error.msi | FROM | SELECT * FROM `T` WHERE `K` = FROM
+ open    SELECT * FROM `T` WHERE `K` = ) -> 1615: 4 fields | null | 2232 (int) | error.msi | ) | SELECT * FROM `T` WHERE `K` = )
+ open    SELECT * FROM `T` WHERE `K` = 'a' AND -> 1615: 4 fields | null | 2232 (int) | error.msi | '' | SELECT * FROM `T` WHERE `K` = 'a' AND
+ open    SELECT * FROM `T` WHERE `K` = 'a' OR -> 1615: 4 fields | null | 2232 (int) | error.msi | '' | SELECT * FROM `T` WHERE `K` = 'a' OR
+ open    SELECT * FROM `T` WHERE `K` = 'a' `N` = 1 -> 1615: 4 fields | null | 2237 (int) | error.msi | SELECT * FROM `T` WHERE `K` = 'a' `N` = 1 | ''
+ open    SELECT * FROM `T` WHERE `K` = 'a') -> 1615: 4 fields | null | 2237 (int) | error.msi | SELECT * FROM `T` WHERE `K` = 'a') | ''
+ open    SELECT * FROM `T` WHERE (`K` = ) -> 1615: 4 fields | null | 2232 (int) | error.msi | ) | SELECT * FROM `T` WHERE (`K` = )
+ open    SELECT * FROM `T` WHERE () -> 1615: 4 fields | null | 2232 (int) | error.msi | ) | SELECT * FROM `T` WHERE ()
+ open    SELECT * FROM `T` WHERE 'a' = `K` -> 1615: 4 fields | null | 2232 (int) | error.msi | a | SELECT * FROM `T` WHERE 'a' = `K`
+ open    SELECT * FROM `T` WHERE `K` IS -> 1615: 4 fields | null | 2236 (int) | error.msi | IS | SELECT * FROM `T` WHERE `K` IS
+ open    SELECT * FROM `T` WHERE `K` IS NOT -> 1615: 4 fields | null | 2236 (int) | error.msi | '' | SELECT * FROM `T` WHERE `K` IS NOT
+ open    SELECT * FROM `T` WHERE `K` IS 'a' -> 1615: 4 fields | null | 2236 (int) | error.msi | IS | SELECT * FROM `T` WHERE `K` IS 'a'
+ open    SELECT * FROM `T` WHERE `K` < 'b' -> 1615: 4 fields | null | 2237 (int) | error.msi | SELECT * FROM `T` WHERE `K` < 'b' | ''
+ open    SELECT * FROM `T` WHERE `K` = `N` -> 1615: 4 fields | null | 2237 (int) | error.msi | SELECT * FROM `T` WHERE `K` = `N` | ''
+ open    SELECT * FROM `T` WHERE `N` = `K` -> 1615: 4 fields | null | 2237 (int) | error.msi | SELECT * FROM `T` WHERE `N` = `K` | ''
+ open    SELECT * FROM `T` WHERE `K` = `Q` -> 1615: 4 fields | null | 2235 (int) | error.msi | Q | SELECT * FROM `T` WHERE `K` = `Q`
+ open    SELECT * FROM `T` WHERE `N` = - -> 1615: 4 fields | null | 2232 (int) | error.msi | '' | SELECT * FROM `T` WHERE `N` = -
+ execute SELECT * FROM `T` WHERE `N` = -5 -> 0: none
+ open    SELECT * FROM `T` WHERE `K` = -5 -> 1615: 4 fields | null | 2232 (int) | error.msi | -5 (int) | SELECT * FROM `T` WHERE `K` = -5
+ execute SELECT * FROM `T` WHERE `N` = 99999 -> 0: none
+ open    SELECT `T`.`K`, `X`.`N` FROM `T` -> 1615: 4 fields | null | 2228 (int) | error.msi | X | SELECT `T`.`K`, `X`.`N` FROM `T`
+ open    SELECT `K` FROM `Missing` WHERE `Q` = 1 -> 1615: 4 fields | null | 2228 (int) | error.msi | Missing | SELECT `K` FROM `Missing` WHERE `Q` = 1
+ open    SELECT * FROM `Missing` garbage -> 1615: 4 fields | null | 2228 (int) | error.msi | Missing | SELECT * FROM `Missing` garbage
+ open    INSERT -> 1615: 4 fields | null | 2237 (int) | error.msi | INSERT | ''
+ open    INSERT `T` -> 1615: 4 fields | null | 2237 (int) | error.msi | INSERT `T` | ''
+ open    INSERT INTO -> 1615: 4 fields | null | 2227 (int) | error.msi | '' | INSERT INTO
+ open    INSERT INTO `T` -> 1615: 4 fields | null | 2237 (int) | error.msi | INSERT INTO `T` | ''
+ open    INSERT INTO `T` () VALUES () -> 1615: 4 fields | null | 2232 (int) | error.msi | ) | INSERT INTO `T` () VALUES ()
+ open    INSERT INTO `T` (`K`) VALUES () -> 1615: 4 fields | null | 2227 (int) | error.msi | ) | INSERT INTO `T` (`K`) VALUES ()
+ open    INSERT INTO `T` (`K`) -> 1615: 4 fields | null | 2237 (int) | error.msi | INSERT INTO `T` (`K`) | ''
+ open    INSERT INTO `T` (`K`,) VALUES ('q') -> 1615: 4 fields | null | 2232 (int) | error.msi | ) | INSERT INTO `T` (`K`,) VALUES ('q')
+ open    INSERT INTO `T` (`K`) VALUES ('q',) -> 1615: 4 fields | null | 2239 (int) | error.msi | INSERT INTO `T` (`K`) VALUES ('q',) | ''
+ open    INSERT INTO `T` (`K`) VALUES ('q' -> 1615: 4 fields | null | 2237 (int) | error.msi | INSERT INTO `T` (`K`) VALUES ('q' | ''
+ open    INSERT INTO `T` (`K`) VALUES ('q -> 1615: 4 fields | null | 2227 (int) | error.msi | '' | INSERT INTO `T` (`K`) VALUES ('q
+ open    INSERT INTO `T` (`K`) VALUES (q) -> 1615: 4 fields | null | 2227 (int) | error.msi | q | INSERT INTO `T` (`K`) VALUES (q)
+ open    INSERT INTO `T` (`K`) VALUES ('q') garbage -> 1615: 4 fields | null | 2237 (int) | error.msi | INSERT INTO `T` (`K`) VALUES ('q') garbage | ''
+ open    INSERT INTO `T` (`K`) 'q' -> 1615: 4 fields | null | 2237 (int) | error.msi | INSERT INTO `T` (`K`) 'q' | ''
+ open    UPDATE -> 1615: 4 fields | null | 2227 (int) | error.msi | '' | UPDATE
+ open    UPDATE `T` -> 1615: 4 fields | null | 2237 (int) | error.msi | UPDATE `T` | ''
+ open    UPDATE `T` SET `N` -> 1615: 4 fields | null | 2237 (int) | error.msi | UPDATE `T` SET `N` | ''
+ open    UPDATE `T` SET `N` = -> 1615: 4 fields | null | 2227 (int) | error.msi | N | UPDATE `T` SET `N` =
+ open    UPDATE `T` SET `N` = 1, -> 1615: 4 fields | null | 2232 (int) | error.msi | '' | UPDATE `T` SET `N` = 1,
+ open    UPDATE `T` SET `N` = 1 WHERE -> 1615: 4 fields | null | 2232 (int) | error.msi | '' | UPDATE `T` SET `N` = 1 WHERE
+ open    UPDATE `T` SET 1 -> 1615: 4 fields | null | 2232 (int) | error.msi | 1 (int) | UPDATE `T` SET 1
+ open    DELETE -> 1615: 4 fields | null | 2238 (int) | error.msi | DELETE | ''
+ open    DELETE FROM -> 1615: 4 fields | null | 2227 (int) | error.msi | '' | DELETE FROM
+ open    DELETE FROM `T` WHERE -> 1615: 4 fields | null | 2232 (int) | error.msi | '' | DELETE FROM `T` WHERE
+ open    DELETE FROM `T` garbage -> 1615: 4 fields | null | 2237 (int) | error.msi | DELETE FROM `T` garbage | ''
+ open    CREATE -> 1615: 4 fields | null | 2237 (int) | error.msi | CREATE | ''
+ open    CREATE TABLE -> 1615: 4 fields | null | 2227 (int) | error.msi | '' | CREATE TABLE
+ open    CREATE TABLE `N` ( -> 1615: 4 fields | null | 2227 (int) | error.msi | '' | CREATE TABLE `N` (
+ open    CREATE TABLE `N` (`K` -> 1615: 4 fields | null | 2244 (int) | error.msi | '' | CREATE TABLE `N` (`K`
+ open    CREATE TABLE `N` (`K`) -> 1615: 4 fields | null | 2244 (int) | error.msi | ) | CREATE TABLE `N` (`K`)
+ open    CREATE TABLE `N` (`K` CHAR( -> 1615: 4 fields | null | 2237 (int) | error.msi | CREATE TABLE `N` (`K` CHAR( | ''
+ open    CREATE TABLE `N` (`K` CHAR(8) -> 1615: 4 fields | null | 2237 (int) | error.msi | CREATE TABLE `N` (`K` CHAR(8) | ''
+ open    CREATE TABLE `N` (`K` CHAR(x) PRIMARY KEY `K`) -> 1615: 4 fields | null | 2237 (int) | error.msi | CREATE TABLE `N` (`K` CHAR(x) PRIMARY KEY `K`) | ''
+ open    CREATE TABLE `N` (`K` CHAR(8) NOT PRIMARY KEY `K`) -> 1615: 4 fields | null | 2237 (int) | error.msi | CREATE TABLE `N` (`K` CHAR(8) NOT PRIMARY KEY `K`) | ''
+ open    CREATE TABLE `N` (`K` CHAR(8), PRIMARY KEY `K`) -> 1615: 4 fields | null | 2227 (int) | error.msi | PRIMARY | CREATE TABLE `N` (`K` CHAR(8), PRIMARY KEY `K`)
+ open    CREATE TABLE `N` (`K` CHAR(8) PRIMARY KEY) -> 1615: 4 fields | null | 2227 (int) | error.msi | ) | CREATE TABLE `N` (`K` CHAR(8) PRIMARY KEY)
+ open    CREATE TABLE `N` (`K` CHAR(8) PRIMARY `K`) -> 1615: 4 fields | null | 2237 (int) | error.msi | CREATE TABLE `N` (`K` CHAR(8) PRIMARY `K`) | ''
+ open    CREATE TABLE `N` (`K` CHAR(8) FOO PRIMARY KEY `K`) -> 1615: 4 fields | null | 2237 (int) | error.msi | CREATE TABLE `N` (`K` CHAR(8) FOO PRIMARY KEY `K`) | ''
+ open    CREATE TABLE `T` (`K` CHAR(8) NOT NULL TEMPORARY PRIMARY KEY `K`) HOLD -> 1615: 4 fields | null | 2204 (int) | error.msi | T | CREATE TABLE `T` (`K` CHAR(8) NOT NULL TEMPORARY PRIMARY KEY `K`) HOLD
+ open    CREATE TABLE `T` (`K` CHAR(8) NOT NULL TEMPORARY PRIMARY KEY `K`) -> 1615: 4 fields | null | 2204 (int) | error.msi | T | CREATE TABLE `T` (`K` CHAR(8) NOT NULL TEMPORARY PRIMARY KEY `K`)
+ open    ALTER -> 1615: 4 fields | null | 2237 (int) | error.msi | ALTER | ''
+ open    ALTER TABLE -> 1615: 4 fields | null | 2227 (int) | error.msi | '' | ALTER TABLE
+ open    ALTER TABLE `T` -> 1615: 4 fields | null | 2237 (int) | error.msi | ALTER TABLE `T` | ''
+ open    ALTER TABLE `T` ADD -> 1615: 4 fields | null | 2227 (int) | error.msi | '' | ALTER TABLE `T` ADD
+ open    ALTER TABLE `T` ADD `W` -> 1615: 4 fields | null | 2244 (int) | error.msi | '' | ALTER TABLE `T` ADD `W`
+ open    ALTER TABLE `T` ADD `W` SHORT garbage -> 1615: 4 fields | null | 2237 (int) | error.msi | ALTER TABLE `T` ADD `W` SHORT garbage | ''
+ open    DROP -> 1615: 4 fields | null | 2237 (int) | error.msi | DROP | ''
+ open    DROP TABLE -> 1615: 4 fields | null | 2227 (int) | error.msi | '' | DROP TABLE
+ open    DROP TABLE `T -> 1615: 4 fields | null | 2227 (int) | error.msi | '' | DROP TABLE `T
+
+== more queries to execute
+ execute CREATE TABLE `M` (`K` CHAR(8) NOT NULL, `N` SHORT NOT NULL, `L` LONG, `S` CHAR(4) NOT NULL PRIMARY KEY `K`) -> 0: none
+ execute INSERT INTO `M` (`K`, `N`) VALUES ('a', 1) -> 1627: 4 fields | null | 2259 (int) | error.msi | '' | ''
+ execute INSERT INTO `M` (`K`, `S`) VALUES ('a', 's') -> 1627: 4 fields | null | 2259 (int) | error.msi | '' | ''
+ execute INSERT INTO `M` (`N`, `K`, `S`) VALUES (99999, 'a', 's') -> 1627: 3 fields | null | 2210 (int) | error.msi | 0 (int)
+ execute INSERT INTO `M` (`S`, `K`, `N`) VALUES ('', 'a', 1) -> 1627: 3 fields | null | 2210 (int) | error.msi | 0 (int)
+ execute INSERT INTO `M` (`K`, `N`, `S`) VALUES ('a', -32768, 's') -> 0: none
+ execute INSERT INTO `M` (`K`, `N`, `S`) VALUES ('b', -32767, 's') -> 0: none
+ execute INSERT INTO `M` (`K`, `N`, `S`) VALUES ('c', 32767, 's') -> 0: none
+ execute INSERT INTO `M` (`K`, `N`, `S`) VALUES ('d', 32768, 's') -> 1627: 3 fields | null | 2210 (int) | error.msi | 1 (int)
+ execute INSERT INTO `M` (`K`, `N`, `L`, `S`) VALUES ('e', 1, 99999, 5) -> 0: none
+ execute INSERT INTO `M` (`K`, `N`, `S`) VALUES ('f', 'x', 's') -> 1627: 4 fields | null | 2259 (int) | error.msi | '' | ''
+ execute UPDATE `M` SET `N` = 99999 -> 1627: 3 fields | null | 2210 (int) | error.msi | 0 (int)
+ execute UPDATE `M` SET `S` = '' -> 1627: 3 fields | null | 2210 (int) | error.msi | 0 (int)
+ execute UPDATE `M` SET `N` = ? -> 1627: 4 fields | null | 2208 (int) | error.msi | '' | ''
+ execute SELECT * FROM `M` WHERE `N` = ? AND `K` = ? -> 1627: 4 fields | null | 2208 (int) | error.msi | '' | ''
+ M: 4 rows
+ M, d: 0 rows
+ one parameter:
+ execute SELECT * FROM `M` WHERE `N` = ? AND `K` = ? -> 1627: 4 fields | null | 2208 (int) | error.msi | '' | ''
+ execute INSERT INTO `M` (`K`, `N`, `S`) VALUES (?, ?, 's') -> 1627: 4 fields | null | 2208 (int) | error.msi | '' | ''
+ execute SELECT * FROM `M` WHERE `K` = ? -> 0: none
+
+== databases that are not
+ a storage without a database -> 110: 4 fields | null | 2219 (int) | plain.msi | '' | ''
+ its summary -> 1627: 4 fields | null | 2219 (int) | plain.msi | '' | ''
+ as a transform -> 1624: 4 fields | null | 2246 (int) | error.msi | '' | ''
+ as a patch -> 110: 4 fields | null | 2219 (int) | plain.msi | '' | ''
+ missing file, with an output file -> 110: 3 fields | null | 2203 (int) | no-such.msi | -2147287038 (int)
+ output file in a missing folder -> 1631: 3 fields | null | 2203 (int) | no-such-dir\out.msi | -2147287037 (int)
+ output file -> 0: none
+ query in it -> 1615: 4 fields | null | 2238 (int) | copy.msi | SELECT nonsense | ''
+ empty name -> 87: none
+ no name -> 87: none
+ mode 77 -> 87: none
+ import, folder null -> 87: none
+ import, folder empty -> 161: 1 fields | null | 2343 (int)
+ import, file null -> 87: none
+ export, table null -> 87: none
+ export, file null -> 87: none
+ export, a file that cannot be created -> 1627: 4 fields | null | 2214 (int) | error.msi | no-such-dir\x.idt | ''
+ stream, bad handle -> 6: none
+
+== merge
+ three rows of one table -> 1627: 3 fields | null | 2268 (int) | error.msi | 1 (int)
+ three rows of one table, with a table for them -> 1627: 3 fields | null | 2268 (int) | error.msi | 1 (int)
+ Conflicts: 1 rows
+ and one of another -> 1627: 3 fields | null | 2268 (int) | error.msi | 2 (int)
+ other columns -> 1629: 4 fields | null | 2270 (int) | error.msi | V | 2 (int)
+ nothing to merge -> 0: none
+ and the older error -> 0: none
+ bad handle -> 6: 4 fields | null | 2238 (int) | error.msi | SELECT nonsense | ''
+
+== costs of features: local, absent, source
+ CostInitialize: 0
+ FileCost: 0
+ CostFinalize: 0
+ InstallValidate: 0
+ all local
+  top, self: 0 16; 0 0; 0 0;
+  top, children: 0 320; 0 0; 0 0;
+  top, parents: 0 16; 0 0; 0 0;
+  one, self: 0 104; 0 0; 0 0;
+  one, children: 0 104; 0 0; 0 0;
+  one, parents: 0 120; 0 0; 0 0;
+  two, self: 0 200; 0 0; 0 0;
+  two, children: 0 200; 0 0; 0 0;
+  two, parents: 0 216; 0 0; 0 0;
+ two absent
+  top, self: 0 16; 0 0; 0 0;
+  top, children: 0 320; 0 0; 0 0;
+  top, parents: 0 16; 0 0; 0 0;
+  one, self: 0 104; 0 0; 0 0;
+  one, children: 0 104; 0 0; 0 0;
+  one, parents: 0 120; 0 0; 0 0;
+  two, self: 0 200; 0 0; 0 0;
+  two, children: 0 200; 0 0; 0 0;
+  two, parents: 0 216; 0 0; 0 0;
+ all absent
+  top, self: 0 16; 0 0; 0 0;
+  top, children: 0 320; 0 0; 0 0;
+  top, parents: 0 16; 0 0; 0 0;
+  one, self: 0 104; 0 0; 0 0;
+  one, children: 0 104; 0 0; 0 0;
+  one, parents: 0 120; 0 0; 0 0;
+  two, self: 0 200; 0 0; 0 0;
+  two, children: 0 200; 0 0; 0 0;
+  two, parents: 0 216; 0 0; 0 0;
+ state -8: 87 -1  cost of c_one, state -8: end 87
+ state -7: 87 -1  cost of c_one, state -7: end 87
+ state -6: 87 -1  cost of c_one, state -6: end 87
+ state -5: 87 -1  cost of c_one, state -5: end 87
+ state -4: 87 -1  cost of c_one, state -4: end 87
+ state -3: 87 -1  cost of c_one, state -3: end 87
+ state -2: 87 -1  cost of c_one, state -2: end 87
+ state -1: 0 0  cost of c_one, state -1: [Z: 0 0] end 259
+ state 0: 87 -1  cost of c_one, state 0: end 87
+ state 1: 87 -1  cost of c_one, state 1: end 87
+ state 2: 0 0  cost of c_one, state 2: [Z: 0 0] end 259
+ state 3: 0 104  cost of c_one, state 3: [Z: 104 0] end 259
+ state 4: 0 0  cost of c_one, state 4: [Z: 0 0] end 259
+ state 5: 0 0  cost of c_one, state 5: [Z: 0 0] end 259
+ state 6: 87 -1  cost of c_one, state 6: end 87
+ tree 5: 87
+done
