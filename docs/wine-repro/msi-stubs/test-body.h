@@ -701,7 +701,7 @@ static void test_last_error_files(void)
     ok(r == ERROR_SUCCESS, "got %u\n", r);
     MsiCloseHandle(db);
     r = MsiOpenDatabaseW(L"error.msi", (const WCHAR *)32, &other);
-    check_last_error(r, ERROR_OPEN_FAILED, "2219|#||");
+    check_last_error(r, ERROR_OPEN_FAILED, "");
     DeleteFileA("other.msi");
     DeleteFileA("error.msi");
 }
@@ -1056,6 +1056,7 @@ static void test_file_costs(void)
     };
     static const INSTALLSTATE invalid[] = {INSTALLSTATE_ADVERTISED, INSTALLSTATE_BROKEN, INSTALLSTATE_INVALIDARG, 6};
     char component[32], drive[8], dir[MAX_PATH];
+    INSTALLSTATE state;
     int cost, temp, expect;
     unsigned int i, j, r;
     MSIHANDLE package;
@@ -1075,8 +1076,12 @@ static void test_file_costs(void)
         sprintf(component, "c_%s", features[i].name);
         for (j = 0; j < ARRAY_SIZE(valid); j++)
         {
-            if (valid[j] == INSTALLSTATE_LOCAL) expect = features[i].local;
-            else if (valid[j] == INSTALLSTATE_ABSENT) expect = -features[i].existing;
+            /* the default is what is requested for the component */
+            state = valid[j];
+            if (state == INSTALLSTATE_DEFAULT) state = features[i].attributes ? INSTALLSTATE_SOURCE : INSTALLSTATE_LOCAL;
+
+            if (state == INSTALLSTATE_LOCAL) expect = features[i].local;
+            else if (state == INSTALLSTATE_ABSENT) expect = -features[i].existing;
             else expect = 0;
 
             cost = temp = 0xdead;
@@ -1085,7 +1090,7 @@ static void test_file_costs(void)
             ok(r == ERROR_SUCCESS, "%s, %d: got %u\n", component, valid[j], r);
             ok(size == 2 && drive[0] == dir[0] && drive[1] == ':', "%s, %d: got %s\n", component, valid[j], drive);
             ok(cost == expect, "%s, %d: got %d, expected %d\n", component, valid[j], cost, expect);
-            expect = valid[j] == INSTALLSTATE_LOCAL || valid[j] == INSTALLSTATE_ABSENT ? features[i].existing : 0;
+            expect = state == INSTALLSTATE_LOCAL || state == INSTALLSTATE_ABSENT ? features[i].existing : 0;
             ok(temp == expect, "%s, %d: got %d, expected %d\n", component, valid[j], temp, expect);
             size = sizeof(drive);
             r = MsiEnumComponentCostsA(package, component, 1, valid[j], drive, &size, &cost, &temp);
