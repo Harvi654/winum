@@ -1,0 +1,29 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] winewayland: Follow a chain of owners to its end.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted upstream.
+After winewayland-held-buttons. Corrects winewayland-dialog-parent-v2.
+
+wayland_win_data_break_owner_circle() of winewayland-dialog-parent-v2 stopped after 64 windows. With 64 or more between two windows
+that changed places it didn't see the circle, and the compositor ended the connection with a protocol error.
+
+The limit isn't needed: each link was made after this function had looked at it, with the same lock held, so the links that
+exist make no circle and the walk ends.
+
+---
+diff -urN a/dlls/winewayland.drv/window.c b/dlls/winewayland.drv/window.c
+--- a/dlls/winewayland.drv/window.c
++++ b/dlls/winewayland.drv/window.c
+@@ -259,10 +259,10 @@
+     struct wayland_win_data *data;
+     struct wayland_surface *other = owner;
+     struct rb_entry *entry;
+-    int depth = 0;
+ 
+     wayland_win_data_lock();
+-    while (other && other->role == WAYLAND_SURFACE_ROLE_SUBSURFACE && other->owner_hwnd && depth++ < 64)
++    /* This ends, as the links that exist make no circle: each of them came through here. */
++    while (other && other->role == WAYLAND_SURFACE_ROLE_SUBSURFACE && other->owner_hwnd)
+     {
+         if (other->owner_hwnd == surface->hwnd && other->owner_id == surface->id)
+         {

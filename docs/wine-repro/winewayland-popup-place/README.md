@@ -43,3 +43,23 @@ AutoCAD asks for the right places, both menus end at the 1x1 window at the butto
 ## Not run
 
 Windows. popup-place.c itself wasn't run there, only the menus of AutoCAD were compared.
+
+## With the style of AutoCAD's window, 2026-12-29
+
+Six more cases, step11-trace, KWin 5.27.11. The anchor has the style 0x16080000, WS_VISIBLE | WS_SYSMENU without WS_POPUP. Its caption is taken away after it was created, as CreateWindow() adds one. The reason is what the driver wrote for the anchor.
+
+| | Case | Anchor, has to be at 1000,740 | Reason |
+| --- | --- | --- | --- |
+| **j** | no owner, 1x1, shown with activation | **639,399** | ACTIVATED, later ACTIVE |
+| k | as j, shown without activation | right | none |
+| **l** | no owner, created visible | **576,379, and 127x42** | ACTIVATED, later ACTIVE |
+| **m** | as l, then the main window is activated | **576,379, and 127x42** | the same |
+| n | as l, owned by the main window | right | none |
+| o | as k, and the popup is topmost and a tool window | right | none |
+
+AutoCAD's own reason isn't known yet. **step11-trace** writes it:
+
+    export L4_TRACE=windows
+    bash docs/wine-repro/winewayland-inventor/l4.sh "$CLIP_WORK" step11-trace wayland gl
+
+Then place-report.py on the trace.

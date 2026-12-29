@@ -1,0 +1,65 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] winewayland: Know which buttons are held.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted upstream.
+After winewayland-cursor-request-order. Adds to winewayland-window-on-screen-v2.
+
+winewayland-window-on-screen-v2 moves a window that lies outside of the screen, but not while a button is held. It looked at the
+serial of the last button, which is 0 as soon as any button is released. With the left button held and the right one pressed and
+released, the window was moved.
+
+Keep a bit for each button. No button is held when the pointer enters, as before.
+
+---
+diff -urN a/dlls/winewayland.drv/wayland_pointer.c b/dlls/winewayland.drv/wayland_pointer.c
+--- a/dlls/winewayland.drv/wayland_pointer.c
++++ b/dlls/winewayland.drv/wayland_pointer.c
+@@ -156,7 +156,7 @@
+     BOOL ret;
+ 
+     pthread_mutex_lock(&pointer->mutex);
+-    ret = pointer->focused_hwnd == hwnd && !pointer->button_serial && !pointer->relative_mode;
++    ret = pointer->focused_hwnd == hwnd && !pointer->buttons && !pointer->relative_mode;
+     sx = pointer->surface_x;
+     sy = pointer->surface_y;
+     pthread_mutex_unlock(&pointer->mutex);
+@@ -188,7 +188,7 @@
+     /* Once is enough until the pointer is on the screen again. The program may
+      * not let the window be moved. */
+     if (PtInRect(&rect, screen)) pointer->off_screen_hwnd = NULL;
+-    else if ((post = !pointer->button_serial && pointer->off_screen_hwnd != hwnd))
++    else if ((post = !pointer->buttons && pointer->off_screen_hwnd != hwnd))
+         pointer->off_screen_hwnd = hwnd;
+     pthread_mutex_unlock(&pointer->mutex);
+ 
+@@ -293,6 +293,7 @@
+     /* The compositor doesn't tell that a button was released after it has
+      * moved or resized the window. No button is held when the pointer enters. */
+     pointer->button_serial = 0;
++    pointer->buttons = 0;
+     pthread_mutex_unlock(&pointer->mutex);
+ 
+     /* before the motion, or it looks like one with the button held */
+@@ -399,6 +400,11 @@
+     pointer->button_serial = state == WL_POINTER_BUTTON_STATE_PRESSED ?
+                              serial : 0;
+     pointer->button = button;
++    if (button - BTN_LEFT < 32)
++    {
++        if (state == WL_POINTER_BUTTON_STATE_PRESSED) pointer->buttons |= 1u << (button - BTN_LEFT);
++        else pointer->buttons &= ~(1u << (button - BTN_LEFT));
++    }
+     /* the compositor didn't take the button, or it is over */
+     pointer->grab_hwnd = NULL;
+     pointer->grab_button = 0;
+diff -urN a/dlls/winewayland.drv/waylanddrv.h b/dlls/winewayland.drv/waylanddrv.h
+--- a/dlls/winewayland.drv/waylanddrv.h
++++ b/dlls/winewayland.drv/waylanddrv.h
+@@ -125,6 +125,7 @@
+     uint32_t enter_serial;
+     uint32_t button_serial;
+     uint32_t button; /* the one of button_serial */
++    uint32_t buttons; /* all that are held, a bit for each from BTN_LEFT on */
+     LONG cursor_request; /* number of the last request for a cursor */
+     LONG cursor_serial; /* and of the one that is shown */
+     HWND grab_hwnd; /* window that the compositor moves or resizes */

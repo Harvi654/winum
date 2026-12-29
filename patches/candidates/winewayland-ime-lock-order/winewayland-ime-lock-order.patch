@@ -1,0 +1,60 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] winewayland: Don't lock a window with the text input locked.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted upstream.
+After the series of step11. Wine 11.23 has the same order of locks, read, not run.
+
+WAYLAND_SetIMECompositionRect() locked the text input and then the data of the window. A thread that destroys the surface of a
+window has its data locked and takes the text input, to forget the focus. Each waited for the other, and the program hung.
+
+Look at the focus, let the text input go, calculate the rectangle with the window locked, and look at the focus again before
+it is sent.
+
+---
+diff -urN a/dlls/winewayland.drv/wayland_text_input.c b/dlls/winewayland.drv/wayland_text_input.c
+--- a/dlls/winewayland.drv/wayland_text_input.c
++++ b/dlls/winewayland.drv/wayland_text_input.c
+@@ -232,29 +232,34 @@
+     struct wayland_win_data *data;
+     struct wayland_surface *surface;
+     RECT surface_rect;
++    BOOL focused;
+ 
+     TRACE("hwnd %p, rect %s.\n", hwnd, wine_dbgstr_rect(&rect));
+ 
+     pthread_mutex_lock(&text_input->mutex);
+-
+-    if (!text_input->zwp_text_input_v3 || hwnd != text_input->focused_hwnd)
+-        goto err;
+-
+-    if (!(data = wayland_win_data_get(hwnd)))
+-        goto err;
+-
++    focused = text_input->zwp_text_input_v3 && hwnd == text_input->focused_hwnd;
++    pthread_mutex_unlock(&text_input->mutex);
++    if (!focused) return FALSE;
++
++    /* Not with the text input locked. A thread that destroys a surface has
++     * the win_data locked and takes the text input then. */
++    if (!(data = wayland_win_data_get(hwnd))) return FALSE;
+     if (!(surface = data->wayland_surface))
+     {
+         wayland_win_data_release(data);
+-        goto err;
++        return FALSE;
+     }
+ 
+-
+     OffsetRect(&rect, -surface->window.rect.left - wayland_surface_content_origin(surface).x,
+                -surface->window.rect.top - wayland_surface_content_origin(surface).y);
+     surface_rect = map_rect_to_surface(surface, rect);
+     wayland_win_data_release(data);
+ 
++    pthread_mutex_lock(&text_input->mutex);
++    /* the focus may have changed in between */
++    if (!text_input->zwp_text_input_v3 || hwnd != text_input->focused_hwnd)
++        goto err;
++
+     zwp_text_input_v3_set_cursor_rectangle(text_input->zwp_text_input_v3,
+             surface_rect.left, surface_rect.top, surface_rect.right - surface_rect.left,
+             surface_rect.bottom - surface_rect.top);

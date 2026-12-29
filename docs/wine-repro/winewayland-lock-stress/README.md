@@ -21,3 +21,15 @@ KWin 5.27.11 in Xvfb, x86_64, 2026-12-29:
 - hang-report.py finds the program by its name. With several of these at once it read the wrong one, and showed no circle. Run it alone then.
 - R95: read of address 0x100 in the thread that reads the events, Wine then says "Failed to read events from the compositor". KWin sends no relative motion inside of an X server, so the builds for this row call that function with each ordinary motion. With a real mouse it comes from the compositor.
 - lock-stress prints STUCK if a thread makes no round in 5 seconds. With the variable STAY it waits then, for hang-report.py.
+
+## info-storm.c, R100
+
+Threads change the transparency of a window all the time while the first one moves it. Counted is how often the driver asked for the title and the attributes 16 times, and how long the longest move took. 12 seconds, step10 without a limit against a trial with one of 16:
+
+| | step10 | at most 16 times |
+| --- | --- | --- |
+| 3 threads, 1 ms between the changes | 833 moves, longest 14 ms | 1059 moves, longest 11 ms |
+| 8 threads, 1 ms | **the first move never ended** | 14 moves, then none for 12 s |
+| 1 or 3 threads without a pause | **the first move never ended** | the same |
+
+So the endless asking exists: the limit was reached 833 to 1055 times in 12 s. But the window stands still with the limit too. Why isn't known **[?]**; the threads may simply take the lock from each other. The limit helps nothing that was measured, so it isn't in step12.

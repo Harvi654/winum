@@ -1,0 +1,26 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] winewayland: Ignore a relative motion for a window without a surface.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted upstream.
+After winewayland-ime-lock-order.
+
+The window under the pointer is looked up first and locked afterwards. If it lost its surface in between, relative_pointer_v1_relative_motion()
+read from a null pointer. The thread that reads the events ended, and the program with it.
+
+---
+diff -urN a/dlls/winewayland.drv/wayland_pointer.c b/dlls/winewayland.drv/wayland_pointer.c
+--- a/dlls/winewayland.drv/wayland_pointer.c
++++ b/dlls/winewayland.drv/wayland_pointer.c
+@@ -509,6 +509,12 @@
+ 
+     if (!(hwnd = wayland_pointer_get_focused_hwnd())) return;
+     if (!(data = wayland_win_data_get(hwnd))) return;
++    if (!data->wayland_surface)
++    {
++        /* destroyed since the window was looked up */
++        wayland_win_data_release(data);
++        return;
++    }
+ 
+     wayland_motion_delta_to_window(data->wayland_surface,
+                                    wl_fixed_to_double(dx),
