@@ -16,6 +16,10 @@
 #include "measure4.c"
 #undef main
 
+#ifndef MEASURE7_MAIN
+#define MEASURE7_MAIN main
+#endif
+
 #define MB (1024 * 1024)
 
 /* A component of 'count' files of 'size' bytes in a folder of its own. */
@@ -434,7 +438,7 @@ static void measure_two_threads(void)
     DeleteFileA("error.msi");
 }
 
-int main(int argc, char *argv[])
+int MEASURE7_MAIN(int argc, char *argv[])
 {
     setvbuf(stdout, NULL, _IONBF, 0);
     GetCurrentDirectoryA(sizeof(dir), dir);

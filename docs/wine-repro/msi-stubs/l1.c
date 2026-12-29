@@ -62,6 +62,8 @@ static void ok_check(int condition, const char *format, ...)
 #define ok_(file, line) ok_line = line, ok_check
 #define skip(...) (skipped++, printf(__VA_ARGS__))
 #define win_skip skip
+/* what an earlier Windows does, or what Wine does not copy on purpose */
+#define broken(condition) (!is_wine() && (condition))
 /* Windows has to pass these too, Wine does not yet */
 #define todo_wine if (!is_wine())
 #define winetest_push_context(...) snprintf(where, sizeof(where), __VA_ARGS__)
@@ -122,7 +124,8 @@ int main(int argc, char *argv[])
         {"msi-verify-disk-space", test_MsiVerifyDiskSpace},
         {"msi-file-costs", test_file_costs},
         {"msi-out-of-disk-space", test_out_of_disk_space},
-        {"msi-enum-clients, msi-product-elevated, msi-feature-usage, msi-provide-component, msi-source-list", test_product_use},
+        {"msi-enum-clients, msi-product-elevated, msi-feature-usage, msi-provide-component, msi-source-list, "
+         "msi-removed-feature-state, msi-rollback-installed, msi-configure-feature", test_product_use},
     };
     unsigned int i, before, before_checks;
 

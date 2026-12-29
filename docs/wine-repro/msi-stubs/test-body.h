@@ -306,7 +306,9 @@ static void check_queries(MSIHANDLE db, MSIHANDLE record, const struct query *qu
 
 static DWORD WINAPI last_error_thread(void *arg)
 {
-    ok(!MsiGetLastErrorRecord(), "got the error of another thread\n");
+    MSIHANDLE record = MsiGetLastErrorRecord();
+    ok(!record || broken(!!record) /* before Windows 11 */, "got the error of another thread\n");
+    MsiCloseHandle(record);
     return 0;
 }
 
@@ -590,13 +592,19 @@ static void test_last_error_queries(void)
     r = MsiDatabaseCommit(0);
     check_last_error(r, ERROR_INVALID_HANDLE, "2238|#|SELECT nonsense|");
 
-    /* it belongs to the thread, and the record to the caller */
+    /* it belongs to the thread, before Windows 11 to the process, and the record to the caller */
     set_error();
     thread = CreateThread(NULL, 0, last_error_thread, NULL, 0, NULL);
     WaitForSingleObject(thread, 10000);
     CloseHandle(thread);
     record = MsiGetLastErrorRecord();
+    ok(record || broken(!record) /* before Windows 11 */, "the error is gone\n");
     set_error();
+    if (!record)
+    {
+        record = MsiGetLastErrorRecord();
+        set_error();
+    }
     r = MsiRecordSetStringA(record, 2, "changed");
     ok(r == ERROR_SUCCESS, "got %u\n", r);
     copy = MsiGetLastErrorRecord();
@@ -633,6 +641,7 @@ static void test_last_error_files(void)
         "CREATE TABLE `W` (`K` CHAR(8) NOT NULL, `N` SHORT PRIMARY KEY `K`)",
     };
     char dir[MAX_PATH], sql[128];
+    const char *error;
     MSIHANDLE db, other, record;
     unsigned int i, r;
 
@@ -743,7 +752,9 @@ static void test_last_error_files(void)
     ok(r == ERROR_SUCCESS, "got %u\n", r);
     MsiCloseHandle(db);
     r = MsiOpenDatabaseW(L"error.msi", (const WCHAR *)32, &other);
-    check_last_error(r, ERROR_OPEN_FAILED, "");
+    ok(r == ERROR_OPEN_FAILED, "got %u\n", r);
+    error = last_error(NULL);
+    ok(!*error || broken(!strcmp(error, "2219|#||")) /* before Windows 11 */, "got %s\n", error);
     DeleteFileA("other.msi");
     DeleteFileA("error.msi");
 }
@@ -1097,6 +1108,8 @@ static void test_file_costs(void)
         INSTALLSTATE_LOCAL, INSTALLSTATE_ABSENT, INSTALLSTATE_SOURCE, INSTALLSTATE_DEFAULT, INSTALLSTATE_UNKNOWN,
     };
     static const INSTALLSTATE invalid[] = {INSTALLSTATE_ADVERTISED, INSTALLSTATE_BROKEN, INSTALLSTATE_INVALIDARG, 6};
+    static const struct cost_feature huge = {"huge", "", 513, 2147000000, 0, -2143773616, 0};
+    ULARGE_INTEGER space;
     char component[32], drive[8], dir[MAX_PATH];
     INSTALLSTATE state;
     int cost, temp, expect;
@@ -1173,6 +1186,25 @@ static void test_file_costs(void)
     ok(cost == 24, "got %d\n", cost);
     MsiCloseHandle(package);
 
+    /* more than an int can hold */
+    if (!(package = open_cost_package(create_cost_package(&huge, 1), "costs"))) goto done;
+    size = sizeof(drive);
+    r = MsiEnumComponentCostsA(package, "c_huge", 0, INSTALLSTATE_LOCAL, drive, &size, &cost, &temp);
+    ok(r == ERROR_SUCCESS || broken(r == ERROR_FUNCTION_NOT_CALLED), "got %u\n", r);
+    if (r == ERROR_SUCCESS) ok(cost == huge.local, "got %d\n", cost);
+    GetDiskFreeSpaceExA(NULL, &space, NULL, NULL);
+    r = MsiDoActionA(package, "InstallValidate");
+    if (space.QuadPart < 1000000000000)
+        ok(r == ERROR_INSTALL_FAILURE || broken(r == ERROR_SUCCESS) /* misses it */, "got %u\n", r);
+    size = sizeof(drive);
+    r = MsiEnumComponentCostsA(package, "c_huge", 0, INSTALLSTATE_LOCAL, drive, &size, &cost, &temp);
+    ok(r == ERROR_SUCCESS, "got %u\n", r);
+    ok(cost == huge.local, "got %d\n", cost);
+    r = MsiGetFeatureCostA(package, "huge", MSICOSTTREE_SELFONLY, INSTALLSTATE_LOCAL, &cost);
+    ok(r == ERROR_SUCCESS, "got %u\n", r);
+    ok(cost == huge.local, "got %d\n", cost);
+    MsiCloseHandle(package);
+
 done:
     DeleteFileA("states.msi");
     DeleteFileA("costs\\same0");
@@ -1241,8 +1273,10 @@ static void test_out_of_disk_space(void)
         {"huge", "", 0, 2147000000, 0},
         {"small", "", 1, 5, 0},
     };
-    char dir[MAX_PATH], path[MAX_PATH + 16], value[16];
+    static const char *volume[] = {"PrimaryVolumeSpaceRequired", "PrimaryVolumeSpaceAvailable", "PrimaryVolumeSpaceRemaining"};
+    char dir[MAX_PATH], path[MAX_PATH + 16], value[16], numbers[ARRAY_SIZE(volume)][24];
     INSTALLUI_HANDLER_RECORD old;
+    ULONGLONG available;
     MSIHANDLE db, package;
     ULARGE_INTEGER space;
     unsigned int i, r;
@@ -1288,6 +1322,18 @@ static void test_out_of_disk_space(void)
     r = MsiGetPropertyA(package, "PrimaryVolumePath", value, &size);
     ok(r == ERROR_SUCCESS, "got %u\n", r);
     ok(value[0] == dir[0] && !strcmp(value + 1, ":"), "got %s\n", value);
+    for (i = 0; i < ARRAY_SIZE(volume); i++)
+    {
+        size = sizeof(numbers[i]);
+        r = MsiGetPropertyA(package, volume[i], numbers[i], &size);
+        ok(r == ERROR_SUCCESS, "got %u\n", r);
+    }
+    ok(atoi(numbers[0]) / 4193360 >= features[0].files, "got %s for %d files\n", numbers[0], features[0].files);
+    available = _strtoui64(numbers[1], NULL, 10);
+    ok(available > space.QuadPart / 512 - 2000000 && available < space.QuadPart / 512 + 2000000, "got %s\n", numbers[1]);
+    /* what is missing is not negative */
+    sprintf(path, "%I64u", available - atoi(numbers[0]));
+    ok(!strcmp(numbers[2], path), "got %s, expected %s\n", numbers[2], path);
 
     /* and from then on when something changes */
     r = MsiSetFeatureStateA(package, "huge", INSTALLSTATE_ABSENT);
@@ -1334,6 +1380,8 @@ static void test_out_of_disk_space(void)
 #define USE_UNKNOWN  "{6B1F0C42-4A53-4D0B-8E6C-3F2A9D7B5E32}"
 #define USE_SHARED   "{6B1F0C43-4A53-4D0B-8E6C-3F2A9D7B5E33}"
 #define USE_OWN      "{6B1F0C44-4A53-4D0B-8E6C-3F2A9D7B5E34}"
+#define USE_THIRD   "{6B1F0C48-4A53-4D0B-8E6C-3F2A9D7B5E38}"
+#define USE_EXTRA   "{6B1F0C49-4A53-4D0B-8E6C-3F2A9D7B5E39}"
 
 /* a product with the feature "main" that is installed and "absent" that is not */
 static void create_use_package(const char *file, const char *product, const char *package, BOOL machine)
@@ -1837,14 +1885,15 @@ static void check_source_list(unsigned int line, DWORD type, const char *expect)
 static void check_last_used(unsigned int line, const char *expect)
 {
     char value[MAX_PATH] = "";
-    DWORD size = sizeof(value);
+    DWORD type, size = sizeof(value);
     HKEY key;
     LONG res;
 
     res = RegOpenKeyA(HKEY_CURRENT_USER, "Software\\Microsoft\\Installer\\Products\\14C0F1B635A4B0D4E8C6F3A2D9B7E513\\SourceList", &key);
     ok(!res, "line %u: got %ld\n", line, res);
-    res = RegQueryValueExA(key, "LastUsedSource", NULL, NULL, (BYTE *)value, &size);
+    res = RegQueryValueExA(key, "LastUsedSource", NULL, &type, (BYTE *)value, &size);
     if (res) strcpy(value, "none");
+    else ok(type == REG_EXPAND_SZ, "line %u: got type %lu\n", line, type);
     ok(!strcmp(value, expect), "line %u: got %s, expected %s\n", line, value, expect);
     RegCloseKey(key);
 }
@@ -1857,6 +1906,66 @@ static UINT add_source(DWORD type, const char *source, DWORD index)
 static UINT clear_source(DWORD type, const char *source)
 {
     return MsiSourceListClearSourceA(USE_USER, NULL, MSIINSTALLCONTEXT_USERUNMANAGED, type, source);
+}
+
+/* the source that was used last follows the list, whatever its spelling is */
+static void check_use_last_source(DWORD type, BOOL separator)
+{
+    static const struct
+    {
+        int action; /* 0: used, -1: removed, else: moved to this place */
+        const char *name;
+        BOOL other; /* the separator is the other way */
+        int index;
+        const char *last;
+    }
+    steps[] =
+    {
+        {0, "two", FALSE, 2, "two"}, {4, "two", FALSE, 4, "two"}, {1, "two", FALSE, 1, "two"},
+        {3, "TWO", TRUE, 3, "two"}, {1, "three", FALSE, 3, "two"}, {-1, "one", FALSE, 2, "two"},
+        {0, "two", TRUE, 2, "two"}, {1, "two", FALSE, 1, "two"}, {0, "TWO", FALSE, 1, "TWO"},
+        {1, "four", FALSE, 2, "TWO"}, {-1, "two", TRUE, 0, NULL}, {0, "new", FALSE, 3, "new"},
+        {-1, "four", FALSE, 2, "new"},
+    };
+    static const char *names[] = {"one", "two", "three", "four"};
+    const char *format = type == URL ? "http://%s.invalid%s" : "C:\\%s%s", *end = type == URL ? "/" : "\\";
+    BOOL last_separator = separator;
+    char source[64], expect[64];
+    unsigned int i, r;
+
+    r = MsiSourceListClearAllExA(USE_USER, NULL, MSIINSTALLCONTEXT_USERUNMANAGED, type);
+    ok(r == ERROR_SUCCESS, "got %u\n", r);
+    for (i = 0; i < ARRAY_SIZE(names); i++)
+    {
+        sprintf(source, format, names[i], "");
+        r = add_source(type, source, 0);
+        ok(r == ERROR_SUCCESS, "got %u\n", r);
+    }
+    for (i = 0; i < ARRAY_SIZE(steps); i++)
+    {
+        winetest_push_context("%lu, %d, %u", type, separator, i);
+        sprintf(source, format, steps[i].name, separator != steps[i].other ? end : "");
+        if (!steps[i].action)
+        {
+            r = MsiSourceListSetInfoA(USE_USER, NULL, MSIINSTALLCONTEXT_USERUNMANAGED, type,
+                                      INSTALLPROPERTY_LASTUSEDSOURCEA, source);
+            last_separator = separator != steps[i].other;
+        }
+        else if (steps[i].action < 0) r = clear_source(type, source);
+        else r = add_source(type, source, steps[i].action);
+        ok(r == ERROR_SUCCESS, "got %u\n", r);
+
+        if (!steps[i].last) strcpy(expect, "none");
+        else
+        {
+            sprintf(expect, "%c;%d;", type == URL ? 'u' : 'n', steps[i].index);
+            sprintf(expect + strlen(expect), format, steps[i].last, last_separator ? end : "");
+        }
+        check_last_used(__LINE__, expect);
+        winetest_pop_context();
+    }
+    r = MsiSourceListClearAllExA(USE_USER, NULL, MSIINSTALLCONTEXT_USERUNMANAGED, type);
+    ok(r == ERROR_SUCCESS, "got %u\n", r);
 }
 
 static void check_use_sources(void)
@@ -2033,6 +2142,20 @@ static void check_use_sources(void)
     }
     else win_skip("MsiSourceListClearMediaDiskA is not available\n");
 
+    for (i = 0; i < 2; i++)
+    {
+        check_use_last_source(NET, i);
+        check_use_last_source(URL, i);
+    }
+    r = add_source(NET, "C:\\two", 0);
+    ok(r == ERROR_SUCCESS, "got %u\n", r);
+    r = add_source(NET, "C:\\four", 0);
+    ok(r == ERROR_SUCCESS, "got %u\n", r);
+    r = add_source(URL, "http://one.invalid", 0);
+    ok(r == ERROR_SUCCESS, "got %u\n", r);
+    r = add_source(URL, "http://two.invalid", 0);
+    ok(r == ERROR_SUCCESS, "got %u\n", r);
+
     /* clear all of one kind */
     r = MsiSourceListSetInfoA(USE_USER, NULL, user, URL, INSTALLPROPERTY_LASTUSEDSOURCEA, "http://one.invalid/");
     ok(r == ERROR_SUCCESS, "got %u\n", r);
@@ -2064,6 +2187,112 @@ static void check_use_sources(void)
 }
 #undef NET
 #undef URL
+
+static void check_use_configured(unsigned int line, INSTALLUILEVEL level, INSTALLSTATE expect)
+{
+    INSTALLUILEVEL old = MsiSetInternalUI(level, NULL);
+    INSTALLSTATE state;
+    char name[32];
+    DWORD size;
+    UINT r;
+
+    ok(old == level, "line %u: got level %d\n", line, old);
+    state = MsiQueryProductStateA(USE_THIRD);
+    ok(state == INSTALLSTATE_DEFAULT, "line %u: got %d\n", line, state);
+    state = MsiQueryFeatureStateA(USE_THIRD, "main");
+    ok(state == INSTALLSTATE_LOCAL, "line %u: got %d\n", line, state);
+    state = MsiQueryFeatureStateA(USE_THIRD, "absent");
+    ok(state == expect, "line %u: got %d, expected %d\n", line, state, expect);
+    size = sizeof(name);
+    r = MsiGetProductInfoA(USE_THIRD, "InstalledProductName", name, &size);
+    ok(r == ERROR_SUCCESS, "line %u: got %u\n", line, r);
+}
+
+/* the level of the user interface belongs to the caller, and a failed change leaves the product as it was */
+static void check_use_configure(void)
+{
+    static const INSTALLUILEVEL levels[] =
+    {
+        INSTALLUILEVEL_NONE, INSTALLUILEVEL_BASIC | INSTALLUILEVEL_PROGRESSONLY, INSTALLUILEVEL_NONE | INSTALLUILEVEL_SOURCERESONLY,
+    };
+    static const char *extra[] =
+    {
+        "INSERT INTO `Component` (`Component`, `ComponentId`, `Directory_`, `Attributes`, `KeyPath`) VALUES ('extra', '" USE_EXTRA "', 'APP', 0, 'extra.txt')",
+        "INSERT INTO `File` (`File`, `Component_`, `FileName`, `FileSize`, `Attributes`, `Sequence`) VALUES ('extra.txt', 'extra', 'extra.txt', 5, 8192, 3)",
+        "INSERT INTO `FeatureComponents` (`Feature_`, `Component_`) VALUES ('absent', 'extra')",
+    };
+    char path[MAX_PATH];
+    MSIHANDLE db, view;
+    unsigned int i, r;
+    DWORD size;
+    BOOL ret;
+
+    create_use_package("msiuse3.msi", USE_THIRD, "{6B1F0C47-4A53-4D0B-8E6C-3F2A9D7B5E37}", TRUE);
+    r = MsiOpenDatabaseA("msiuse3.msi", MSIDBOPEN_TRANSACT, &db);
+    ok(r == ERROR_SUCCESS, "got %u\n", r);
+    for (i = 0; i < ARRAY_SIZE(extra); i++)
+    {
+        r = MsiDatabaseOpenViewA(db, extra[i], &view);
+        ok(r == ERROR_SUCCESS, "%u: got %u\n", i, r);
+        r = MsiViewExecute(view, 0);
+        ok(r == ERROR_SUCCESS, "%u: got %u\n", i, r);
+        MsiCloseHandle(view);
+    }
+    r = MsiDatabaseCommit(db);
+    ok(r == ERROR_SUCCESS, "got %u\n", r);
+    MsiCloseHandle(db);
+    ret = CopyFileA("msiuse\\own.txt", "msiuse\\extra.txt", FALSE);
+    ok(ret, "got error %lu\n", GetLastError());
+
+    MsiSetInternalUI(INSTALLUILEVEL_NONE, NULL);
+    r = MsiInstallProductA("msiuse3.msi", NULL);
+    ok(r == ERROR_SUCCESS, "got %u\n", r);
+
+    for (i = 0; i < ARRAY_SIZE(levels); i++)
+    {
+        winetest_push_context("level %#x", levels[i]);
+        MsiSetInternalUI(levels[i], NULL);
+        check_use_configured(__LINE__, levels[i], INSTALLSTATE_ABSENT);
+        r = MsiConfigureFeatureA(USE_THIRD, "absent", INSTALLSTATE_LOCAL);
+        ok(r == ERROR_SUCCESS, "got %u\n", r);
+        check_use_configured(__LINE__, levels[i], INSTALLSTATE_LOCAL);
+        r = MsiConfigureFeatureA(USE_THIRD, "absent", INSTALLSTATE_ABSENT);
+        ok(r == ERROR_SUCCESS, "got %u\n", r);
+        check_use_configured(__LINE__, levels[i], INSTALLSTATE_ABSENT);
+        r = MsiConfigureFeatureA(USE_THIRD, "nosuch", INSTALLSTATE_LOCAL);
+        ok(r == ERROR_INSTALL_FAILURE, "got %u\n", r);
+        check_use_configured(__LINE__, levels[i], INSTALLSTATE_ABSENT);
+
+        ret = MoveFileA("msiuse", "msiuse_moved");
+        ok(ret, "got error %lu\n", GetLastError());
+        r = MsiConfigureFeatureA(USE_THIRD, "absent", INSTALLSTATE_LOCAL);
+        ok(r == ERROR_INSTALL_FAILURE, "got %u\n", r);
+        check_use_configured(__LINE__, levels[i], INSTALLSTATE_ABSENT);
+        size = sizeof(path);
+        r = MsiProvideComponentA(USE_THIRD, "absent", USE_EXTRA, INSTALLMODE_DEFAULT, path, &size);
+        ok(r == ERROR_INSTALL_FAILURE, "got %u\n", r);
+        check_use_configured(__LINE__, levels[i], INSTALLSTATE_ABSENT);
+        ret = MoveFileA("msiuse_moved", "msiuse");
+        ok(ret, "got error %lu\n", GetLastError());
+        winetest_pop_context();
+    }
+
+    MsiSetInternalUI(INSTALLUILEVEL_NONE, NULL);
+    r = MsiInstallProductA("msiuse3.msi", "REMOVE=ALL");
+    ok(r == ERROR_SUCCESS, "got %u\n", r);
+
+    /* nothing is left of a product that was not there */
+    ret = MoveFileA("msiuse", "msiuse_moved");
+    ok(ret, "got error %lu\n", GetLastError());
+    r = MsiInstallProductA("msiuse3.msi", "ADDLOCAL=absent");
+    ok(r == ERROR_INSTALL_FAILURE, "got %u\n", r);
+    ok(MsiQueryProductStateA(USE_THIRD) == INSTALLSTATE_UNKNOWN, "got %d\n", MsiQueryProductStateA(USE_THIRD));
+    ret = MoveFileA("msiuse_moved", "msiuse");
+    ok(ret, "got error %lu\n", GetLastError());
+
+    DeleteFileA("msiuse\\extra.txt");
+    DeleteFileA("msiuse3.msi");
+}
 
 static void test_product_use(void)
 {
@@ -2101,6 +2330,7 @@ static void test_product_use(void)
     check_use_broken();
     check_use_provide();
     check_use_sources();
+    check_use_configure();
 
     MsiSetInternalUI(INSTALLUILEVEL_NONE, NULL);
     r = MsiInstallProductA("msiuse2.msi", "REMOVE=ALL");
