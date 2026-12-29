@@ -20,8 +20,6 @@ set failed=0
 for %%a in (64 32) do (
     measure9-%%a.exe V:\ V:\p V:\q > measure9-%%a.txt 2>&1
     if errorlevel 1 set failed=1
-    del V:\root V:\p\same V:\p\x V:\p\y 2>nul
-    rmdir V:\p\x V:\p\y 2>nul
 )
 :clean
 call disk.cmd remove p vhd

@@ -89,6 +89,9 @@ int main(int argc, char *argv[])
     for (i = 0; i < 2; i++)
         shrink("one volume, two folders, enough only with the freed space", sub[0], (volume + 4) * MB, sub[1], 6 * MB, i);
     shrink("the drive itself has enough with the freed space", argv[2], 4 * MB, argv[3], 6 * MB, 0);
+    for (i = 0; i < 2; i++) RemoveDirectoryA(sub[i]);
+    sprintf(sub[0], "%s%sroot", argv[1], argv[1][strlen(argv[1]) - 1] == '\\' ? "" : "\\");
+    DeleteFileA(sub[0]);
     printf("done\n");
     return 0;
 }
