@@ -1,0 +1,597 @@
+msi measure 2, 64 bits
+
+== more queries
+stream: 0
+SELECT `K` FROM `E` WHERE `I` = '1' | -1 fields '' 0: open 0 execute 0, 0 rows
+SELECT `K` FROM `E` WHERE `S` = 1 | -1 fields '' 0: open 0 execute 0, 0 rows
+SELECT `K` FROM `T` WHERE `D` = '' | -1 fields '' 0: open 0 execute 0, 3 rows
+SELECT `K` FROM `T` WHERE `D` IS NULL | -1 fields '' 0: open 0 execute 0, 3 rows
+SELECT `K` FROM `T` WHERE `D` IS NOT NULL | -1 fields '' 0: open 0 execute 0, 1 rows
+SELECT `K` FROM `T` WHERE `D` = 1 | -1 fields '' 0: open 0 execute 0, 3 rows
+SELECT `K` FROM `T` WHERE `S` < `K` | -1 fields '' 0: open 1615
+SELECT `K` FROM `T` WHERE `I` < 1 | -1 fields '' 0: open 0 execute 0, 3 rows
+SELECT `K` FROM `T` WHERE `I` <= -1 | -1 fields '' 0: open 0 execute 0, 3 rows
+SELECT `K` FROM `T` WHERE `I` > -40000 | -1 fields '' 0: open 0 execute 0, 4 rows
+SELECT `K` FROM `T` WHERE `I` = -32768 | -1 fields '' 0: open 0 execute 0, 2 rows
+SELECT `K` FROM `T` WHERE `L` < 0 | -1 fields '' 0: open 0 execute 0, 3 rows
+SELECT `T`.`K` FROM `T`, `E` WHERE `T`.`I` = `E`.`S` | -1 fields '' 0: open 0 execute 0, 0 rows
+SELECT `T`.`K` FROM `T`, `E` WHERE `T`.`S` = `E`.`S` | -1 fields '' 0: open 0 execute 0, 0 rows
+DELETE FROM `E` WHERE `I` = '1' | -1 fields '' 0: open 0 execute 0, 0 rows
+UPDATE `E` SET `S` = 'a' WHERE `I` = '1' | -1 fields '' 0: open 0 execute 0, 0 rows
+UPDATE `E` SET `S` = 'a' WHERE `S` = 1 | -1 fields '' 0: open 0 execute 0, 0 rows
+SELECT `K` FROM `E` WHERE `I` = ? | 1 fields '1' 0: open 0 execute 0, 0 rows
+SELECT `K` FROM `E` WHERE `I` = ? | 1 fields 'x' 0: open 0 execute 0, 0 rows
+SELECT `K` FROM `E` WHERE `S` = ? | 1 fields '' 1: open 0 execute 0, 0 rows
+SELECT `K` FROM `T` WHERE `S` = ? | 1 fields '' -1: open 0 execute 0, 2 rows
+SELECT `K` FROM `T` WHERE `S` = ? | 0 fields '' 0: open 0 execute 0, 2 rows
+SELECT `K` FROM `T` WHERE `I` = ? | 0 fields '' 0: open 0 execute 0, 0 rows
+SELECT `K` FROM `T` WHERE `S` = ? AND `I` = ? | 1 fields '1' 0: open 0 execute 0, 0 rows
+SELECT `K` FROM `T` WHERE `S` = ? AND `I` = ? | 2 fields '1' 0: open 0 execute 0, 0 rows
+SELECT `K` FROM `T` WHERE `S` = ? | 3 fields '1' 0: open 0 execute 0, 1 rows
+SELECT `K` FROM `T` WHERE `I` > ? | 1 fields '' 0: open 0 execute 0, 1 rows
+SELECT `K` FROM `T` WHERE `I` > ? | 1 fields '0' 0: open 0 execute 0, 1 rows
+SELECT `K` FROM `T` WHERE `I` > ? | 1 fields '' -100000: open 0 execute 0, 4 rows
+SELECT `K` FROM `T` WHERE `I` = ? | 1 fields '' 65537: open 0 execute 0, 0 rows
+SELECT `K` FROM `T` WHERE `S` > ? | 1 fields '0' 0: open 1615
+SELECT `K` FROM `T` WHERE `D` = ? | 1 fields '' 0: open 0 execute 0, 3 rows
+UPDATE `T` SET `S` = ? WHERE `K` = 'one' | 1 fields '' 5: open 0 execute 0, 1 rows
+SELECT `K` FROM `T` WHERE `S` = '5' | -1 fields '' 0: open 0 execute 0, 0 rows
+UPDATE `T` SET `I` = ? WHERE `K` = 'one' | 1 fields '5' 0: open 0 execute 0, 1 rows
+SELECT `K` FROM `T` WHERE `I` = 5 | -1 fields '' 0: open 0 execute 0, 1 rows
+
+== more feature states
+plain: costing 0
+ pl 0 0x8; ps 0 0x8; pb 0 0x8; p24 0 0x8; pe 0 0x8; l_s2 0 0x8; l_b10 0 0x8; l_b18 0 0x8; l_l2 0 0x8; l_e2 0 0x8; s_l2 0 0x8; s_b2 0 0x8; b_l2 0 0x8; b_b2 0 0x8; x_b2 0 0x8; x_l2 0 0x8; x_b0 0 0x8; e_l2 0 0x8; e_b2 0 0x8; r_b2 0 0x8; g_b2 0 0x8; b36 0 0x8; b1 0 0x8; a4 0 0x8; a5 0 0x8; a8 0 0x8; a16 0 0x8; a258 0 0x8;
+  pb set to source: 0, b_b2 0 0x8, b_l2 0 0x8
+  pb set to local: 0, b_b2 0 0x8, b_l2 0 0x8
+compressed: costing 0
+ pl 0 0x8; ps 0 0x8; pb 0 0x8; p24 0 0x8; pe 0 0x8; l_s2 0 0x8; l_b10 0 0x8; l_b18 0 0x8; l_l2 0 0x8; l_e2 0 0x8; s_l2 0 0x8; s_b2 0 0x8; b_l2 0 0x8; b_b2 0 0x8; x_b2 0 0x8; x_l2 0 0x8; x_b0 0 0x8; e_l2 0 0x8; e_b2 0 0x8; r_b2 0 0x8; g_b2 0 0x8; b36 0 0x8; b1 0 0x8; a4 0 0x8; a5 0 0x8; a8 0 0x8; a16 0 0x8; a258 0 0x8;
+component disabled: costing 0
+ pl 0 0x8; ps 0 0x8; pb 0 0x8; p24 0 0x8; pe 0 0x8; l_s2 0 0x8; l_b10 0 0x8; l_b18 0 0x8; l_l2 0 0x8; l_e2 0 0x8; s_l2 0 0x8; s_b2 0 0x8; b_l2 0 0x8; b_b2 0 0x8; x_b2 0 0x8; x_l2 0 0x8; x_b0 0 0x8; e_l2 0 0x8; e_b2 0 0x8; r_b2 0 0x8; g_b2 0 0x8; b36 0 0x8; b1 0 0x8; a4 0 0x8; a5 0 0x8; a8 0 0x8; a16 0 0x8; a258 0 0x8;
+administrative image: costing 0
+ pl 0 0x8; ps 0 0x8; pb 0 0x8; p24 0 0x8; pe 0 0x8; l_s2 0 0x8; l_b10 0 0x8; l_b18 0 0x8; l_l2 0 0x8; l_e2 0 0x8; s_l2 0 0x8; s_b2 0 0x8; b_l2 0 0x8; b_b2 0 0x8; x_b2 0 0x8; x_l2 0 0x8; x_b0 0 0x8; e_l2 0 0x8; e_b2 0 0x8; r_b2 0 0x8; g_b2 0 0x8; b36 0 0x8; b1 0 0x8; a4 0 0x8; a5 0 0x8; a8 0 0x8; a16 0 0x8; a258 0 0x8;
+no elevation: costing 0
+ pl 0 0x8; ps 0 0x8; pb 0 0x8; p24 0 0x8; pe 0 0x8; l_s2 0 0x8; l_b10 0 0x8; l_b18 0 0x8; l_l2 0 0x8; l_e2 0 0x8; s_l2 0 0x8; s_b2 0 0x8; b_l2 0 0x8; b_b2 0 0x8; x_b2 0 0x8; x_l2 0 0x8; x_b0 0 0x8; e_l2 0 0x8; e_b2 0 0x8; r_b2 0 0x8; g_b2 0 0x8; b36 0 0x8; b1 0 0x8; a4 0 0x8; a5 0 0x8; a8 0 0x8; a16 0 0x8; a258 0 0x8;
+
+== disk space
+costing 400 GB: 0
+OutOfDiskSpace '0'
+install level: 0
+OutOfDiskSpace '0'
+InstallValidate: 0
+OutOfDiskSpace '0'
+absent: 0
+
+== install
+commit a.msi: 0
+commit b.msi: 0
+commit u.msi: 0
+a: 0
+b: 0
+u: 0
+
+== order of the calls
+ fresh after more
+clients 0, context 7, 0: 5
+clients 0 again, context 7, 0: 5
+clients 0 once more, context 7, 0: 5
+ fresh after more
+clients 0, context 7, 0: 5
+clients 1, context 7, 1: 5
+clients 1 again, context 7, 1: 5
+clients 2, context 7, 2: 5
+ fresh after more
+clients 0, context 7, 0: 5
+clients 2, skips one, context 7, 2: 5
+clients 1, context 7, 1: 5
+ fresh after more
+clients 5 first, context 7, 5: 5
+clients 6, context 7, 6: 5
+ fresh after more
+clients 0, context 7, 0: 5
+clients 1 of another component, context 7, 1: 5
+ fresh after more
+clients 0, context 7, 0: 5
+clients 0 of another component, context 7, 0: 5
+ fresh after more
+clients 0, context 7, 0: 5
+clients 1 of another context, context 4, 1: 5
+ fresh after more
+clients 0, context 7, 0: 5
+clients other thread, context 7, 0: 5
+clients 1, context 7, 1: 5
+ fresh after more
+clients 0, context 7, 0: 5
+clients other thread, context 7, 1: 5
+clients 1, context 7, 1: 5
+ fresh after more
+clients everyone, user, context 2, 0: 5
+ fresh after more
+clients everyone, machine, context 4, 0: 5
+ fresh after more
+clients everyone, managed, context 1, 0: 5
+ fresh after more
+clients everyone, no context, context 0, 0: 5
+ fresh after more
+clients bad sid, context 7, 0: 5
+ fresh after more
+clients empty sid, context 7, 0: 5
+ fresh after more
+clients system, machine, context 4, 0: 5
+ fresh after more
+clients system, user, context 2, 0: 5
+ fresh after more
+clients unknown user, context 7, 0: 5
+ fresh after more
+clients unknown user, context 2, 0: 5
+ fresh after more
+clients bad component, context 7, 0: 5
+ fresh after more
+clients no context, context 0, 0: 5
+ fresh after more
+nothing to return: 5
+ fresh after more
+sid without size: 5
+ fresh after more
+user, only the size: 5 other
+clients after it, 1, context 2, 1: 5
+ fresh after more
+machine, size 0: 5 0
+ fresh after more
+user, size 5: 5 other 'unto' 0
+clients again with room, context 2, 0: 5
+
+== usage
+keys of the product
+  [Features]
+    'absent' type 1
+    'main' type 1
+  [InstallProperties]
+    'AuthorizedCDFPrefix' type 1
+    'Comments' type 1
+    'Contact' type 1
+    'DisplayName' type 1
+    'DisplayVersion' type 1
+    'EstimatedSize' type 4
+    'HelpLink' type 1
+    'HelpTelephone' type 1
+    'InstallDate' type 1
+    'InstallLocation' type 1
+    'InstallSource' type 1
+    'Language' type 4
+    'LocalPackage' type 1
+    'ModifyPath' type 2
+    'Publisher' type 1
+    'ReadMe' type 1
+    'Size' type 1
+    'UninstallString' type 2
+    'URLInfoAbout' type 1
+    'URLUpdateInfo' type 1
+    'Version' type 4
+    'VersionMajor' type 4
+    'VersionMinor' type 4
+    'WindowsInstaller' type 4
+usage after nothing: 120 0xdeadbeef other date
+query state: 3
+usage after query: 120 0xdeadbeef other date
+get component path: 3
+usage after component path: 120 0xdeadbeef other date
+provide component: 1603
+usage after provide: 120 0xdeadbeef other date
+provide, no detection: 0
+usage after provide: 120 0xdeadbeef other date
+provide, existing: 1603
+usage after provide: 120 0xdeadbeef other date
+use: 3
+usage after use: 120 0xdeadbeef other date
+use ex, no detection: 3
+usage after use ex: 120 0xdeadbeef other date
+use absent: 2
+use unknown feature: -1
+use user's: 3
+usage after use: 120 0xdeadbeef other date
+keys of the product
+  [Features]
+    'absent' type 1
+    'main' type 1
+  [InstallProperties]
+    'AuthorizedCDFPrefix' type 1
+    'Comments' type 1
+    'Contact' type 1
+    'DisplayName' type 1
+    'DisplayVersion' type 1
+    'EstimatedSize' type 4
+    'HelpLink' type 1
+    'HelpTelephone' type 1
+    'InstallDate' type 1
+    'InstallLocation' type 1
+    'InstallSource' type 1
+    'Language' type 4
+    'LocalPackage' type 1
+    'ModifyPath' type 2
+    'Publisher' type 1
+    'ReadMe' type 1
+    'Size' type 1
+    'UninstallString' type 2
+    'URLInfoAbout' type 1
+    'URLUpdateInfo' type 1
+    'Version' type 4
+    'VersionMajor' type 4
+    'VersionMinor' type 4
+    'WindowsInstaller' type 4
+
+== source list in the registry
+registry, installed
+    'LastUsedSource' type 1 = [n;1;<dir>\]
+    'PackageName' type 1 = [a.msi]
+    [Media]
+      '1' type 1 = [DISK1;]
+      'DiskPrompt' type 1 = []
+      'MediaPackage' type 1 = []
+    [Net]
+      '1' type 2 = [<dir>\]
+  filled: 0
+registry, filled
+    'LastUsedSource' type 1 = [n;1;<dir>\]
+    'PackageName' type 1 = [a.msi]
+    [Media]
+      '1' type 1 = [DISK1;]
+      '7' type 1 = [LABEL7;prompt 7]
+      '8' type 1 = [LABEL8;prompt 8]
+      'DiskPrompt' type 1 = []
+      'MediaPackage' type 1 = []
+    [Net]
+      '1' type 2 = [<dir>\]
+      '2' type 2 = [C:\one\]
+      '3' type 2 = [C:\two\]
+      '4' type 2 = [C:\three\]
+    [URL]
+      '1' type 2 = [http://one.invalid/]
+      '2' type 2 = [http://two.invalid/]
+clear two: 0
+registry, two cleared
+    'LastUsedSource' type 1 = [n;1;<dir>\]
+    'PackageName' type 1 = [a.msi]
+    [Media]
+      '1' type 1 = [DISK1;]
+      '7' type 1 = [LABEL7;prompt 7]
+      '8' type 1 = [LABEL8;prompt 8]
+      'DiskPrompt' type 1 = []
+      'MediaPackage' type 1 = []
+    [Net]
+      '1' type 2 = [<dir>\]
+      '2' type 2 = [C:\one\]
+      '3' type 2 = [C:\two\]
+      '4' type 2 = [C:\three\]
+    [URL]
+      '1' type 2 = [http://one.invalid/]
+      '2' type 2 = [http://two.invalid/]
+add ONE at the end: 0
+    net: [<dir>\] [C:\one\] [C:\two\] [C:\three\] [C:\ONE\] end 259
+    url: [http://one.invalid/] [http://two.invalid/] end 259
+    media: [1 DISK1;] [7 LABEL7;prompt 7] [8 LABEL8;prompt 8] [0 ;ABEL8] [0 ;ABEL8] end 259
+    LastUsedSource 0 [<dir>\] ;    LastUsedType 0 [n] ;    PackageName 0 [a.msi] ;    MediaPackagePath 0 [] ;    DiskPrompt 0 []
+add one at 1: 0
+    net: [C:\one\] [<dir>\] [C:\one\] [C:\two\] [C:\three\] [C:\ONE\] end 259
+    url: [http://one.invalid/] [http://two.invalid/] end 259
+    media: [1 DISK1;] [7 LABEL7;prompt 7] [8 LABEL8;prompt 8] [0 ;ABEL8] [0 ;ABEL8] end 259
+    LastUsedSource 0 [<dir>\] ;    LastUsedType 0 [n] ;    PackageName 0 [a.msi] ;    MediaPackagePath 0 [] ;    DiskPrompt 0 []
+add three at 1: 0
+    net: [C:\three\] [C:\one\] [<dir>\] [C:\one\] [C:\two\] [C:\three\] [C:\ONE\] end 259
+    url: [http://one.invalid/] [http://two.invalid/] end 259
+    media: [1 DISK1;] [7 LABEL7;prompt 7] [8 LABEL8;prompt 8] [0 ;ABEL8] [0 ;ABEL8] end 259
+    LastUsedSource 0 [<dir>\] ;    LastUsedType 0 [n] ;    PackageName 0 [a.msi] ;    MediaPackagePath 0 [] ;    DiskPrompt 0 []
+add one at 3: 0
+    net: [C:\three\] [C:\three\] [C:\one\] [<dir>\] [C:\one\] [C:\two\] [C:\three\] [C:\ONE\] end 259
+    url: [http://one.invalid/] [http://two.invalid/] end 259
+    media: [1 DISK1;] [7 LABEL7;prompt 7] [8 LABEL8;prompt 8] [0 ;ABEL8] [0 ;ABEL8] end 259
+    LastUsedSource 0 [<dir>\] ;    LastUsedType 0 [n] ;    PackageName 0 [a.msi] ;    MediaPackagePath 0 [] ;    DiskPrompt 0 []
+add four at 2: 0
+    net: [C:\three\] [C:\three\] [C:\three\] [C:\one\] [<dir>\] [C:\one\] [C:\two\] [C:\three\] [C:\ONE\] end 259
+    url: [http://one.invalid/] [http://two.invalid/] end 259
+    media: [1 DISK1;] [7 LABEL7;prompt 7] [8 LABEL8;prompt 8] [0 ;ABEL8] [0 ;ABEL8] end 259
+    LastUsedSource 0 [<dir>\] ;    LastUsedType 0 [n] ;    PackageName 0 [a.msi] ;    MediaPackagePath 0 [] ;    DiskPrompt 0 []
+add two at 9: 0
+    net: [C:\three\] [C:\three\] [C:\three\] [C:\one\] [<dir>\] [C:\one\] [C:\two\] [C:\three\] [C:\ONE\] end 259
+    url: [http://one.invalid/] [http://two.invalid/] end 259
+    media: [1 DISK1;] [7 LABEL7;prompt 7] [8 LABEL8;prompt 8] [0 ;ABEL8] [0 ;ABEL8] end 259
+    LastUsedSource 0 [<dir>\] ;    LastUsedType 0 [n] ;    PackageName 0 [a.msi] ;    MediaPackagePath 0 [] ;    DiskPrompt 0 []
+registry, added
+    'LastUsedSource' type 1 = [n;1;<dir>\]
+    'PackageName' type 1 = [a.msi]
+    [Media]
+      '1' type 1 = [DISK1;]
+      '7' type 1 = [LABEL7;prompt 7]
+      '8' type 1 = [LABEL8;prompt 8]
+      'DiskPrompt' type 1 = []
+      'MediaPackage' type 1 = []
+    [Net]
+      '1' type 2 = [C:\three\]
+      '2' type 2 = [C:\three\]
+      '3' type 2 = [C:\three\]
+      '4' type 2 = [C:\one\]
+      '5' type 2 = [<dir>\]
+      '6' type 2 = [C:\one\]
+      '7' type 2 = [C:\two\]
+      '8' type 2 = [C:\three\]
+      '9' type 2 = [C:\ONE\]
+    [URL]
+      '1' type 2 = [http://one.invalid/]
+      '2' type 2 = [http://two.invalid/]
+  last used url: 0
+registry, last used is a url
+    'LastUsedSource' type 1 = [u;3;http://one.invalid/]
+    'PackageName' type 1 = [a.msi]
+    [Media]
+      '1' type 1 = [DISK1;]
+      '7' type 1 = [LABEL7;prompt 7]
+      '8' type 1 = [LABEL8;prompt 8]
+      'DiskPrompt' type 1 = []
+      'MediaPackage' type 1 = []
+    [Net]
+      '1' type 2 = [C:\three\]
+      '2' type 2 = [C:\three\]
+      '3' type 2 = [C:\three\]
+      '4' type 2 = [C:\one\]
+      '5' type 2 = [<dir>\]
+      '6' type 2 = [C:\one\]
+      '7' type 2 = [C:\two\]
+      '8' type 2 = [C:\three\]
+      '9' type 2 = [C:\ONE\]
+    [URL]
+      '1' type 2 = [http://one.invalid/]
+      '2' type 2 = [http://two.invalid/]
+      '3' type 2 = [http://one.invalid/]
+clear all network: 0
+registry, network cleared, url used last
+    'LastUsedSource' type 1 = [u;3;http://one.invalid/]
+    'PackageName' type 1 = [a.msi]
+    [Media]
+      '1' type 1 = [DISK1;]
+      '7' type 1 = [LABEL7;prompt 7]
+      '8' type 1 = [LABEL8;prompt 8]
+      'DiskPrompt' type 1 = []
+      'MediaPackage' type 1 = []
+    [Net]
+      '1' type 2 = [C:\three\]
+      '2' type 2 = [C:\three\]
+      '3' type 2 = [C:\three\]
+      '4' type 2 = [C:\one\]
+      '5' type 2 = [<dir>\]
+      '6' type 2 = [C:\one\]
+      '7' type 2 = [C:\two\]
+      '8' type 2 = [C:\three\]
+      '9' type 2 = [C:\ONE\]
+    [URL]
+      '1' type 2 = [http://one.invalid/]
+      '2' type 2 = [http://two.invalid/]
+      '3' type 2 = [http://one.invalid/]
+clear all url: 0
+registry, url cleared too
+    'LastUsedSource' type 1 = [u;3;http://one.invalid/]
+    'PackageName' type 1 = [a.msi]
+    [Media]
+      '1' type 1 = [DISK1;]
+      '7' type 1 = [LABEL7;prompt 7]
+      '8' type 1 = [LABEL8;prompt 8]
+      'DiskPrompt' type 1 = []
+      'MediaPackage' type 1 = []
+    [Net]
+      '1' type 2 = [C:\three\]
+      '2' type 2 = [C:\three\]
+      '3' type 2 = [C:\three\]
+      '4' type 2 = [C:\one\]
+      '5' type 2 = [<dir>\]
+      '6' type 2 = [C:\one\]
+      '7' type 2 = [C:\two\]
+      '8' type 2 = [C:\three\]
+      '9' type 2 = [C:\ONE\]
+    [URL]
+      '1' type 2 = [http://one.invalid/]
+      '2' type 2 = [http://two.invalid/]
+      '3' type 2 = [http://one.invalid/]
+  filled: 0
+  last used one: 0
+registry, last used is one
+    'LastUsedSource' type 1 = [n;13;C:\one\]
+    'PackageName' type 1 = [a.msi]
+    [Media]
+      '1' type 1 = [DISK1;]
+      '7' type 1 = [LABEL7;prompt 7]
+      '8' type 1 = [LABEL8;prompt 8]
+      'DiskPrompt' type 1 = []
+      'MediaPackage' type 1 = []
+    [Net]
+      '1' type 2 = [C:\three\]
+      '10' type 2 = [C:\one\]
+      '11' type 2 = [C:\two\]
+      '12' type 2 = [C:\three\]
+      '13' type 2 = [C:\one\]
+      '2' type 2 = [C:\three\]
+      '3' type 2 = [C:\three\]
+      '4' type 2 = [C:\one\]
+      '5' type 2 = [<dir>\]
+      '6' type 2 = [C:\one\]
+      '7' type 2 = [C:\two\]
+      '8' type 2 = [C:\three\]
+      '9' type 2 = [C:\ONE\]
+    [URL]
+      '1' type 2 = [http://one.invalid/]
+      '2' type 2 = [http://two.invalid/]
+      '3' type 2 = [http://one.invalid/]
+      '4' type 2 = [http://one.invalid/]
+      '5' type 2 = [http://two.invalid/]
+clear two: 0
+registry, two cleared, one used last
+    'LastUsedSource' type 1 = [n;13;C:\one\]
+    'PackageName' type 1 = [a.msi]
+    [Media]
+      '1' type 1 = [DISK1;]
+      '7' type 1 = [LABEL7;prompt 7]
+      '8' type 1 = [LABEL8;prompt 8]
+      'DiskPrompt' type 1 = []
+      'MediaPackage' type 1 = []
+    [Net]
+      '1' type 2 = [C:\three\]
+      '10' type 2 = [C:\one\]
+      '11' type 2 = [C:\two\]
+      '12' type 2 = [C:\three\]
+      '13' type 2 = [C:\one\]
+      '2' type 2 = [C:\three\]
+      '3' type 2 = [C:\three\]
+      '4' type 2 = [C:\one\]
+      '5' type 2 = [<dir>\]
+      '6' type 2 = [C:\one\]
+      '7' type 2 = [C:\two\]
+      '8' type 2 = [C:\three\]
+      '9' type 2 = [C:\ONE\]
+    [URL]
+      '1' type 2 = [http://one.invalid/]
+      '2' type 2 = [http://two.invalid/]
+      '3' type 2 = [http://one.invalid/]
+      '4' type 2 = [http://one.invalid/]
+      '5' type 2 = [http://two.invalid/]
+clear all media: 0
+registry, media cleared, one used last
+    'LastUsedSource' type 1 = [n;13;C:\one\]
+    'PackageName' type 1 = [a.msi]
+    [Media]
+      '1' type 1 = [DISK1;]
+      '7' type 1 = [LABEL7;prompt 7]
+      '8' type 1 = [LABEL8;prompt 8]
+      'DiskPrompt' type 1 = []
+      'MediaPackage' type 1 = []
+    [Net]
+      '1' type 2 = [C:\three\]
+      '10' type 2 = [C:\one\]
+      '11' type 2 = [C:\two\]
+      '12' type 2 = [C:\three\]
+      '13' type 2 = [C:\one\]
+      '2' type 2 = [C:\three\]
+      '3' type 2 = [C:\three\]
+      '4' type 2 = [C:\one\]
+      '5' type 2 = [<dir>\]
+      '6' type 2 = [C:\one\]
+      '7' type 2 = [C:\two\]
+      '8' type 2 = [C:\three\]
+      '9' type 2 = [C:\ONE\]
+    [URL]
+      '1' type 2 = [http://one.invalid/]
+      '2' type 2 = [http://two.invalid/]
+      '3' type 2 = [http://one.invalid/]
+      '4' type 2 = [http://one.invalid/]
+      '5' type 2 = [http://two.invalid/]
+force resolution: 0
+registry, forced
+    'LastUsedSource' type 1 = [n;13;C:\one\]
+    'PackageName' type 1 = [a.msi]
+    [Media]
+      '1' type 1 = [DISK1;]
+      '7' type 1 = [LABEL7;prompt 7]
+      '8' type 1 = [LABEL8;prompt 8]
+      'DiskPrompt' type 1 = []
+      'MediaPackage' type 1 = []
+    [Net]
+      '1' type 2 = [C:\three\]
+      '10' type 2 = [C:\one\]
+      '11' type 2 = [C:\two\]
+      '12' type 2 = [C:\three\]
+      '13' type 2 = [C:\one\]
+      '2' type 2 = [C:\three\]
+      '3' type 2 = [C:\three\]
+      '4' type 2 = [C:\one\]
+      '5' type 2 = [<dir>\]
+      '6' type 2 = [C:\one\]
+      '7' type 2 = [C:\two\]
+      '8' type 2 = [C:\three\]
+      '9' type 2 = [C:\ONE\]
+    [URL]
+      '1' type 2 = [http://one.invalid/]
+      '2' type 2 = [http://two.invalid/]
+      '3' type 2 = [http://one.invalid/]
+      '4' type 2 = [http://one.invalid/]
+      '5' type 2 = [http://two.invalid/]
+  last used three: 0
+registry, forced ex
+    'LastUsedSource' type 1 = [n;14;C:\three\]
+    'PackageName' type 1 = [a.msi]
+    [Media]
+      '1' type 1 = [DISK1;]
+      '7' type 1 = [LABEL7;prompt 7]
+      '8' type 1 = [LABEL8;prompt 8]
+      'DiskPrompt' type 1 = []
+      'MediaPackage' type 1 = []
+    [Net]
+      '1' type 2 = [C:\three\]
+      '10' type 2 = [C:\one\]
+      '11' type 2 = [C:\two\]
+      '12' type 2 = [C:\three\]
+      '13' type 2 = [C:\one\]
+      '14' type 2 = [C:\three\]
+      '2' type 2 = [C:\three\]
+      '3' type 2 = [C:\three\]
+      '4' type 2 = [C:\one\]
+      '5' type 2 = [<dir>\]
+      '6' type 2 = [C:\one\]
+      '7' type 2 = [C:\two\]
+      '8' type 2 = [C:\three\]
+      '9' type 2 = [C:\ONE\]
+    [URL]
+      '1' type 2 = [http://one.invalid/]
+      '2' type 2 = [http://two.invalid/]
+      '3' type 2 = [http://one.invalid/]
+      '4' type 2 = [http://one.invalid/]
+      '5' type 2 = [http://two.invalid/]
+  last used one: 0
+clear ONE: 0
+registry, ONE cleared, it was used last
+    'LastUsedSource' type 1 = [n;15;C:\one\]
+    'PackageName' type 1 = [a.msi]
+    [Media]
+      '1' type 1 = [DISK1;]
+      '7' type 1 = [LABEL7;prompt 7]
+      '8' type 1 = [LABEL8;prompt 8]
+      'DiskPrompt' type 1 = []
+      'MediaPackage' type 1 = []
+    [Net]
+      '1' type 2 = [C:\three\]
+      '10' type 2 = [C:\one\]
+      '11' type 2 = [C:\two\]
+      '12' type 2 = [C:\three\]
+      '13' type 2 = [C:\one\]
+      '14' type 2 = [C:\three\]
+      '15' type 2 = [C:\one\]
+      '2' type 2 = [C:\three\]
+      '3' type 2 = [C:\three\]
+      '4' type 2 = [C:\one\]
+      '5' type 2 = [<dir>\]
+      '6' type 2 = [C:\one\]
+      '7' type 2 = [C:\two\]
+      '8' type 2 = [C:\three\]
+      '9' type 2 = [C:\ONE\]
+    [URL]
+      '1' type 2 = [http://one.invalid/]
+      '2' type 2 = [http://two.invalid/]
+      '3' type 2 = [http://one.invalid/]
+      '4' type 2 = [http://one.invalid/]
+      '5' type 2 = [http://two.invalid/]
+user's name, machine product: clear all 0, force 0
+  filled: 0
+user's name, user product: force 0, clear all 0
+    net: [<dir>\] [C:\one\] [C:\two\] [C:\three\] end 259
+    url: [http://one.invalid/] [http://two.invalid/] end 259
+    media: [1 DISK1;] [7 LABEL7;prompt 7] [8 LABEL8;prompt 8] [0 ;ABEL8] [0 ;ABEL8] end 259
+    LastUsedSource 0 [<dir>\] ;    LastUsedType 0 [n] ;    PackageName 0 [u.msi] ;    MediaPackagePath 0 [] ;    DiskPrompt 0 []
+empty user, machine: clear all 0, force 0
+    net: [C:\three\] [C:\three\] [C:\three\] [C:\one\] [<dir>\] [C:\one\] [C:\two\] [C:\three\] [C:\ONE\] [C:\one\] [C:\two\] [C:\three\] [C:\one\] [C:\three\] [C:\one\] end 259
+    url: [http://one.invalid/] [http://two.invalid/] [http://one.invalid/] [http://one.invalid/] [http://two.invalid/] end 259
+    media: [1 DISK1;] [7 LABEL7;prompt 7] [8 LABEL8;prompt 8] [0 ;ABEL8] [0 ;ABEL8] end 259
+    LastUsedSource 0 [C:\one\] ;    LastUsedType 0 [n] ;    PackageName 0 [a.msi] ;    MediaPackagePath 0 [] ;    DiskPrompt 0 []
+
+== end
+removed 0: 0, state -1
+removed 1: 0, state -1
+removed 2: 0, state -1
+clients after it: 1607
+product unknown again: 0
+done

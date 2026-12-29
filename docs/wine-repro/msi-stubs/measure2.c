@@ -6,6 +6,9 @@
 #define main measure_main
 #include "measure.c"
 #undef main
+#ifndef MEASURE2_MAIN
+#define MEASURE2_MAIN main
+#endif
 
 static void squash(const char *guid, char *out)
 {
@@ -412,7 +415,7 @@ static void measure_more_states(void)
     DeleteFileA("states2.msi");
 }
 
-int main(int argc, char **argv)
+int MEASURE2_MAIN(int argc, char **argv)
 {
     BOOL elevated;
 
