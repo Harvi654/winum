@@ -1,0 +1,458 @@
+msi measure 4, 64 bits
+
+== last error: queries
+ open     -> 1615: 4 fields | null | 2237 (int) | error.msi | '' | ''
+ open      -> 1615: 4 fields | null | 2237 (int) | error.msi |   | ''
+ open    nonsense -> 1615: 4 fields | null | 2237 (int) | error.msi | nonsense | ''
+ open    SELECT -> 1615: 4 fields | null | 2238 (int) | error.msi | SELECT | ''
+ open    SELECT `K` -> 1615: 4 fields | null | 2238 (int) | error.msi | SELECT `K` | ''
+ open    SELECT `K` FROM -> 1615: 4 fields | null | 2227 (int) | error.msi | '' | SELECT `K` FROM
+ open    SELECT `K`, FROM `T` -> 1615: 4 fields | null | 2227 (int) | error.msi | FROM | SELECT `K`, FROM `T`
+ open    SELECT * FROM `T` garbage -> 1615: 4 fields | null | 2237 (int) | error.msi | SELECT * FROM `T` garbage | ''
+ open    SELECT * FROM `T` WHERE -> 1615: 4 fields | null | 2232 (int) | error.msi | '' | SELECT * FROM `T` WHERE
+ open    SELECT * FROM `T` WHERE `K` -> 1615: 4 fields | null | 2236 (int) | error.msi | '' | SELECT * FROM `T` WHERE `K`
+ open    SELECT * FROM `T` WHERE `K` = -> 1615: 4 fields | null | 2232 (int) | error.msi | '' | SELECT * FROM `T` WHERE `K` =
+ open    SELECT * FROM `T` WHERE `K` = 5 -> 1615: 4 fields | null | 2232 (int) | error.msi | 5 (int) | SELECT * FROM `T` WHERE `K` = 5
+ open    SELECT * FROM `T` WHERE `N` = 'a' -> 1615: 4 fields | null | 2232 (int) | error.msi | a | SELECT * FROM `T` WHERE `N` = 'a'
+ open    SELECT * FROM `T` WHERE `Q` = 5 -> 1615: 4 fields | null | 2235 (int) | error.msi | Q | SELECT * FROM `T` WHERE `Q` = 5
+ open    SELECT * FROM `T` WHERE `T`.`Q` = 5 -> 1615: 4 fields | null | 2235 (int) | error.msi | Q | SELECT * FROM `T` WHERE `T`.`Q` = 5
+ open    SELECT * FROM `T` WHERE `X`.`K` = 'a' -> 1615: 4 fields | null | 2228 (int) | error.msi | X | SELECT * FROM `T` WHERE `X`.`K` = 'a'
+ open    SELECT * FROM `T` WHERE `K` = 'a -> 1615: 4 fields | null | 2232 (int) | error.msi | '' | SELECT * FROM `T` WHERE `K` = 'a
+ open    SELECT * FROM `T` WHERE `O` = 'a' -> 1615: 4 fields | null | 2232 (int) | error.msi | a | SELECT * FROM `T` WHERE `O` = 'a'
+ open    SELECT * FROM `T` WHERE (`K` = 'a' -> 1615: 4 fields | null | 2231 (int) | error.msi | SELECT * FROM `T` WHERE (`K` = 'a' | ''
+ open    SELECT * FROM `T` ORDER BY `Q` -> 1615: 4 fields | null | 2235 (int) | error.msi | Q | SELECT * FROM `T` ORDER BY `Q`
+ open    SELECT `Q`, `R` FROM `T` -> 1615: 4 fields | null | 2235 (int) | error.msi | Q | SELECT `Q`, `R` FROM `T`
+ open    SELECT `T`.`Q` FROM `T` -> 1615: 4 fields | null | 2235 (int) | error.msi | Q | SELECT `T`.`Q` FROM `T`
+ open    SELECT `X`.`K` FROM `T` -> 1615: 4 fields | null | 2228 (int) | error.msi | X | SELECT `X`.`K` FROM `T`
+ open    SELECT * FROM `Missing` -> 1615: 4 fields | null | 2228 (int) | error.msi | Missing | SELECT * FROM `Missing`
+ open    SELECT * FROM `T`, `Missing` -> 1615: 4 fields | null | 2228 (int) | error.msi | Missing | SELECT * FROM `T`, `Missing`
+ open    SELECT * FROM `Missing`, `Missing2` -> 1615: 4 fields | null | 2228 (int) | error.msi | Missing | SELECT * FROM `Missing`, `Missing2`
+ open    SELECT * FROM `T`, `T` -> 1615: 4 fields | null | 2230 (int) | error.msi | T | SELECT * FROM `T`, `T`
+ open    SELECT `K` FROM `T`, `U` -> 1615: 4 fields | null | 2235 (int) | error.msi | K | SELECT `K` FROM `T`, `U`
+ execute SELECT * FROM `T`, `U` -> 0: none
+ execute SELECT * FROM `T` WHERE `K` = ? -> 1627: 4 fields | null | 2208 (int) | error.msi | '' | ''
+ open    INSERT INTO `Missing` (`K`) VALUES ('a') -> 1615: 4 fields | null | 2228 (int) | error.msi | Missing | INSERT INTO `Missing` (`K`) VALUES ('a')
+ open    INSERT INTO `T` (`Q`) VALUES ('a') -> 1615: 4 fields | null | 2235 (int) | error.msi | Q | INSERT INTO `T` (`Q`) VALUES ('a')
+ open    INSERT INTO `T` (`K`, `N`) VALUES ('b') -> 1615: 4 fields | null | 2239 (int) | error.msi | INSERT INTO `T` (`K`, `N`) VALUES ('b') | ''
+ open    INSERT INTO `T` (`K`) VALUES ('b', 'c') -> 1615: 4 fields | null | 2239 (int) | error.msi | INSERT INTO `T` (`K`) VALUES ('b', 'c') | ''
+ execute INSERT INTO `T` (`K`) VALUES (NULL) -> 1627: 3 fields | null | 2210 (int) | error.msi | 0 (int)
+ execute INSERT INTO `T` (`N`) VALUES (1) -> 1627: 4 fields | null | 2259 (int) | error.msi | '' | ''
+ execute INSERT INTO `T` (`K`) VALUES ('') -> 1627: 3 fields | null | 2210 (int) | error.msi | 0 (int)
+ execute INSERT INTO `T` (`K`) VALUES (5) -> 0: none
+ execute INSERT INTO `T` (`K`, `N`) VALUES ('b', 'c') -> 0: none
+ execute INSERT INTO `T` (`K`, `N`) VALUES ('b', 99999) -> 1627: 3 fields | null | 2210 (int) | error.msi | 1 (int)
+ execute INSERT INTO `T` (`K`) VALUES ('a') -> 1627: 4 fields | null | 2259 (int) | error.msi | '' | ''
+ execute INSERT INTO `T` (`K`, `R`) VALUES ('long', '123456789') -> 0: none
+ execute INSERT INTO `T` (`K`, `K`) VALUES ('x', 'y') -> 0: none
+ execute INSERT INTO `U` (`K`) VALUES ('a') -> 1627: 4 fields | null | 2259 (int) | error.msi | '' | ''
+ open    INSERT INTO `T` `K` VALUES ('a') -> 1615: 4 fields | null | 2237 (int) | error.msi | INSERT INTO `T` `K` VALUES ('a') | ''
+ open    UPDATE `Missing` SET `K` = 'a' -> 1615: 4 fields | null | 2228 (int) | error.msi | Missing | UPDATE `Missing` SET `K` = 'a'
+ open    UPDATE `T` SET `Q` = 'a' -> 1615: 4 fields | null | 2235 (int) | error.msi | Q | UPDATE `T` SET `Q` = 'a'
+ execute UPDATE `T` SET `K` = 'z' -> 1627: 4 fields | null | 2259 (int) | error.msi | '' | ''
+ execute UPDATE `T` SET `N` = 'z' -> 0: none
+ open    UPDATE `T` SET `N` = 1 WHERE `Q` = 1 -> 1615: 4 fields | null | 2235 (int) | error.msi | Q | UPDATE `T` SET `N` = 1 WHERE `Q` = 1
+ open    UPDATE `T` SET -> 1615: 4 fields | null | 2232 (int) | error.msi | '' | UPDATE `T` SET
+ open    DELETE FROM `Missing` -> 1615: 4 fields | null | 2228 (int) | error.msi | Missing | DELETE FROM `Missing`
+ open    DELETE FROM `T` WHERE `Q` = 1 -> 1615: 4 fields | null | 2235 (int) | error.msi | Q | DELETE FROM `T` WHERE `Q` = 1
+ open    DELETE `T` -> 1615: 4 fields | null | 2238 (int) | error.msi | DELETE `T` | ''
+ open    CREATE TABLE `T` (`K` CHAR(8) NOT NULL PRIMARY KEY `K`) -> 1615: 4 fields | null | 2204 (int) | error.msi | T | CREATE TABLE `T` (`K` CHAR(8) NOT NULL PRIMARY KEY `K`)
+ open    CREATE TABLE `N` (`K` CHAR(8) NOT NULL) -> 1615: 4 fields | null | 2237 (int) | error.msi | CREATE TABLE `N` (`K` CHAR(8) NOT NULL) | ''
+ open    CREATE TABLE `N` (`K` CHAR(8) NOT NULL PRIMARY KEY `Q`) -> 1615: 4 fields | null | 2235 (int) | error.msi | Q | CREATE TABLE `N` (`K` CHAR(8) NOT NULL PRIMARY KEY `Q`)
+ open    CREATE TABLE `N` (`K` FOO NOT NULL PRIMARY KEY `K`) -> 1615: 4 fields | null | 2244 (int) | error.msi | FOO | CREATE TABLE `N` (`K` FOO NOT NULL PRIMARY KEY `K`)
+ open    CREATE TABLE `N` (`K` CHAR(8) NOT NULL, `K` SHORT PRIMARY KEY `K`) -> 1615: 4 fields | null | 2242 (int) | error.msi | K | CREATE TABLE `N` (`K` CHAR(8) NOT NULL, `K` SHORT PRIMARY KEY `K`)
+ open    CREATE TABLE `N` (`K` CHAR(8) NOT NULL PRIMARY KEY `K` -> 1615: 4 fields | null | 2237 (int) | error.msi | CREATE TABLE `N` (`K` CHAR(8) NOT NULL PRIMARY KEY `K` | ''
+ open    CREATE TABLE `N` () -> 1615: 4 fields | null | 2227 (int) | error.msi | ) | CREATE TABLE `N` ()
+ open    CREATE TABLE `N` -> 1615: 4 fields | null | 2237 (int) | error.msi | CREATE TABLE `N` | ''
+ open    CREATE TABLE `_Tables` (`K` CHAR(8) NOT NULL PRIMARY KEY `K`) -> 1615: 4 fields | null | 2204 (int) | error.msi | _Tables | CREATE TABLE `_Tables` (`K` CHAR(8) NOT NULL PRIMARY KEY `K`)
+ open    ALTER TABLE `Missing` HOLD -> 1615: 4 fields | null | 2228 (int) | error.msi | Missing | ALTER TABLE `Missing` HOLD
+ open    ALTER TABLE `T` ADD `K` SHORT -> 1615: 4 fields | null | 2242 (int) | error.msi | K | ALTER TABLE `T` ADD `K` SHORT
+ open    ALTER TABLE `T` ADD `W` FOO -> 1615: 4 fields | null | 2244 (int) | error.msi | FOO | ALTER TABLE `T` ADD `W` FOO
+ open    ALTER TABLE `T` DROP `K` -> 1615: 4 fields | null | 2237 (int) | error.msi | ALTER TABLE `T` DROP `K` | ''
+ execute ALTER TABLE `T` FREE -> 0: none
+ open    DROP TABLE `Missing` -> 1615: 4 fields | null | 2228 (int) | error.msi | Missing | DROP TABLE `Missing`
+ open    DROP TABLE `T` garbage -> 1615: 4 fields | null | 2237 (int) | error.msi | DROP TABLE `T` garbage | ''
+ open    DROP `T` -> 1615: 4 fields | null | 2237 (int) | error.msi | DROP `T` | ''
+ execute INSERT INTO `_Tables` (`Name`) VALUES ('T') -> 1627: 4 fields | null | 2259 (int) | error.msi | '' | ''
+ execute SELECT * FROM `T` -> 0: none
+ with a text as parameter:
+ execute SELECT * FROM `T` WHERE `N` = ? -> 1627: 3 fields | null | 2258 (int) | error.msi | 1 (int)
+ execute SELECT * FROM `T` WHERE `K` = ? AND `N` = ? -> 1627: 4 fields | null | 2208 (int) | error.msi | '' | ''
+ execute INSERT INTO `T` (`N`) VALUES (?) -> 1627: 4 fields | null | 2259 (int) | error.msi | '' | ''
+ execute INSERT INTO `T` (`K`, `N`) VALUES ('p', ?) -> 0: none
+
+== last error: views
+ fetch before execute -> 1627: none
+ column info 7 -> 87: none
+ fetch -> 0: none
+ modify 99 -> 87: none
+ modify without a record -> 6: none
+ insert the same again -> 1627: 4 fields | null | 2259 (int) | error.msi | '' | ''
+ validate new -> 1627: 3 fields | null | 2205 (int) | error.msi | _Validation
+ update with another key -> 1627: 4 fields | null | 2259 (int) | error.msi | '' | ''
+ refresh with another key -> 1627: 4 fields | null | 2259 (int) | error.msi | '' | ''
+ insert a null key -> 1627: 3 fields | null | 2210 (int) | error.msi | 0 (int)
+ fetch at the end -> 259: none
+ execute a closed view -> 6: none
+ open null -> 1615: 4 fields | null | 2237 (int) | error.msi | '' | ''
+ open, bad database -> 6: none
+
+== last error: databases
+ import, no folder -> 161: 2 fields | null | 1314 (int) | no-such-dir
+ import, no file -> 1627: 4 fields | null | 2215 (int) | error.msi | x.idt | ''
+ export, no table -> 1627: 3 fields | null | 2205 (int) | error.msi | Missing
+ export, no folder -> 161: 2 fields | null | 1314 (int) | no-such-dir
+ primary keys, no table -> 1628: none
+ persistent, no table -> 2: none
+ transform, no file -> 110: 3 fields | null | 2203 (int) | no-such.mst | -2147287038 (int)
+ transform, garbage -> 110: 3 fields | null | 2203 (int) | bad.mst | -2147286960 (int)
+ summary -> 0: none
+ summary, wrong type -> 1629: none
+ summary, property 99 -> 1608: none
+ summary, no file -> 1619: 3 fields | null | 2203 (int) | no-such.msi | -2147287038 (int)
+ database, no file -> 110: 3 fields | null | 2203 (int) | no-such.msi | -2147287038 (int)
+ database, no file, transact -> 110: 3 fields | null | 2203 (int) | no-such.msi | -2147287038 (int)
+ database, garbage -> 110: 3 fields | null | 2203 (int) | bad.mst | -2147286960 (int)
+ database, no folder -> 1631: 3 fields | null | 2203 (int) | no-such-dir\x.msi | -2147287037 (int)
+ commit -> 0: none
+
+== last error: records
+ stream, no file -> 161: 3 fields | null | 1101 (int) | no-such.bin | 2 (int)
+ stream, field 9 -> 87: none
+ stream, no folder -> 161: 3 fields | null | 1101 (int) | no-such-dir\x.bin | 3 (int)
+ string, field 9 -> 87: none
+ read, no stream -> 13: none
+ integer, field 9 -> 87: none
+ string, more data -> 234: none
+ product state of x -> 4294967294: none
+ install, no file -> 2: none
+ install garbage -> 1620: none
+ open package, no file -> 2: none
+
+== last error: files to import
+ import garbage -> 1627: 4 fields | null | 2216 (int) | error.msi | bad1.idt | 2 (int)
+ import empty -> 1627: 4 fields | null | 2216 (int) | error.msi | bad2.idt | 2 (int)
+ import a bad type -> 1627: 4 fields | null | 2216 (int) | error.msi | bad3.idt | 2 (int)
+ import text for a number -> 1627: 4 fields | null | 2216 (int) | error.msi | bad4.idt | 4 (int)
+ import a key twice -> 1627: 4 fields | null | 2216 (int) | error.msi | bad5.idt | 5 (int)
+ import a short row -> 1627: 4 fields | null | 2216 (int) | error.msi | bad6.idt | 4 (int)
+ import, unknown key -> 1627: 4 fields | null | 2216 (int) | error.msi | bad7.idt | 3 (int)
+
+== what keeps the error
+ after nothing -> 0: 4 fields | null | 2238 (int) | error.msi | SELECT nonsense | ''
+ after MsiCreateRecord -> 0: 4 fields | null | 2238 (int) | error.msi | SELECT nonsense | ''
+ after MsiRecordSetInteger -> 0: 4 fields | null | 2238 (int) | error.msi | SELECT nonsense | ''
+ after MsiRecordGetInteger -> 1: 4 fields | null | 2238 (int) | error.msi | SELECT nonsense | ''
+ after MsiRecordSetString -> 0: 4 fields | null | 2238 (int) | error.msi | SELECT nonsense | ''
+ after MsiRecordGetFieldCount -> 1: 4 fields | null | 2238 (int) | error.msi | SELECT nonsense | ''
+ after MsiRecordIsNull -> 0: 4 fields | null | 2238 (int) | error.msi | SELECT nonsense | ''
+ after MsiRecordSetStream that fails -> 161: 3 fields | null | 1101 (int) | no-such.bin | 2 (int)
+ after MsiCloseHandle -> 0: 4 fields | null | 2238 (int) | error.msi | SELECT nonsense | ''
+ after MsiCloseHandle of a bad handle -> 6: 4 fields | null | 2238 (int) | error.msi | SELECT nonsense | ''
+ after MsiQueryProductState -> 4294967295: 4 fields | null | 2238 (int) | error.msi | SELECT nonsense | ''
+ after MsiSetInternalUI -> 2: 4 fields | null | 2238 (int) | error.msi | SELECT nonsense | ''
+ after MsiDatabaseIsTablePersistent -> 1: 4 fields | null | 2238 (int) | error.msi | SELECT nonsense | ''
+ after MsiDatabaseGetPrimaryKeys -> 0: 4 fields | null | 2238 (int) | error.msi | SELECT nonsense | ''
+ after MsiDatabaseCommit -> 0: none
+ after MsiGetDatabaseState -> 1: 4 fields | null | 2238 (int) | error.msi | SELECT nonsense | ''
+ after MsiGetSummaryInformation -> 0: none
+ after MsiSummaryInfoGetPropertyCount -> 0: 4 fields | null | 2238 (int) | error.msi | SELECT nonsense | ''
+ after MsiOpenDatabase -> 0: none
+ after MsiDatabaseOpenView of another database -> 0: none
+ after MsiViewGetError -> 4294967293: 4 fields | null | 2238 (int) | error.msi | SELECT nonsense | ''
+ after MsiViewExecute -> 0: none
+ after MsiViewGetColumnInfo -> 0: 4 fields | null | 2238 (int) | error.msi | SELECT nonsense | ''
+ after MsiViewFetch -> 0: 4 fields | null | 2238 (int) | error.msi | SELECT nonsense | ''
+ after MsiViewFetch at the end -> 259: 4 fields | null | 2238 (int) | error.msi | SELECT nonsense | ''
+ after MsiViewClose -> 0: none
+
+== threads and handles
+ read in another thread -> 0: none
+ then here -> 0: 4 fields | null | 2238 (int) | error.msi | SELECT nonsense | ''
+ error of another thread -> 0: none
+ format without buffer: 0
+ format: 0 [1: 2238 2: error.msi 3: SELECT nonsense 4:  ]
+ change it: 0
+ after closing the older record -> 0: 4 fields | null | 2238 (int) | error.msi | SELECT nonsense | ''
+ two errors -> 0: 4 fields | null | 2228 (int) | error.msi | Missing | SELECT * FROM `Missing`
+ second read -> 0: none
+
+== costs of files
+ opened: verify 0; OutOfDiskSpace '' OutOfNoRbDiskSpace '' CostingComplete '' PrimaryVolumePath '' PrimaryVolumeSpaceRequired '' PrimaryVolumeSpaceAvailable '' PrimaryVolumeSpaceRemaining ''
+ InstallValidate: 0
+ CostInitialize: 0
+ FileCost: 0
+ CostFinalize: 0
+  cost of c_s0, state 3: end 1626
+  feature s0: 0 -2147483648
+  cost of c_s1, state 3: end 1626
+  feature s1: 0 -2147483648
+  cost of c_s511, state 3: end 1626
+  feature s511: 0 -2147483648
+  cost of c_s512, state 3: end 1626
+  feature s512: 0 -2147483648
+  cost of c_s513, state 3: end 1626
+  feature s513: 0 -2147483648
+  cost of c_s4096, state 3: end 1626
+  feature s4096: 0 -2147483648
+  cost of c_s4097, state 3: end 1626
+  feature s4097: 0 -2147483648
+  cost of c_three, state 3: end 1626
+  feature three: 0 -2147483648
+  cost of c_source, state 3: end 1626
+  feature source: 0 -2147483648
+  cost of c_both, state 3: end 1626
+  feature both: 0 -2147483648
+  cost of c_max, state 3: end 1626
+  feature max: 0 -2147483648
+  cost of c_max2, state 3: end 1626
+  feature max2: 0 -2147483648
+  cost of c_both, state 4: end 1626
+  cost of c_both, state 2: end 1626
+  cost of c_s1, state 2: end 1626
+  cost of , state 3: end 1626
+  cost of (null), state 3: end 1626
+
+== files that exist
+ CostInitialize: 0
+ FileCost: 0
+ CostFinalize: 0
+  cost of c_same, state 3: end 1626
+  cost of c_grow, state 3: end 1626
+  cost of c_shrink, state 3: end 1626
+ costed: verify 0; OutOfDiskSpace '0' OutOfNoRbDiskSpace '0' CostingComplete '0' PrimaryVolumePath '' PrimaryVolumeSpaceRequired '0' PrimaryVolumeSpaceAvailable other PrimaryVolumeSpaceRemaining other
+
+== reserved
+ CostInitialize: 0
+ FileCost: 0
+ CostFinalize: 0
+  cost of c_a, state 3: end 1626
+  cost of c_a, state 4: end 1626
+
+== nearly all of the free space
+ CostInitialize: 0
+ FileCost: 0
+ CostFinalize: 0
+ InstallValidate: 0
+ OutOfDiskSpace after it: '0'
+
+== too much, 800 GB
+ PROMPTROLLBACKCOST not set
+ CostInitialize: 0
+ FileCost: 0
+ CostFinalize: 0
+ costed: verify 0; OutOfDiskSpace '0' OutOfNoRbDiskSpace '0' CostingComplete '0' PrimaryVolumePath '' PrimaryVolumeSpaceRequired '0' PrimaryVolumeSpaceAvailable other PrimaryVolumeSpaceRemaining other
+ InstallValidate: 1603
+ validated: verify 0x70; OutOfDiskSpace '1' OutOfNoRbDiskSpace '1' CostingComplete '1' PrimaryVolumePath 'C:' PrimaryVolumeSpaceRequired '1677344216' PrimaryVolumeSpaceAvailable as expected PrimaryVolumeSpaceRemaining other
+ InstallValidate -> 0: none
+  cost of c_huge, state 3: [C: 1677344000 0] end 259
+ absent: 0
+ absent: verify 0; OutOfDiskSpace '0' OutOfNoRbDiskSpace '0' CostingComplete '1' PrimaryVolumePath 'C:' PrimaryVolumeSpaceRequired '216' PrimaryVolumeSpaceAvailable as expected PrimaryVolumeSpaceRemaining as expected
+ InstallValidate: 0
+ validated: verify 0; OutOfDiskSpace '0' OutOfNoRbDiskSpace '0' CostingComplete '1' PrimaryVolumePath 'C:' PrimaryVolumeSpaceRequired '216' PrimaryVolumeSpaceAvailable as expected PrimaryVolumeSpaceRemaining as expected
+ local: 0
+ local again: verify 0; OutOfDiskSpace '0' OutOfNoRbDiskSpace '0' CostingComplete '1' PrimaryVolumePath 'C:' PrimaryVolumeSpaceRequired '216' PrimaryVolumeSpaceAvailable as expected PrimaryVolumeSpaceRemaining as expected
+ target path: 0
+ moved: verify 0x70; OutOfDiskSpace '1' OutOfNoRbDiskSpace '1' CostingComplete '1' PrimaryVolumePath 'C:' PrimaryVolumeSpaceRequired '1677344216' PrimaryVolumeSpaceAvailable as expected PrimaryVolumeSpaceRemaining other
+ advertised: 0
+ InstallValidate: 0
+ CostFinalize: 0
+ costed again: verify 0; OutOfDiskSpace '0' OutOfNoRbDiskSpace '0' CostingComplete '1' PrimaryVolumePath 'C:' PrimaryVolumeSpaceRequired '216' PrimaryVolumeSpaceAvailable as expected PrimaryVolumeSpaceRemaining as expected
+ PROMPTROLLBACKCOST P
+ CostInitialize: 0
+ FileCost: 0
+ CostFinalize: 0
+ costed: verify 0; OutOfDiskSpace '0' OutOfNoRbDiskSpace '0' CostingComplete '0' PrimaryVolumePath '' PrimaryVolumeSpaceRequired '0' PrimaryVolumeSpaceAvailable other PrimaryVolumeSpaceRemaining other
+ InstallValidate: 1603
+ validated: verify 0x70; OutOfDiskSpace '1' OutOfNoRbDiskSpace '1' CostingComplete '1' PrimaryVolumePath 'C:' PrimaryVolumeSpaceRequired '1677344216' PrimaryVolumeSpaceAvailable as expected PrimaryVolumeSpaceRemaining other
+ InstallValidate -> 0: none
+ PROMPTROLLBACKCOST D
+ CostInitialize: 0
+ FileCost: 0
+ CostFinalize: 0
+ costed: verify 0; OutOfDiskSpace '0' OutOfNoRbDiskSpace '0' CostingComplete '0' PrimaryVolumePath '' PrimaryVolumeSpaceRequired '0' PrimaryVolumeSpaceAvailable other PrimaryVolumeSpaceRemaining other
+ InstallValidate: 1603
+ validated: verify 0x70; OutOfDiskSpace '1' OutOfNoRbDiskSpace '1' CostingComplete '1' PrimaryVolumePath 'C:' PrimaryVolumeSpaceRequired '1677344216' PrimaryVolumeSpaceAvailable as expected PrimaryVolumeSpaceRemaining other
+ InstallValidate -> 0: none
+ PROMPTROLLBACKCOST F
+ CostInitialize: 0
+ FileCost: 0
+ CostFinalize: 0
+ costed: verify 0; OutOfDiskSpace '0' OutOfNoRbDiskSpace '0' CostingComplete '0' PrimaryVolumePath '' PrimaryVolumeSpaceRequired '0' PrimaryVolumeSpaceAvailable other PrimaryVolumeSpaceRemaining other
+ InstallValidate: 1603
+ validated: verify 0x70; OutOfDiskSpace '1' OutOfNoRbDiskSpace '1' CostingComplete '1' PrimaryVolumePath 'C:' PrimaryVolumeSpaceRequired '1677344216' PrimaryVolumeSpaceAvailable as expected PrimaryVolumeSpaceRemaining other
+ InstallValidate -> 0: none
+
+== a drive that does not exist
+ CostInitialize: 0
+ FileCost: 0
+ CostFinalize: 1603
+ InstallValidate: 0
+
+== messages
+ answer 0
+   message 0xc000000
+   message 0x7000005 4 fields | {{Disk full: }}Out of disk space -- Volume: '[2]'; required space: [3] KB; available space: [4] KB.  Free some disk space and retry. | 1601 (int) | C: | 838,672,136 | <free> -> 0
+   message 0xd000000
+ install: 1603, asked 1 times
+ answer 1
+   message 0xc000000
+   message 0x7000005 4 fields | {{Disk full: }}Out of disk space -- Volume: '[2]'; required space: [3] KB; available space: [4] KB.  Free some disk space and retry. | 1601 (int) | C: | 838,672,136 | <free> -> 1
+   message 0xd000000
+ install: 1603, asked 1 times
+ answer 2
+   message 0xc000000
+   message 0x7000005 4 fields | {{Disk full: }}Out of disk space -- Volume: '[2]'; required space: [3] KB; available space: [4] KB.  Free some disk space and retry. | 1601 (int) | C: | 838,672,136 | <free> -> 2
+   message 0x3000104 1 fields | Are you sure you want to cancel? | 1602 (int)
+   message 0xd000000
+ install: 1602, asked 1 times
+ answer 3
+   message 0xc000000
+   message 0x7000005 4 fields | {{Disk full: }}Out of disk space -- Volume: '[2]'; required space: [3] KB; available space: [4] KB.  Free some disk space and retry. | 1601 (int) | C: | 838,672,136 | <free> -> 3
+   message 0x3000104 1 fields | Are you sure you want to cancel? | 1602 (int)
+   message 0xd000000
+ install: 1602, asked 1 times
+ answer 4
+   message 0xc000000
+   message 0x7000005 4 fields | {{Disk full: }}Out of disk space -- Volume: '[2]'; required space: [3] KB; available space: [4] KB.  Free some disk space and retry. | 1601 (int) | C: | 838,672,136 | <free> -> 4
+   message 0x7000005 4 fields | {{Disk full: }}Out of disk space -- Volume: '[2]'; required space: [3] KB; available space: [4] KB.  Free some disk space and retry. | 1601 (int) | C: | 838,672,136 | <free> -> 4
+   message 0x7000005 4 fields | {{Disk full: }}Out of disk space -- Volume: '[2]'; required space: [3] KB; available space: [4] KB.  Free some disk space and retry. | 1601 (int) | C: | 838,672,136 | <free> -> 4
+   message 0x7000005 4 fields | {{Disk full: }}Out of disk space -- Volume: '[2]'; required space: [3] KB; available space: [4] KB.  Free some disk space and retry. | 1601 (int) | C: | 838,672,136 | <free>
+   message 0x3000104 1 fields | Are you sure you want to cancel? | 1602 (int)
+   message 0xd000000
+ install: 1602, asked 4 times
+ answer 5
+   message 0xc000000
+   message 0x7000005 4 fields | {{Disk full: }}Out of disk space -- Volume: '[2]'; required space: [3] KB; available space: [4] KB.  Free some disk space and retry. | 1601 (int) | C: | 838,672,136 | <free> -> 5
+   message 0x1000000 3 fields | The installer has encountered an unexpected error installing this package. This may indicate a problem with this package. The error code is [1]. {{The arguments are: [2], [3], [4]}} | 2602 (int) | File | huge9
+   message 0xd000000
+ install: 1603, asked 1 times
+ answer -1
+   message 0xc000000
+   message 0x7000005 4 fields | {{Disk full: }}Out of disk space -- Volume: '[2]'; required space: [3] KB; available space: [4] KB.  Free some disk space and retry. | 1601 (int) | C: | 838,672,136 | <free> -> -1
+   message 0xd000000
+ install: 1603, asked 1 times
+ only the small feature, whose file is missing: 1603
+
+== costs after InstallValidate
+ CostInitialize: 0
+ FileCost: 0
+ CostFinalize: 0
+ InstallValidate: 0
+  cost of c_s0, state 3: [C: 0 0] end 259
+  cost of c_s0, state 4: [C: 0 0] end 259
+  cost of c_s0, state 2: [C: 0 0] end 259
+  feature s0: 0 0; 0 0; 0 0; 87 -1;
+  cost of c_s1, state 3: [C: 8 0] end 259
+  cost of c_s1, state 4: [C: 0 0] end 259
+  cost of c_s1, state 2: [C: 0 0] end 259
+  feature s1: 0 8; 0 0; 0 0; 87 -1;
+  cost of c_s4096, state 3: [C: 8 0] end 259
+  cost of c_s4096, state 4: [C: 0 0] end 259
+  cost of c_s4096, state 2: [C: 0 0] end 259
+  feature s4096: 0 8; 0 0; 0 0; 87 -1;
+  cost of c_s4097, state 3: [C: 16 0] end 259
+  cost of c_s4097, state 4: [C: 0 0] end 259
+  cost of c_s4097, state 2: [C: 0 0] end 259
+  feature s4097: 0 16; 0 0; 0 0; 87 -1;
+  cost of c_three, state 3: [C: 24 0] end 259
+  cost of c_three, state 4: [C: 0 0] end 259
+  cost of c_three, state 2: [C: 0 0] end 259
+  feature three: 0 24; 0 0; 0 0; 87 -1;
+  cost of c_source, state 3: [C: 16 0] end 259
+  cost of c_source, state 4: [C: 0 0] end 259
+  cost of c_source, state 2: [C: 0 0] end 259
+  feature source: 0 16; 0 0; 0 0; 87 -1;
+  cost of c_both, state 3: [C: 16 0] end 259
+  cost of c_both, state 4: [C: 0 0] end 259
+  cost of c_both, state 2: [C: 0 0] end 259
+  feature both: 0 16; 0 0; 0 0; 87 -1;
+  cost of c_max, state 3: [C: 4194304 0] end 259
+  cost of c_max, state 4: [C: 0 0] end 259
+  cost of c_max, state 2: [C: 0 0] end 259
+  feature max: 0 4194304; 0 0; 0 0; 87 -1;
+  cost of c_max2, state 3: [C: 8388608 0] end 259
+  cost of c_max2, state 4: [C: 0 0] end 259
+  cost of c_max2, state 2: [C: 0 0] end 259
+  feature max2: 0 8388608; 0 0; 0 0; 87 -1;
+  cost of c_same, state 3: [C: 0 16] end 259
+  cost of c_same, state 4: [C: 0 0] end 259
+  cost of c_same, state 2: [C: -16 16] end 259
+  feature same: 0 0; 0 0; 0 -16; 87 -1;
+  cost of c_grow, state 3: [C: 88 16] end 259
+  cost of c_grow, state 4: [C: 0 0] end 259
+  cost of c_grow, state 2: [C: -16 16] end 259
+  feature grow: 0 88; 0 0; 0 -16; 87 -1;
+  cost of c_shrink, state 3: [C: -96 104] end 259
+  cost of c_shrink, state 4: [C: 0 0] end 259
+  cost of c_shrink, state 2: [C: -104 104] end 259
+  feature shrink: 0 -96; 0 0; 0 -104; 87 -1;
+  cost of c_a, state 3: [C: 8 0] end 259
+  cost of c_a, state 4: [C: 0 0] end 259
+  cost of c_a, state 2: [C: 0 0] end 259
+  feature a: 0 8; 0 0; 0 0; 87 -1;
+  cost of c_off, state 3: [C: 0 0] end 259
+  cost of c_off, state 4: [C: 0 0] end 259
+  cost of c_off, state 2: [C: 0 0] end 259
+  feature off: 0 0; 0 0; 0 0; 87 -1;
+  cost of , state 3: [C: 0 some] end 259
+ validated: verify 0; OutOfDiskSpace '0' OutOfNoRbDiskSpace '0' CostingComplete '1' PrimaryVolumePath 'C:' PrimaryVolumeSpaceRequired '12583088' PrimaryVolumeSpaceAvailable as expected PrimaryVolumeSpaceRemaining as expected
+ CostInitialize: 1603
+ FileCost: 0
+ CostFinalize: 0
+ InstallValidate: 0
+  cost of c_grow, state 3: end 1626
+ a second time: verify 0; OutOfDiskSpace '0' OutOfNoRbDiskSpace '0' CostingComplete '0' PrimaryVolumePath 'C:' PrimaryVolumeSpaceRequired '12583088' PrimaryVolumeSpaceAvailable as expected PrimaryVolumeSpaceRemaining as expected
+
+== too much, details
+ CostInitialize: 0
+ FileCost: 0
+ CostFinalize: 0
+ InstallValidate: 1603
+ remaining: positive
+ small absent: verify 0x70; OutOfDiskSpace '1' OutOfNoRbDiskSpace '1' CostingComplete '1' PrimaryVolumePath 'C:' PrimaryVolumeSpaceRequired '1677344208' PrimaryVolumeSpaceAvailable as expected PrimaryVolumeSpaceRemaining other
+ both absent: verify 0; OutOfDiskSpace '0' OutOfNoRbDiskSpace '0' CostingComplete '1' PrimaryVolumePath 'C:' PrimaryVolumeSpaceRequired '80' PrimaryVolumeSpaceAvailable as expected PrimaryVolumeSpaceRemaining as expected
+ small local: verify 0; OutOfDiskSpace '0' OutOfNoRbDiskSpace '0' CostingComplete '1' PrimaryVolumePath 'C:' PrimaryVolumeSpaceRequired '216' PrimaryVolumeSpaceAvailable as expected PrimaryVolumeSpaceRemaining as expected
+ both local: verify 0x70; OutOfDiskSpace '1' OutOfNoRbDiskSpace '1' CostingComplete '1' PrimaryVolumePath 'C:' PrimaryVolumeSpaceRequired '1677344216' PrimaryVolumeSpaceAvailable as expected PrimaryVolumeSpaceRemaining other
+ InstallValidate: 1603
+ validated: verify 0x70; OutOfDiskSpace '1' OutOfNoRbDiskSpace '1' CostingComplete '1' PrimaryVolumePath 'C:' PrimaryVolumeSpaceRequired '1677344216' PrimaryVolumeSpaceAvailable as expected PrimaryVolumeSpaceRemaining other
+ level 0: 0
+ level 0: verify 0x70; OutOfDiskSpace '1' OutOfNoRbDiskSpace '1' CostingComplete '1' PrimaryVolumePath 'C:' PrimaryVolumeSpaceRequired '1677344216' PrimaryVolumeSpaceAvailable as expected PrimaryVolumeSpaceRemaining other
+
+== the message as text
+   message 0x7000005 Out of disk space -- Volume: 'C:'; required space: 838,672,136 KB; available space: <free> KB.  Free some disk space and retry.
+ install: 1602
+
+== last error: more
+ after MsiRecordSetStream that works -> 0: none
+ after MsiRecordSetString that fails -> 87: 4 fields | null | 2238 (int) | error.msi | SELECT nonsense | ''
+ after MsiCreateRecord that fails -> 1: 4 fields | null | 2238 (int) | error.msi | SELECT nonsense | ''
+ after MsiViewModify that works -> 0: none
+ after MsiViewModify with 99 -> 87: 4 fields | null | 2238 (int) | error.msi | SELECT nonsense | ''
+ after MsiViewGetColumnInfo that fails -> 87: 4 fields | null | 2238 (int) | error.msi | SELECT nonsense | ''
+ after MsiDatabaseImport -> 0: none
+ after MsiDatabaseExport -> 0: none
+ after MsiDatabaseGetPrimaryKeys that fails -> 1628: 4 fields | null | 2238 (int) | error.msi | SELECT nonsense | ''
+ after MsiDatabaseIsTablePersistent that fails -> 2: 4 fields | null | 2238 (int) | error.msi | SELECT nonsense | ''
+ after MsiInstallProduct that fails -> 2: 4 fields | null | 2238 (int) | error.msi | SELECT nonsense | ''
+ after MsiEvaluateCondition -> 3: 4 fields | null | 2238 (int) | error.msi | SELECT nonsense | ''
+ after MsiDatabaseOpenView, bad handle -> 6: 4 fields | null | 2238 (int) | error.msi | SELECT nonsense | ''
+ after MsiViewExecute, bad handle -> 6: 4 fields | null | 2238 (int) | error.msi | SELECT nonsense | ''
+ after MsiViewClose, bad handle -> 6: 4 fields | null | 2238 (int) | error.msi | SELECT nonsense | ''
+ after MsiDatabaseCommit, bad handle -> 6: 4 fields | null | 2238 (int) | error.msi | SELECT nonsense | ''
+
+== the name of the database
+ create: 0
+ full path -> 1615: 4 fields | null | 2238 (int) | <dir>\name.msi | SELECT nonsense | ''
+ open: 0
+ read only -> 1615: 4 fields | null | 2238 (int) | <dir>\name.msi | SELECT nonsense | ''
+ create a table, read only -> 0: none
+ commit, read only -> 0: none
+ summary, read only -> 0: none
+ open a folder -> 110: 3 fields | null | 2203 (int) | folder | -2147287035 (int)
+ open direct -> 0: none
+ relative path -> 1615: 4 fields | null | 2238 (int) | folder\..\name.msi | SELECT nonsense | ''
+
+== merge
+ conflict, no table for it -> 1627: 3 fields | null | 2268 (int) | error.msi | 1 (int)
+ conflict -> 1627: 3 fields | null | 2268 (int) | error.msi | 1 (int)
+done
