@@ -509,6 +509,10 @@ static void test_last_error_queries(void)
     check_last_error(r, ERROR_SUCCESS, "");
     set_error();
     r = MsiViewModify(view, 99, 0);
+    ok(r == ERROR_INVALID_PARAMETER, "got %u\n", r);
+    r = MsiViewModify(0, 99, 0);
+    ok(r == ERROR_INVALID_PARAMETER, "got %u\n", r);
+    r = MsiViewModify(view, MSIMODIFY_INSERT, 0);
     ok(r == ERROR_INVALID_HANDLE, "got %u\n", r);
     r = MsiViewFetch(view, &record);
     check_last_error(r, ERROR_SUCCESS, "2238|#|SELECT nonsense|");
@@ -574,8 +578,7 @@ static void test_last_error_files(void)
     }
     files[] =
     {
-        {"garbage.idt", "garbage", "2216|#|garbage.idt|2"},
-        {"empty.idt", "", "2216|#|empty.idt|2"},
+        /* Windows can crash with an empty file and one without lines */
         {"type.idt", "A\tB\r\ns72\tz9\r\nI\tA\r\nx\ty\r\n", "2216|#|type.idt|2"},
         {"number.idt", "A\tB\r\ns72\ti2\r\nI\tA\r\nx\ty\r\n", "2216|#|number.idt|4"},
         {"twice.idt", "A\tB\r\ns72\ti2\r\nJ\tA\r\nx\t1\r\nx\t2\r\n", "2216|#|twice.idt|5"},
