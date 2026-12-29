@@ -421,6 +421,7 @@ static void create_disk_package(const char *name, const struct part *parts, UINT
     UINT i, seq = 1;
     int j;
 
+    if (!db) return;
     run(db, "INSERT INTO `Property` (`Property`, `Value`) VALUES ('PRIMARYFOLDER', 'TARGETDIR')");
     for (i = 0; i < count; i++)
     {
@@ -711,8 +712,7 @@ static void measure_costs(void)
         "UPDATE `Component` SET `Condition` = '0' WHERE `Component` = 'c_off'", NULL};
     static const INSTALLSTATE states[] = {INSTALLSTATE_LOCAL, INSTALLSTATE_SOURCE, INSTALLSTATE_ABSENT, INSTALLSTATE_ADVERTISED};
     MSIHANDLE package;
-    char name[64], value[64];
-    DWORD size;
+    char name[64];
     UINT i, j, r;
     int cost;
 
@@ -746,9 +746,20 @@ static void measure_costs(void)
     }
     DeleteFileA("target\\same0"); DeleteFileA("target\\grow0"); DeleteFileA("target\\shrink0");
 
+    DeleteFileA("disk.msi"); RemoveDirectoryA("target");
+}
+
+static void measure_details(void)
+{
+    MSIHANDLE package;
+    char value[64];
+    DWORD size;
+    UINT r;
+
+    CreateDirectoryA("target", NULL);
     printf("\n== too much, details\n");
-    create_disk_package("disk.msi", big, 2, NULL);
-    if ((package = open_package("disk.msi", NULL)))
+    create_disk_package("big.msi", big, 2, NULL);
+    if ((package = open_package("big.msi", NULL)))
     {
         cost_all(package); act(package, "InstallValidate");
         size = sizeof(value); value[0] = 0; MsiGetPropertyA(package, "PrimaryVolumeSpaceRemaining", value, &size);
@@ -761,7 +772,7 @@ static void measure_costs(void)
         r = MsiSetInstallLevel(package, 0); printf(" level 0: %u\n", r); state(package, "level 0");
         MsiCloseHandle(package);
     }
-    DeleteFileA("disk.msi"); RemoveDirectoryA("target");
+    DeleteFileA("big.msi"); RemoveDirectoryA("target");
 }
 
 static INT CALLBACK text_handler(void *context, UINT type, const char *message)
@@ -778,12 +789,12 @@ static void measure_text(void)
 
     printf("\n== the message as text\n");
     CreateDirectoryA("target", NULL);
-    create_disk_package("disk.msi", big, 2, NULL);
+    create_disk_package("big2.msi", big, 2, NULL);
     MsiSetExternalUIA(text_handler, 0x7fffffff, NULL);
     sprintf(path, "TARGETDIR=\"%s\\target\"", dir);
-    r = MsiInstallProductA("disk.msi", path); printf(" install: %u\n", r);
+    r = MsiInstallProductA("big2.msi", path); printf(" install: %u\n", r);
     MsiSetExternalUIA(NULL, 0, NULL);
-    DeleteFileA("disk.msi"); RemoveDirectoryA("target");
+    DeleteFileA("big2.msi"); RemoveDirectoryA("target");
 }
 
 static void measure_more_errors(void)
@@ -852,7 +863,7 @@ static const struct { void (*measure)(void); BOOL database; } parts[] =
 {
     {measure_queries, TRUE}, {measure_views, TRUE}, {measure_databases, TRUE}, {measure_records, TRUE}, {measure_imports, TRUE},
     {measure_keeping, TRUE}, {measure_threads, TRUE}, {measure_disk}, {measure_space}, {measure_messages},
-    {measure_costs}, {measure_text}, {measure_more_errors, TRUE},
+    {measure_costs}, {measure_details}, {measure_text}, {measure_more_errors, TRUE},
 };
 
 /* a part that crashes must not take the others with it */
