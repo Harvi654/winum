@@ -64,6 +64,7 @@ static void ok_check(int condition, const char *format, ...)
 #define win_skip skip
 /* what an earlier Windows does, or what Wine does not copy on purpose */
 #define broken(condition) (!is_wine() && (condition))
+#define trace(...) (printf("  "), printf(__VA_ARGS__))
 /* Windows has to pass these too, Wine does not yet */
 #define todo_wine if (!is_wine())
 #define winetest_push_context(...) snprintf(where, sizeof(where), __VA_ARGS__)
@@ -110,6 +111,40 @@ static void write_file(const char *name, const char *data, int size)
     CloseHandle(file);
 }
 
+/* Two builds that must fail, to show that the test of the last error sees it: the record that nobody gets
+ * (-DCONTROL=1), and the record that both threads get (-DCONTROL=2). */
+#ifdef CONTROL
+static DWORD main_thread;
+static BOOL other_has_read;
+
+static MSIHANDLE control_last_error(void)
+{
+    MSIHANDLE record = MsiGetLastErrorRecord();
+    static int given;
+
+    if (GetCurrentThreadId() == main_thread)
+    {
+        if (!other_has_read) return record;
+        other_has_read = FALSE;
+    }
+    else
+    {
+        if (other_has_read) return record;
+        other_has_read = TRUE;
+        given = 0;
+    }
+    if (CONTROL == 1) { MsiCloseHandle(record); return 0; }
+    if (record || given++ > 1) return record;
+    record = MsiCreateRecord(4);
+    MsiRecordSetInteger(record, 1, 2238);
+    MsiRecordSetStringA(record, 2, "error.msi");
+    MsiRecordSetStringA(record, 3, "SELECT nonsense");
+    MsiRecordSetStringA(record, 4, "");
+    return record;
+}
+#define MsiGetLastErrorRecord control_last_error
+#endif
+
 #include "test-body.h"
 
 int main(int argc, char *argv[])
@@ -129,6 +164,10 @@ int main(int argc, char *argv[])
     };
     unsigned int i, before, before_checks;
 
+#ifdef CONTROL
+    main_thread = GetCurrentThreadId();
+    printf("control %u, a failure is expected in msi-last-error-record, queries\n", CONTROL);
+#endif
     verbose = argc > 1;
     setvbuf(stdout, NULL, _IONBF, 0);
     printf("msi tests, %u bits\n", (unsigned int)sizeof(void *) * 8);

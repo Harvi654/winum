@@ -3,6 +3,10 @@
  * followed to its contents. With an argument it only looks at a folder that is there, for a prefix from before the
  * update: aliases.exe <folder>. The names are for Wine; on Windows only the first part has a meaning.
  *
+ *   aliases.exe same           two files that had the same short name before the patch, in both orders of creation
+ *   aliases.exe same <folder>  only looks at such a folder. Run it with the Wine from before and with the patched one:
+ *                              the former name has to lead to the same file.
+ *
  * Original code, AI-assisted (Claude). LGPL-2.1-or-later.
  */
 #include <windows.h>
@@ -111,8 +115,78 @@ static void clean(void)
     for (i = 0; i < 2; i++) { sprintf(path, "%s\\%s", dir, files[i].name); DeleteFileA(path); }
 }
 
+/* No present name is meant, so nothing says which file it was. Earlier versions opened the first one in the order of
+ * the folder, and every function has to agree on it. */
+static const char *const same[] = {"test-library-95.dll", "test-library-10260.dll"};
+
+static void look_same(void)
+{
+    static const char former[] = "TEST~ZOE.DLL";
+    char path[MAX_PATH], name[MAX_PATH], text[100], opened[8];
+    int i;
+
+    for (i = 0; i < 2; i++)
+    {
+        sprintf(path, "%s\\%s", dir, same[i]);
+        GetShortPathNameA(path, name, sizeof(name));
+        sprintf(text, "%s, short name %s", same[i], strrchr(name, '\\') + 1);
+        check(text, contents(strrchr(name, '\\') + 1), i ? "D" : "C");
+    }
+    if (!GetProcAddress(GetModuleHandleA("ntdll.dll"), "wine_get_version")) return;
+    strcpy(opened, contents(former));
+    printf("  former short name %s opens              %s\n", former, opened);
+    if (*opened != 'C' && *opened != 'D') { failures++; return; }
+    check("  found by it", found_name(former), same[*opened == 'D']);
+    check("  long name of it", long_name(former), same[*opened == 'D']);
+}
+
+static void create_file(const char *name, const char *text)
+{
+    char path[MAX_PATH];
+    HANDLE file;
+    DWORD size;
+
+    sprintf(path, "%s\\%s", dir, name);
+    file = CreateFileA(path, GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, 0, NULL);
+    WriteFile(file, text, 1, &size, NULL);
+    CloseHandle(file);
+}
+
+static void test_same(void)
+{
+    char path[MAX_PATH];
+    int i, turn;
+
+    for (turn = 0; turn < 2; turn++)
+    {
+        printf("two files with one former name, %s first\n", same[turn]);
+        create_file(same[turn], turn ? "D" : "C");
+        create_file(same[!turn], turn ? "C" : "D");
+        look_same();
+        for (i = 0; i < 2; i++) { sprintf(path, "%s\\%s", dir, same[i]); DeleteFileA(path); }
+    }
+}
+
 int main(int argc, char *argv[])
 {
+    if (argc > 2 && !strcmp(argv[1], "same"))
+    {
+        strcpy(dir, argv[2]);
+        printf("a folder from before, two files with one former name\n");
+        look_same();
+        printf("%d failures\n", failures);
+        return failures;
+    }
+    if (argc > 1 && !strcmp(argv[1], "same"))
+    {
+        GetCurrentDirectoryA(sizeof(dir), dir);
+        strcat(dir, "\\same");
+        CreateDirectoryA(dir, NULL);
+        test_same();
+        RemoveDirectoryA(dir);
+        printf("%d failures\n", failures);
+        return failures;
+    }
     if (argc > 1)
     {
         strcpy(dir, argv[1]);

@@ -306,9 +306,7 @@ static void check_queries(MSIHANDLE db, MSIHANDLE record, const struct query *qu
 
 static DWORD WINAPI last_error_thread(void *arg)
 {
-    MSIHANDLE record = MsiGetLastErrorRecord();
-    ok(!record || broken(!!record) /* before Windows 11 */, "got the error of another thread\n");
-    MsiCloseHandle(record);
+    strcpy(arg, last_error(NULL));
     return 0;
 }
 
@@ -499,8 +497,10 @@ static void test_last_error_queries(void)
     };
     MSIHANDLE db, db2, view, record, copy;
     unsigned int i, r;
+    static const char nonsense[] = "2238|#|SELECT nonsense|";
+    const char *error;
     HANDLE thread;
-    char value[32];
+    char value[32], other[1024];
     DWORD size;
 
     while ((record = MsiGetLastErrorRecord())) MsiCloseHandle(record);
@@ -592,19 +592,24 @@ static void test_last_error_queries(void)
     r = MsiDatabaseCommit(0);
     check_last_error(r, ERROR_INVALID_HANDLE, "2238|#|SELECT nonsense|");
 
-    /* it belongs to the thread, before Windows 11 to the process, and the record to the caller */
+    /* it belongs to the thread, before Windows 11 to the process. Exactly one of both threads gets it, once: last_error
+     * checks that a second read returns nothing. */
     set_error();
-    thread = CreateThread(NULL, 0, last_error_thread, NULL, 0, NULL);
-    WaitForSingleObject(thread, 10000);
+    strcpy(other, "not run");
+    thread = CreateThread(NULL, 0, last_error_thread, other, 0, NULL);
+    ok(!!thread, "got error %lu\n", GetLastError());
+    r = WaitForSingleObject(thread, 10000);
+    ok(r == WAIT_OBJECT_0, "got %u\n", r);
     CloseHandle(thread);
-    record = MsiGetLastErrorRecord();
-    ok(record || broken(!record) /* before Windows 11 */, "the error is gone\n");
+    error = last_error(NULL);
+    ok((!*other && !strcmp(error, nonsense)) || broken(!strcmp(other, nonsense) && !*error) /* before Windows 11 */,
+       "the other thread got '%s', this one '%s'\n", other, error);
+    trace("the last error belongs to the %s\n", *error ? "thread" : "process");
+
+    /* and the record to the caller */
     set_error();
-    if (!record)
-    {
-        record = MsiGetLastErrorRecord();
-        set_error();
-    }
+    record = MsiGetLastErrorRecord();
+    set_error();
     r = MsiRecordSetStringA(record, 2, "changed");
     ok(r == ERROR_SUCCESS, "got %u\n", r);
     copy = MsiGetLastErrorRecord();
@@ -755,6 +760,7 @@ static void test_last_error_files(void)
     ok(r == ERROR_OPEN_FAILED, "got %u\n", r);
     error = last_error(NULL);
     ok(!*error || broken(!strcmp(error, "2219|#||")) /* before Windows 11 */, "got %s\n", error);
+    trace("a database that is opened as a patch leaves %s\n", *error ? error : "no error");
     DeleteFileA("other.msi");
     DeleteFileA("error.msi");
 }
