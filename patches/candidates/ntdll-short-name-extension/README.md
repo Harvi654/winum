@@ -14,9 +14,14 @@ In Wine the two short names have different letters. Full record: `docs/wine-repr
 - Longer or invalid ones stay in it: `.htm` and `.html` would otherwise get the same short name.
 - **A short name of the former kind still opens its file.** Installed programs have such paths in the registry, and a prefix must survive the
   update. Names without an extension, `Program Files` for example, do not change at all.
+- **v2, after a review (2026-12-29):** the former name of one file can be the present name of another. The present names win, a former name counts only
+  when no file has it as its present one. `FindFirstFile` and `GetLongPathName` know the former names too.
+  See `docs/wine-repro/msi-stubs/review-2026-12-29.md`, point 01.
 
 ## What a review should look at
 
+- A path stored before the update that is now the present name of another file opens that other file. This cannot be avoided when former names are
+  accepted. The hash has 15 bits, so two files can have the same present name, as in vanilla Wine.
 - Whether the former names should be accepted, and for how long. It costs a second hash for each long name in a folder, only when a name
   with `~` in the fifth place is looked for.
 - Programs that compare a stored short path with a new one, as text, will see a difference for files with an extension.
@@ -26,23 +31,28 @@ In Wine the two short names have different letters. Full record: `docs/wine-repr
 | Check | winum-11.23-2 | with the patch |
 | --- | --- | --- |
 | `test_short_name_extension` in `dlls/kernel32/tests/path.c`, x86_64 and i386 | 6 failures | **0** |
-| our package that registers a library by its short path | fails | **installs** |
+| `test_short_name_files`, the same suite, x86_64 and i386 | - (2 failures with v1) | **0** |
+| `docs/wine-repro/ntdll-short-names/aliases.c` | - (12 failures with v1) | **0** |
+| our package that registers a library by its short path | fails | **installs** (repeated with v2) |
 | a former short name (`A_LO~KL4.DLL`) with the patched Wine | - | **opens the file** |
 | a new short name (`A_LO~3T3.DLL`) with the Wine before the patch | not found | - |
 
-The last two rows were checked by hand in one prefix, there is no Wine test for them. The last one means: a prefix that stored new short
+The last two rows were checked with v1 by hand in one prefix, there is no Wine test for them. The last one means: a prefix that stored new short
 paths and goes back to an older Wine does not find those files.
 
 **L2:** kernel32 `path`, `file` (both architectures), `module`, `volume`, ntdll `directory`, `file` (x86_64), and the msi suites: no new failures.
 
 **Windows:** `LONGNA~1.DLL` and `LONGNA~1.TLB`, `~1` and `~2` for `.htm` and `.html`, measured with a program of our own on
-2026-12-28. The new test passes on Windows 11 (online clone, 10.0.26300.10251, 2026-12-29): 48 checks, 0 failures, 64 and 32 bits.
+2026-12-28. The first test passes on Windows 11 (online clone, 10.0.26300.10251, 2026-12-29): 48 checks, 0 failures, 64 and 32 bits. `aliases.c` does
+what the second one does and has 0 failures there, 64 and 32 bits.
+
+**L1**, offline Windows 10 (10.0.19045.6466, maintainer, 2026-12-29): `test_short_name_extension`, 48 checks, 0 failures, both architectures. The second test
+is not run there yet.
 
 ## Open
 
 - **Cross review** by a second assistant.
-- **L1 on offline Windows 10.** Not run. Development may measure in a separate online clone of Windows 11 (maintainer, 2026-12-29); such
-  results are marked as that and do not count as L1.
+- **L1 of the second test** on offline Windows 10.
 - **L0 in CI.** Here only the changed libraries were built, x86_64 and i386. The patches apply to the official source with the series
   before them, `--fuzz=0`.
 - **L4:** Marketplace in the SOLIDWORKS Installation Manager; Inventor and AutoCAD in an existing prefix, because `ntdll` is shared.

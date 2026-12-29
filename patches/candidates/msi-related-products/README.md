@@ -52,13 +52,13 @@ two of them corrected our side:
 
 Bits that do not fit are combined with the number before with *or*; adding them would give 36.0.0 in the third row.
 
+**L1**, offline Windows 10 (10.0.19045.6466, maintainer, 2026-12-29): 1147 checks, 0 failures, both architectures.
+
 The program is [`docs/wine-repro/msi-related-products/`](../../../docs/wine-repro/msi-related-products/README.md).
 
 ## Open
 
 - **Cross review** by a second assistant.
-- **L1 on offline Windows 10.** Not run. Development may measure in a separate online clone of Windows 11 (maintainer, 2026-12-29); such
-  results are marked as that and do not count as L1.
 - **L0 in CI.** Here only the changed libraries were built, x86_64 and i386. The patches apply to the official source with the series
   before them, `--fuzz=0`.
 - **L4:** CAM and Plastics in the SOLIDWORKS Installation Manager; for Inventor an update that replaces an older product.

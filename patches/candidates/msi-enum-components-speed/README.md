@@ -21,8 +21,9 @@ and once with the patches; every suite with its own prefix and its own folder.
 `action`, `format`, `install`, `msi`, `package`, `patch`, `source`: no new failures.
 The existing `test_MsiEnumComponentsEx` covers what the function returns.
 
-The patch also corrects the position for the second and later users, by reading the code; there is no test for that, it would
-need components of several users.
+The patch also corrects the position for the second and later users. `docs/wine-repro/msi-stubs/components.c` makes components for the machine, a user, a user
+without any and another user: **80 of 80** are returned, without the patch 70, the last user loses ten. No component comes twice. This is for Wine only,
+the keys are made by the program.
 
 ## Open
 

@@ -25,8 +25,15 @@ They come after `msi-related-products` and `msi-enum-components-speed`.
 | `msi-out-of-disk-space` | an installation started on a disk that is too small, and failed in the middle |
 | `msi-database-arguments` | a crash in `MsiDatabaseExport` and `MsiDatabaseMerge`, a query that never came back |
 | `msi-last-error-record` | there was never a last error; a missing or damaged file had another result than on Windows |
+| `msi-removed-feature-state` | a feature that was removed counted as advertised |
+| `msi-rollback-installed` | when adding a feature failed, the whole product was unregistered |
+| `msi-configure-feature` | `MsiConfigureFeature` switched the user interface on for the rest of the process |
 
-The tests of `msi-product-elevated`, `msi-feature-usage`, `msi-provide-component` and `msi-source-list` need the package from `msi-enum-clients`.
+`msi-source-list`, `msi-file-costs`, `msi-out-of-disk-space` and `msi-last-error-record` have a second version, and the last three patches are new, after a
+**review by Codex** (2026-12-29, of `14a510d`). Every point with its measurement and the two that were rejected:
+`docs/wine-repro/msi-stubs/review-2026-12-29.md`. The revised state has not been read by a second assistant yet.
+
+The tests of `msi-product-elevated`, `msi-feature-usage`, `msi-provide-component`, `msi-source-list` and the last three need the package from `msi-enum-clients`.
 `msi-provide-component` needs the code of `msi-feature-usage`, `msi-out-of-disk-space` that of `msi-file-costs`.
 
 ## What a review should look at
@@ -36,6 +43,8 @@ The tests of `msi-product-elevated`, `msi-feature-usage`, `msi-provide-component
   (custom actions of type 19); the others were read and compare the right types.
 - `msi-out-of-disk-space` can stop an installation that went on before. The space comes from the sizes in the package, as on Windows. A folder that is
   a link to another disk is looked at on its own, because prefixes are often set up that way.
+- `msi-out-of-disk-space` tells the volumes behind the folders of a drive apart by size and free space, because Wine has nothing better.
+- `msi-rollback-installed` decides with the property `Installed` whether the product was there before.
 - `msi-last-error-record` changes results: 110, 1631, 1619, 1624 and 161 for files where Wine had 1627 or the error of the system. Setups that only
   look for success do not notice. It is the largest patch; the reader for wrong statements only runs after the parser gave up.
 - `msi-provide-component` can start an installation or a repair now.
@@ -46,24 +55,29 @@ The tests of `msi-product-elevated`, `msi-feature-usage`, `msi-provide-component
 
 | Check | winum-11.23-2 with the earlier msi candidates | with these patches |
 | --- | --- | --- |
-| suite `db` | crash after 12 failures | 0 failures, 22321 tests |
-| suite `msi` | crash after 52 failures | 0 failures, 4979 tests |
-| suite `package` | 40 failures, with the last four tests a crash | 0 failures, 5887 tests |
+| suite `db` | crash after 12 failures | 0 failures, 22322 tests |
+| suite `msi` | crash after 52 failures | 0 failures, 5446 tests |
+| suite `package` | 40 failures, with the last four tests a crash | 0 failures, 6542 tests |
 
 All failures before are in the new tests. With only the first eight patches `db` never ends and `package` crashes after 56 failures. **L2:** paired run in a container (Ubuntu 24.04, software only, no display needed), x86_64 and i386, every
-suite with its own prefix: `action`, `automation`, `costing`, `db`, `format`, `install`, `msi`, `package`, `patch`, `record`, `source`, `suminfo`
-have 0 failures with the patches. The todos are the same as without them, less one in `install` that `msi-file-costs` makes pass (a cost in
+suite with its own prefix: `action`, `ancestor`, `automation`, `costing`, `db`, `format`, `install`, `maintenance`, `msi`, `package`, `patch`, `record`,
+`selection`, `source`, `suminfo` have 0 failures with the patches. The todos are the same as without them, less one in `install` that `msi-file-costs` makes pass (a cost in
 `custom.c`), and one more in `db` for the query with a minus.
 
-**Windows 11, online clone** (10.0.26300.10251, 2026-12-29): the new tests pass, **3412 checks, 0 failures**, 64 and 32 bits.
+**Windows 11, online clone** (10.0.26300.10251, 2026-12-29): the new tests pass, **4450 checks, 0 failures**, 64 and 32 bits.
+
+**Windows 10, offline** (10.0.19045.6466, maintainer, 2026-12-29), the state before the review: 3400 checks, 3 failures, both architectures. All three are in the
+tests of `msi-last-error-record`, where Windows 10 is different from Windows 11. The other patches of that state have **L1** with it, for the tests they
+had then.
 
 The patches apply to the official source after the series and the earlier candidates with `--fuzz=0`. Each patch builds on
 its own, on top of the ones before it.
 
 ## Open
 
-- **Cross review** by a second assistant.
-- **L1 on offline Windows 10.** Not run. Results from the online Windows 11 are marked as that and do not count as L1 (maintainer, 2026-12-29).
+- **Cross review** of the revised state by a second assistant.
+- **L1 on offline Windows 10** for the revised and the new tests. Results from the online Windows 11 are marked as that and do not count as L1
+  (maintainer, 2026-12-29).
 - **L0 in CI.** Here only `msi.dll` and its tests were built.
 - **L4:** SOLIDWORKS setup with CAM, Plastics, Marketplace, Inspection and Exchange, and an Inventor installation, because `msi.dll` is shared.
 - The text of a custom action of type 19 has no test, it would need a message box.

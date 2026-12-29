@@ -10,6 +10,12 @@ packages and databases that they make themselves.
 | `windows-11.txt`, `-2` to `-5` | the output on Windows 11, online clone, 10.0.26300.10251, 64 bits; 32 bits gave the same |
 | `winum-11.23-2.txt`, `-2`, `-3` | the output of winum-11.23-2. Calls that crash it or do not exist there are left out |
 | `patched.txt`, `-2` to `-5` | winum-11.23-2 with the candidates, all calls; 32 bits gave the same. There is no "before" for 4 and 5: six of 14 and all four parts end with a crash or never come back |
+| `measure6.c` to `measure8.c`, `windows-11-6.txt` to `-8`, `patched-6.txt` to `-8` | the questions of the review: level of the user interface, last source, concurrent uses; volumes and large costs; what is left after a failed change |
+| `disks.cmd`, `disks.sh` | make the volumes for `measure7.c volumes`, on Windows and for Wine |
+| `folders.c`, `folders.sh` | volumes behind the folders of a drive that is too small, for Wine only |
+| `components.c` | components of several users, for Wine only |
+| `level.c` | whether asking for the level changes it |
+| `review-2026-12-29.md` | **the answer to every point of the review** |
 | `l1.c`, `test-body.h` | the Wine tests of the candidates as a program for Windows |
 | `make-test-body.py` | makes `test-body.h` from the patched Wine source; run it again when a test changes |
 
@@ -26,10 +32,10 @@ Run them as administrator in a VM, each in an empty folder: they install two sma
 
 | `l1.c` | Result |
 | --- | --- |
-| Windows 11, online clone, 10.0.26300.10251, 2026-12-29, compiled there with Zig 0.17.1 | **3412 checks, 0 failures**, 64 and 32 bits |
-| winum-11.23-2 with the candidates | 3396 checks, 0 failures, 64 and 32 bits (the number depends on the free space) |
+| Windows 11, online clone, 10.0.26300.10251, 2026-12-29, compiled there with Zig 0.17.1 | **4450 checks, 0 failures**, 64 and 32 bits |
+| winum-11.23-2 with the candidates | 4434 checks, 0 failures, 64 and 32 bits (the number depends on the free space) |
 | winum-11.23-2 | crashes in the first test, after 12 failures |
-| Windows 10, offline (L1) | not run yet |
+| Windows 10, offline (L1), 10.0.19045.6466, 2026-12-29, the state before the review | 3400 checks, 3 failures, 64 and 32 bits: the last error is kept for the process, and a database opened as a patch leaves the error 2219. The tests accept both now, not run again yet |
 
 Windows corrected the tests three times: it does not accept a product that is only a key in the registry (two runs), and it remembers where an
 enumeration of clients is. In the second part it corrected four: `MsiViewModify` looks at the mode before the handles, `INSTALLSTATE_DEFAULT` of a
@@ -68,12 +74,17 @@ and the empty results of the COM automation.
 - An `INSERT` with a value that does not fit leaves half a row in the table.
 - `MsiGetFeatureCost` returns 0 unless the state is the requested one, and a file near 2 GB has a negative cost.
 - An installation that the disk is too small for starts and fails in the middle.
+- A product is unregistered when adding a feature to it fails, a removed feature counts as advertised, and `MsiConfigureFeature` changes the level of the
+  user interface for the whole process.
+- `MsiEnumComponentsEx` leaves out components of the last user.
 - A custom action of type 19 cannot find its message in the table `Error`.
 
 ## What still differs from Windows with the candidates
 
 **On purpose:** Windows remembers for each thread where an enumeration of clients is. It returns 87 once when another one starts early, and for an
 index out of order. The candidate only looks at the arguments. A program that counts up from 0 sees no difference.
+Windows does not notice that a disk is too small when the costs do not fit in an int, and looks only at the root of a drive when a larger volume is behind
+the folder. The properties of the primary volume are set in `CostFinalize` already.
 
 **Left open**, each visible in the two outputs:
 
@@ -88,6 +99,7 @@ index out of order. The candidate only looks at the arguments. A program that co
 - `S > ?` with a string column can be opened on Windows. A fetch after `UPDATE` returns a row in Wine.
 - A feature without a parent that has the attribute to follow its parent makes `CostFinalize` fail on Windows.
 - The action states of child features after `MsiSetFeatureState`.
-- The order of media disks, empty `DiskPrompt` and `MediaPackage` values that stay, and `LastUsedSource` as `REG_SZ`, not `REG_EXPAND_SZ`.
+- The order of media disks, and empty `DiskPrompt` and `MediaPackage` values that stay.
+- Asking for the level of the user interface drops its flags on Windows.
 
 **Not measured:** managed products of a user, products of other users, source lists of patches, and a feature whose registry key (not file) is missing.
