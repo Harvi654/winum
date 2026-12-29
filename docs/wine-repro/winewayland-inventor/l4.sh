@@ -27,7 +27,8 @@
 #          step6      the same after the review: no hang with windows in several threads, no graphics beside the window after an error
 #          step7      the same, and the frame of windows is set as on Windows
 #          step8      the same, and the mouse isn't locked up in a menu
-#          step9      the same, and no white flash and lines with a menu
+#          step9      the same, and no white flash and lines with a menu. Can hang there, use step10
+#          step10     the same without the hang
 #          acad       the reference of AutoCAD, 9b6b87c
 #          acad-edit  the same with the two patches for EDIT, 8190ece
 # DRIVER   x11 | wayland
@@ -104,6 +105,8 @@ case $build in
     step4) run=52213985445 revision=2ada94836775931d1cd34d764af8f07d6ac6e770 workflow=test-pr14-comparison.yml artifact=$build
         expect="trial-variant: $build" ;;
     step5) run=52306244522 revision=7b359dc2a15a94a2688f83153bf9e2c657bb9440 workflow=test-pr14-comparison.yml artifact=$build
+        expect="trial-variant: $build" ;;
+    step10) run=52420818542 revision=0c0e89e3dc8d3866fc5557af4174b798473a240b workflow=test-pr14-comparison.yml artifact=$build
         expect="trial-variant: $build" ;;
     step9) run=52405143571 revision=fecfa9ff19041053713602b94b2322dc45f33356 workflow=test-pr14-comparison.yml artifact=$build
         expect="trial-variant: $build" ;;
@@ -221,7 +224,7 @@ if [[ $trace == home ]]; then arguments+=' --enable-logging --log-file=C:\l4-web
         wine reg add 'HKCU\Software\Wine\AppDefaults\msedgewebview2.exe\X11 Driver' /v EmulateModeset /t REG_SZ /d n /f
     fi
     # Part of the trial that acad and acad-edit were made in.
-    if [[ $build == step3-edge || $build == step[4-9] ]]; then
+    if [[ $build == step3-edge || $build == step[4-9] || $build == step10 ]]; then
         # This build has the width of the frame of Windows itself.
         wine reg delete 'HKCU\Control Panel\Desktop\WindowMetrics' /v BorderWidth /f 2>/dev/null || true
         wine reg delete 'HKCU\Control Panel\Desktop\WindowMetrics' /v PaddedBorderWidth /f 2>/dev/null || true
