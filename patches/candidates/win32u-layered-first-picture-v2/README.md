@@ -34,6 +34,7 @@ The third point came from two mistakes. The first draft showed the picture of th
 
 ## Open
 
+- **It takes the edge of Inventor's model tree away from the mouse.** The upper 128 points of that edge could be taken only because of the white, [measured with a test program](../../../docs/wine-repro/winewayland-layered-size/README.md). Not corrected, Windows is measured first.
 - **The flash isn't gone in Inventor, step10.** The white first picture of a layered window was one way to it, there is another one. Every window that isn't layered still starts white, and the list below the menu may be such a window **[?]**. Next: a video frame by frame, or the trace of the windows.
 - With a new size Windows drops the old picture outside of prcDirty. Wine does that only when the size needs a new surface, at steps of 128 pixels. With a smaller change the old picture stays there. Read in the source, not run. It was like that before the patch.
 - winex11 uses the same code and was not run.

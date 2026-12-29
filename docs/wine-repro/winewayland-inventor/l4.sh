@@ -46,7 +46,7 @@
 # From the environment: L4_SOURCE_PREFIX (~/.wine-inventor2027), L4_PROJECT
 # (~/inventor-on-linux), L4_DIRECTORY (~/winum-l4, for another disk).
 # L4_TRACE=home also records what home-report.py needs, L4_TRACE=windows what
-# window-report.py needs, L4_TRACE=frame what the program asks for its frame,
+# window-report.py and place-report.py need, L4_TRACE=layers what layer-report.py needs, L4_TRACE=frame what the program asks for its frame,
 # and prints it. Not for timing. L4_TRACE=time records what
 # timeline-report.py needs, with little effect on the speed; it needs gcc. L4_EGL=N keeps the setting that the
 # project makes for X11, to see the empty Home page again.
@@ -254,6 +254,7 @@ export WINEDEBUG='err+all,fixme-all,+pid,trace+loaddll,trace+d3dkmt,warn+d3dkmt'
 if [[ $trace == home ]]; then WINEDEBUG+=',+timestamp,trace+wgl,warn+wgl,trace+process,warn+waylanddrv,warn+d3d'; fi
 if [[ $trace == frame ]]; then WINEDEBUG+=",fixme+appbar,$program:+relay"; fi
 if [[ $trace == windows ]]; then WINEDEBUG+=',+timestamp,trace+waylanddrv,trace+cursor'; fi
+if [[ $trace == layers ]]; then WINEDEBUG+=",+timestamp,$program:trace+win"; fi
 timeline=()
 if [[ $trace == time ]]; then
     gcc -shared -fPIC -O2 -o "$logs/timeline.so" "$here/timeline.c"

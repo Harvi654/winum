@@ -35,9 +35,11 @@ Inventor was run with DirectX 11 and 12, which run had which wasn't written down
 
 ### N2. The edge of Inventor's model tree can't be taken with the mouse
 
-- **Seen by the maintainer,** DirectX 11 and 12. On step5 the edge could be dragged, so it was lost between step6 and step10.
-- **Not reproduced:** six kinds of borders are right with step5, step7 and step10, [splitter](../wine-repro/winewayland-splitter/README.md).
-- **No cause known.** To be asked first: step7 and step8 in Inventor, to find the step.
+- **Seen by the maintainer,** DirectX 11 and 12: step10 nowhere, step5, step7 and step8 only in the upper 128 points, Windows along all of it. The 128 were measured in the pictures.
+- **Measured in a test program:** a layered window that gets its picture while it is small and hidden, and is then sized and shown, takes the mouse in 128 points on step8 and only in its picture on step10. [layered-size](../wine-repro/winewayland-layered-size/README.md), case 8.
+- **Source:** the 128 points are the white of a new surface, which win32u-layered-first-picture-v2 takes away. So the edge was wrong before, too, and step10 only shows it.
+- **Measured, found on the way:** a layered window that is hidden and shown again without a new picture shows nothing and takes no mouse (cases 10 and 11), on step5 as well.
+- **Hypothesis:** Inventor's edge is such a window. The trace isn't there yet. What Windows does in the 22 cases is being measured. Ordinary borders are right, [splitter](../wine-repro/winewayland-splitter/README.md).
 
 ## New patches since step5, in their order in the series
 
@@ -72,6 +74,6 @@ Measured on Windows 10 and 11 since step5: metrics, short, padded, clip, layered
 1. Is there another circle of locks in the series, or a call into win32u with a lock of the driver held?
 2. N1: how should a window without an owner and a caption that is activated be placed? As a part of the window that was active before, as an xdg_popup, or something else? What would that break: splash screens, message boxes, floating tool windows, menus of a program without a main window? Which cases should be measured on Windows first?
 3. N1, cases d and h: the same patch, or their own?
-4. N2: which of the patches from step6 to step10 can do this, from the source?
+4. N2: where should the contents of a layered window be kept when its size changes or it is hidden: in win32u-ulw-keep-layered-surface (B09, by krokosik), which already does a part of it, or elsewhere? Which cases are missing in the measurement?
 5. The white flash: every surface of win32u that isn't layered starts white too. Is it time to measure that on Windows, or does it wait for Wine 12.0?
 6. What has to be corrected before the last stable build on 11.23, and what can wait? Our proposal: N1, N2 and any circle of locks before it. The flash and the first click after it.

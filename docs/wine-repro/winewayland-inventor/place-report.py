@@ -19,11 +19,12 @@ RECT = re.compile(r'window \((-?\d+),(-?\d+)\)-\((-?\d+),(-?\d+)\)')
 
 def report(directory):
     directory = pathlib.Path(directory)
-    logs = [directory] if directory.is_file() else sorted([*directory.glob('inventor-*.log'), *directory.glob('autocad-*.log')]) or sorted(directory.glob('log'))
+    logs = [directory] if directory.is_file() else sorted([*directory.glob('inventor-*.log'), *directory.glob('autocad-*.log')], key=lambda p: p.stat().st_size) or sorted(directory.glob('log'))
     print(f'== {directory.name}')
     first, rects, styles, flags, kind = None, {}, {}, {}, {}
     own, parts, screen = {}, collections.defaultdict(dict), 0
     lines = 0
+    # with AutoCAD the start of Wine is in inventor-*.log, the program is in the larger one
     for path in logs[-1:]:
         for line in path.open(errors='replace'):
             if not (match := LINE.match(line.rstrip('\n'))):
