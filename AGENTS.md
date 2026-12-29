@@ -131,7 +131,10 @@ Their own AGENTS.md / HANDOFF.md cover the programs; this file covers Wine.
   network, so the Windows build and the installed packages stay fixed and
   nothing leaves the VM. Checks of a program's behaviour that need sign-in
   or network run in a separate online snapshot, which is never used for
-  measurements afterwards (maintainer, 2026-11-16).
+  measurements afterwards (maintainer, 2026-11-16). For developing a patch
+  a separate online clone of Windows 11 may run our own tests; its results
+  are marked "online, Windows 11" and do not replace L1 (maintainer,
+  2026-12-29).
 - Allowed: observing behaviour from outside - Wine debug channels
   (`+relay`, `+seh`, ...), also with native Microsoft components, and
   stack addresses at a crash. Say so in the docs when a native component
