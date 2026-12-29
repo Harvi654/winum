@@ -699,10 +699,160 @@ static void new_database(void)
     run(db, "INSERT INTO `U` (`K`, `M`) VALUES ('a', 1)");
 }
 
+/* InstallValidate makes Windows look at the files */
+static void measure_costs(void)
+{
+    static const struct part sizes[] = {{"s0",1,0}, {"s1",1,1}, {"s4096",1,4096}, {"s4097",1,4097}, {"three",3,100},
+        {"source",1,5000,1}, {"both",1,5000,2}, {"max",1,2147483647}, {"max2",2,2147483647},
+        {"same",1,5000}, {"grow",1,50000}, {"shrink",1,100}, {"a",1,100,2}, {"off",1,5000}};
+    static const char *reserve[] = {
+        "CREATE TABLE `ReserveCost` (`ReserveKey` CHAR(72) NOT NULL, `Component_` CHAR(72) NOT NULL, `ReserveFolder` CHAR(72), `ReserveLocal` LONG NOT NULL, `ReserveSource` LONG NOT NULL PRIMARY KEY `ReserveKey`)",
+        "INSERT INTO `ReserveCost` (`ReserveKey`, `Component_`, `ReserveFolder`, `ReserveLocal`, `ReserveSource`) VALUES ('r', 'c_a', 'TARGETDIR', 5000, 9000)",
+        "UPDATE `Component` SET `Condition` = '0' WHERE `Component` = 'c_off'", NULL};
+    static const INSTALLSTATE states[] = {INSTALLSTATE_LOCAL, INSTALLSTATE_SOURCE, INSTALLSTATE_ABSENT, INSTALLSTATE_ADVERTISED};
+    MSIHANDLE package;
+    char name[64], value[64];
+    DWORD size;
+    UINT i, j, r;
+    int cost;
+
+    printf("\n== costs after InstallValidate\n");
+    CreateDirectoryA("target", NULL);
+    write_file("target\\same0", 5000); write_file("target\\grow0", 5000); write_file("target\\shrink0", 50000);
+    create_disk_package("disk.msi", sizes, sizeof(sizes) / sizeof(sizes[0]), reserve);
+    if ((package = open_package("disk.msi", NULL)))
+    {
+        cost_all(package);
+        act(package, "InstallValidate");
+        for (i = 0; i < sizeof(sizes) / sizeof(sizes[0]); i++)
+        {
+            sprintf(name, "c_%s", sizes[i].name);
+            for (j = 0; j < 3; j++) costs(package, name, states[j]);
+            printf("  feature %s:", sizes[i].name);
+            for (j = 0; j < 4; j++)
+            {
+                cost = -1;
+                r = MsiGetFeatureCostA(package, sizes[i].name, MSICOSTTREE_SELFONLY, states[j], &cost);
+                printf(" %u %d;", r, cost);
+            }
+            printf("\n");
+        }
+        costs(package, "", INSTALLSTATE_LOCAL);
+        state(package, "validated");
+        act(package, "CostInitialize"); act(package, "FileCost"); act(package, "CostFinalize"); act(package, "InstallValidate");
+        costs(package, "c_grow", INSTALLSTATE_LOCAL);
+        state(package, "a second time");
+        MsiCloseHandle(package);
+    }
+    DeleteFileA("target\\same0"); DeleteFileA("target\\grow0"); DeleteFileA("target\\shrink0");
+
+    printf("\n== too much, details\n");
+    create_disk_package("disk.msi", big, 2, NULL);
+    if ((package = open_package("disk.msi", NULL)))
+    {
+        cost_all(package); act(package, "InstallValidate");
+        size = sizeof(value); value[0] = 0; MsiGetPropertyA(package, "PrimaryVolumeSpaceRemaining", value, &size);
+        printf(" remaining: %s\n", !strcmp(value, "0") ? "0" : value[0] == '-' ? "negative" : "positive");
+        r = MsiSetFeatureStateA(package, "small", INSTALLSTATE_ABSENT); state(package, "small absent");
+        r = MsiSetFeatureStateA(package, "huge", INSTALLSTATE_ABSENT); state(package, "both absent");
+        r = MsiSetFeatureStateA(package, "small", INSTALLSTATE_LOCAL); state(package, "small local");
+        r = MsiSetFeatureStateA(package, "huge", INSTALLSTATE_LOCAL); state(package, "both local");
+        act(package, "InstallValidate"); state(package, "validated");
+        r = MsiSetInstallLevel(package, 0); printf(" level 0: %u\n", r); state(package, "level 0");
+        MsiCloseHandle(package);
+    }
+    DeleteFileA("disk.msi"); RemoveDirectoryA("target");
+}
+
+static INT CALLBACK text_handler(void *context, UINT type, const char *message)
+{
+    if ((type & 0xff000000) != INSTALLMESSAGE_OUTOFDISKSPACE) return 0;
+    printf("   message %#x %s\n", type, message);
+    return IDCANCEL;
+}
+
+static void measure_text(void)
+{
+    char path[MAX_PATH + 32];
+    UINT r;
+
+    printf("\n== the message as text\n");
+    CreateDirectoryA("target", NULL);
+    create_disk_package("disk.msi", big, 2, NULL);
+    MsiSetExternalUIA(text_handler, 0x7fffffff, NULL);
+    sprintf(path, "TARGETDIR=\"%s\\target\"", dir);
+    r = MsiInstallProductA("disk.msi", path); printf(" install: %u\n", r);
+    MsiSetExternalUIA(NULL, 0, NULL);
+    DeleteFileA("disk.msi"); RemoveDirectoryA("target");
+}
+
+static void measure_more_errors(void)
+{
+    MSIHANDLE view, record, other, info;
+    char path[MAX_PATH + 32];
+    UINT r;
+
+    printf("\n== last error: more\n");
+    record = MsiCreateRecord(4);
+    write_text("ok.bin", "x");
+    AFTER("MsiRecordSetStream that works", MsiRecordSetStreamA(record, 1, "ok.bin"));
+    AFTER("MsiRecordSetString that fails", MsiRecordSetStringA(record, 9, "x"));
+    AFTER("MsiCreateRecord that fails", !MsiCreateRecord(70000));
+    MsiRecordClearData(record);
+    MsiRecordSetStringA(record, 1, "new");
+    MsiDatabaseOpenViewA(db, "SELECT * FROM `T`", &view); MsiViewExecute(view, 0);
+    AFTER("MsiViewModify that works", MsiViewModify(view, MSIMODIFY_INSERT, record));
+    AFTER("MsiViewModify with 99", MsiViewModify(view, 99, record));
+    AFTER("MsiViewGetColumnInfo that fails", MsiViewGetColumnInfo(view, 7, &other));
+    MsiCloseHandle(view);
+    write_text("ok.idt", "A\tB\r\ns72\ti2\r\nI\tA\r\nx\t1\r\n");
+    AFTER("MsiDatabaseImport", MsiDatabaseImportA(db, dir, "ok.idt"));
+    AFTER("MsiDatabaseExport", MsiDatabaseExportA(db, "I", dir, "ok2.idt"));
+    AFTER("MsiDatabaseGetPrimaryKeys that fails", MsiDatabaseGetPrimaryKeysA(db, "Missing", &other));
+    AFTER("MsiDatabaseIsTablePersistent that fails", MsiDatabaseIsTablePersistentA(db, "Missing"));
+    AFTER("MsiInstallProduct that fails", MsiInstallProductA("no-such.msi", NULL));
+    AFTER("MsiEvaluateCondition", MsiEvaluateConditionA(0, "1"));
+    AFTER("MsiDatabaseOpenView, bad handle", MsiDatabaseOpenViewA(0xdead, "x", &other));
+    AFTER("MsiViewExecute, bad handle", MsiViewExecute(0xdead, 0));
+    AFTER("MsiViewClose, bad handle", MsiViewClose(0xdead));
+    AFTER("MsiDatabaseCommit, bad handle", MsiDatabaseCommit(0xdead));
+    MsiCloseHandle(record);
+
+    printf("\n== the name of the database\n");
+    sprintf(path, "%s\\name.msi", dir);
+    r = MsiOpenDatabaseA(path, MSIDBOPEN_CREATE, &other); printf(" create: %u\n", r);
+    r = MsiDatabaseOpenViewA(other, "SELECT nonsense", &view); last_error("full path", r);
+    MsiDatabaseCommit(other); MsiCloseHandle(other);
+    r = MsiOpenDatabaseA(path, MSIDBOPEN_READONLY, &other); printf(" open: %u\n", r);
+    r = MsiDatabaseOpenViewA(other, "SELECT nonsense", &view); last_error("read only", r);
+    r = MsiDatabaseOpenViewA(other, "CREATE TABLE `N` (`K` SHORT PRIMARY KEY `K`)", &view); if (!r) { r = MsiViewExecute(view, 0); MsiCloseHandle(view); }
+    last_error("create a table, read only", r);
+    r = MsiDatabaseCommit(other); last_error("commit, read only", r);
+    r = MsiGetSummaryInformationA(other, NULL, 2, &info); last_error("summary, read only", r); MsiCloseHandle(info);
+    MsiCloseHandle(other);
+    CreateDirectoryA("folder", NULL);
+    r = MsiOpenDatabaseA("folder", MSIDBOPEN_READONLY, &other); last_error("open a folder", r);
+    r = MsiOpenDatabaseA("folder\\..\\name.msi", MSIDBOPEN_DIRECT, &other); last_error("open direct", r);
+    r = MsiDatabaseOpenViewA(other, "SELECT nonsense", &view); last_error("relative path", r);
+    MsiCloseHandle(other);
+    RemoveDirectoryA("folder");
+    DeleteFileA("name.msi"); DeleteFileA("ok.bin"); DeleteFileA("ok.idt"); DeleteFileA("ok2.idt");
+
+    printf("\n== merge\n");
+    MsiOpenDatabaseA("other.msi", MSIDBOPEN_CREATE, &other);
+    run(other, "CREATE TABLE `T` (`K` CHAR(8) NOT NULL, `N` SHORT, `R` CHAR(4), `O` OBJECT PRIMARY KEY `K`)");
+    run(other, "INSERT INTO `T` (`K`, `N`) VALUES ('a', 2)");
+    r = MsiDatabaseMergeA(db, other, NULL); last_error("conflict, no table for it", r);
+    r = MsiDatabaseMergeA(db, other, "Conflicts"); last_error("conflict", r);
+    MsiCloseHandle(other);
+    DeleteFileA("other.msi");
+}
+
 static const struct { void (*measure)(void); BOOL database; } parts[] =
 {
     {measure_queries, TRUE}, {measure_views, TRUE}, {measure_databases, TRUE}, {measure_records, TRUE}, {measure_imports, TRUE},
     {measure_keeping, TRUE}, {measure_threads, TRUE}, {measure_disk}, {measure_space}, {measure_messages},
+    {measure_costs}, {measure_text}, {measure_more_errors, TRUE},
 };
 
 /* a part that crashes must not take the others with it */
