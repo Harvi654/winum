@@ -13,6 +13,9 @@ A query that ends with a minus never came back: the tokenizer returned -1
 as the length of the last token. Windows opens such a query, here it is a
 syntax error now.
 
+v2 (2026-12-29): only a cast in the tests. The compiler of the CI (GCC 16)
+does not accept MSIDBOPEN_* in MsiOpenDatabaseA without it.
+
 --- a/dlls/msi/database.c
 +++ b/dlls/msi/database.c
 @@ -1081,7 +1081,7 @@ static UINT MSI_DatabaseExport( MSIDATABASE *db, LPCWSTR table, LPCWSTR folder,
@@ -53,7 +56,7 @@ syntax error now.
 +
 +    for (i = 0; i < ARRAY_SIZE(db); i++)
 +    {
-+        r = MsiOpenDatabaseA(i ? "arguments2.msi" : "arguments.msi", MSIDBOPEN_CREATE, &db[i]);
++        r = MsiOpenDatabaseA(i ? "arguments2.msi" : "arguments.msi", (const char *)MSIDBOPEN_CREATE, &db[i]);
 +        ok(r == ERROR_SUCCESS, "got %u\n", r);
 +        for (j = 0; j < ARRAY_SIZE(tables); j++)
 +        {

@@ -74,6 +74,13 @@ jobs:
           cat runtime/BUILDINFO
           { echo "commit $GITHUB_SHA, run $GITHUB_RUN_ID"; (cd dist && sha256sum ./*.tar.xz); } | tee -a "$GITHUB_STEP_SUMMARY"
           for f in runtime/lib/wine/{x86_64,i386}-windows/{msi,ntdll}.dll runtime/lib/wine/x86_64-unix/ntdll.so; do sha256sum "$f"; done
+      # before the check, so that a fault in the check does not cost the build
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: winum-trial-${{ matrix.variant }}
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 30
       - name: Programs that also run on Windows
         run: xvfb-run -a bash scripts/check-trial.sh ${{ matrix.variant }} runtime results | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Logs on failure
@@ -85,12 +92,6 @@ jobs:
           name: check-${{ matrix.variant }}
           path: results/
           if-no-files-found: warn
-          retention-days: 30
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: winum-trial-${{ matrix.variant }}
-          path: dist/*
-          if-no-files-found: error
           retention-days: 30
 
   l2:

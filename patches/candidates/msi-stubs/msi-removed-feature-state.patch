@@ -14,6 +14,9 @@ INSTALLSTATE_ABSENT, and its value starts with the mark of an absent
 feature. Now the features are also published when some are removed and the
 product stays.
 
+v2 (2026-12-29): only a cast in the tests. The compiler of the CI (GCC 16)
+does not accept MSIDBOPEN_* in MsiOpenDatabaseA without it.
+
 --- a/dlls/msi/action.c
 +++ b/dlls/msi/action.c
 @@ -4562,20 +4562,6 @@ static BOOL check_publish(MSIPACKAGE *package)
@@ -125,7 +128,7 @@ product stays.
 +    BOOL ret;
 +
 +    create_use_package("msiuse3.msi", USE_THIRD, "{6B1F0C47-4A53-4D0B-8E6C-3F2A9D7B5E37}", TRUE);
-+    r = MsiOpenDatabaseA("msiuse3.msi", MSIDBOPEN_TRANSACT, &db);
++    r = MsiOpenDatabaseA("msiuse3.msi", (const char *)MSIDBOPEN_TRANSACT, &db);
 +    ok(r == ERROR_SUCCESS, "got %u\n", r);
 +    for (i = 0; i < ARRAY_SIZE(extra); i++)
 +    {

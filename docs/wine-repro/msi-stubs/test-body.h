@@ -185,7 +185,7 @@ static void test_database_arguments(void)
 
     for (i = 0; i < ARRAY_SIZE(db); i++)
     {
-        r = MsiOpenDatabaseA(i ? "arguments2.msi" : "arguments.msi", MSIDBOPEN_CREATE, &db[i]);
+        r = MsiOpenDatabaseA(i ? "arguments2.msi" : "arguments.msi", (const char *)MSIDBOPEN_CREATE, &db[i]);
         ok(r == ERROR_SUCCESS, "got %u\n", r);
         for (j = 0; j < ARRAY_SIZE(tables); j++)
         {
@@ -230,7 +230,7 @@ static void create_error_database(MSIHANDLE *db)
     };
     unsigned int i, r;
 
-    r = MsiOpenDatabaseA("error.msi", MSIDBOPEN_CREATE, db);
+    r = MsiOpenDatabaseA("error.msi", (const char *)MSIDBOPEN_CREATE, db);
     ok(r == ERROR_SUCCESS, "got %u\n", r);
     for (i = 0; i < ARRAY_SIZE(queries); i++)
     {
@@ -580,7 +580,7 @@ static void test_last_error_queries(void)
     check_last_error(r, ERROR_SUCCESS, "");
     MsiCloseHandle(record);
     set_error();
-    r = MsiOpenDatabaseA("other.msi", MSIDBOPEN_CREATE, &db2);
+    r = MsiOpenDatabaseA("other.msi", (const char *)MSIDBOPEN_CREATE, &db2);
     check_last_error(r, ERROR_SUCCESS, "");
     MsiCloseHandle(db2);
     DeleteFileA("other.msi");
@@ -653,17 +653,17 @@ static void test_last_error_files(void)
     GetCurrentDirectoryA(sizeof(dir), dir);
     create_error_database(&db);
 
-    r = MsiOpenDatabaseA("nosuch.msi", MSIDBOPEN_READONLY, &other);
+    r = MsiOpenDatabaseA("nosuch.msi", (const char *)MSIDBOPEN_READONLY, &other);
     check_last_error(r, ERROR_OPEN_FAILED, "2203|nosuch.msi|-2147287038");
-    r = MsiOpenDatabaseA("nosuch.msi", MSIDBOPEN_TRANSACT, &other);
+    r = MsiOpenDatabaseA("nosuch.msi", (const char *)MSIDBOPEN_TRANSACT, &other);
     check_last_error(r, ERROR_OPEN_FAILED, "2203|nosuch.msi|-2147287038");
     r = MsiOpenDatabaseA("nosuch.msi", "out.msi", &other);
     check_last_error(r, ERROR_OPEN_FAILED, "2203|nosuch.msi|-2147287038");
-    r = MsiOpenDatabaseA("nosuch\\x.msi", MSIDBOPEN_CREATE, &other);
+    r = MsiOpenDatabaseA("nosuch\\x.msi", (const char *)MSIDBOPEN_CREATE, &other);
     check_last_error(r, ERROR_CREATE_FAILED, "2203|nosuch\\x.msi|-2147287037");
-    r = MsiOpenDatabaseA("", MSIDBOPEN_READONLY, &other);
+    r = MsiOpenDatabaseA("", (const char *)MSIDBOPEN_READONLY, &other);
     check_last_error(r, ERROR_INVALID_PARAMETER, "");
-    r = MsiOpenDatabaseA(NULL, MSIDBOPEN_READONLY, &other);
+    r = MsiOpenDatabaseA(NULL, (const char *)MSIDBOPEN_READONLY, &other);
     check_last_error(r, ERROR_INVALID_PARAMETER, "");
     r = MsiGetSummaryInformationA(0, "nosuch.msi", 0, &record);
     check_last_error(r, ERROR_INSTALL_PACKAGE_OPEN_FAILED, "2203|nosuch.msi|-2147287038");
@@ -672,7 +672,7 @@ static void test_last_error_files(void)
     write_file("garbage.mst", "garbage", 7);
     r = MsiDatabaseApplyTransformA(db, "garbage.mst", 0);
     check_last_error(r, ERROR_OPEN_FAILED, "2203|garbage.mst|-2147286960");
-    r = MsiOpenDatabaseA("garbage.mst", MSIDBOPEN_READONLY, &other);
+    r = MsiOpenDatabaseA("garbage.mst", (const char *)MSIDBOPEN_READONLY, &other);
     check_last_error(r, ERROR_OPEN_FAILED, "2203|garbage.mst|-2147286960");
     r = MsiInstallProductA("garbage.mst", NULL);
     check_last_error(r, ERROR_INSTALL_PACKAGE_INVALID, "");
@@ -719,7 +719,7 @@ static void test_last_error_files(void)
     r = MsiDatabaseExportA(db, "T", dir, NULL);
     check_last_error(r, ERROR_INVALID_PARAMETER, "");
 
-    r = MsiOpenDatabaseA("other.msi", MSIDBOPEN_CREATE, &other);
+    r = MsiOpenDatabaseA("other.msi", (const char *)MSIDBOPEN_CREATE, &other);
     ok(r == ERROR_SUCCESS, "got %u\n", r);
     for (i = 0; i < ARRAY_SIZE(merge); i++)
     {
@@ -743,7 +743,7 @@ static void test_last_error_files(void)
     r = MsiDatabaseMergeA(db, other, NULL);
     check_last_error(r, ERROR_FUNCTION_FAILED, "2268|#|2");
     MsiCloseHandle(other);
-    r = MsiOpenDatabaseA("other.msi", MSIDBOPEN_CREATE, &other);
+    r = MsiOpenDatabaseA("other.msi", (const char *)MSIDBOPEN_CREATE, &other);
     ok(r == ERROR_SUCCESS, "got %u\n", r);
     r = MsiDatabaseMergeA(db, other, NULL);
     check_last_error(r, ERROR_SUCCESS, "");
@@ -2234,7 +2234,7 @@ static void check_use_configure(void)
     BOOL ret;
 
     create_use_package("msiuse3.msi", USE_THIRD, "{6B1F0C47-4A53-4D0B-8E6C-3F2A9D7B5E37}", TRUE);
-    r = MsiOpenDatabaseA("msiuse3.msi", MSIDBOPEN_TRANSACT, &db);
+    r = MsiOpenDatabaseA("msiuse3.msi", (const char *)MSIDBOPEN_TRANSACT, &db);
     ok(r == ERROR_SUCCESS, "got %u\n", r);
     for (i = 0; i < ARRAY_SIZE(extra); i++)
     {

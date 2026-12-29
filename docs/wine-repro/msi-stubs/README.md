@@ -31,7 +31,7 @@ i686-w64-mingw32-gcc -O2 -s -static -o l1-x86.exe l1.c -lmsi
 ```
 
 Run them as administrator in a VM, each in an empty folder: they install two small packages and remove them again. In Wine, set
-`MSI_STUBS_ALL=1` for the measure programs when the candidates are in the build.
+`MSI_STUBS_ALL=1` for the measure programs when the candidates are in the build. `measure5.c` also needs `-lole32`.
 
 | `l1.c` | Result |
 | --- | --- |

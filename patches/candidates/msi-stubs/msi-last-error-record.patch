@@ -47,6 +47,9 @@ v3 (2026-12-29, after a second review by Codex): the code is the same. The
 test looks at both threads together: exactly one of them gets the error. v2
 also accepted that none or both of them did.
 
+v4 (2026-12-29): only a cast in the tests. The compiler of the CI (GCC 16)
+does not accept MSIDBOPEN_* in MsiOpenDatabaseA without it.
+
 --- a/dlls/msi/Makefile.in
 +++ b/dlls/msi/Makefile.in
 @@ -27,6 +27,7 @@ SOURCES = \
@@ -1573,7 +1576,7 @@ also accepted that none or both of them did.
 +    };
 +    unsigned int i, r;
 +
-+    r = MsiOpenDatabaseA("error.msi", MSIDBOPEN_CREATE, db);
++    r = MsiOpenDatabaseA("error.msi", (const char *)MSIDBOPEN_CREATE, db);
 +    ok(r == ERROR_SUCCESS, "got %u\n", r);
 +    for (i = 0; i < ARRAY_SIZE(queries); i++)
 +    {
@@ -1923,7 +1926,7 @@ also accepted that none or both of them did.
 +    check_last_error(r, ERROR_SUCCESS, "");
 +    MsiCloseHandle(record);
 +    set_error();
-+    r = MsiOpenDatabaseA("other.msi", MSIDBOPEN_CREATE, &db2);
++    r = MsiOpenDatabaseA("other.msi", (const char *)MSIDBOPEN_CREATE, &db2);
 +    check_last_error(r, ERROR_SUCCESS, "");
 +    MsiCloseHandle(db2);
 +    DeleteFileA("other.msi");
@@ -1996,17 +1999,17 @@ also accepted that none or both of them did.
 +    GetCurrentDirectoryA(sizeof(dir), dir);
 +    create_error_database(&db);
 +
-+    r = MsiOpenDatabaseA("nosuch.msi", MSIDBOPEN_READONLY, &other);
++    r = MsiOpenDatabaseA("nosuch.msi", (const char *)MSIDBOPEN_READONLY, &other);
 +    check_last_error(r, ERROR_OPEN_FAILED, "2203|nosuch.msi|-2147287038");
-+    r = MsiOpenDatabaseA("nosuch.msi", MSIDBOPEN_TRANSACT, &other);
++    r = MsiOpenDatabaseA("nosuch.msi", (const char *)MSIDBOPEN_TRANSACT, &other);
 +    check_last_error(r, ERROR_OPEN_FAILED, "2203|nosuch.msi|-2147287038");
 +    r = MsiOpenDatabaseA("nosuch.msi", "out.msi", &other);
 +    check_last_error(r, ERROR_OPEN_FAILED, "2203|nosuch.msi|-2147287038");
-+    r = MsiOpenDatabaseA("nosuch\\x.msi", MSIDBOPEN_CREATE, &other);
++    r = MsiOpenDatabaseA("nosuch\\x.msi", (const char *)MSIDBOPEN_CREATE, &other);
 +    check_last_error(r, ERROR_CREATE_FAILED, "2203|nosuch\\x.msi|-2147287037");
-+    r = MsiOpenDatabaseA("", MSIDBOPEN_READONLY, &other);
++    r = MsiOpenDatabaseA("", (const char *)MSIDBOPEN_READONLY, &other);
 +    check_last_error(r, ERROR_INVALID_PARAMETER, "");
-+    r = MsiOpenDatabaseA(NULL, MSIDBOPEN_READONLY, &other);
++    r = MsiOpenDatabaseA(NULL, (const char *)MSIDBOPEN_READONLY, &other);
 +    check_last_error(r, ERROR_INVALID_PARAMETER, "");
 +    r = MsiGetSummaryInformationA(0, "nosuch.msi", 0, &record);
 +    check_last_error(r, ERROR_INSTALL_PACKAGE_OPEN_FAILED, "2203|nosuch.msi|-2147287038");
@@ -2015,7 +2018,7 @@ also accepted that none or both of them did.
 +    write_file("garbage.mst", "garbage", 7);
 +    r = MsiDatabaseApplyTransformA(db, "garbage.mst", 0);
 +    check_last_error(r, ERROR_OPEN_FAILED, "2203|garbage.mst|-2147286960");
-+    r = MsiOpenDatabaseA("garbage.mst", MSIDBOPEN_READONLY, &other);
++    r = MsiOpenDatabaseA("garbage.mst", (const char *)MSIDBOPEN_READONLY, &other);
 +    check_last_error(r, ERROR_OPEN_FAILED, "2203|garbage.mst|-2147286960");
 +    r = MsiInstallProductA("garbage.mst", NULL);
 +    check_last_error(r, ERROR_INSTALL_PACKAGE_INVALID, "");
@@ -2062,7 +2065,7 @@ also accepted that none or both of them did.
 +    r = MsiDatabaseExportA(db, "T", dir, NULL);
 +    check_last_error(r, ERROR_INVALID_PARAMETER, "");
 +
-+    r = MsiOpenDatabaseA("other.msi", MSIDBOPEN_CREATE, &other);
++    r = MsiOpenDatabaseA("other.msi", (const char *)MSIDBOPEN_CREATE, &other);
 +    ok(r == ERROR_SUCCESS, "got %u\n", r);
 +    for (i = 0; i < ARRAY_SIZE(merge); i++)
 +    {
@@ -2086,7 +2089,7 @@ also accepted that none or both of them did.
 +    r = MsiDatabaseMergeA(db, other, NULL);
 +    check_last_error(r, ERROR_FUNCTION_FAILED, "2268|#|2");
 +    MsiCloseHandle(other);
-+    r = MsiOpenDatabaseA("other.msi", MSIDBOPEN_CREATE, &other);
++    r = MsiOpenDatabaseA("other.msi", (const char *)MSIDBOPEN_CREATE, &other);
 +    ok(r == ERROR_SUCCESS, "got %u\n", r);
 +    r = MsiDatabaseMergeA(db, other, NULL);
 +    check_last_error(r, ERROR_SUCCESS, "");
