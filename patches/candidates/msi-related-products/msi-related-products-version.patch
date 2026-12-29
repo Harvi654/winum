@@ -16,7 +16,7 @@ unsigned values, which was wrong for major versions 128 or more apart.
 
 --- a/dlls/msi/tests/action.c
 +++ b/dlls/msi/tests/action.c
-@@ -5985,8 +5985,17 @@ static void test_related_products(void)
+@@ -5991,8 +5991,17 @@ static void test_related_products(void)
          {"34.111.11", "34.112.0", 0, 0},
          {"34.111.11", "34.112.0", msidbUpgradeAttributesVersionMinInclusive, 2},
          {"34.0.0", "34.255.9999", 0, 2},

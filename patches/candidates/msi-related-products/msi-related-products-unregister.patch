@@ -42,7 +42,7 @@ other product is still found (measured 2026-12-28).
      }
 --- a/dlls/msi/tests/action.c
 +++ b/dlls/msi/tests/action.c
-@@ -6029,10 +6029,14 @@ static void test_related_products(void)
+@@ -6036,10 +6036,14 @@ static void test_related_products(void)
      }
  
  done:
