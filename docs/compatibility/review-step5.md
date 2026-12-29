@@ -93,6 +93,8 @@ The white comes from Wine itself, not from pull request 14. On the way there a t
 On 2026-12-29 Inventor hung after the menu had been opened for some time. Two threads waited for each other, because of **our own patches of step8 and step9 together**. Reproduced here and [corrected in step10](../../patches/candidates/winewayland-cursor-lock/README.md).
 The stress test of step8 had missed it, there is a test for it now. For the review: every new lock in a flush has to be read against the locks that win32u holds there.
 
+step10 in Inventor 2027, 2026-12-29, DirectX 12: no hang with fast clicking, the lines are gone, a longer session with a part and a static analysis went well. Still open there: a white window that flashes now and then, and the one click that is needed before the panels react in the first document.
+
 ### One patch for each responsibility
 
 Not by source file, several of them touch the same one. Sorted before the rebase, joined after it, authors kept.

@@ -1,12 +1,12 @@
 # The cursor and a menu don't wait for each other
 
-Status: **trial**, waits for review and for L4. Not in patches/series. In step10. After [winewayland-cursor-clip](../winewayland-cursor-clip/README.md).
+Status: **trial**, waits for review and for L4 in AutoCAD. Not in patches/series. In step10. After [winewayland-cursor-clip](../winewayland-cursor-clip/README.md).
 
 In plain words: Wine has a lock for its windows and one for the mouse. One thread held the first and waited for the second, another one held the second and waited for the first. Neither could go on, and the program stood still.
 
 ## The problem
 
-Inventor, KDE, 2026-12-29: after opening the menu of the right mouse button for some time the program stands still, with the menu open. The processor is idle. Whether it was step8 or step9 isn't written down yet **[?]**.
+Inventor, KDE, 2026-12-29: after opening the menu of the right mouse button for some time the program stands still, with the menu open. The processor is idle. Whether it was step8 or step9 isn't known any more **[?]**; here only step9 hangs.
 [hang-report.py](../../../docs/wine-repro/winewayland-inventor/hang-report.py) on the program that hung:
 
     first thread   holds a mutex, count 2       waits for one in winewayland.so
@@ -34,7 +34,7 @@ The other places that hold the lock of the pointer were read: none of them asks 
 | L0 | the changed DLL builds here. The whole build is step10 |
 | L2 | with v2 of win32u-layered-first-picture: on-screen 8 of 8, dialog-owner 13 of 13 (both x86_64 and i686), edge-drag 8 of 8 (two ways), drag-release 4 of 4, cursor-clip 24 of 24, dialog-owner stress without an error |
 | L3 | [menu-stress.exe](../../../docs/wine-repro/winewayland-cursor-lock/README.md): step9 hangs after 0 to 4 rounds in every run, with both patches 1818 rounds without a hang. Shapes of the cursor in labwc and pictures of it in KWin are set as before |
-| L4 | not yet |
+| L4 | Inventor 2027 on step10, 2026-12-29, DirectX 12, KDE, AMD: no hang with fast clicking of the right mouse button nor in a longer session with a part and a static analysis (1.3 million elements). AutoCAD not yet |
 
 <!-- winum-test: l3-only: the Wayland driver has no counterpart on Windows -->
 
