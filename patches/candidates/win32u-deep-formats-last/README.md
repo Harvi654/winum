@@ -1,6 +1,6 @@
 # Formats with more than 8 bits per channel come last
 
-Status: **trial**, waits for review. Not in patches/series. In step15, with [opengl32-window-format-10-bit](../opengl32-window-format-10-bit/README.md), which has the measurements.
+Status: **trial**, works in Inventor together with the other one, waits for review. Not in patches/series. In step15, with [opengl32-window-format-10-bit](../opengl32-window-format-10-bit/README.md), which has the measurements.
 
 In plain words: a program that doesn't ask for more colors gets the usual kind of picture, as on Windows and as with X11.
 

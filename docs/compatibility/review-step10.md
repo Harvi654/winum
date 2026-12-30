@@ -122,7 +122,11 @@ KDE, AMD, WebView2 with OpenGL.
 2026-12-30, step14, KDE, AMD, DirectX 12, 614 s, exit code 0, 423 images of other processes and all given back, 0 warnings of the core.
 
 - **Vault: works.** It starts and signs in to a Vault server in a Windows VM. The maintainer: works well.
-- **GPU ray tracing: gray in the options**, with X11 the same prefix has it. A fault with this effect was found here without Inventor, [opengl32-window-format-10-bit](../../patches/candidates/opengl32-window-format-10-bit/README.md). In step15, not yet confirmed in Inventor.
+- **GPU ray tracing: gray in the options**, with X11 the same prefix has it. A fault with this effect was found here without Inventor, [opengl32-window-format-10-bit](../../patches/candidates/opengl32-window-format-10-bit/README.md). Corrected in step15.
+
+**step15, the same day,** a new copy of that prefix, DirectX 12, two runs of 297 and 121 s: exit code 0, 334 and 480 images of other processes and all given back, 0 warnings of the core. The option is on, a part is ray traced to the end, the panel says GPU.
+
+**Open: with ray tracing on, working with the window is worse** than without it, said by the maintainer without details. Without ray tracing nothing is wrong. It doesn't have to be solved now. With X11 there was a shift of parts of the window too when restoring with ray tracing on, see the [list of steps](../wine-repro/winewayland-inventor/README.md). Whether it is the same isn't known **[?]**.
 
 ## L4, R108
 
@@ -144,7 +148,7 @@ For the last 11.23 build, for each program and each of its graphics setups: star
 1. **Done:** Inventor on step11, DirectX 11 and 12. The edge can be taken along its whole length. It still follows slowly, see below.
 2. **Done:** the traces of AutoCAD and Inventor on step11-trace, and Windows 11.
 3. Windows 10, run-quick.bat.
-4. **Done, a first run:** both programs on step14, 2026-12-30. See below. **Inventor with Nastran too,** the same day. **The Vault client works, GPU ray tracing was gray,** see below, step15 is for that.
+4. **Done, a first run:** both programs on step14, 2026-12-30. See below. **Inventor with Nastran too,** the same day. **The Vault client works.** GPU ray tracing was gray on step14 and **works on step15,** see above.
 5. Review of the corrections in step12 to step14, then both programs in full, then the reference for 11.23.
 
 After that: N3, the white flash, the first click in Inventor, NVIDIA and Hyprland with krokosik, tidying up, Wine 12.0, SOLIDWORKS.
@@ -155,3 +159,5 @@ After that: N3, the white flash, the first click in Inventor, NVIDIA and Hyprlan
 - A layered window drawn from the DC of a window shows nothing with winewayland.
 - OpenGL tells the driver "shown" before eglSwapBuffers() has a result. Read.
 - Calls of win32u with the window data locked: a message is posted (wayland_keyboard.c), regions, icons, monitor and DPI. No circle is known, the search through all of them isn't finished.
+- Inventor: moving, restoring and maximizing the window while ray tracing is on. See "With the Vault client and GPU ray tracing".
+- SOLIDWORKS on a trial that is built on step14, said by the maintainer on 2026-12-30: the window is always as large as the screen, covers the panel, and can't be restored or resized. Its main window was 1920x1080 at 0,0 on a screen of that size. What the program asks for isn't measured. Not urgent, for the SOLIDWORKS phase.

@@ -247,7 +247,7 @@ driver, so the Wayland driver has to get them right by itself.
 | Content Center: change the size, Table View to Select | rows of the hidden table shone through | fixed, server-restore-ancestor-visibility |
 | Enter Frame Analysis | the left browser is not repainted | open with DirectX 12, [#64](https://github.com/Harvi654/Autodesk-Inventor-for-Linux/issues/64) |
 | Assembly with 25 equal bolts | some bodies are not drawn | open with DirectX 12, [#59](https://github.com/Harvi654/Autodesk-Inventor-for-Linux/issues/59), not expected to change |
-| GPU ray tracing maximized, then restore and maximize | old text in the status bar, parts of the window shifted, a white strip | text has a workaround, the shift is open |
+| GPU ray tracing maximized, then restore and maximize | old text in the status bar, parts of the window shifted, a white strip | text has a workaround, the shift is open. With Wayland, step15, 2026-12-30: ray tracing works, the window is worse to work with while it is on, open |
 | Move the window by its title bar to a second screen | could not be moved | reported, [#31](https://github.com/Harvi654/Autodesk-Inventor-for-Linux/issues/31) |
 | Nastran: Generate Mesh, Run, result view | a black bar above the legend | open with X11. **Right with Wayland, step14, 2026-12-30** |
 
