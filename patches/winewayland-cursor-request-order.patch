@@ -1,0 +1,61 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] winewayland: Don't replace a cursor with an older one.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted upstream.
+After winewayland-relative-motion-surface. Corrects winewayland-cursor-lock.
+
+winewayland-cursor-lock makes the picture of a cursor before the pointer is locked. So a thread that was asked later can be the
+first to show its cursor, and the older one came last and stayed.
+
+Number the requests in the order in which they change the cursor of the window, and drop one that is older than what is shown.
+
+---
+diff -urN a/dlls/winewayland.drv/wayland_pointer.c b/dlls/winewayland.drv/wayland_pointer.c
+--- a/dlls/winewayland.drv/wayland_pointer.c
++++ b/dlls/winewayland.drv/wayland_pointer.c
+@@ -918,6 +918,7 @@
+     struct cursor_image image = {0};
+     double scale;
+     BOOL reapply_clip = FALSE;
++    LONG serial;
+ 
+     if ((data = wayland_win_data_get(hwnd)))
+     {
+@@ -930,19 +931,24 @@
+         if (use_hcursor) surface->hcursor = hcursor;
+         else hcursor = surface->hcursor;
+         use_hcursor = TRUE;
++        /* with the win_data locked, so that it has the order of surface->hcursor */
++        serial = InterlockedIncrement(&pointer->cursor_request);
+         wayland_win_data_release(data);
+     }
+     else
+     {
+         scale = 1.0;
++        serial = InterlockedIncrement(&pointer->cursor_request);
+     }
+ 
+     if (wayland_pointer_get_focused_hwnd() != hwnd) return;
+     if (use_hcursor) cursor_image_init(&image, hcursor, scale);
+ 
+     pthread_mutex_lock(&pointer->mutex);
+-    if (pointer->focused_hwnd == hwnd)
++    /* a later request may have been faster with its image */
++    if (pointer->focused_hwnd == hwnd && serial - pointer->cursor_serial > 0)
+     {
++        pointer->cursor_serial = serial;
+         if ((!use_hcursor && pointer->wp_cursor_shape_device_v1) ||
+             (image.shape && wayland_pointer_set_cursor_shape(image.shape)))
+         {
+diff -urN a/dlls/winewayland.drv/waylanddrv.h b/dlls/winewayland.drv/waylanddrv.h
+--- a/dlls/winewayland.drv/waylanddrv.h
++++ b/dlls/winewayland.drv/waylanddrv.h
+@@ -125,6 +125,8 @@
+     uint32_t enter_serial;
+     uint32_t button_serial;
+     uint32_t button; /* the one of button_serial */
++    LONG cursor_request; /* number of the last request for a cursor */
++    LONG cursor_serial; /* and of the one that is shown */
+     HWND grab_hwnd; /* window that the compositor moves or resizes */
+     uint32_t grab_button; /* and the button that is held for it */
+     struct wayland_cursor cursor;

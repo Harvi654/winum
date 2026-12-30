@@ -1,0 +1,42 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] gdi32: Remember an empty fallback name during ScriptStringAnalyse.
+
+AI-assisted (Codex), original code; LGPL-2.1-or-later. Not submitted upstream.
+
+Wine repeated the fallback path 500 times without selecting a font
+in one analysis. Windows repeated-control measurements are pending.
+Keep checking glyph coverage for each item. Only skip the LOGFONT and
+registry work when this script resolved to an empty name in this call.
+A nonempty override still takes the existing path on every attempt.
+
+--- a/dlls/gdi32/uniscribe/usp10.c
++++ b/dlls/gdi32/uniscribe/usp10.c
+@@ -1905,6 +1905,7 @@
+     SCRIPT_CONTROL sControl;
+     SCRIPT_STATE sState;
+     int i, num_items = cString + 1;
++    int empty_script = -1;
+     BYTE   *BidiLevel = NULL;
+     WCHAR *iString = NULL;
+     SCRIPT_ITEM *items;
+@@ -2012,7 +2013,9 @@
+                 goto error;
+             }
+ 
+-            if ((dwFlags & SSA_FALLBACK) && requires_fallback(hdc, sc, &analysis->pItem[i].a, &pStr[analysis->pItem[i].iCharPos], cChar))
++            if ((dwFlags & SSA_FALLBACK) &&
++                requires_fallback(hdc, sc, &analysis->pItem[i].a, &pStr[analysis->pItem[i].iCharPos], cChar) &&
++                analysis->pItem[i].a.eScript != empty_script)
+             {
+                 LOGFONTW lf;
+                 GetObjectW(GetCurrentObject(hdc, OBJ_FONT), sizeof(lf), & lf);
+@@ -2028,6 +2031,9 @@
+                         originalFont = SelectObject(hdc, analysis->glyphs[i].fallbackFont);
+                     }
+                 }
++                /* Many adjacent control items can share an empty fallback name.
++                 * Only remember the script for this analysis, never a font or DC. */
++                else empty_script = analysis->pItem[i].a.eScript;
+             }
+ 
+             /* FIXME: When we properly shape Hangul remove this check */

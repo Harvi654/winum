@@ -1,0 +1,113 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] msi: Implement MsiVerifyDiskSpace.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted
+upstream.
+
+The function did not exist.
+
+Windows (measured 2026-12-29, Windows 11, packages of our own) returns
+ERROR_SUCCESS before and after the costing, and ERROR_DISK_FULL only after
+InstallValidate found that a disk is too small and set OutOfDiskSpace to
+1. Wine never sets it, so for now the answer is always that there is
+enough space. The function is there for the packages that import it.
+
+--- a/dlls/msi/install.c
++++ b/dlls/msi/install.c
+@@ -1924,3 +1924,20 @@ UINT WINAPI MsiGetFeatureValidStatesA( MSIHANDLE hInstall, const char *szFeature
+     free(szwFeature);
+     return ret;
+ }
++
++/***********************************************************************
++ * MsiVerifyDiskSpace (MSI.@)
++ */
++UINT WINAPI MsiVerifyDiskSpace( MSIHANDLE hInstall )
++{
++    WCHAR value[2];
++    DWORD len = ARRAY_SIZE( value );
++    UINT r;
++
++    TRACE( "%lu\n", hInstall );
++
++    r = MsiGetPropertyW( hInstall, L"OutOfDiskSpace", value, &len );
++    if (r == ERROR_INVALID_HANDLE) return r;
++    if (!r && value[0] == '1') return ERROR_DISK_FULL;
++    return ERROR_SUCCESS;
++}
+--- a/dlls/msi/msi.spec
++++ b/dlls/msi/msi.spec
+@@ -135,7 +135,7 @@
+ 139 stdcall MsiSetFeatureStateW(long wstr long)
+ 140 stdcall MsiSetInstallLevel(long long)
+ 141 stdcall MsiSetInternalUI(long ptr)
+-142 stub MsiVerifyDiskSpace
++142 stdcall MsiVerifyDiskSpace(long)
+ 143 stdcall MsiSetMode(long long long)
+ 144 stdcall MsiSetPropertyA(long str str)
+ 145 stdcall MsiSetPropertyW(long wstr wstr)
+--- a/dlls/msi/tests/package.c
++++ b/dlls/msi/tests/package.c
+@@ -9783,6 +9783,54 @@ static void test_MsiGetFeatureValidStates(void)
+ #undef S
+ }
+ 
++static void test_MsiVerifyDiskSpace(void)
++{
++    UINT (WINAPI *pMsiVerifyDiskSpace)(MSIHANDLE);
++    static const char *actions[] = {"CostInitialize", "FileCost", "CostFinalize"};
++    MSIHANDLE db, package;
++    char path[MAX_PATH + 16];
++    UINT i, r;
++
++    if (!(pMsiVerifyDiskSpace = (void *)GetProcAddress(GetModuleHandleA("msi.dll"), "MsiVerifyDiskSpace")))
++    {
++        win_skip("MsiVerifyDiskSpace is not available\n");
++        return;
++    }
++
++    r = pMsiVerifyDiskSpace(0);
++    ok(r == ERROR_INVALID_HANDLE, "got %u\n", r);
++
++    db = create_states_package();
++    r = MsiDatabaseCommit(db);
++    ok(r == ERROR_SUCCESS, "got %u\n", r);
++    MsiCloseHandle(db);
++
++    MsiSetInternalUI(INSTALLUILEVEL_NONE, NULL);
++    GetCurrentDirectoryA(MAX_PATH, path);
++    strcat(path, "\\states.msi");
++    r = MsiOpenPackageA(path, &package);
++    if (r == ERROR_INSTALL_PACKAGE_REJECTED)
++    {
++        skip("Not enough rights to perform tests\n");
++        DeleteFileA("states.msi");
++        return;
++    }
++    ok(r == ERROR_SUCCESS, "got %u\n", r);
++
++    r = pMsiVerifyDiskSpace(package);
++    ok(r == ERROR_SUCCESS, "got %u\n", r);
++    for (i = 0; i < ARRAY_SIZE(actions); i++)
++    {
++        r = MsiDoActionA(package, actions[i]);
++        ok(r == ERROR_SUCCESS, "got %u\n", r);
++    }
++    r = pMsiVerifyDiskSpace(package);
++    ok(r == ERROR_SUCCESS, "got %u\n", r);
++
++    MsiCloseHandle(package);
++    DeleteFileA("states.msi");
++}
++
+ START_TEST(package)
+ {
+     char temp_path[MAX_PATH], prev_path[MAX_PATH];
+@@ -9842,6 +9890,7 @@ START_TEST(package)
+     test_top_level_action();
+     test_desktopfolder();
+     test_MsiGetFeatureValidStates();
++    test_MsiVerifyDiskSpace();
+ 
+     SetCurrentDirectoryA(prev_path);
+ }

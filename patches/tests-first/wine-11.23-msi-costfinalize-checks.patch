@@ -1,9 +1,9 @@
-Focused Wine-only check of the two measured CostFinalize behaviors.
+The check of patches/tests-first with the same name, unchanged, at the place it has after the candidates. For scripts/make-trial.sh.
 
 --- a/dlls/msi/tests/package.c
 +++ b/dlls/msi/tests/package.c
-@@ -9602,6 +9602,71 @@
-     DeleteFileA(msifile);
+@@ -10216,6 +10216,71 @@ static void test_out_of_disk_space(void)
+     RemoveDirectoryA("space");
  }
  
 +/* Wine 11.23 paired rebase checks. The Windows observations are recorded
@@ -74,7 +74,7 @@ Focused Wine-only check of the two measured CostFinalize behaviors.
  START_TEST(package)
  {
      char temp_path[MAX_PATH], prev_path[MAX_PATH];
-@@ -9640,6 +9705,7 @@
+@@ -10254,6 +10319,7 @@ START_TEST(package)
      test_appsearch_inilocator();
      test_appsearch_drlocator();
      test_featureparents();

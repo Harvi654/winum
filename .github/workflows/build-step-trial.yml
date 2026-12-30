@@ -1,0 +1,71 @@
+# The only workflow of a branch made by scripts/make-step-trial.sh: a Wayland trial and the msi candidates in one build.
+# The branch is only there to be built. Nothing is published: the archive and its complete source are kept as an
+# artifact for 90 days, also when the branch is gone.
+name: Build msi and Wayland trial
+
+on:
+  push:
+    branches: ['test-run/msi-step*']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    container: archlinux:base-devel
+    timeout-minutes: 340
+    defaults:
+      run:
+        shell: bash
+    steps:
+      # the list of test-pr14-comparison.yml, so that the same parts of Wine are built, without its test programs
+      - name: Dependencies (official Arch repositories)
+        run: |
+          pacman-key --init
+          pacman -Syu --noconfirm --needed git python curl xz mingw-w64-gcc xorg-server-xvfb xorg-xauth \
+            alsa-lib libpulse gnutls krb5 dbus fontconfig freetype2 ttf-dejavu \
+            libx11 libxext libxi libxrandr libxrender libxcursor libxcomposite libxinerama libxxf86vm libxkbcommon \
+            wayland wayland-protocols mesa libglvnd vulkan-icd-loader vulkan-headers \
+            gst-plugins-base-libs sdl2 libcups libgphoto2 sane libpcap v4l-utils pcsclite unixodbc ocl-icd opencl-headers giflib \
+            wine-mono wine-gecko
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+      - name: Build
+        run: |
+          git config --global --add safe.directory '*'
+          JOBS=$(nproc) WORK=/tmp/work bash scripts/build-wine.sh dist
+      - name: Source archive
+        run: WINE_SOURCE_TARBALL="$(ls /tmp/work/wine-*.tar.xz)" bash scripts/make-wine-source.sh dist
+      - name: What is in it
+        run: |
+          mkdir runtime
+          tar -xJf dist/*-x86_64.tar.xz -C runtime --strip-components=1
+          cat runtime/BUILDINFO
+          for f in lib/wine/{x86_64,i386}-windows/{msi,ntdll,winewayland}.d* lib/wine/x86_64-unix/{ntdll,win32u,winewayland}.so bin/wineserver; do
+            [ -f "runtime/$f" ] && (cd runtime && sha256sum "$f")
+          done
+          { echo "commit $GITHUB_SHA, run $GITHUB_RUN_ID"; (cd dist && sha256sum ./*.tar.xz); } | tee -a "$GITHUB_STEP_SUMMARY"
+      # before the check, so that a fault in the check does not cost the build
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        id: upload
+        with:
+          name: winum-trial-msi-step14
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 90
+      - name: Digest of the artifact
+        run: echo "artifact ${{ steps.upload.outputs.artifact-id }} sha256 ${{ steps.upload.outputs.artifact-digest }}" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Programs that also run on Windows
+        run: xvfb-run -a bash scripts/check-trial.sh msi-ntdll runtime results | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Logs on failure
+        if: failure()
+        run: tail -n 60 /tmp/work/*.log || true
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: check
+          path: results/
+          if-no-files-found: warn
+          retention-days: 90

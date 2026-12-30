@@ -119,6 +119,9 @@ name:        $NAME
 wine:        $WINE_VERSION (vanilla source, sha256 $SRC_SHA)
 build:       $WINUM_BUILD
 commit:      $(git -C "$HERE" rev-parse --short HEAD 2>/dev/null || echo unknown)
+trial-variant: msi-step14
+wayland:     step14 of a7605abbf5b203bb21230b8ae05f3bf1245f6b36
+msi:         8cf3b7733d184884d046427f854ee0df8a974d41
 built:       $(date -u +%Y-%m-%dT%H:%M:%SZ) on $(. /etc/os-release && echo "$PRETTY_NAME")
 configure:   --enable-archs=x86_64,i386 (WoW64)
 add-ons (share/wine, unchanged):

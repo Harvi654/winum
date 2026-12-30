@@ -1,0 +1,92 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] winewayland: Repeat the last pixels of the window in the rest of the buffer.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted upstream.
+Window surfaces are larger than the window, their size is a multiple of 128. The compositor gets the part to show as the
+source of the viewport. When it scales that part, for an animation or for a scale like 1.25, it may mix the pixels next to
+the last ones into the edge, wp_viewporter allows that. There was the white that new surfaces are filled with, opaque also
+in a layered window. That is a white line at the lower or right edge.
+
+Repeat the last row and the last column once before the buffer is attached, and add them to the damage.
+
+---
+diff -urN a/dlls/winewayland.drv/wayland_surface.c b/dlls/winewayland.drv/wayland_surface.c
+--- a/dlls/winewayland.drv/wayland_surface.c
++++ b/dlls/winewayland.drv/wayland_surface.c
+@@ -628,6 +628,28 @@
+ }
+ 
+ /**********************************************************************
++ *          wayland_shm_buffer_extend_edges
++ *
++ * Buffers are larger than the window, and a compositor that scales it, for an
++ * animation or a fraction of a scale, mixes the pixels next to the last ones
++ * into its edge. Repeat the last pixels there.
++ */
++static void wayland_shm_buffer_extend_edges(struct wayland_shm_buffer *shm_buffer, int width, int height)
++{
++    UINT32 *bits = shm_buffer->map_data;
++    int y;
++
++    if (width < shm_buffer->width)
++    {
++        for (y = 0; y < height; y++)
++            bits[y * shm_buffer->width + width] = bits[y * shm_buffer->width + width - 1];
++    }
++    if (height < shm_buffer->height)
++        memcpy(bits + height * shm_buffer->width, bits + (height - 1) * shm_buffer->width,
++               min(width + 1, shm_buffer->width) * sizeof(*bits));
++}
++
++/**********************************************************************
+  *          wayland_surface_attach_shm
+  *
+  * Attaches a SHM buffer to a wayland surface.
+@@ -648,6 +670,17 @@
+     shm_buffer->busy = TRUE;
+     wayland_shm_buffer_ref(shm_buffer);
+ 
++    win_width = surface->window.rect.right - surface->window.rect.left;
++    win_height = surface->window.rect.bottom - surface->window.rect.top;
++
++    /* It is an error to specify a wp_viewporter source rectangle that
++     * is partially or completely outside of the wl_buffe.
++     * 0 is also an invalid width / height value so use 1x1 instead.
++     */
++    win_width = max(1, min(win_width, shm_buffer->width));
++    win_height = max(1, min(win_height, shm_buffer->height));
++
++    wayland_shm_buffer_extend_edges(shm_buffer, win_width, win_height);
+     wl_surface_attach(surface->wl_surface, shm_buffer->wl_buffer, 0, 0);
+ 
+     /* Add surface damage, i.e., which parts of the surface have changed since
+@@ -661,24 +694,17 @@
+ 
+         for (;rgn_rect < rgn_rect_end; rgn_rect++)
+         {
++            /* the repeated pixels change with the last ones */
++            int right = rgn_rect->right == win_width ? rgn_rect->right + 1 : rgn_rect->right;
++            int bottom = rgn_rect->bottom == win_height ? rgn_rect->bottom + 1 : rgn_rect->bottom;
++
+             wl_surface_damage_buffer(surface->wl_surface,
+                                      rgn_rect->left, rgn_rect->top,
+-                                     rgn_rect->right - rgn_rect->left,
+-                                     rgn_rect->bottom - rgn_rect->top);
++                                     right - rgn_rect->left, bottom - rgn_rect->top);
+         }
+         free(surface_damage);
+     }
+ 
+-    win_width = surface->window.rect.right - surface->window.rect.left;
+-    win_height = surface->window.rect.bottom - surface->window.rect.top;
+-
+-    /* It is an error to specify a wp_viewporter source rectangle that
+-     * is partially or completely outside of the wl_buffe.
+-     * 0 is also an invalid width / height value so use 1x1 instead.
+-     */
+-    win_width = max(1, min(win_width, shm_buffer->width));
+-    win_height = max(1, min(win_height, shm_buffer->height));
+-
+     if (!IsRectEmpty(&surface->content_rect) &&
+         surface->content_rect.right <= shm_buffer->width &&
+         surface->content_rect.bottom <= shm_buffer->height)

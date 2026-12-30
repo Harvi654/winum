@@ -1,0 +1,47 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] uxtheme: Let IsCompositionActive() agree with DwmIsCompositionEnabled().
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted upstream.
+
+IsCompositionActive() was a stub that always returned FALSE, while DwmIsCompositionEnabled() returns TRUE
+when Wine reports Windows 8.1 or later. An application that draws its own frame got two answers to the
+same question.
+---
+diff --git a/dlls/uxtheme/Makefile.in b/dlls/uxtheme/Makefile.in
+--- a/dlls/uxtheme/Makefile.in
++++ b/dlls/uxtheme/Makefile.in
+@@ -2,7 +2,7 @@
+ MODULE    = uxtheme.dll
+ IMPORTLIB = uxtheme
+ IMPORTS   = user32 gdi32 advapi32
+-DELAYIMPORTS = msimg32
++DELAYIMPORTS = dwmapi msimg32
+ 
+ VER_FILEDESCRIPTION_STR = "Wine uxtheme"
+ 
+diff --git a/dlls/uxtheme/system.c b/dlls/uxtheme/system.c
+--- a/dlls/uxtheme/system.c
++++ b/dlls/uxtheme/system.c
+@@ -27,6 +27,7 @@
+ #include "winuser.h"
+ #include "winreg.h"
+ #include "vfwmsgs.h"
++#include "dwmapi.h"
+ #include "uxtheme.h"
+ #include "vssym32.h"
+ 
+@@ -548,11 +549,11 @@
+ */
+ BOOL WINAPI IsCompositionActive(void)
+ {
+-    FIXME(": stub\n");
++    BOOL enabled;
+ 
+-    SetLastError(ERROR_CALL_NOT_IMPLEMENTED);
++    TRACE("\n");
+ 
+-    return FALSE;
++    return SUCCEEDED(DwmIsCompositionEnabled(&enabled)) && enabled;
+ }
+ 
+ /***********************************************************************

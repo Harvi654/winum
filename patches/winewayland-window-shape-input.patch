@@ -1,0 +1,448 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] winewayland.drv: Let the mouse through where a window can't be seen.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted upstream.
+
+The pixels outside of a window's region, those of its color key and those with alpha 0 are not part of
+the window for the mouse. winex11 gives the shape of the window to the X server. This driver only made
+such pixels transparent, and the compositor still sent the mouse to the window: moves and clicks over
+something that nobody sees went to it instead of to the window below.
+
+Make the input region of the surface from the shape. The connection to the compositor breaks if a region
+has too many parts, so there is a limit of 2048, or the height of the window if that is more. A shape
+above it loses its narrowest gaps first.
+
+v2, 2026-12-27, after the eleventh review:
+- Above the limit v1 took each line from its first to its last pixel, and closed large holes too.
+- A shape that couldn't be made for lack of memory was lost. Now the old one stays, and the next flush tries again.
+- The region is checked before each commit of contents, also those of OpenGL, Vulkan and of the empty first
+  buffer, and is set after the surface has its role and scale.
+- A window that has alpha 0 as a whole lets the mouse through, as Windows does.
+---
+diff --git a/dlls/winewayland.drv/wayland_surface.c b/dlls/winewayland.drv/wayland_surface.c
+--- a/dlls/winewayland.drv/wayland_surface.c
++++ b/dlls/winewayland.drv/wayland_surface.c
+@@ -1463,13 +1463,13 @@
+ 
+     if ((wayland_surface = data->wayland_surface))
+     {
+-        wayland_surface_ensure_contents(wayland_surface);
++        wayland_surface_ensure_contents(data);
+ 
+         /* Handle any processed configure request, to ensure the related
+          * surface state is applied by the compositor. */
+         if (wayland_surface->processing.serial &&
+             wayland_surface->processing.processed &&
+-            wayland_surface_reconfigure(wayland_surface))
++            wayland_win_data_reconfigure_surface(data))
+         {
+             wl_surface_commit(wayland_surface->wl_surface);
+         }
+@@ -1657,8 +1657,9 @@
+  * Ensure that the wayland surface has up-to-date contents, by committing
+  * a dummy buffer if necessary.
+  */
+-void wayland_surface_ensure_contents(struct wayland_surface *surface)
++void wayland_surface_ensure_contents(struct wayland_win_data *data)
+ {
++    struct wayland_surface *surface = data->wayland_surface;
+     struct wayland_shm_buffer *dummy_shm_buffer;
+     HRGN damage;
+     int width, height;
+@@ -1688,7 +1689,7 @@
+     if (!(damage = NtGdiCreateRectRgn(0, 0, width, height)))
+         WARN("Failed to create damage region for dummy buffer\n");
+ 
+-    if (wayland_surface_reconfigure(surface))
++    if (wayland_win_data_reconfigure_surface(data))
+     {
+         wayland_surface_attach_shm(surface, dummy_shm_buffer, damage);
+         wl_surface_commit(surface->wl_surface);
+diff --git a/dlls/winewayland.drv/waylanddrv.h b/dlls/winewayland.drv/waylanddrv.h
+--- a/dlls/winewayland.drv/waylanddrv.h
++++ b/dlls/winewayland.drv/waylanddrv.h
+@@ -317,6 +317,10 @@
+      * doesn't start at the window origin (a maximized window with its frame
+      * outside the work area); empty otherwise. */
+     RECT content_rect;
++    /* what the input region was last set for */
++    BOOL input_region_valid;
++    double input_region_scale;
++    POINT input_region_origin;
+     HCURSOR hcursor;
+ };
+ 
+@@ -359,7 +363,6 @@
+ POINT map_point_from_surface(struct wayland_surface *surface, POINT point);
+ void wayland_client_surface_attach(struct wayland_client_surface *client, HWND toplevel, const RECT *rect);
+ BOOL wayland_client_surface_is_shown(HWND hwnd, HWND toplevel);
+-void wayland_surface_ensure_contents(struct wayland_surface *surface);
+ void wayland_surface_set_title(struct wayland_surface *surface, LPCWSTR title);
+ void wayland_surface_assign_icon(struct wayland_surface *surface);
+ void wayland_surface_set_icon_buffer(struct wayland_surface *surface, UINT type, const ICONINFO *ii);
+@@ -404,6 +407,13 @@
+     struct wayland_surface *wayland_surface;
+     /* wayland client surface (if any) for this window */
+     struct wayland_client_surface *client_surface;
++    /* the mouse goes through the whole window: because of its style, or its alpha value is 0 */
++    BOOL input_transparent;
++    BOOL input_no_opacity;
++    /* the parts of the window that take the mouse, in window coordinates,
++     * NULL if the whole window does */
++    RECT *input_rects;
++    UINT input_rects_count;
+     /* window rects, relative to parent client area */
+     struct window_rects rects;
+     BOOL is_fullscreen;
+@@ -419,6 +429,9 @@
+ void set_client_surface(HWND hwnd, struct wayland_client_surface *client);
+ BOOL set_window_surface_contents(HWND hwnd, struct wayland_shm_buffer *shm_buffer, HRGN damage_region);
+ struct wayland_shm_buffer *get_window_surface_contents(HWND hwnd);
++void set_window_input_rects(HWND hwnd, RECT *rects, UINT count);
++BOOL wayland_win_data_reconfigure_surface(struct wayland_win_data *data);
++void wayland_surface_ensure_contents(struct wayland_win_data *data);
+ void wayland_window_init(void);
+ 
+ /**********************************************************************
+diff --git a/dlls/winewayland.drv/window.c b/dlls/winewayland.drv/window.c
+--- a/dlls/winewayland.drv/window.c
++++ b/dlls/winewayland.drv/window.c
+@@ -101,6 +101,7 @@
+ 
+     if (data->wayland_surface) wayland_surface_destroy(data->wayland_surface);
+     if (data->window_contents) wayland_shm_buffer_unref(data->window_contents);
++    free(data->input_rects);
+     free(data);
+ }
+ 
+@@ -175,13 +176,110 @@
+     NtUserSetThreadDpiAwarenessContext(context);
+ }
+ 
++/***********************************************************************
++ *           wayland_win_data_update_input_region
++ *
++ * Let the mouse through where the window isn't: in the parts that are cut out
++ * by its region or are transparent, and everywhere in windows that are layered
++ * and transparent or have no opacity, to match Windows behavior. Takes effect
++ * with the next commit. Flushes call this with the lock of the window surface
++ * held, so it must not ask for anything that needs the user lock.
++ */
++static void wayland_win_data_update_input_region(struct wayland_win_data *data, struct wayland_surface *surface)
++{
++    BOOL transparent = data->input_transparent || data->input_no_opacity;
++    POINT origin = wayland_surface_content_origin(surface);
++    struct wl_region *region = NULL;
++    UINT i;
++
++    /* try again with the next contents if it fails, and keep the old region until then */
++    surface->input_region_valid = FALSE;
++
++    if (transparent || data->input_rects)
++    {
++        if (!(region = wl_compositor_create_region(process_wayland.wl_compositor)))
++        {
++            ERR("Failed to create the input region of hwnd=%p\n", data->hwnd);
++            return;
++        }
++    }
++
++    if (region && !transparent)
++    {
++        for (i = 0; i < data->input_rects_count; i++)
++        {
++            RECT rect = data->input_rects[i];
++
++            OffsetRect(&rect, -origin.x, -origin.y);
++            rect = map_rect_to_surface(surface, rect);
++            /* keep the parts that are smaller than a surface unit */
++            wl_region_add(region, rect.left, rect.top, max(rect.right - rect.left, 1),
++                          max(rect.bottom - rect.top, 1));
++        }
++    }
++
++    TRACE("hwnd=%p transparent=%d rects=%u scale=%f origin=%s\n", data->hwnd, transparent,
++          data->input_rects ? data->input_rects_count : 0, surface->window.scale, wine_dbgstr_point(&origin));
++
++    wl_surface_set_input_region(surface->wl_surface, region);
++    if (region) wl_region_destroy(region);
++
++    surface->input_region_valid = TRUE;
++    surface->input_region_scale = surface->window.scale;
++    surface->input_region_origin = origin;
++}
++
++/***********************************************************************
++ *           wayland_win_data_reconfigure_surface
++ *
++ * Reconfigure the surface before a commit of its contents. The input region
++ * is in units of the surface, so it depends on what this may change.
++ */
++BOOL wayland_win_data_reconfigure_surface(struct wayland_win_data *data)
++{
++    struct wayland_surface *surface = data->wayland_surface;
++    POINT origin;
++
++    if (!wayland_surface_reconfigure(surface)) return FALSE;
++
++    origin = wayland_surface_content_origin(surface);
++    if (!surface->input_region_valid ||
++        (data->input_rects &&
++         (surface->input_region_scale != surface->window.scale ||
++          surface->input_region_origin.x != origin.x ||
++          surface->input_region_origin.y != origin.y)))
++        wayland_win_data_update_input_region(data, surface);
++
++    return TRUE;
++}
++
++static BOOL has_no_opacity(BYTE alpha, DWORD flags)
++{
++    return (flags & LWA_ALPHA) && !alpha;
++}
++
++static void wayland_win_data_set_no_opacity(struct wayland_win_data *data, BOOL no_opacity)
++{
++    struct wayland_surface *surface = data->wayland_surface;
++
++    if (data->input_no_opacity == no_opacity) return;
++    data->input_no_opacity = no_opacity;
++    if (!surface) return;
++
++    /* the window isn't always repainted */
++    wayland_win_data_update_input_region(data, surface);
++    wl_surface_commit(surface->wl_surface);
++    wl_display_flush(process_wayland.wl_display);
++}
++
+ static BOOL wayland_win_data_create_wayland_surface(struct wayland_win_data *data, struct wayland_surface *owner_surface)
+ {
+     struct wayland_surface *surface;
+     enum wayland_surface_role role;
+     BOOL visible;
+-    DWORD exstyle = NtUserGetWindowLongW(data->hwnd, GWL_EXSTYLE);
+-    struct wl_region *input_region;
++    DWORD exstyle = NtUserGetWindowLongW(data->hwnd, GWL_EXSTYLE), flags;
++    COLORREF key;
++    BYTE alpha;
+ 
+     TRACE("hwnd=%p\n", data->hwnd);
+ 
+@@ -205,13 +303,10 @@
+ 
+     if (!(surface = data->wayland_surface) && !(surface = wayland_surface_create(data->hwnd))) return FALSE;
+ 
+-    /* Pass through mouse events for layered, transparent windows, to match
+-     * Windows behavior. */
+-    input_region = ((exstyle & WS_EX_TRANSPARENT) && (exstyle & WS_EX_LAYERED)) ?
+-                   wl_compositor_create_region(process_wayland.wl_compositor) :
+-                   NULL;
+-    wl_surface_set_input_region(surface->wl_surface, input_region);
+-    if (input_region) wl_region_destroy(input_region);
++    data->input_transparent = (exstyle & WS_EX_TRANSPARENT) && (exstyle & WS_EX_LAYERED);
++    data->input_no_opacity = (exstyle & WS_EX_LAYERED) &&
++                             NtUserGetLayeredWindowAttributes(data->hwnd, &key, &alpha, &flags) &&
++                             has_no_opacity(alpha, flags);
+ 
+     /* If the window is a visible toplevel make it a wayland
+      * xdg_toplevel. Otherwise keep it role-less to avoid polluting the
+@@ -231,6 +326,9 @@
+ 
+     wayland_win_data_get_config(data, &surface->window);
+ 
++    /* The role gave the surface its scale. Contents that come later check it again. */
++    wayland_win_data_update_input_region(data, surface);
++
+     /* Size/position changes affect the effective pointer constraint, so update
+      * it as needed. */
+     if (data->hwnd == NtUserGetForegroundWindow()) reapply_cursor_clipping();
+@@ -547,7 +645,7 @@
+             wayland_surface->content_width == wayland_surface->window.rect.right - wayland_surface->window.rect.left &&
+             wayland_surface->content_height == wayland_surface->window.rect.bottom - wayland_surface->window.rect.top)
+         {
+-            wayland_surface_reconfigure(wayland_surface);
++            wayland_win_data_reconfigure_surface(data);
+             wl_display_flush(process_wayland.wl_display);
+         }
+     }
+@@ -841,6 +939,7 @@
+ 
+     if ((surface = data->wayland_surface))
+         wayland_surface_set_opacity(surface, alpha, flags);
++    wayland_win_data_set_no_opacity(data, has_no_opacity(alpha, flags));
+     data->layered_attribs_set = TRUE;
+ 
+     wayland_win_data_release(data);
+@@ -906,6 +1005,7 @@
+         if ((surface = data->wayland_surface))
+             wayland_surface_set_opacity(surface, 0, 0);
+         data->layered_attribs_set = FALSE;
++        wayland_win_data_set_no_opacity(data, FALSE);
+     }
+ 
+     wayland_win_data_release(data);
+@@ -1038,7 +1138,7 @@
+ 
+     if ((wayland_surface = data->wayland_surface))
+     {
+-        if (wayland_surface_reconfigure(wayland_surface))
++        if (wayland_win_data_reconfigure_surface(data))
+         {
+             wayland_surface_attach_shm(wayland_surface, shm_buffer, damage_region);
+             wl_surface_commit(wayland_surface->wl_surface);
+@@ -1062,6 +1162,33 @@
+     return committed;
+ }
+ 
++/***********************************************************************
++ *           set_window_input_rects
++ *
++ * Set the parts of the window that take the mouse, NULL for the whole window.
++ * Takes ownership of the rects.
++ */
++void set_window_input_rects(HWND hwnd, RECT *rects, UINT count)
++{
++    struct wayland_win_data *data;
++
++    if (!(data = wayland_win_data_get(hwnd)))
++    {
++        free(rects);
++        return;
++    }
++
++    if (rects || data->input_rects)
++    {
++        free(data->input_rects);
++        data->input_rects = rects;
++        data->input_rects_count = count;
++        if (data->wayland_surface) data->wayland_surface->input_region_valid = FALSE;
++    }
++
++    wayland_win_data_release(data);
++}
++
+ struct wayland_shm_buffer *get_window_surface_contents(HWND hwnd)
+ {
+     struct wayland_shm_buffer *shm_buffer;
+diff --git a/dlls/winewayland.drv/window_surface.c b/dlls/winewayland.drv/window_surface.c
+--- a/dlls/winewayland.drv/window_surface.c
++++ b/dlls/winewayland.drv/window_surface.c
+@@ -46,6 +46,7 @@
+     struct window_surface header;
+     struct wayland_buffer_queue *wayland_buffer_queue;
+     BOOL layered;
++    BOOL input_shape_changed; /* the input region has to follow */
+ };
+ 
+ static struct wayland_window_surface *wayland_window_surface_cast(
+@@ -365,6 +366,87 @@
+     }
+ }
+ 
++static inline BOOL shape_has_pixel(const BYTE *line, int x)
++{
++    return line[x / 8] & (1 << (7 - (x & 7)));
++}
++
++/* The compositor joins the parts of a region one after another, and the
++ * connection breaks if there are more requests than it has room for. */
++#define MAX_SHAPE_RECTS 2048
++
++/**********************************************************************
++ *          get_shape_rects
++ *
++ * Get the parts of a window that are set in its shape. Lines with equal parts
++ * share their rects. A shape of too many parts for the compositor (dither, small
++ * text) loses its narrowest gaps first, so that large holes stay.
++ */
++static RECT *get_shape_rects(const RECT *surface_rect, const BITMAPINFO *shape_info,
++                             const void *shape_bits, UINT *count)
++{
++    int width = min(surface_rect->right, shape_info->bmiHeader.biWidth);
++    int height = min(surface_rect->bottom, abs(shape_info->bmiHeader.biHeight));
++    UINT stride = shape_info->bmiHeader.biSizeImage / abs(shape_info->bmiHeader.biHeight);
++    UINT size = max(MAX_SHAPE_RECTS, height), previous, first, i;
++    int x, y, left, right, gap = 0;
++    const BYTE *line;
++    RECT *rects;
++
++    *count = 0;
++    if (!(rects = malloc(size * sizeof(*rects)))) return NULL;
++
++restart:
++    /* no rects at all is a shape without any pixel */
++    *count = previous = first = 0;
++    for (y = 0, line = shape_bits; y < height; y++, line += stride)
++    {
++        if (y && !memcmp(line, line - stride, stride))
++        {
++            for (i = first; i < *count; i++) rects[i].bottom++;
++            continue;
++        }
++
++        previous = first;
++        first = *count;
++        for (x = 0; x < width; x = right)
++        {
++            while (x < width && !shape_has_pixel(line, x)) x += !(x & 7) && !line[x / 8] ? 8 : 1;
++            if (x >= width) break;
++            left = x;
++            for (right = left; right < width && shape_has_pixel(line, right); right++) ;
++
++            if (gap && *count > first && left - rects[*count - 1].right <= gap)
++            {
++                rects[*count - 1].right = right;
++                continue;
++            }
++            if (*count == size)
++            {
++                /* with a gap of the whole width each line has one part */
++                gap = gap ? gap * 2 : 1;
++                goto restart;
++            }
++            SetRect(&rects[(*count)++], left, y, right, y + 1);
++        }
++
++        /* without the narrow gaps more lines are equal */
++        if (gap && *count > first && *count - first == first - previous && rects[previous].bottom == y)
++        {
++            for (i = 0; i < first - previous; i++)
++                if (rects[previous + i].left != rects[first + i].left ||
++                    rects[previous + i].right != rects[first + i].right) break;
++            if (i < first - previous) continue;
++            for (i = previous; i < first; i++) rects[i].bottom++;
++            *count = first;
++            first = previous;
++        }
++    }
++
++    if (gap) WARN("more than %u parts, gaps of up to %d pixels take the mouse\n", size, gap);
++    return rects;
++}
++
+ /***********************************************************************
+  *           wayland_window_surface_flush
+  */
+@@ -388,6 +470,22 @@
+         goto done;
+     }
+ 
++    if (shape_changed) wws->input_shape_changed = TRUE;
++    if (!shape_bits) set_window_input_rects(window_surface->hwnd, NULL, 0);
++    else if (wws->input_shape_changed)
++    {
++        UINT count;
++        RECT *rects = get_shape_rects(&surface_rect, shape_info, shape_bits, &count);
++
++        /* NULL would be the whole window, keep the old shape and try again with the next flush */
++        if (!rects) ERR("Failed to get the shape of hwnd=%p\n", window_surface->hwnd);
++        else
++        {
++            set_window_input_rects(window_surface->hwnd, rects, count);
++            wws->input_shape_changed = FALSE;
++        }
++    }
++
+     buffer_format = (shape_bits || wws->layered) ? WL_SHM_FORMAT_ARGB8888 : WL_SHM_FORMAT_XRGB8888;
+     if (wws->wayland_buffer_queue->format != buffer_format)
+     {

@@ -1,0 +1,84 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] win32u: Return no handle when a D3DKMT object can't be created.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted upstream.
+
+Four functions return a D3DKMT_HANDLE, and 0 if they fail. But for some failures they returned the
+status, which their callers take for a handle. create_opengl_swapchain() then made a swapchain
+without images, and the process that draws waited forever for one of them.
+
+Return 0. Don't create a swapchain if an image is missing. Free what belongs to its images: if it can't
+be created, and also the allocation of each image when it is destroyed.
+---
+diff --git a/dlls/win32u/d3dkmt.c b/dlls/win32u/d3dkmt.c
+--- a/dlls/win32u/d3dkmt.c
++++ b/dlls/win32u/d3dkmt.c
+@@ -2057,7 +2057,7 @@
+ 
+     TRACE( "fd %d, global %p\n", fd, global );
+ 
+-    if ((status = d3dkmt_resource_create( fd, fd_desc, !global, NULL, 0, &resource ))) return status;
++    if ((status = d3dkmt_resource_create( fd, fd_desc, !global, NULL, 0, &resource ))) return 0;
+     if ((status = d3dkmt_allocation_alloc( &allocation ))) goto failed;
+     resource->allocation = allocation->local;
+ 
+@@ -2085,7 +2085,7 @@
+ 
+     TRACE( "global %#x, shared %p\n", global, shared );
+ 
+-    if ((status = d3dkmt_object_query( D3DKMT_RESOURCE, global, shared, &runtime_size ))) return status;
++    if ((status = d3dkmt_object_query( D3DKMT_RESOURCE, global, shared, &runtime_size ))) return 0;
+     if (runtime_size && !(runtime_data = malloc( runtime_size ))) goto failed;
+ 
+     if ((status = d3dkmt_resource_open( global, shared, runtime_data, &runtime_size, &resource ))) goto failed;
+@@ -2145,7 +2145,7 @@
+ 
+     TRACE( "global %p\n", global );
+ 
+-    if ((status = d3dkmt_sync_create( fd, fd_desc, !global, &sync ))) return status;
++    if ((status = d3dkmt_sync_create( fd, fd_desc, !global, &sync ))) return 0;
+     if (global) *global = sync->obj.global;
+     return sync->obj.local;
+ }
+@@ -2158,7 +2158,7 @@
+ 
+     TRACE( "global %#x, shared %p\n", global, shared );
+ 
+-    if ((status = d3dkmt_sync_open( global, shared, &sync ))) return status;
++    if ((status = d3dkmt_sync_open( global, shared, &sync ))) return 0;
+     *desc = sync->obj.fd_desc;
+     return sync->obj.local;
+ }
+@@ -2181,7 +2181,7 @@
+     if (!swapchain) return;
+ 
+     for (UINT i = 0; i < ARRAY_SIZE(swapchain->resources); i++)
+-        d3dkmt_resource_free( swapchain->resources[i] );
++        if (swapchain->resources[i]) d3dkmt_destroy_resource( swapchain->resources[i]->obj.local );
+     d3dkmt_mutex_free( swapchain->mutex );
+     d3dkmt_sync_free( swapchain->sync );
+     d3dkmt_object_free( &swapchain->obj );
+@@ -2403,14 +2403,20 @@
+     TRACE( "target %p toplevel %p hwnd %p size %s resources %p local %p global %p\n", target, toplevel, hwnd,
+            debugstr_size(&size), resources, local, global );
+ 
+-    if ((status = d3dkmt_object_alloc( sizeof(*swapchain), D3DKMT_SWAPCHAIN, (void **)&swapchain ))) return status;
++    /* the resources belong to the swapchain, also if it can't be created */
++    if ((status = d3dkmt_object_alloc( sizeof(*swapchain), D3DKMT_SWAPCHAIN, (void **)&swapchain )))
++    {
++        for (UINT i = 0; i < ARRAY_SIZE(swapchain->resources); i++) d3dkmt_destroy_resource( resources[i] );
++        return status;
++    }
+ 
+     for (UINT i = 0; i < ARRAY_SIZE(swapchain->resources); i++)
+     {
+-        if (!(swapchain->resources[i] = get_d3dkmt_resource( resources[i] ))) break;
+-        swapchain->desc.resources[i] = swapchain->resources[i]->obj.global;
++        if (!(swapchain->resources[i] = get_d3dkmt_resource( resources[i] ))) status = STATUS_INVALID_PARAMETER;
++        else swapchain->desc.resources[i] = swapchain->resources[i]->obj.global;
+         state.free_mask |= 1 << i;
+     }
++    if (status) goto failed;
+     if ((status = d3dkmt_mutex_create( 0, FALSE, &state, sizeof(state), &swapchain->mutex ))) goto failed;
+     swapchain->desc.mutex = swapchain->mutex->obj.global;
+     if ((status = d3dkmt_sync_create( -1, no_fd, FALSE, &swapchain->sync ))) goto failed;

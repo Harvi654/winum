@@ -1,0 +1,705 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] msi: Check the free space of the disks in InstallValidate.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted
+upstream.
+
+OutOfDiskSpace and OutOfNoRbDiskSpace were always 0, and an installation
+started on a disk that is too small and failed when it was full.
+
+Windows (measured 2026-12-29, Windows 11, a package of our own that asks
+for more than the disk has) compares the costs with the free space in
+InstallValidate and from then on when a feature or a folder is changed.
+When a disk is too small it sets both properties to 1, sends
+INSTALLMESSAGE_OUTOFDISKSPACE with the error 1601, the drive, the required
+and the available kilobytes, and does what the answer says: retry checks
+again, cancel and abort end with ERROR_INSTALL_USEREXIT, ignore goes on,
+everything else, also no user interface, is ERROR_INSTALL_FAILURE.
+MsiVerifyDiskSpace returns ERROR_DISK_FULL then.
+
+In Wine a folder of a drive can be a link to another disk. So a drive that
+is too small is only reported when the disks behind the folders of the
+components are too small too. A drive whose free space is not known is
+not reported.
+
+Windows can also ask whether to go on without rollback, and asks once more
+after cancel. Both are not done here.
+
+v2 (2026-12-29, after a review by Codex; measured on Windows 11):
+
+- The volumes behind the folders were told apart by their size only, the
+  free space of the last one counted, and with more than eight they were not
+  checked. Two volumes of the same size could hide that one is too small.
+  Now the size and the free space identify a volume and there is no limit.
+  Two that are equal in both are taken for one, which can only lead to the
+  report that Windows makes anyway.
+- PrimaryVolumeSpaceRequired only counts the components on that drive, and
+  is a signed number with 32 bits. The available and the remaining space
+  have 64 bits, and the remaining one wraps when it is negative. All three
+  are 0 when the drive is not known. Wine used 32 bits for all and an
+  uninitialized value when the query failed.
+- Windows misses a shortage when the sum of the costs does not fit in an int.
+  This does not copy that.
+
+A larger volume behind a folder of a drive that is full, or a full one
+behind a folder of a drive with space, does not matter on Windows: only the
+drive is looked at. The second is the same here. Windows sets the
+PrimaryVolume properties in InstallValidate, Wine has always done it in
+CostFinalize, because dialogs read them, and still does.
+
+v3 (2026-12-29, after a second review by Codex): two volumes that are equal
+in size and free space were taken for one, and space that gets free on one
+of them hid that the other one is too small. v2 said that this could not
+happen. Now the demands of the folders on such volumes are added up, but
+what gets free in one folder only counts for that folder. So an
+installation can be reported that would fit, when the space gets free in
+another folder of the same volume, as on Windows, where the drive alone
+counts.
+
+--- a/dlls/msi/action.c
++++ b/dlls/msi/action.c
+@@ -2331,18 +2331,258 @@ void msi_resolve_target_folder( MSIPACKAGE *package, const WCHAR *name, BOOL loa
+     TRACE("%s resolves to %s\n", debugstr_w(name), debugstr_w(folder->ResolvedTarget));
+ }
+ 
+-static ULONGLONG get_volume_space_required( MSIPACKAGE *package )
++/* What a component adds to the drive of its directory, in units of 512 bytes. */
++static LONGLONG get_component_space( MSIPACKAGE *package, MSICOMPONENT *comp, const WCHAR **dir )
++{
++    LONGLONG space = 0;
++
++    if (comp->Enabled)
++    {
++        if (comp->Action == INSTALLSTATE_LOCAL) space = comp->cost;
++        else if (comp->Action == INSTALLSTATE_ABSENT) space = -(LONGLONG)comp->existing_cost;
++    }
++    if (!space || !(*dir = msi_get_target_folder( package, comp->Directory ))) return 0;
++    if ((*dir)[0] && (*dir)[1] == ':') return space;
++    return 0;
++}
++
++/* What all components add to a drive. */
++static LONGLONG get_drive_space( MSIPACKAGE *package, WCHAR drive )
+ {
+     MSICOMPONENT *comp;
+-    ULONGLONG ret = 0;
++    LONGLONG ret = 0;
+ 
+     LIST_FOR_EACH_ENTRY( comp, &package->components, MSICOMPONENT, entry )
+     {
+-        if (comp->Action == INSTALLSTATE_LOCAL) ret += comp->cost;
++        const WCHAR *dir;
++        LONGLONG space;
++
++        if ((space = get_component_space( package, comp, &dir )) && towupper( dir[0] ) == drive) ret += space;
++    }
++    return ret;
++}
++
++/* The numbers are strings with 64 bits, except that the required space is an int on Windows. */
++static void set_primary_volume_properties( MSIPACKAGE *package )
++{
++    WCHAR *key, *folder = NULL, buf[21];
++    ULARGE_INTEGER avail = {{0}};
++    int required = 0, len = 0;
++
++    if ((key = msi_dup_property( package->db, L"PRIMARYFOLDER" ))) folder = msi_dup_property( package->db, key );
++    if (folder && towupper( folder[0] ) >= 'A' && towupper( folder[0] ) <= 'Z' && folder[1] == ':')
++    {
++        WCHAR root[] = {folder[0], ':', '\\', 0};
++
++        if (GetDiskFreeSpaceExW( root, &avail, NULL, NULL ))
++        {
++            required = get_drive_space( package, towupper( folder[0] ) );
++            len = 2;
++        }
++        else
++        {
++            WARN( "no free space known for %s\n", debugstr_w(root) );
++            avail.QuadPart = 0;
++        }
++    }
++
++    msi_set_property( package->db, L"PrimaryVolumePath", len ? folder : NULL, len );
++    swprintf( buf, ARRAY_SIZE(buf), L"%I64u", avail.QuadPart / 512 );
++    msi_set_property( package->db, L"PrimaryVolumeSpaceAvailable", buf, -1 );
++    swprintf( buf, ARRAY_SIZE(buf), L"%d", required );
++    msi_set_property( package->db, L"PrimaryVolumeSpaceRequired", buf, -1 );
++    swprintf( buf, ARRAY_SIZE(buf), L"%I64u", avail.QuadPart / 512 - required );
++    msi_set_property( package->db, L"PrimaryVolumeSpaceRemaining", buf, -1 );
++
++    free( folder );
++    free( key );
++}
++
++/* The last folder of the path that exists, and the space of its disk. A folder of the drive can be a link to another
++ * disk. */
++static WCHAR *get_existing_folder( const WCHAR *dir, ULARGE_INTEGER *avail, ULARGE_INTEGER *size )
++{
++    WCHAR *path, *p;
++
++    if (!(path = wcsdup( dir ))) return NULL;
++    while (!GetDiskFreeSpaceExW( path, avail, size, NULL ))
++    {
++        for (p = path + wcslen( path ); p > path && p[-1] == '\\'; p--) p[-1] = 0;
++        if (!(p = wcsrchr( path, '\\' )))
++        {
++            free( path );
++            return NULL;
++        }
++        p[1] = 0;
++    }
++    return path;
++}
++
++struct folder
++{
++    WCHAR    *path;
++    ULONGLONG size;       /* of its disk */
++    ULONGLONG min_avail;
++    ULONGLONG max_avail;
++    LONGLONG  required;   /* in units of 512 bytes, negative when space gets free */
++};
++
++static BOOL add_folder( struct folder **folders, unsigned int *count, unsigned int *capacity, const WCHAR *dir,
++                        LONGLONG space )
++{
++    ULARGE_INTEGER avail, size;
++    struct folder *tmp;
++    unsigned int i;
++    WCHAR *path;
++
++    if (!(path = get_existing_folder( dir, &avail, &size )))
++    {
++        WARN( "no free space known for %s\n", debugstr_w(dir) );
++        return FALSE;
++    }
++    for (i = 0; i < *count; i++)
++    {
++        if (wcsicmp( (*folders)[i].path, path )) continue;
++        (*folders)[i].required += space;
++        free( path );
++        return TRUE;
++    }
++    if (*count == *capacity)
++    {
++        if (!(tmp = realloc( *folders, max( 8, *capacity * 2 ) * sizeof(*tmp) )))
++        {
++            free( path );
++            return FALSE;
++        }
++        *folders = tmp;
++        *capacity = max( 8, *capacity * 2 );
++    }
++    tmp = &(*folders)[(*count)++];
++    tmp->path = path;
++    tmp->size = size.QuadPart;
++    tmp->min_avail = tmp->max_avail = avail.QuadPart;
++    tmp->required = space;
++    return TRUE;
++}
++
++/* Finds out whether the disks behind the folders of a drive have enough space, when the drive itself has not.
++ *
++ * There is nothing that identifies the disk behind a folder: the serial number is 0 for one that is not a drive, and
++ * two drives of one disk have different ones. Two folders whose disks have the same size and free space can be on one
++ * disk or on two. So their demands are added up, but space that gets free in one folder does not count for another
++ * one. When in doubt the space is reported as Windows does. */
++static BOOL disks_have_space( MSIPACKAGE *package, WCHAR drive )
++{
++    struct folder *folders = NULL;
++    unsigned int i, j, count = 0, capacity = 0;
++    ULARGE_INTEGER avail, size;
++    MSICOMPONENT *comp;
++    BOOL ret = FALSE;
++
++    LIST_FOR_EACH_ENTRY( comp, &package->components, MSICOMPONENT, entry )
++    {
++        const WCHAR *dir;
++        LONGLONG space;
++
++        if (!(space = get_component_space( package, comp, &dir )) || towupper( dir[0] ) != drive) continue;
++        if (!add_folder( &folders, &count, &capacity, dir, space )) goto done;
++    }
++
++    /* the free space can have changed in the meantime */
++    for (i = 0; i < count; i++)
++    {
++        if (!GetDiskFreeSpaceExW( folders[i].path, &avail, &size, NULL ) || size.QuadPart != folders[i].size) goto done;
++        folders[i].min_avail = min( folders[i].min_avail, avail.QuadPart );
++        folders[i].max_avail = max( folders[i].max_avail, avail.QuadPart );
+     }
++
++    for (i = 0; i < count; i++)
++    {
++        ULONGLONG free_space = folders[i].min_avail;
++        LONGLONG required = 0;
++
++        if (folders[i].required <= 0) continue;
++        for (j = 0; j < count; j++)
++        {
++            if (folders[j].required <= 0 || folders[j].size != folders[i].size) continue;
++            if (folders[j].min_avail > folders[i].max_avail || folders[j].max_avail < folders[i].min_avail) continue;
++            required += folders[j].required;
++            free_space = min( free_space, folders[j].min_avail );
++        }
++        TRACE( "disk of %s needs %s, has %s\n", debugstr_w(folders[i].path), wine_dbgstr_longlong(required * 512),
++               wine_dbgstr_longlong(free_space) );
++        if (required * 512 > free_space) goto done;
++    }
++    ret = TRUE;
++
++done:
++    for (i = 0; i < count; i++) free( folders[i].path );
++    free( folders );
+     return ret;
+ }
+ 
++/* Returns the first drive that does not have enough space, or 0. As on Windows only the drive counts, not a volume
++ * that is behind one of its folders. */
++static WCHAR find_full_drive( MSIPACKAGE *package, LONGLONG *required, ULONGLONG *available )
++{
++    LONGLONG spaces[26] = {0};
++    MSICOMPONENT *comp;
++    unsigned int i;
++
++    LIST_FOR_EACH_ENTRY( comp, &package->components, MSICOMPONENT, entry )
++    {
++        const WCHAR *dir;
++        LONGLONG space;
++        WCHAR drive;
++
++        if (!(space = get_component_space( package, comp, &dir ))) continue;
++        drive = towupper( dir[0] );
++        if (drive >= 'A' && drive <= 'Z') spaces[drive - 'A'] += space;
++    }
++
++    for (i = 0; i < ARRAY_SIZE(spaces); i++)
++    {
++        WCHAR root[] = {'A' + i, ':', '\\', 0};
++        ULARGE_INTEGER avail, size;
++
++        if (spaces[i] <= 0) continue;
++        if (!GetDiskFreeSpaceExW( root, &avail, &size, NULL ) || !size.QuadPart)
++        {
++            WARN( "no free space known for %s\n", debugstr_w(root) );
++            continue;
++        }
++        if (spaces[i] * 512 <= avail.QuadPart || disks_have_space( package, root[0] )) continue;
++
++        TRACE( "%s needs %s, has %s\n", debugstr_w(root), wine_dbgstr_longlong(spaces[i] * 512),
++               wine_dbgstr_longlong(avail.QuadPart) );
++        *required = spaces[i] * 512;
++        *available = avail.QuadPart;
++        return root[0];
++    }
++    return 0;
++}
++
++static WCHAR check_disk_space( MSIPACKAGE *package, LONGLONG *required, ULONGLONG *available )
++{
++    WCHAR drive = find_full_drive( package, required, available );
++
++    set_primary_volume_properties( package );
++    msi_set_property( package->db, L"OutOfDiskSpace", drive ? L"1" : L"0", -1 );
++    msi_set_property( package->db, L"OutOfNoRbDiskSpace", drive ? L"1" : L"0", -1 );
++    return drive;
++}
++
++/* Called when a feature or a folder has changed. */
++void msi_update_disk_space( MSIPACKAGE *package, BOOL moved )
++{
++    ULONGLONG available;
++    LONGLONG required;
++
++    if (!package->disk_space_checked) return;
++    if (moved) calculate_file_cost( package );
++    check_disk_space( package, &required, &available );
++}
++
+ /* Installed components stay where they are, regardless of what the directory table says */
+ static void set_installed_component_dirs( MSIPACKAGE *package )
+ {
+@@ -2378,7 +2618,7 @@ static UINT ACTION_CostFinalize(MSIPACKAGE *package)
+ {
+     MSICOMPONENT *comp;
+     MSIQUERY *view;
+-    WCHAR *level, *primary_key, *primary_folder;
++    WCHAR *level;
+     UINT rc;
+ 
+     /* Windows accepts 16 feature levels, rejects the 17th at CostFinalize. */
+@@ -2449,37 +2689,10 @@ static UINT ACTION_CostFinalize(MSIPACKAGE *package)
+             feature->ui_was_local = feature->ActionRequest == INSTALLSTATE_LOCAL;
+     }
+ 
+-    if ((primary_key = msi_dup_property( package->db, L"PRIMARYFOLDER" )))
+-    {
+-        if ((primary_folder = msi_dup_property( package->db, primary_key )))
+-        {
+-            if (((primary_folder[0] >= 'A' && primary_folder[0] <= 'Z') ||
+-                 (primary_folder[0] >= 'a' && primary_folder[0] <= 'z')) && primary_folder[1] == ':')
+-            {
+-                ULARGE_INTEGER free;
+-                ULONGLONG required;
+-                WCHAR buf[21];
+-
+-                primary_folder[2] = 0;
+-                if (GetDiskFreeSpaceExW( primary_folder, &free, NULL, NULL ))
+-                {
+-                    swprintf( buf, ARRAY_SIZE(buf), L"%lu", free.QuadPart / 512 );
+-                    msi_set_property( package->db, L"PrimaryVolumeSpaceAvailable", buf, -1 );
+-                }
+-                required = get_volume_space_required( package );
+-                swprintf( buf, ARRAY_SIZE(buf), L"%lu", required );
+-                msi_set_property( package->db, L"PrimaryVolumeSpaceRequired", buf, -1 );
++    set_primary_volume_properties( package );
+ 
+-                swprintf( buf, ARRAY_SIZE(buf), L"%lu", (free.QuadPart / 512) - required );
+-                msi_set_property( package->db, L"PrimaryVolumeSpaceRemaining", buf, -1 );
+-                msi_set_property( package->db, L"PrimaryVolumePath", primary_folder, 2 );
+-            }
+-            free( primary_folder );
+-        }
+-        free( primary_key );
+-    }
+-
+-    /* FIXME: check volume disk space */
++    /* InstallValidate checks the space */
++    package->disk_space_checked = 0;
+     msi_set_property( package->db, L"OutOfDiskSpace", L"0", -1 );
+     msi_set_property( package->db, L"OutOfNoRbDiskSpace", L"0", -1 );
+ 
+@@ -3219,6 +3432,58 @@ static UINT ACTION_InstallInitialize(MSIPACKAGE *package)
+ }
+ 
+ 
++static void set_kilobytes( MSIRECORD *rec, UINT field, ULONGLONG bytes )
++{
++    WCHAR number[21], grouped[32], thousands[8] = L",";
++    NUMBERFMTW format = {0};
++
++    swprintf( number, ARRAY_SIZE(number), L"%I64u", bytes / 1024 );
++    GetLocaleInfoW( LOCALE_USER_DEFAULT, LOCALE_STHOUSAND, thousands, ARRAY_SIZE(thousands) );
++    format.Grouping = 3;
++    format.lpDecimalSep = (WCHAR *)L".";
++    format.lpThousandSep = thousands;
++    if (GetNumberFormatW( LOCALE_USER_DEFAULT, 0, number, &format, grouped, ARRAY_SIZE(grouped) ))
++        MSI_RecordSetStringW( rec, field, grouped );
++    else
++        MSI_RecordSetStringW( rec, field, number );
++}
++
++static UINT validate_disk_space( MSIPACKAGE *package )
++{
++    WCHAR drive[] = L"A:";
++    ULONGLONG available;
++    LONGLONG required;
++
++    package->disk_space_checked = 1;
++    while ((drive[0] = check_disk_space( package, &required, &available )))
++    {
++        MSIRECORD *rec;
++        INT reply;
++
++        if (!(rec = MSI_CreateRecord( 4 ))) return ERROR_OUTOFMEMORY;
++        MSI_RecordSetInteger( rec, 1, MSIERR_OUTOFDISKSPACE );
++        MSI_RecordSetStringW( rec, 2, drive );
++        set_kilobytes( rec, 3, required );
++        set_kilobytes( rec, 4, available );
++        reply = MSI_ProcessMessage( package, INSTALLMESSAGE_OUTOFDISKSPACE | MB_RETRYCANCEL, rec );
++        msiobj_release( &rec->hdr );
++
++        switch (reply)
++        {
++        case IDRETRY:
++            break;
++        case IDIGNORE:
++            return ERROR_SUCCESS;
++        case IDCANCEL:
++        case IDABORT:
++            return ERROR_INSTALL_USEREXIT;
++        default:
++            return ERROR_INSTALL_FAILURE;
++        }
++    }
++    return ERROR_SUCCESS;
++}
++
+ static UINT ACTION_InstallValidate(MSIPACKAGE *package)
+ {
+     MSICOMPONENT *comp;
+@@ -3253,7 +3518,10 @@ static UINT ACTION_InstallValidate(MSIPACKAGE *package)
+               debugstr_w(feature->Feature), feature->Installed,
+               feature->ActionRequest, feature->Action);
+     }
+-    return ERROR_SUCCESS;
++
++    /* without costing there is nothing to compare */
++    if (!msi_get_property_int( package->db, L"CostingComplete", 0 )) return ERROR_SUCCESS;
++    return validate_disk_space( package );
+ }
+ 
+ static UINT ITERATE_LaunchConditions(MSIRECORD *row, LPVOID param)
+--- a/dlls/msi/install.c
++++ b/dlls/msi/install.c
+@@ -630,6 +630,7 @@ UINT WINAPI MsiSetTargetPathW(MSIHANDLE hInstall, LPCWSTR szFolder,
+     }
+ 
+     ret = MSI_SetTargetPathW( package, szFolder, szFolderPath );
++    if (!ret) msi_update_disk_space( package, TRUE );
+     msiobj_release( &package->hdr );
+     return ret;
+ }
+@@ -1165,6 +1166,7 @@ UINT WINAPI MsiSetFeatureStateW(MSIHANDLE hInstall, LPCWSTR szFeature,
+     }
+ 
+     rc = MSI_SetFeatureStateW(package,szFeature,iState);
++    if (!rc) msi_update_disk_space( package, FALSE );
+ 
+     msiobj_release( &package->hdr );
+     return rc;
+--- a/dlls/msi/msi.rc
++++ b/dlls/msi/msi.rc
+@@ -82,6 +82,7 @@ STRINGTABLE
+ 
+     IDS_ERR_INSERTDISK "Please insert the disk: [2]"
+     IDS_ERR_CABNOTFOUND "Source file not found{{(cabinet)}}: [2]. Verify that the file exists and that you can access it."
++    IDS_ERR_OUTOFDISKSPACE "Out of disk space -- Volume: '[2]'; required space: [3] KB; available space: [4] KB.  Free some disk space and retry."
+ }
+ 
+ /* Standard action description strings */
+--- a/dlls/msi/msipriv.h
++++ b/dlls/msi/msipriv.h
+@@ -476,6 +476,7 @@ typedef struct tagMSIPACKAGE
+     unsigned char need_reboot_now : 1;
+     unsigned char need_rollback : 1;
+     unsigned char rpc_server_started : 1;
++    unsigned char disk_space_checked : 1;
+ } MSIPACKAGE;
+ 
+ typedef struct tagMSIPREVIEW
+@@ -1053,6 +1054,7 @@ extern UINT msi_get_property( MSIDATABASE *, LPCWSTR, LPWSTR, LPDWORD );
+ extern int msi_get_property_int( MSIDATABASE *package, LPCWSTR prop, int def );
+ extern WCHAR *msi_resolve_source_folder(MSIPACKAGE *package, const WCHAR *name,
+                                         MSIFOLDER **folder) __WINE_DEALLOC(free) __WINE_MALLOC;
++extern void msi_update_disk_space(MSIPACKAGE *package, BOOL moved);
+ extern void msi_resolve_target_folder(MSIPACKAGE *package, const WCHAR *name, BOOL load_prop);
+ extern WCHAR *msi_normalize_path(const WCHAR *) __WINE_DEALLOC(free) __WINE_MALLOC;
+ extern WCHAR *msi_resolve_file_source(MSIPACKAGE *package,
+--- a/dlls/msi/resource.h
++++ b/dlls/msi/resource.h
+@@ -27,6 +27,7 @@
+ 
+ #define MSIERR_INSERTDISK           1302
+ #define MSIERR_CABNOTFOUND          1311
++#define MSIERR_OUTOFDISKSPACE       1601
+ 
+ #define IDS_ERROR_BASE          10000
+ 
+@@ -44,6 +45,7 @@
+ 
+ #define IDS_ERR_INSERTDISK      (IDS_ERROR_BASE + MSIERR_INSERTDISK)
+ #define IDS_ERR_CABNOTFOUND     (IDS_ERROR_BASE + MSIERR_CABNOTFOUND)
++#define IDS_ERR_OUTOFDISKSPACE  (IDS_ERROR_BASE + MSIERR_OUTOFDISKSPACE)
+ 
+ #define IDS_DESC_ALLOCATEREGISTRYSPACE 1100
+ #define IDS_DESC_APPSEARCH 1101
+--- a/dlls/msi/tests/package.c
++++ b/dlls/msi/tests/package.c
+@@ -9951,6 +9951,7 @@ static void test_file_costs(void)
+     };
+     static const INSTALLSTATE invalid[] = {INSTALLSTATE_ADVERTISED, INSTALLSTATE_BROKEN, INSTALLSTATE_INVALIDARG, 6};
+     static const struct cost_feature huge = {"huge", "", 513, 2147000000, 0, -2143773616, 0};
++    ULARGE_INTEGER space;
+     char component[32], drive[8], dir[MAX_PATH];
+     INSTALLSTATE state;
+     int cost, temp, expect;
+@@ -10033,8 +10034,10 @@ static void test_file_costs(void)
+     r = MsiEnumComponentCostsA(package, "c_huge", 0, INSTALLSTATE_LOCAL, drive, &size, &cost, &temp);
+     ok(r == ERROR_SUCCESS || broken(r == ERROR_FUNCTION_NOT_CALLED), "got %u\n", r);
+     if (r == ERROR_SUCCESS) ok(cost == huge.local, "got %d\n", cost);
++    GetDiskFreeSpaceExA(NULL, &space, NULL, NULL);
+     r = MsiDoActionA(package, "InstallValidate");
+-    ok(r == ERROR_SUCCESS, "got %u\n", r);
++    if (space.QuadPart < 1000000000000)
++        ok(r == ERROR_INSTALL_FAILURE || broken(r == ERROR_SUCCESS) /* misses it */, "got %u\n", r);
+     size = sizeof(drive);
+     r = MsiEnumComponentCostsA(package, "c_huge", 0, INSTALLSTATE_LOCAL, drive, &size, &cost, &temp);
+     ok(r == ERROR_SUCCESS, "got %u\n", r);
+@@ -10052,6 +10055,167 @@ done:
+     RemoveDirectoryA("costs");
+ }
+ 
++static unsigned int disk_messages;
++static int disk_reply;
++
++static INT CALLBACK disk_handler(void *context, UINT type, MSIHANDLE record)
++{
++    char value[64], drive[8];
++    DWORD size;
++    UINT r;
++
++    if ((type & 0xff000000) != INSTALLMESSAGE_OUTOFDISKSPACE) return 0;
++
++    disk_messages++;
++    ok(type == (INSTALLMESSAGE_OUTOFDISKSPACE | MB_RETRYCANCEL), "got %#x\n", type);
++    ok(MsiRecordGetFieldCount(record) == 4, "got %u\n", MsiRecordGetFieldCount(record));
++    ok(MsiRecordGetInteger(record, 1) == 1601, "got %d\n", MsiRecordGetInteger(record, 1));
++    size = sizeof(drive);
++    r = MsiRecordGetStringA(record, 2, drive, &size);
++    ok(r == ERROR_SUCCESS, "got %u\n", r);
++    ok(drive[1] == ':' && !drive[2], "got %s\n", drive);
++    size = sizeof(value);
++    r = MsiRecordGetStringA(record, 3, value, &size);
++    ok(r == ERROR_SUCCESS && *value, "got %u, %s\n", r, value);
++    size = sizeof(value);
++    r = MsiRecordGetStringA(record, 4, value, &size);
++    ok(r == ERROR_SUCCESS && *value, "got %u, %s\n", r, value);
++    return disk_messages < 3 ? disk_reply : IDCANCEL;
++}
++
++static void check_disk_space_(unsigned int line, MSIHANDLE package, BOOL full)
++{
++    UINT (WINAPI *pMsiVerifyDiskSpace)(MSIHANDLE) = (void *)GetProcAddress(GetModuleHandleA("msi.dll"), "MsiVerifyDiskSpace");
++    static const char *names[] = {"OutOfDiskSpace", "OutOfNoRbDiskSpace"};
++    char value[16];
++    unsigned int i, r;
++    DWORD size;
++
++    r = pMsiVerifyDiskSpace(package);
++    ok_(__FILE__, line)(r == (full ? ERROR_DISK_FULL : ERROR_SUCCESS), "got %u\n", r);
++    for (i = 0; i < ARRAY_SIZE(names); i++)
++    {
++        size = sizeof(value);
++        r = MsiGetPropertyA(package, names[i], value, &size);
++        ok_(__FILE__, line)(r == ERROR_SUCCESS, "got %u\n", r);
++        ok_(__FILE__, line)(!strcmp(value, full ? "1" : "0"), "%s: got %s\n", names[i], value);
++    }
++}
++#define check_disk_space(a, b) check_disk_space_(__LINE__, a, b)
++
++static void test_out_of_disk_space(void)
++{
++    static const struct { int reply; UINT ret, messages; } replies[] =
++    {
++        {0, ERROR_INSTALL_FAILURE, 1}, {IDOK, ERROR_INSTALL_FAILURE, 1}, {IDCANCEL, ERROR_INSTALL_USEREXIT, 1},
++        {IDABORT, ERROR_INSTALL_USEREXIT, 1}, {IDRETRY, ERROR_INSTALL_USEREXIT, 3},
++    };
++    struct cost_feature features[] =
++    {
++        {"huge", "", 0, 2147000000, 0},
++        {"small", "", 1, 5, 0},
++    };
++    static const char *volume[] = {"PrimaryVolumeSpaceRequired", "PrimaryVolumeSpaceAvailable", "PrimaryVolumeSpaceRemaining"};
++    char dir[MAX_PATH], path[MAX_PATH + 16], value[16], numbers[ARRAY_SIZE(volume)][24];
++    INSTALLUI_HANDLER_RECORD old;
++    ULONGLONG available;
++    MSIHANDLE db, package;
++    ULARGE_INTEGER space;
++    unsigned int i, r;
++    DWORD size;
++
++    if (!GetProcAddress(GetModuleHandleA("msi.dll"), "MsiVerifyDiskSpace"))
++    {
++        win_skip("MsiVerifyDiskSpace is not available\n");
++        return;
++    }
++    GetCurrentDirectoryA(sizeof(dir), dir);
++    GetDiskFreeSpaceExA(NULL, &space, NULL, NULL);
++    if (space.QuadPart > 800000000000)
++    {
++        skip("the disk has too much space\n");
++        return;
++    }
++    features[0].files = space.QuadPart / features[0].size + 5;
++
++    db = create_cost_package(features, ARRAY_SIZE(features));
++    r = run_query(db, 0, "CREATE TABLE `InstallExecuteSequence` (`Action` CHAR(72) NOT NULL, `Condition` CHAR(255), `Sequence` SHORT PRIMARY KEY `Action`)");
++    ok(r == ERROR_SUCCESS, "got %u\n", r);
++    run_query(db, 0, "INSERT INTO `InstallExecuteSequence` (`Action`, `Sequence`) VALUES ('CostInitialize', 800)");
++    run_query(db, 0, "INSERT INTO `InstallExecuteSequence` (`Action`, `Sequence`) VALUES ('FileCost', 900)");
++    run_query(db, 0, "INSERT INTO `InstallExecuteSequence` (`Action`, `Sequence`) VALUES ('CostFinalize', 1000)");
++    run_query(db, 0, "INSERT INTO `InstallExecuteSequence` (`Action`, `Sequence`) VALUES ('InstallValidate', 1400)");
++    if (!(package = open_cost_package(db, "space")))
++    {
++        DeleteFileA("states.msi");
++        return;
++    }
++
++    /* the space is looked at by InstallValidate */
++    check_disk_space(package, FALSE);
++    r = MsiDoActionA(package, "InstallValidate");
++    ok(r == ERROR_INSTALL_FAILURE, "got %u\n", r);
++    check_disk_space(package, TRUE);
++    size = sizeof(value);
++    r = MsiGetPropertyA(package, "CostingComplete", value, &size);
++    ok(r == ERROR_SUCCESS, "got %u\n", r);
++    ok(!strcmp(value, "1"), "got %s\n", value);
++    size = sizeof(value);
++    r = MsiGetPropertyA(package, "PrimaryVolumePath", value, &size);
++    ok(r == ERROR_SUCCESS, "got %u\n", r);
++    ok(value[0] == dir[0] && !strcmp(value + 1, ":"), "got %s\n", value);
++    for (i = 0; i < ARRAY_SIZE(volume); i++)
++    {
++        size = sizeof(numbers[i]);
++        r = MsiGetPropertyA(package, volume[i], numbers[i], &size);
++        ok(r == ERROR_SUCCESS, "got %u\n", r);
++    }
++    ok(atoi(numbers[0]) / 4193360 >= features[0].files, "got %s for %d files\n", numbers[0], features[0].files);
++    available = _strtoui64(numbers[1], NULL, 10);
++    ok(available > space.QuadPart / 512 - 2000000 && available < space.QuadPart / 512 + 2000000, "got %s\n", numbers[1]);
++    /* what is missing is not negative */
++    sprintf(path, "%I64u", available - atoi(numbers[0]));
++    ok(!strcmp(numbers[2], path), "got %s, expected %s\n", numbers[2], path);
++
++    /* and from then on when something changes */
++    r = MsiSetFeatureStateA(package, "huge", INSTALLSTATE_ABSENT);
++    ok(r == ERROR_SUCCESS, "got %u\n", r);
++    check_disk_space(package, FALSE);
++    r = MsiDoActionA(package, "InstallValidate");
++    ok(r == ERROR_SUCCESS, "got %u\n", r);
++    check_disk_space(package, FALSE);
++    r = MsiSetFeatureStateA(package, "huge", INSTALLSTATE_LOCAL);
++    ok(r == ERROR_SUCCESS, "got %u\n", r);
++    sprintf(path, "%s\\space\\sub", dir);
++    r = MsiSetTargetPathA(package, "TARGETDIR", path);
++    ok(r == ERROR_SUCCESS, "got %u\n", r);
++    check_disk_space(package, TRUE);
++    r = MsiDoActionA(package, "InstallValidate");
++    ok(r == ERROR_INSTALL_FAILURE, "got %u\n", r);
++    MsiCloseHandle(package);
++
++    if (!is_process_elevated()) skip("process is limited\n");
++    else
++    {
++        r = MsiSetExternalUIRecord(disk_handler, INSTALLLOGMODE_OUTOFDISKSPACE, NULL, &old);
++        ok(r == ERROR_SUCCESS, "got %u\n", r);
++        sprintf(path, "TARGETDIR=\"%s\\space\"", dir);
++        for (i = 0; i < ARRAY_SIZE(replies); i++)
++        {
++            disk_reply = replies[i].reply;
++            disk_messages = 0;
++            r = MsiInstallProductA("states.msi", path);
++            ok(r == replies[i].ret, "%d: got %u\n", disk_reply, r);
++            ok(disk_messages == replies[i].messages, "%d: got %u messages\n", disk_reply, disk_messages);
++        }
++        MsiSetExternalUIRecord(old, 0, NULL, NULL);
++    }
++
++    DeleteFileA("states.msi");
++    RemoveDirectoryA("space\\sub");
++    RemoveDirectoryA("space");
++}
++
+ START_TEST(package)
+ {
+     char temp_path[MAX_PATH], prev_path[MAX_PATH];
+@@ -10113,6 +10277,7 @@ START_TEST(package)
+     test_MsiGetFeatureValidStates();
+     test_MsiVerifyDiskSpace();
+     test_file_costs();
++    test_out_of_disk_space();
+ 
+     SetCurrentDirectoryA(prev_path);
+ }

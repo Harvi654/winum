@@ -1,0 +1,396 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] win32u: Give a sizing frame its padding.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted upstream. Trial, not for the series.
+
+On Windows 10 and 11, at 96 DPI, a sizing frame is 8 pixels wide: 3 of the dialog frame, 1 of the border
+and 4 of padding. A program with subsystem version 6.0 or later gets the border and the padding apart,
+one with 5.2 or 5.1 gets them as a border of 5 and a padding of 0, and SM_CXFRAME is 4 and 8. The functions
+that take a DPI have them apart for every program. All of it measured, x86_64 and i686.
+
+Wine had no padding by default, and SPI_GETNONCLIENTMETRICS always added it to the border. A program that
+draws its own frame and leaves the padding free for the mouse left nothing.
+
+Setting: with the full size Windows takes the border and the padding as they are, from every program. In the
+short size, without the padding, the border is the width of both: as much of it as possible stays padding, at
+least 1 is border. ANSI and Unicode are the same. Wine kept the old padding for Unicode, and for ANSI too
+since the size was made the full one with a padding of 0.
+
+Not changed: SPI_SETBORDER with another border reads the other numbers from the registry again on Windows.
+
+v2, 2026-12-27: 6.0 instead of 6.1, and nothing added up in the functions with a DPI, as measured. Both
+were assumptions from user32/tests/sysparams.c.
+
+v3, 2026-12-28 (directory -v2), after the twelfth review, R81: setting the numbers as measured, and a test.
+---
+diff --git a/dlls/user32/sysparams.c b/dlls/user32/sysparams.c
+index da0e9f4..a73bc59 100644
+--- a/dlls/user32/sysparams.c
++++ b/dlls/user32/sysparams.c
+@@ -310,7 +310,9 @@ BOOL WINAPI SystemParametersInfoA( UINT uiAction, UINT uiParam,
+         if (lpnmA && (lpnmA->cbSize == sizeof(NONCLIENTMETRICSA) ||
+                       lpnmA->cbSize == FIELD_OFFSET(NONCLIENTMETRICSA, iPaddedBorderWidth)))
+         {
+-            tmp.cbSize = sizeof(NONCLIENTMETRICSW);
++            /* without the padding a border means another thing */
++            tmp.cbSize = lpnmA->cbSize == sizeof(NONCLIENTMETRICSA) ? sizeof(NONCLIENTMETRICSW)
++                                                                    : FIELD_OFFSET(NONCLIENTMETRICSW, iPaddedBorderWidth);
+             SYSPARAMS_NonClientMetrics32ATo32W( lpnmA, &tmp );
+             ret = SystemParametersInfoW( uiAction, uiParam, &tmp, fuWinIni );
+         }
+diff --git a/dlls/user32/tests/sysparams.c b/dlls/user32/tests/sysparams.c
+index 94cf1a8..dfdd6fb 100644
+--- a/dlls/user32/tests/sysparams.c
++++ b/dlls/user32/tests/sysparams.c
+@@ -3193,6 +3193,105 @@ static BOOL CALLBACK test_enum_display_settings(HMONITOR hmonitor, HDC hdc, LPRE
+     return TRUE;
+ }
+ 
++static void get_real_border( int *border, int *padding )
++{
++    NONCLIENTMETRICSW ncm = { sizeof(ncm) };
++    BOOL ret;
++
++    /* tells the border and the padding apart for every program */
++    ret = pSystemParametersInfoForDpi( SPI_GETNONCLIENTMETRICS, sizeof(ncm), &ncm, 0, dpi );
++    ok( ret, "SystemParametersInfoForDpi failed, error %lu\n", GetLastError() );
++    *border = ncm.iBorderWidth;
++    *padding = ncm.iPaddedBorderWidth;
++}
++
++static void test_padded_border(void)
++{
++    static const struct { int border, padding, set, short_border, short_padding; } tests[] =
++    {
++        { 1, 4, 0, 1, 0 }, { 1, 4, 1, 1, 0 }, { 1, 4, 2, 1, 1 }, { 1, 4, 5, 1, 4 }, { 1, 4, 8, 4, 4 },
++        { 5, 0, 2, 2, 0 }, { 5, 0, 5, 5, 0 },
++        { 5, 7, 2, 1, 1 }, { 5, 7, 8, 1, 7 }, { 5, 7, 9, 2, 7 }, { 5, 7, 20, 13, 7 },
++        { 2, 1, 1, 1, 0 }, { 2, 1, 3, 2, 1 },
++    };
++    const char *module = (const char *)GetModuleHandleA( NULL );
++    const IMAGE_NT_HEADERS *nt = (const IMAGE_NT_HEADERS *)(module + ((const IMAGE_DOS_HEADER *)module)->e_lfanew);
++    BOOL has_padding = nt->OptionalHeader.MajorSubsystemVersion >= 6; /* older programs read the sum */
++    int i, mode, border, padding, saved_border, saved_padding, expect;
++    NONCLIENTMETRICSW saved = { sizeof(saved) }, ncmW;
++    NONCLIENTMETRICSA ncmA;
++    BOOL ret;
++
++    if (!pSystemParametersInfoForDpi || dpi != 96)
++    {
++        skip( "SystemParametersInfoForDpi is missing or the DPI isn't 96\n" );
++        return;
++    }
++
++    ret = SystemParametersInfoW( SPI_GETNONCLIENTMETRICS, sizeof(saved), &saved, 0 );
++    ok( ret, "SPI_GETNONCLIENTMETRICS failed, error %lu\n", GetLastError() );
++    get_real_border( &saved_border, &saved_padding );
++
++    for (i = 0; i < ARRAY_SIZE(tests); i++) for (mode = 0; mode < 4; mode++)
++    {
++        BOOL ansi = mode & 1, full = mode & 2;
++
++        winetest_push_context( "%d/%d set %d %s %s", tests[i].border, tests[i].padding, tests[i].set,
++                               ansi ? "ANSI" : "Unicode", full ? "full" : "short" );
++
++        ncmW = saved;
++        ncmW.iBorderWidth = tests[i].border;
++        ncmW.iPaddedBorderWidth = tests[i].padding;
++        ret = SystemParametersInfoW( SPI_SETNONCLIENTMETRICS, sizeof(ncmW), &ncmW, 0 );
++        ok( ret, "SPI_SETNONCLIENTMETRICS failed, error %lu\n", GetLastError() );
++        get_real_border( &border, &padding );
++        ok( border == tests[i].border && padding == tests[i].padding, "start is %d/%d\n", border, padding );
++
++        if (ansi)
++        {
++            ncmA.cbSize = full ? sizeof(ncmA) : FIELD_OFFSET(NONCLIENTMETRICSA, iPaddedBorderWidth);
++            ncmA.iPaddedBorderWidth = 0xcccc;
++            ret = SystemParametersInfoA( SPI_GETNONCLIENTMETRICS, ncmA.cbSize, &ncmA, 0 );
++            border = ncmA.iBorderWidth;
++            padding = ncmA.iPaddedBorderWidth;
++        }
++        else
++        {
++            ncmW.cbSize = full ? sizeof(ncmW) : FIELD_OFFSET(NONCLIENTMETRICSW, iPaddedBorderWidth);
++            ncmW.iPaddedBorderWidth = 0xcccc;
++            ret = SystemParametersInfoW( SPI_GETNONCLIENTMETRICS, ncmW.cbSize, &ncmW, 0 );
++            border = ncmW.iBorderWidth;
++            padding = ncmW.iPaddedBorderWidth;
++        }
++        ok( ret, "SPI_GETNONCLIENTMETRICS failed, error %lu\n", GetLastError() );
++        expect = tests[i].border + (has_padding ? 0 : tests[i].padding);
++        ok( border == expect, "got border %d, expected %d\n", border, expect );
++        expect = !full ? 0xcccc : has_padding ? tests[i].padding : 0;
++        ok( padding == expect, "got padding %d, expected %d\n", padding, expect );
++
++        ncmA.iBorderWidth = ncmW.iBorderWidth = tests[i].set;
++        if (ansi) ret = SystemParametersInfoA( SPI_SETNONCLIENTMETRICS, ncmA.cbSize, &ncmA, 0 );
++        else ret = SystemParametersInfoW( SPI_SETNONCLIENTMETRICS, ncmW.cbSize, &ncmW, 0 );
++        ok( ret, "SPI_SETNONCLIENTMETRICS failed, error %lu\n", GetLastError() );
++
++        get_real_border( &border, &padding );
++        expect = full ? max( tests[i].set, 1 ) : tests[i].short_border;
++        ok( border == expect, "got real border %d, expected %d\n", border, expect );
++        expect = !full ? tests[i].short_padding : has_padding ? tests[i].padding : 0;
++        ok( padding == expect, "got real padding %d, expected %d\n", padding, expect );
++
++        winetest_pop_context();
++    }
++
++    saved.iBorderWidth = saved_border;
++    saved.iPaddedBorderWidth = saved_padding;
++    ret = SystemParametersInfoW( SPI_SETNONCLIENTMETRICS, sizeof(saved), &saved, 0 );
++    ok( ret, "SPI_SETNONCLIENTMETRICS failed, error %lu\n", GetLastError() );
++    get_real_border( &border, &padding );
++    ok( border == saved_border && padding == saved_padding, "%d/%d wasn't set back, got %d/%d\n",
++        saved_border, saved_padding, border, padding );
++}
++
+ static void test_EnumDisplaySettings(void)
+ {
+     static const DWORD mode_fields = DM_DISPLAYORIENTATION | DM_BITSPERPEL |
+@@ -4741,6 +4840,7 @@ START_TEST(sysparams)
+     trace("testing GetSystemMetrics with your current desktop settings\n");
+     test_GetSystemMetrics( );
+     test_metrics_for_dpi( 192 );
++    test_padded_border( );
+     test_EnumDisplaySettings( );
+     test_GetSysColorBrush( );
+     test_GetAutoRotationState( );
+diff --git a/dlls/win32u/defwnd.c b/dlls/win32u/defwnd.c
+index f44bd34..06d7fa1 100644
+--- a/dlls/win32u/defwnd.c
++++ b/dlls/win32u/defwnd.c
+@@ -542,8 +542,8 @@ static void draw_moving_frame( HWND parent, HDC hdc, RECT *screen_rect, BOOL thi
+     if (parent) map_window_points( 0, parent, (POINT *)&rect, 2, get_thread_dpi() );
+     if (thickframe)
+     {
+-        const int width = get_system_metrics( SM_CXFRAME );
+-        const int height = get_system_metrics( SM_CYFRAME );
++        const int width = get_sizing_frame( SM_CXFRAME );
++        const int height = get_sizing_frame( SM_CYFRAME );
+ 
+         HBRUSH hbrush = NtGdiSelectBrush( hdc, GetStockObject( GRAY_BRUSH ));
+         NtGdiPatBlt( hdc, rect.left, rect.top,
+@@ -619,21 +619,21 @@ static LONG start_size_move( HWND hwnd, WPARAM wparam, POINT *capture_point, LON
+                 case VK_UP:
+                     hittest = HTTOP;
+                     pt.x = (window_rect.left + window_rect.right) / 2;
+-                    pt.y = window_rect.top + get_system_metrics( SM_CYFRAME ) / 2;
++                    pt.y = window_rect.top + get_sizing_frame( SM_CYFRAME ) / 2;
+                     break;
+                 case VK_DOWN:
+                     hittest = HTBOTTOM;
+                     pt.x = (window_rect.left + window_rect.right) / 2;
+-                    pt.y = window_rect.bottom - get_system_metrics( SM_CYFRAME ) / 2;
++                    pt.y = window_rect.bottom - get_sizing_frame( SM_CYFRAME ) / 2;
+                     break;
+                 case VK_LEFT:
+                     hittest = HTLEFT;
+-                    pt.x = window_rect.left + get_system_metrics( SM_CXFRAME ) / 2;
++                    pt.x = window_rect.left + get_sizing_frame( SM_CXFRAME ) / 2;
+                     pt.y = (window_rect.top + window_rect.bottom) / 2;
+                     break;
+                 case VK_RIGHT:
+                     hittest = HTRIGHT;
+-                    pt.x = window_rect.right - get_system_metrics( SM_CXFRAME ) / 2;
++                    pt.x = window_rect.right - get_sizing_frame( SM_CXFRAME ) / 2;
+                     pt.y = (window_rect.top + window_rect.bottom) / 2;
+                     break;
+                 case VK_RETURN:
+@@ -1059,7 +1059,7 @@ static void get_inside_rect( HWND hwnd, enum coords_relative relative, RECT *rec
+     /* Remove frame from rectangle */
+     if (has_thick_frame( style, ex_style ))
+     {
+-        InflateRect( rect, -get_system_metrics( SM_CXFRAME ), -get_system_metrics( SM_CYFRAME ));
++        InflateRect( rect, -get_sizing_frame( SM_CXFRAME ), -get_sizing_frame( SM_CYFRAME ));
+     }
+     else if (has_dialog_frame( style, ex_style ))
+     {
+@@ -1103,8 +1103,8 @@ static void draw_nc_frame( HDC  hdc, RECT  *rect, BOOL  active, DWORD style, DWO
+ 
+     if (style & WS_THICKFRAME)
+     {
+-        width  = get_system_metrics( SM_CXFRAME ) - get_system_metrics( SM_CXDLGFRAME );
+-        height = get_system_metrics( SM_CYFRAME ) - get_system_metrics( SM_CYDLGFRAME );
++        width  = get_sizing_frame( SM_CXFRAME ) - get_system_metrics( SM_CXDLGFRAME );
++        height = get_sizing_frame( SM_CYFRAME ) - get_system_metrics( SM_CYDLGFRAME );
+ 
+         NtGdiSelectBrush( hdc, get_sys_color_brush( active ? COLOR_ACTIVEBORDER :
+                                                     COLOR_INACTIVEBORDER ));
+@@ -1946,7 +1946,7 @@ LRESULT handle_nc_hit_test( HWND hwnd, POINT pt )
+     /* Check borders */
+     if (has_thick_frame( style, ex_style ))
+     {
+-        InflateRect( &rects.window, -get_system_metrics( SM_CXFRAME ), -get_system_metrics( SM_CYFRAME ));
++        InflateRect( &rects.window, -get_sizing_frame( SM_CXFRAME ), -get_sizing_frame( SM_CYFRAME ));
+         if (!PtInRect( &rects.window, pt ))
+         {
+             /* Check top sizing border */
+diff --git a/dlls/win32u/sysparams.c b/dlls/win32u/sysparams.c
+index 8c881c8..5e07489 100644
+--- a/dlls/win32u/sysparams.c
++++ b/dlls/win32u/sysparams.c
+@@ -5545,6 +5545,13 @@ DWORD get_dialog_base_units(void)
+                      muldiv( cy, get_system_dpi(), USER_DEFAULT_SCREEN_DPI ));
+ }
+ 
++/* A sizing frame has a border and padding. Programs made for a Windows before 6.0 get the sum as the border,
++ * except from the functions that take a DPI. */
++static BOOL has_padded_border(void)
++{
++    return NtCurrentTeb()->Peb->ImageSubSystemMajorVersion >= 6;
++}
++
+ /* adjust some of the raw values found in the registry */
+ static void normalize_nonclientmetrics( NONCLIENTMETRICSW *pncm)
+ {
+@@ -5773,7 +5780,7 @@ static TWIPS_ENTRY( ICONHORIZONTALSPACING, -1125, METRICS_KEY, "IconSpacing" );
+ static TWIPS_ENTRY( ICONVERTICALSPACING, -1125, METRICS_KEY, "IconVerticalSpacing" );
+ static TWIPS_ENTRY( MENUHEIGHT, -270, METRICS_KEY, "MenuHeight" );
+ static TWIPS_ENTRY( MENUWIDTH, -270, METRICS_KEY, "MenuWidth" );
+-static TWIPS_ENTRY( PADDEDBORDERWIDTH, 0, METRICS_KEY, "PaddedBorderWidth" );
++static TWIPS_ENTRY( PADDEDBORDERWIDTH, -60, METRICS_KEY, "PaddedBorderWidth" );
+ static TWIPS_ENTRY( SCROLLHEIGHT, -240, METRICS_KEY, "ScrollHeight" );
+ static TWIPS_ENTRY( SCROLLWIDTH, -240, METRICS_KEY, "ScrollWidth" );
+ static TWIPS_ENTRY( SMCAPTIONHEIGHT, -225, METRICS_KEY, "SmCaptionHeight" );
+@@ -6390,8 +6397,10 @@ BOOL WINAPI NtUserSystemParametersInfo( UINT action, UINT val, void *ptr, UINT w
+               get_entry( &entry_MESSAGELOGFONT, 0, &nm->lfMessageFont );
+         if (ret)
+         {
+-            nm->iBorderWidth += padded_border;
+-            if (nm->cbSize == sizeof(NONCLIENTMETRICSW)) nm->iPaddedBorderWidth = 0;
++            BOOL padded = has_padded_border();
++
++            if (!padded) nm->iBorderWidth += padded_border;
++            if (nm->cbSize == sizeof(NONCLIENTMETRICSW)) nm->iPaddedBorderWidth = padded ? padded_border : 0;
+         }
+         normalize_nonclientmetrics( nm );
+         break;
+@@ -6399,14 +6408,23 @@ BOOL WINAPI NtUserSystemParametersInfo( UINT action, UINT val, void *ptr, UINT w
+     case SPI_SETNONCLIENTMETRICS:
+     {
+         LPNONCLIENTMETRICSW nm = ptr;
+-        int padded_border;
++        int border, padded_border;
+ 
+         if (nm && (nm->cbSize == sizeof(NONCLIENTMETRICSW) ||
+                      nm->cbSize == FIELD_OFFSET(NONCLIENTMETRICSW, iPaddedBorderWidth)))
+         {
+-            get_entry( &entry_PADDEDBORDERWIDTH, 0, &padded_border );
++            border = max( nm->iBorderWidth, 1 );
++            if (nm->cbSize == sizeof(NONCLIENTMETRICSW)) padded_border = nm->iPaddedBorderWidth;
++            else
++            {
++                /* the border is the whole width then, and as much of it as possible stays padding */
++                get_entry( &entry_PADDEDBORDERWIDTH, 0, &padded_border );
++                padded_border = min( padded_border, border - 1 );
++                border -= padded_border;
++            }
+ 
+-            ret = set_entry( &entry_BORDER, nm->iBorderWidth - padded_border, NULL, winini ) &&
++            ret = set_entry( &entry_PADDEDBORDERWIDTH, padded_border, NULL, winini ) &&
++                  set_entry( &entry_BORDER, border, NULL, winini ) &&
+                   set_entry( &entry_SCROLLWIDTH, nm->iScrollWidth, NULL, winini ) &&
+                   set_entry( &entry_SCROLLHEIGHT, nm->iScrollHeight, NULL, winini ) &&
+                   set_entry( &entry_CAPTIONWIDTH, nm->iCaptionWidth, NULL, winini ) &&
+@@ -7059,6 +7077,19 @@ BOOL WINAPI NtUserSystemParametersInfo( UINT action, UINT val, void *ptr, UINT w
+ #undef WINE_SPI_WARN
+ }
+ 
++static int get_padded_border(void)
++{
++    int ret = 0;
++    get_entry( &entry_PADDEDBORDERWIDTH, 0, &ret );
++    return max( ret, 0 );
++}
++
++/* the whole width of a sizing frame, the same for all programs. index is SM_CXFRAME or SM_CYFRAME */
++int get_sizing_frame( int index )
++{
++    return get_system_metrics( index ) + get_system_metrics( SM_CXPADDEDBORDER );
++}
++
+ int get_system_metrics( int index )
+ {
+     NONCLIENTMETRICSW ncm;
+@@ -7107,7 +7138,7 @@ int get_system_metrics( int index )
+         return ncm.iMenuHeight + 1;
+     case SM_CXFULLSCREEN:
+         /* see the remark for SM_CXMAXIMIZED, at least this formulation is correct */
+-        return get_system_metrics( SM_CXMAXIMIZED ) - 2 * get_system_metrics( SM_CXFRAME );
++        return get_system_metrics( SM_CXMAXIMIZED ) - 2 * get_sizing_frame( SM_CXFRAME );
+     case SM_CYFULLSCREEN:
+         /* see the remark for SM_CYMAXIMIZED, at least this formulation is
+          * correct */
+@@ -7133,9 +7164,9 @@ int get_system_metrics( int index )
+         get_text_metr_size( hdc, &ncm.lfCaptionFont, NULL, &ret );
+         release_display_dc( hdc );
+         return 3 * ncm.iCaptionWidth + ncm.iCaptionHeight + 4 * ret +
+-               2 * get_system_metrics( SM_CXFRAME ) + 4;
++               2 * get_sizing_frame( SM_CXFRAME ) + 4;
+     case SM_CYMIN:
+-        return get_system_metrics( SM_CYCAPTION ) + 2 * get_system_metrics( SM_CYFRAME );
++        return get_system_metrics( SM_CYCAPTION ) + 2 * get_sizing_frame( SM_CYFRAME );
+     case SM_CXSIZE:
+         get_entry( &entry_CAPTIONWIDTH, 0, &ret );
+         return max( ret, 8 );
+@@ -7146,10 +7177,12 @@ int get_system_metrics( int index )
+     case SM_CXFRAME:
+         get_entry( &entry_BORDER, 0, &ret );
+         ret = max( ret, 1 );
++        if (!has_padded_border()) ret += get_padded_border();
+         return get_system_metrics( SM_CXDLGFRAME ) + ret;
+     case SM_CYFRAME:
+         get_entry( &entry_BORDER, 0, &ret );
+         ret = max( ret, 1 );
++        if (!has_padded_border()) ret += get_padded_border();
+         return get_system_metrics( SM_CYDLGFRAME ) + ret;
+     case SM_CXMINTRACK:
+         return get_system_metrics( SM_CXMIN );
+@@ -7226,12 +7259,12 @@ int get_system_metrics( int index )
+         NtUserSystemParametersInfo( SPI_GETNONCLIENTMETRICS, 0, &ncm, 0 );
+         return ncm.iCaptionHeight + 6;
+     case SM_CXMAXTRACK:
+-        return get_system_metrics( SM_CXVIRTUALSCREEN ) + 4 + 2 * get_system_metrics( SM_CXFRAME );
++        return get_system_metrics( SM_CXVIRTUALSCREEN ) + 4 + 2 * get_sizing_frame( SM_CXFRAME );
+     case SM_CYMAXTRACK:
+-        return get_system_metrics( SM_CYVIRTUALSCREEN ) + 4 + 2 * get_system_metrics( SM_CYFRAME );
++        return get_system_metrics( SM_CYVIRTUALSCREEN ) + 4 + 2 * get_sizing_frame( SM_CYFRAME );
+     case SM_CXMAXIMIZED:
+         /* FIXME: subtract the width of any vertical application toolbars*/
+-        return get_system_metrics( SM_CXSCREEN ) + 2 * get_system_metrics( SM_CXFRAME );
++        return get_system_metrics( SM_CXSCREEN ) + 2 * get_sizing_frame( SM_CXFRAME );
+     case SM_CYMAXIMIZED:
+         /* FIXME: subtract the width of any horizontal application toolbars*/
+         return get_system_metrics( SM_CYSCREEN ) + 2 * get_system_metrics( SM_CYCAPTION );
+@@ -7298,6 +7331,8 @@ int get_system_metrics( int index )
+     case SM_TABLETPC:
+     case SM_MEDIACENTER:
+         return 0;
++    case SM_CXPADDEDBORDER:
++        return has_padded_border() ? get_padded_border() : 0;
+     case SM_CMETRICS:
+         return SM_CMETRICS;
+     default:
+@@ -7357,6 +7392,9 @@ static int get_system_metrics_for_dpi( int index, unsigned int dpi )
+         get_entry_dpi( &entry_BORDER, 0, &ret, dpi );
+         ret = max( ret, 1 );
+         return get_system_metrics_for_dpi( SM_CYDLGFRAME, dpi ) + ret;
++    case SM_CXPADDEDBORDER:
++        get_entry_dpi( &entry_PADDEDBORDERWIDTH, 0, &ret, dpi );
++        return max( ret, 0 );
+     case SM_CXICONSPACING:
+         im.cbSize = sizeof(im);
+         NtUserSystemParametersInfoForDpi( SPI_GETICONMETRICS, sizeof(im), &im, 0, dpi );
+diff --git a/dlls/win32u/win32u_private.h b/dlls/win32u/win32u_private.h
+index ba26f1a..8fe50d4 100644
+--- a/dlls/win32u/win32u_private.h
++++ b/dlls/win32u/win32u_private.h
+@@ -179,6 +179,7 @@ extern HBRUSH get_sys_color_brush( unsigned int index );
+ extern HPEN get_sys_color_pen( unsigned int index );
+ extern UINT get_system_dpi(void);
+ extern int get_system_metrics( int index );
++extern int get_sizing_frame( int index );
+ extern UINT get_thread_dpi(void);
+ extern UINT set_thread_dpi_awareness_context( UINT context );
+ extern UINT get_thread_dpi_awareness_context(void);

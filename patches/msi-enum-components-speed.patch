@@ -1,0 +1,71 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] msi: Do not go through all components for each MsiEnumComponentsEx call.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted
+upstream.
+
+Each call started at the first component and asked the server for every name
+up to the wanted one, so a full listing took quadratic time: 32.6 s for
+1500 components, 0.3 s with this patch. An installed SOLIDWORKS has more
+than 6000. The index is now used directly; the number of components is
+only read when an index is past the end, to go on with the next user.
+
+This also starts at the first component for each user: the old loop kept
+its position from the user before and could leave some out.
+
+--- a/dlls/msi/registry.c
++++ b/dlls/msi/registry.c
+@@ -1151,7 +1151,7 @@ static UINT fetch_machine_component( DWORD ctx, DWORD index, DWORD *idx, WCHAR g
+ {
+     UINT r = ERROR_SUCCESS;
+     WCHAR component[SQUASHED_GUID_SIZE];
+-    DWORD i = 0, len_component;
++    DWORD count, len_component;
+     REGSAM access = KEY_ENUMERATE_SUB_KEYS | KEY_WOW64_64KEY;
+     HKEY key_components;
+ 
+@@ -1161,13 +1161,10 @@ static UINT fetch_machine_component( DWORD ctx, DWORD index, DWORD *idx, WCHAR g
+         return ERROR_NO_MORE_ITEMS;
+ 
+     len_component = ARRAY_SIZE( component );
+-    while (!RegEnumKeyExW( key_components, i, component, &len_component, NULL, NULL, NULL, NULL ))
+-    {
+-        if (*idx == index) goto found;
+-        (*idx)++;
+-        len_component = ARRAY_SIZE( component );
+-        i++;
+-    }
++    if (!RegEnumKeyExW( key_components, index - *idx, component, &len_component, NULL, NULL, NULL, NULL ))
++        goto found;
++    if (!RegQueryInfoKeyW( key_components, NULL, NULL, NULL, &count, NULL, NULL, NULL, NULL, NULL, NULL, NULL ))
++        *idx += count;
+     RegCloseKey( key_components );
+     return ERROR_NO_MORE_ITEMS;
+ 
+@@ -1197,7 +1194,7 @@ static UINT fetch_user_component( const WCHAR *usersid, DWORD ctx, DWORD index,
+ {
+     UINT r = ERROR_SUCCESS;
+     WCHAR path[MAX_PATH], component[SQUASHED_GUID_SIZE], user[128];
+-    DWORD i = 0, j = 0, len_component, len_user;
++    DWORD i = 0, count, len_component, len_user;
+     REGSAM access = KEY_ENUMERATE_SUB_KEYS | KEY_WOW64_64KEY;
+     HKEY key_users, key_components;
+ 
+@@ -1226,13 +1223,10 @@ static UINT fetch_user_component( const WCHAR *usersid, DWORD ctx, DWORD index,
+             continue;
+         }
+         len_component = ARRAY_SIZE( component );
+-        while (!RegEnumKeyExW( key_components, j, component, &len_component, NULL, NULL, NULL, NULL ))
+-        {
+-            if (*idx == index) goto found;
+-            (*idx)++;
+-            len_component = ARRAY_SIZE( component );
+-            j++;
+-        }
++        if (!RegEnumKeyExW( key_components, index - *idx, component, &len_component, NULL, NULL, NULL, NULL ))
++            goto found;
++        if (!RegQueryInfoKeyW( key_components, NULL, NULL, NULL, &count, NULL, NULL, NULL, NULL, NULL, NULL, NULL ))
++            *idx += count;
+         RegCloseKey( key_components );
+         len_user = ARRAY_SIZE( user );
+         i++;

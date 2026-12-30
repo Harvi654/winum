@@ -1,0 +1,302 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] winewayland: Ask win32u about a window before the win_data mutex is taken.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted upstream.
+The deadlock is possible in Wine 11.23 as it is, this patch is made for krokosik's pull request 14.
+
+WAYLAND_WindowPosChanged() asked for the style, the title, the layered attributes and the clip rectangle while it
+held the mutex of the driver. These take the user lock of win32u. Another thread holds the user lock in
+apply_window_pos(), update_surface_region() flushes the surface there, and the flush waits for the mutex of the
+driver. A program with windows in several threads hung, all of its windows.
+
+Ask first, then take the mutex. The title and the attributes can be changed by another thread in between.
+The driver is told about each change and counts them, and asks again if the number isn't the same.
+---
+diff --git a/dlls/winewayland.drv/wayland_surface.c b/dlls/winewayland.drv/wayland_surface.c
+index 2d027a01b49..1c8e3f9e7e6 100644
+--- a/dlls/winewayland.drv/wayland_surface.c
++++ b/dlls/winewayland.drv/wayland_surface.c
+@@ -318,8 +318,9 @@ static const struct wp_fractional_scale_v1_listener wp_fractional_scale_listener
+  *
+  * Creates a role-less wayland surface.
+  */
+-struct wayland_surface *wayland_surface_create(HWND hwnd)
++struct wayland_surface *wayland_surface_create(const struct wayland_window_info *info)
+ {
++    HWND hwnd = info->hwnd;
+     static LONG last_id;
+     struct wayland_surface *surface;
+ 
+@@ -352,15 +353,10 @@ struct wayland_surface *wayland_surface_create(HWND hwnd)
+     }
+     if (process_wayland.wp_alpha_modifier_v1)
+     {
+-        COLORREF key;
+-        DWORD flags;
+-        BYTE alpha;
+-
+         surface->wp_alpha_modifier_surface_v1 =
+             wp_alpha_modifier_v1_get_surface(process_wayland.wp_alpha_modifier_v1, surface->wl_surface);
+ 
+-        if (!NtUserGetLayeredWindowAttributes(hwnd, &key, &alpha, &flags)) flags = 0;
+-        wayland_surface_set_opacity(surface, alpha, flags);
++        wayland_surface_set_opacity(surface, info->layered_alpha, info->layered_attribs ? info->layered_flags : 0);
+     }
+ 
+     surface->window.scale = 1.0;
+@@ -463,10 +459,8 @@ static void wayland_surface_init_fractional_scale(struct wayland_surface *surfac
+  *
+  * Gives the toplevel role to a plain wayland surface.
+  */
+-void wayland_surface_make_toplevel(struct wayland_surface *surface)
++void wayland_surface_make_toplevel(struct wayland_surface *surface, const WCHAR *title)
+ {
+-    WCHAR text[1024];
+-
+     TRACE("surface=%p\n", surface);
+ 
+     assert(!surface->role || surface->role == WAYLAND_SURFACE_ROLE_TOPLEVEL);
+@@ -487,9 +481,7 @@ void wayland_surface_make_toplevel(struct wayland_surface *surface)
+     if (process_name)
+         xdg_toplevel_set_app_id(surface->xdg_toplevel, process_name);
+ 
+-    if (!NtUserInternalGetWindowText(surface->hwnd, text, ARRAY_SIZE(text)))
+-        text[0] = 0;
+-    wayland_surface_set_title(surface, text);
++    wayland_surface_set_title(surface, title);
+ 
+     wayland_surface_assign_icon(surface);
+ 
+diff --git a/dlls/winewayland.drv/waylanddrv.h b/dlls/winewayland.drv/waylanddrv.h
+index bd74db1043b..3c46839ab51 100644
+--- a/dlls/winewayland.drv/waylanddrv.h
++++ b/dlls/winewayland.drv/waylanddrv.h
+@@ -366,9 +366,23 @@ void wayland_output_use_xdg_extension(struct wayland_output *output);
+ extern const struct wp_color_manager_v1_listener color_manager_listener;
+ void color_management_init(void);
+ 
+-struct wayland_surface *wayland_surface_create(HWND hwnd);
++/* What win32u knows about a window. It is asked before the win_data mutex is
++ * taken: another thread may hold the locks of win32u and wait for the mutex. */
++struct wayland_window_info
++{
++    HWND hwnd;
++    DWORD style;
++    DWORD ex_style;
++    BOOL layered_attribs; /* the three values below are set */
++    COLORREF layered_key;
++    BYTE layered_alpha;
++    DWORD layered_flags;
++    WCHAR title[1024];
++};
++
++struct wayland_surface *wayland_surface_create(const struct wayland_window_info *info);
+ void wayland_surface_destroy(struct wayland_surface *surface);
+-void wayland_surface_make_toplevel(struct wayland_surface *surface);
++void wayland_surface_make_toplevel(struct wayland_surface *surface, const WCHAR *title);
+ void wayland_surface_make_subsurface(struct wayland_surface *surface,
+                                      struct wayland_surface *parent);
+ void wayland_surface_clear_role(struct wayland_surface *surface);
+@@ -453,6 +467,7 @@ struct wayland_win_data
+     BOOL managed;
+     BOOL layered_attribs_set;
+     BOOL contents_lost; /* has to be drawn again when it gets a new role */
++    unsigned int info_serial; /* raised when win32u tells about a new title or new layered attributes */
+ };
+ 
+ struct wayland_win_data *wayland_win_data_get(HWND hwnd);
+diff --git a/dlls/winewayland.drv/window.c b/dlls/winewayland.drv/window.c
+index a81aa20a9f0..a66f9e596f3 100644
+--- a/dlls/winewayland.drv/window.c
++++ b/dlls/winewayland.drv/window.c
+@@ -282,14 +282,12 @@ void wayland_win_data_break_owner_circle(struct wayland_surface *surface, struct
+     wayland_win_data_unlock();
+ }
+ 
+-static void wayland_win_data_get_config(struct wayland_win_data *data,
++static void wayland_win_data_get_config(struct wayland_win_data *data, DWORD style,
+                                         struct wayland_window_config *conf)
+ {
+     enum wayland_surface_config_state window_state = 0;
+-    DWORD style;
+ 
+     conf->rect = data->rects.visible;
+-    style = NtUserGetWindowLongW(data->hwnd, GWL_STYLE);
+ 
+     TRACE("window=%s style=%#x\n", wine_dbgstr_rect(&conf->rect), style);
+ 
+@@ -421,18 +419,17 @@ static void wayland_win_data_set_no_opacity(struct wayland_win_data *data, BOOL
+     wl_display_flush(process_wayland.wl_display);
+ }
+ 
+-static BOOL wayland_win_data_create_wayland_surface(struct wayland_win_data *data, struct wayland_surface *owner_surface)
++static BOOL wayland_win_data_create_wayland_surface(struct wayland_win_data *data, const struct wayland_window_info *info,
++                                                    struct wayland_surface *owner_surface)
+ {
+     struct wayland_surface *surface;
+     enum wayland_surface_role role;
+     BOOL visible;
+-    DWORD exstyle = NtUserGetWindowLongW(data->hwnd, GWL_EXSTYLE), flags;
+-    COLORREF key;
+-    BYTE alpha;
++    DWORD exstyle = info->ex_style;
+ 
+     TRACE("hwnd=%p\n", data->hwnd);
+ 
+-    visible = ((NtUserGetWindowLongW(data->hwnd, GWL_STYLE) & WS_VISIBLE) == WS_VISIBLE) &&
++    visible = ((info->style & WS_VISIBLE) == WS_VISIBLE) &&
+                (!(exstyle & WS_EX_LAYERED) || data->layered_attribs_set);
+ 
+     if (!visible) role = WAYLAND_SURFACE_ROLE_NONE;
+@@ -451,12 +448,12 @@ static BOOL wayland_win_data_create_wayland_surface(struct wayland_win_data *dat
+         wayland_surface_destroy(surface);
+     }
+ 
+-    if (!(surface = data->wayland_surface) && !(surface = wayland_surface_create(data->hwnd))) return FALSE;
++    if (!(surface = data->wayland_surface) && !(surface = wayland_surface_create(info))) return FALSE;
+ 
+     data->input_transparent = (exstyle & WS_EX_TRANSPARENT) && (exstyle & WS_EX_LAYERED);
+     data->input_no_opacity = (exstyle & WS_EX_LAYERED) &&
+-                             NtUserGetLayeredWindowAttributes(data->hwnd, &key, &alpha, &flags) &&
+-                             has_no_opacity(alpha, flags);
++                             info->layered_attribs &&
++                             has_no_opacity(info->layered_alpha, info->layered_flags);
+ 
+     /* If the window is a visible toplevel make it a wayland
+      * xdg_toplevel. Otherwise keep it role-less to avoid polluting the
+@@ -467,22 +464,18 @@ static BOOL wayland_win_data_create_wayland_surface(struct wayland_win_data *dat
+         wayland_surface_clear_role(surface);
+         break;
+     case WAYLAND_SURFACE_ROLE_TOPLEVEL:
+-        wayland_surface_make_toplevel(surface);
++        wayland_surface_make_toplevel(surface, info->title);
+         break;
+     case WAYLAND_SURFACE_ROLE_SUBSURFACE:
+         wayland_surface_make_subsurface(surface, owner_surface);
+         break;
+     }
+ 
+-    wayland_win_data_get_config(data, &surface->window);
++    wayland_win_data_get_config(data, info->style, &surface->window);
+ 
+     /* The role gave the surface its scale. Contents that come later check it again. */
+     wayland_win_data_update_input_region(data, surface);
+ 
+-    /* Size/position changes affect the effective pointer constraint, so update
+-     * it as needed. */
+-    if (data->hwnd == NtUserGetForegroundWindow()) reapply_cursor_clipping();
+-
+     TRACE("hwnd=%p surface=%p=>%p\n", data->hwnd, data->wayland_surface, surface);
+     data->wayland_surface = surface;
+     return TRUE;
+@@ -933,6 +926,39 @@ BOOL WAYLAND_WindowPosChanging(HWND hwnd, UINT swp_flags, BOOL shaped, const str
+     return TRUE;
+ }
+ 
++/***********************************************************************
++ *           get_window_info
++ *
++ * Asks win32u about the window, and gets its win_data. The two can't be done in
++ * one step (see struct wayland_window_info), so it is asked again if the title
++ * or the attributes have changed in between.
++ */
++static struct wayland_win_data *get_window_info(HWND hwnd, struct wayland_window_info *info)
++{
++    struct wayland_win_data *data;
++    unsigned int serial;
++
++    info->hwnd = hwnd;
++    if (!(data = wayland_win_data_get(hwnd))) return NULL;
++
++    do
++    {
++        serial = data->info_serial;
++        wayland_win_data_release(data);
++
++        info->style = NtUserGetWindowLongW(hwnd, GWL_STYLE);
++        info->ex_style = NtUserGetWindowLongW(hwnd, GWL_EXSTYLE);
++        info->layered_attribs = NtUserGetLayeredWindowAttributes(hwnd, &info->layered_key, &info->layered_alpha,
++                                                                 &info->layered_flags);
++        if (!info->layered_attribs) info->layered_key = info->layered_alpha = info->layered_flags = 0;
++        if (!NtUserInternalGetWindowText(hwnd, info->title, ARRAY_SIZE(info->title))) info->title[0] = 0;
++
++        if (!(data = wayland_win_data_get(hwnd))) return NULL;
++    } while (data->info_serial != serial);
++
++    return data;
++}
++
+ /***********************************************************************
+  *           WAYLAND_WindowPosChanged
+  */
+@@ -942,7 +968,8 @@ void WAYLAND_WindowPosChanged(HWND hwnd, HWND insert_after, HWND owner_hint, UIN
+     HWND owner = NtUserGetAncestor(hwnd, GA_ROOT), visible_owner, known_owner = NULL;
+     struct wayland_surface *owner_surface;
+     struct wayland_win_data *data, *owner_data;
+-    BOOL managed, restack, fullscreen = swp_flags & WINE_SWP_FULLSCREEN, expose = FALSE;
++    struct wayland_window_info info;
++    BOOL managed, restack, fullscreen = swp_flags & WINE_SWP_FULLSCREEN, expose = FALSE, reapply_clip = FALSE;
+     LONG serial;
+     unsigned int old_id, old_owner, new_id = 0;
+ 
+@@ -960,7 +987,7 @@ void WAYLAND_WindowPosChanged(HWND hwnd, HWND insert_after, HWND owner_hint, UIN
+ 
+     if (NtUserGetAncestor(hwnd, GA_ROOT) == hwnd) known_owner = get_known_owner(hwnd);
+ 
+-    if (!(data = wayland_win_data_get(hwnd))) return;
++    if (!(data = get_window_info(hwnd, &info))) return;
+     owner_data = owner && owner != hwnd ? wayland_win_data_get(owner) : NULL;
+     owner_surface = owner_data ? owner_data->wayland_surface : NULL;
+     serial = get_stacking_serial();
+@@ -982,7 +1009,7 @@ void WAYLAND_WindowPosChanged(HWND hwnd, HWND insert_after, HWND owner_hint, UIN
+             data->wayland_surface = NULL;
+         }
+     }
+-    else if (wayland_win_data_create_wayland_surface(data, owner_surface))
++    else if (wayland_win_data_create_wayland_surface(data, &info, owner_surface))
+     {
+         struct wayland_surface *wayland_surface = data->wayland_surface;
+         unsigned int new_owner = wayland_surface->role == WAYLAND_SURFACE_ROLE_SUBSURFACE ? wayland_surface->owner_id : 0;
+@@ -991,6 +1018,7 @@ void WAYLAND_WindowPosChanged(HWND hwnd, HWND insert_after, HWND owner_hint, UIN
+         new_id = wayland_surface->id;
+         expose = data->contents_lost || (old_id && (old_id != new_id || old_owner != new_owner));
+         data->contents_lost = FALSE;
++        reapply_clip = TRUE;
+ 
+         wayland_win_data_update_parent(data);
+         wayland_win_data_update_wayland_state(data);
+@@ -1017,6 +1045,9 @@ void WAYLAND_WindowPosChanged(HWND hwnd, HWND insert_after, HWND owner_hint, UIN
+     if (owner_data) wayland_win_data_release(owner_data);
+     wayland_win_data_release(data);
+ 
++    /* Size/position changes affect the effective pointer constraint, so update
++     * it as needed. */
++    if (reapply_clip && hwnd == NtUserGetForegroundWindow()) reapply_cursor_clipping();
+     if (restack && owner && owner != hwnd) wayland_restack_client_surfaces(owner);
+     if (expose) NtUserExposeWindowSurface(hwnd, 0, NULL);
+     /* the windows on the old surface have to go to the new one */
+@@ -1352,6 +1383,7 @@ void WAYLAND_SetLayeredWindowAttributes(HWND hwnd, COLORREF key, BYTE alpha, DWO
+ 
+     if ((surface = data->wayland_surface))
+         wayland_surface_set_opacity(surface, alpha, flags);
++    data->info_serial++;
+     wayland_win_data_set_no_opacity(data, has_no_opacity(alpha, flags));
+     data->layered_attribs_set = TRUE;
+ 
+@@ -1412,6 +1444,8 @@ void WAYLAND_SetWindowStyle(HWND hwnd, INT offset, STYLESTRUCT *style)
+     if (hwnd == NtUserGetDesktopWindow()) return;
+     if (!(data = wayland_win_data_get(hwnd))) return;
+ 
++    data->info_serial++;
++
+     /* Changing WS_EX_LAYERED resets attributes */
+     if (offset == GWL_EXSTYLE && (changed & WS_EX_LAYERED))
+     {
+@@ -1436,6 +1470,7 @@ void WAYLAND_SetWindowText(HWND hwnd, LPCWSTR text)
+ 
+     if ((data = wayland_win_data_get(hwnd)))
+     {
++        data->info_serial++;
+         if ((surface = data->wayland_surface) && wayland_surface_is_toplevel(surface))
+             wayland_surface_set_title(surface, text);
+         wayland_win_data_release(data);

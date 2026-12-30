@@ -1,0 +1,30 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] imm32: Allow direct Delete delivery outside composition
+
+AI-assisted (Codex), original code. LGPL-2.1-or-later. Not submitted upstream.
+
+Experimental. Native AutoCAD erases a selection. On Wayland a
+hardware Delete passes WH_KEYBOARD but disappears before the normal
+hardware return trace. A posted Delete follows. Test the built-in
+IME on the synthetic e001 layout without changing composition or
+other keys. The layout marker alone does not identify a driver.
+
+--- a/dlls/imm32/ime.c
++++ b/dlls/imm32/ime.c
+@@ -564,4 +564,16 @@
+     switch (LOWORD(vkey))
+     {
++        case VK_DELETE:
++            if (HIWORD(GetKeyboardLayout( 0 )) == 0xe001)
++            {
++                struct ime_private *priv = ImmLockIMCC( ctx->hPrivate );
++
++                if (priv)
++                {
++                    ret = priv->in_composition;
++                    ImmUnlockIMCC( ctx->hPrivate );
++                }
++            }
++            break;
+         case VK_SHIFT:
+         case VK_CONTROL:

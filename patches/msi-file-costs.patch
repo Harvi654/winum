@@ -1,0 +1,540 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] msi: Return the costs of features and components as Windows does.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted
+upstream.
+
+MsiGetFeatureCost only returned a cost when the state was the one that is
+requested for the feature. For the tree of the children it read a list as
+one of another type and returned nothing useful, for the parents it
+crashed at a feature without a parent.
+
+Windows (measured 2026-12-29, Windows 11, packages of our own) returns what
+the feature costs in the given state, whichever state is requested: for
+local the new files less those that exist, for absent the files that exist
+as a negative number, for the source nothing. The children are the feature
+and everything below it, the parents the feature and everything above it.
+INSTALLSTATE_ADVERTISED, unknown states and unknown trees are
+ERROR_INVALID_PARAMETER, INSTALLSTATE_DEFAULT and INSTALLSTATE_UNKNOWN cost
+nothing.
+
+MsiEnumComponentCosts works in the same way, the temporary cost has the
+size of the existing files, and INSTALLSTATE_DEFAULT is the state that is
+requested for the component.
+
+The cost of a file that exists is the difference of both sizes in blocks,
+Wine rounded the difference. A file near 2 GB had a negative cost. The
+costs were added up again when the execute sequence did the costing after
+the user interface.
+
+The list of volumes in a dialog asked for the cost of the requested state
+in the old way, it passes the state now.
+
+The registry, shortcuts and the installer's own copy of the package are not
+part of the cost, Windows adds about 100 KB for them.
+
+v2 (2026-12-29, after a review by Codex; measured on Windows 11): the costs
+of 513 files of 2 GB do not fit in an int. Windows returns the lower 32
+bits, and so does this. Inside they are added up with 64 bits, because the
+overflow of an int is undefined and the check of the free space needs the
+real sum. A file of 4 GB - 1 that exists counts as nothing, as on Windows;
+the sizes of larger files are cut to 32 bits on Windows too.
+
+--- a/dlls/msi/action.c
++++ b/dlls/msi/action.c
+@@ -2180,13 +2180,21 @@ static UINT calculate_file_cost( MSIPACKAGE *package )
+ {
+     VS_FIXEDFILEINFO *file_version;
+     WCHAR *font_version;
++    MSICOMPONENT *comp;
+     MSIFILE *file;
+ 
++    /* the user interface and the execute sequence both get here */
++    LIST_FOR_EACH_ENTRY( comp, &package->components, MSICOMPONENT, entry )
++        comp->cost = comp->existing_cost = 0;
++
+     LIST_FOR_EACH_ENTRY( file, &package->files, MSIFILE, entry )
+     {
+-        MSICOMPONENT *comp = file->Component;
++        LONGLONG cost;
+         DWORD file_size;
+ 
++        comp = file->Component;
++        cost = cost_from_size( max( file->FileSize, 0 ) );
++
+         if (!comp->Enabled) continue;
+ 
+         if (file->IsCompressed)
+@@ -2196,37 +2204,32 @@ static UINT calculate_file_cost( MSIPACKAGE *package )
+ 
+         if (msi_get_file_attributes( package, file->TargetPath ) == INVALID_FILE_ATTRIBUTES)
+         {
+-            comp->cost += cost_from_size( file->FileSize );
++            comp->cost += cost;
+             continue;
+         }
+         file_size = msi_get_disk_file_size( package, file->TargetPath );
++        if (file_size == INVALID_FILE_SIZE) file_size = 0;
+         TRACE("%s (size %lu)\n", debugstr_w(file->TargetPath), file_size);
+ 
++        comp->existing_cost += cost_from_size( file_size );
++        cost -= cost_from_size( file_size );
++
+         if (file->Version)
+         {
+             if ((file_version = msi_get_disk_file_version( package, file->TargetPath )))
+             {
+-                if (msi_compare_file_versions( file_version, file->Version ) < 0)
+-                {
+-                    comp->cost += cost_from_size( file->FileSize - file_size );
+-                }
++                if (msi_compare_file_versions( file_version, file->Version ) < 0) comp->cost += cost;
+                 free( file_version );
+                 continue;
+             }
+             else if ((font_version = msi_get_font_file_version( package, file->TargetPath )))
+             {
+-                if (msi_compare_font_versions( font_version, file->Version ) < 0)
+-                {
+-                    comp->cost += cost_from_size( file->FileSize - file_size );
+-                }
++                if (msi_compare_font_versions( font_version, file->Version ) < 0) comp->cost += cost;
+                 free( font_version );
+                 continue;
+             }
+         }
+-        if (file_size != file->FileSize)
+-        {
+-            comp->cost += cost_from_size( file->FileSize - file_size );
+-        }
++        comp->cost += cost;
+     }
+ 
+     return ERROR_SUCCESS;
+--- a/dlls/msi/dialog.c
++++ b/dlls/msi/dialog.c
+@@ -3131,16 +3131,8 @@ static LONGLONG vcl_get_cost( msi_dialog *dialog )
+ 
+     LIST_FOR_EACH_ENTRY( feature, &dialog->package->features, MSIFEATURE, entry )
+     {
+-        if (ERROR_SUCCESS == (MSI_GetFeatureCost(dialog->package, feature,
+-                MSICOSTTREE_SELFONLY, INSTALLSTATE_LOCAL, &each_cost)))
+-        {
++        if (!MSI_GetFeatureCost( dialog->package, feature, MSICOSTTREE_SELFONLY, feature->ActionRequest, &each_cost ))
+             total_cost += each_cost;
+-        }
+-        if (ERROR_SUCCESS == (MSI_GetFeatureCost(dialog->package, feature,
+-                MSICOSTTREE_SELFONLY, INSTALLSTATE_ABSENT, &each_cost)))
+-        {
+-            total_cost -= each_cost;
+-        }
+     }
+     return total_cost;
+ }
+--- a/dlls/msi/install.c
++++ b/dlls/msi/install.c
+@@ -1328,63 +1328,73 @@ UINT WINAPI MsiGetFeatureCostA(MSIHANDLE hInstall, LPCSTR szFeature,
+     return rc;
+ }
+ 
+-static INT feature_cost( MSIFEATURE *feature )
++static LONGLONG feature_cost( MSIFEATURE *feature, INSTALLSTATE state )
+ {
+-    INT cost = 0;
++    LONGLONG cost = 0;
+     ComponentList *cl;
+ 
+     LIST_FOR_EACH_ENTRY( cl, &feature->Components, ComponentList, entry )
+     {
+-        cost += cl->component->cost;
++        MSICOMPONENT *comp = cl->component;
++
++        if (state == INSTALLSTATE_LOCAL) cost += comp->cost;
++        else if (state == INSTALLSTATE_ABSENT) cost -= comp->existing_cost;
+     }
+     return cost;
+ }
+ 
++static BOOL is_cost_state( INSTALLSTATE state )
++{
++    return state == INSTALLSTATE_LOCAL || state == INSTALLSTATE_SOURCE || state == INSTALLSTATE_ABSENT ||
++           state == INSTALLSTATE_DEFAULT || state == INSTALLSTATE_UNKNOWN;
++}
++
++static LONGLONG tree_cost( MSIFEATURE *feature, INSTALLSTATE state, unsigned int depth )
++{
++    LONGLONG cost = feature_cost( feature, state );
++    FeatureList *child;
++
++    /* the parents of a broken package can go in a circle */
++    if (!depth) return cost;
++    LIST_FOR_EACH_ENTRY( child, &feature->Children, FeatureList, entry )
++        cost += tree_cost( child->feature, state, depth - 1 );
++    return cost;
++}
++
++/* What the feature costs in the given state, whichever state is requested for it. Windows returns the lower 32 bits
++ * of costs that do not fit. */
+ UINT MSI_GetFeatureCost( MSIPACKAGE *package, MSIFEATURE *feature, MSICOSTTREE tree,
+                          INSTALLSTATE state, LPINT cost )
+ {
++    LONGLONG total = 0;
++    unsigned int i;
++
+     TRACE("%s, %u, %d, %p\n", debugstr_w(feature->Feature), tree, state, cost);
+ 
+-    *cost = 0;
++    if (!is_cost_state( state )) return ERROR_INVALID_PARAMETER;
++
+     switch (tree)
+     {
+     case MSICOSTTREE_CHILDREN:
+-    {
+-        MSIFEATURE *child;
+-
+-        LIST_FOR_EACH_ENTRY( child, &feature->Children, MSIFEATURE, entry )
+-        {
+-            if (child->ActionRequest == state)
+-                *cost += feature_cost( child );
+-        }
++        total = tree_cost( feature, state, 16 );
+         break;
+-    }
+     case MSICOSTTREE_PARENTS:
+-    {
+-        const WCHAR *feature_parent = feature->Feature_Parent;
+-        for (;;)
++        for (i = 0; feature && i <= 16; i++)
+         {
+-            MSIFEATURE *parent = msi_get_loaded_feature( package, feature_parent );
+-            if (!parent)
+-                break;
+-
+-            if (parent->ActionRequest == state)
+-                *cost += feature_cost( parent );
+-
+-            feature_parent = parent->Feature_Parent;
++            total += feature_cost( feature, state );
++            feature = feature->Feature_Parent ? msi_get_loaded_feature( package, feature->Feature_Parent ) : NULL;
+         }
+         break;
+-    }
+     case MSICOSTTREE_SELFONLY:
+-        if (feature->ActionRequest == state)
+-            *cost = feature_cost( feature );
++        total = feature_cost( feature, state );
+         break;
+ 
+     default:
+         WARN("unhandled cost tree %u\n", tree);
+-        break;
++        return ERROR_INVALID_PARAMETER;
+     }
+ 
++    *cost = total;
+     return ERROR_SUCCESS;
+ }
+ 
+--- a/dlls/msi/msi.c
++++ b/dlls/msi/msi.c
+@@ -2023,6 +2023,12 @@ UINT WINAPI MsiEnumComponentCostsW( MSIHANDLE handle, const WCHAR *component, DW
+         msiobj_release( &package->hdr );
+         return ERROR_UNKNOWN_COMPONENT;
+     }
++    if (comp && state != INSTALLSTATE_LOCAL && state != INSTALLSTATE_SOURCE && state != INSTALLSTATE_ABSENT &&
++        state != INSTALLSTATE_DEFAULT && state != INSTALLSTATE_UNKNOWN)
++    {
++        msiobj_release( &package->hdr );
++        return ERROR_INVALID_PARAMETER;
++    }
+     if (*buflen < 3)
+     {
+         *buflen = 2;
+@@ -2049,7 +2055,10 @@ UINT WINAPI MsiEnumComponentCostsW( MSIHANDLE handle, const WCHAR *component, DW
+         }
+         else if ((file = msi_get_loaded_file( package, comp->KeyPath )))
+         {
+-            *cost = comp->cost;
++            if (state == INSTALLSTATE_DEFAULT) state = comp->ActionRequest;
++            if (state == INSTALLSTATE_LOCAL) *cost = comp->cost;
++            else if (state == INSTALLSTATE_ABSENT) *cost = -comp->existing_cost;
++            if (state == INSTALLSTATE_LOCAL || state == INSTALLSTATE_ABSENT) *temp += comp->existing_cost;
+             *buflen = set_drive( drive, file->TargetPath[0] );
+             r = ERROR_SUCCESS;
+         }
+--- a/dlls/msi/msipriv.h
++++ b/dlls/msi/msipriv.h
+@@ -541,8 +541,9 @@ typedef struct tagMSICOMPONENT
+     INSTALLSTATE Action;
+     BOOL ForceLocalState;
+     BOOL Enabled;
+-    /* Cost is in 512-byte units, as returned from MsiEnumComponentCosts() et al. */
+-    int cost;
++    /* Costs are in 512-byte units, as returned from MsiEnumComponentCosts() et al. */
++    LONGLONG cost;          /* what installing it takes */
++    LONGLONG existing_cost; /* what its files take now */
+     INT  RefCount;
+     LPWSTR FullKeypath;
+     LPWSTR AdvertiseString;
+@@ -1218,11 +1219,11 @@ static inline LPWSTR strdupUtoW( LPCSTR str )
+     return ret;
+ }
+ 
+-static inline int cost_from_size( int size )
++static inline LONGLONG cost_from_size( ULONGLONG size )
+ {
+     /* Cost is size rounded up to the nearest 4096 bytes,
+      * expressed in units of 512 bytes. */
+-    return ((size + 4095) & ~4095) / 512;
++    return (size + 4095) / 4096 * 8;
+ }
+ 
+ #endif /* __WINE_MSI_PRIVATE__ */
+--- a/dlls/msi/tests/custom.c
++++ b/dlls/msi/tests/custom.c
+@@ -997,7 +997,6 @@ static void test_costs(MSIHANDLE hinst)
+     cost = 0xdead;
+     r = MsiGetFeatureCostA(hinst, "One", MSICOSTTREE_CHILDREN, INSTALLSTATE_LOCAL, &cost);
+     ok(hinst, !r, "got %u\n", r);
+-    todo_wine
+     ok(hinst, cost == 8, "got %d\n", cost);
+ 
+     sz = cost = temp = 0xdead;
+--- a/dlls/msi/tests/package.c
++++ b/dlls/msi/tests/package.c
+@@ -9831,6 +9831,227 @@ static void test_MsiVerifyDiskSpace(void)
+     DeleteFileA("states.msi");
+ }
+ 
++struct cost_feature
++{
++    const char *name, *parent;
++    int files, size, attributes; /* attributes of its component */
++    int local, existing;         /* what it costs, what its files take now */
++};
++
++static MSIHANDLE create_cost_package(const struct cost_feature *features, unsigned int count)
++{
++    unsigned int i, r, sequence = 1;
++    char sql[512];
++    MSIHANDLE db;
++    int j;
++
++    db = create_states_package();
++    r = run_query(db, 0, "INSERT INTO `Property` (`Property`, `Value`) VALUES ('PRIMARYFOLDER', 'TARGETDIR')");
++    ok(r == ERROR_SUCCESS, "got %u\n", r);
++    for (i = 0; i < count; i++)
++    {
++        const struct cost_feature *feature = &features[i];
++
++        sprintf(sql, "INSERT INTO `Feature` (`Feature`, `Feature_Parent`, `Display`, `Level`, `Attributes`) VALUES ('%s', '%s', %u, 1, 0)",
++                feature->name, feature->parent, i + 1);
++        r = run_query(db, 0, sql);
++        ok(r == ERROR_SUCCESS, "%s: got %u\n", sql, r);
++        sprintf(sql, "INSERT INTO `Component` (`Component`, `ComponentId`, `Directory_`, `Attributes`, `KeyPath`) VALUES ('c_%s', '{6B1F0C33-4A53-4D0B-8E6C-3F2A9D7B5E%02X}', 'TARGETDIR', %d, '%s0')",
++                feature->name, i, feature->attributes, feature->name);
++        r = run_query(db, 0, sql);
++        ok(r == ERROR_SUCCESS, "%s: got %u\n", sql, r);
++        sprintf(sql, "INSERT INTO `FeatureComponents` (`Feature_`, `Component_`) VALUES ('%s', 'c_%s')", feature->name, feature->name);
++        r = run_query(db, 0, sql);
++        ok(r == ERROR_SUCCESS, "%s: got %u\n", sql, r);
++        for (j = 0; j < feature->files; j++)
++        {
++            sprintf(sql, "INSERT INTO `File` (`File`, `Component_`, `FileName`, `FileSize`, `Attributes`, `Sequence`) VALUES ('%s%d', 'c_%s', '%s%d', %d, 8192, %u)",
++                    feature->name, j, feature->name, feature->name, j, feature->size, sequence++);
++            r = run_query(db, 0, sql);
++            ok(r == ERROR_SUCCESS, "%s: got %u\n", sql, r);
++        }
++    }
++    return db;
++}
++
++static MSIHANDLE open_cost_package(MSIHANDLE db, const char *folder)
++{
++    static const char *actions[] = {"CostInitialize", "FileCost", "CostFinalize"};
++    char path[MAX_PATH + 16], target[MAX_PATH + 16];
++    MSIHANDLE package = 0;
++    unsigned int i, r;
++
++    r = MsiDatabaseCommit(db);
++    ok(r == ERROR_SUCCESS, "got %u\n", r);
++    MsiCloseHandle(db);
++
++    MsiSetInternalUI(INSTALLUILEVEL_NONE, NULL);
++    GetCurrentDirectoryA(MAX_PATH, path);
++    sprintf(target, "%s\\%s", path, folder);
++    strcat(path, "\\states.msi");
++    r = MsiOpenPackageA(path, &package);
++    if (r == ERROR_INSTALL_PACKAGE_REJECTED)
++    {
++        skip("Not enough rights to perform tests\n");
++        return 0;
++    }
++    ok(r == ERROR_SUCCESS, "got %u\n", r);
++    r = MsiSetPropertyA(package, "TARGETDIR", target);
++    ok(r == ERROR_SUCCESS, "got %u\n", r);
++    for (i = 0; i < ARRAY_SIZE(actions); i++)
++    {
++        r = MsiDoActionA(package, actions[i]);
++        ok(r == ERROR_SUCCESS, "%s: got %u\n", actions[i], r);
++    }
++    return package;
++}
++
++static void write_zeros(const char *name, DWORD size)
++{
++    HANDLE file = CreateFileA(name, GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, 0, NULL);
++
++    ok(file != INVALID_HANDLE_VALUE, "cannot create %s\n", name);
++    SetFilePointer(file, size, NULL, FILE_BEGIN);
++    SetEndOfFile(file);
++    CloseHandle(file);
++}
++
++static void test_file_costs(void)
++{
++    static const struct cost_feature features[] =
++    {
++        {"zero", "", 1, 0, 0, 0, 0},
++        {"one", "", 1, 1, 0, 8, 0},
++        {"block", "", 1, 4096, 0, 8, 0},
++        {"more", "", 1, 4097, 0, 16, 0},
++        {"three", "", 3, 100, 0, 24, 0},
++        {"source", "", 1, 5000, 1, 16, 0},
++        {"big", "", 2, 0x7fffffff, 0, 8388608, 0},
++        {"same", "", 1, 5000, 0, 0, 16},
++        {"grow", "", 1, 50000, 0, 88, 16},
++        {"shrink", "", 1, 100, 0, -96, 104},
++        {"child", "three", 1, 5000, 0, 16, 0},
++        {"grandchild", "child", 1, 1, 0, 8, 0},
++    };
++    static const struct
++    {
++        const char *name;
++        MSICOSTTREE tree;
++        int cost;
++    }
++    trees[] =
++    {
++        {"three", MSICOSTTREE_SELFONLY, 24}, {"three", MSICOSTTREE_CHILDREN, 48}, {"three", MSICOSTTREE_PARENTS, 24},
++        {"child", MSICOSTTREE_SELFONLY, 16}, {"child", MSICOSTTREE_CHILDREN, 24}, {"child", MSICOSTTREE_PARENTS, 40},
++        {"grandchild", MSICOSTTREE_CHILDREN, 8}, {"grandchild", MSICOSTTREE_PARENTS, 48},
++    };
++    static const INSTALLSTATE valid[] =
++    {
++        INSTALLSTATE_LOCAL, INSTALLSTATE_ABSENT, INSTALLSTATE_SOURCE, INSTALLSTATE_DEFAULT, INSTALLSTATE_UNKNOWN,
++    };
++    static const INSTALLSTATE invalid[] = {INSTALLSTATE_ADVERTISED, INSTALLSTATE_BROKEN, INSTALLSTATE_INVALIDARG, 6};
++    static const struct cost_feature huge = {"huge", "", 513, 2147000000, 0, -2143773616, 0};
++    char component[32], drive[8], dir[MAX_PATH];
++    INSTALLSTATE state;
++    int cost, temp, expect;
++    unsigned int i, j, r;
++    MSIHANDLE package;
++    DWORD size;
++
++    GetCurrentDirectoryA(sizeof(dir), dir);
++    CreateDirectoryA("costs", NULL);
++    write_zeros("costs\\same0", 5000);
++    write_zeros("costs\\grow0", 5000);
++    write_zeros("costs\\shrink0", 50000);
++    if (!(package = open_cost_package(create_cost_package(features, ARRAY_SIZE(features)), "costs"))) goto done;
++    r = MsiDoActionA(package, "InstallValidate");
++    ok(r == ERROR_SUCCESS, "got %u\n", r);
++
++    for (i = 0; i < ARRAY_SIZE(features); i++)
++    {
++        sprintf(component, "c_%s", features[i].name);
++        for (j = 0; j < ARRAY_SIZE(valid); j++)
++        {
++            /* the default is what is requested for the component */
++            state = valid[j];
++            if (state == INSTALLSTATE_DEFAULT) state = features[i].attributes ? INSTALLSTATE_SOURCE : INSTALLSTATE_LOCAL;
++
++            if (state == INSTALLSTATE_LOCAL) expect = features[i].local;
++            else if (state == INSTALLSTATE_ABSENT) expect = -features[i].existing;
++            else expect = 0;
++
++            cost = temp = 0xdead;
++            size = sizeof(drive);
++            r = MsiEnumComponentCostsA(package, component, 0, valid[j], drive, &size, &cost, &temp);
++            ok(r == ERROR_SUCCESS, "%s, %d: got %u\n", component, valid[j], r);
++            ok(size == 2 && drive[0] == dir[0] && drive[1] == ':', "%s, %d: got %s\n", component, valid[j], drive);
++            ok(cost == expect, "%s, %d: got %d, expected %d\n", component, valid[j], cost, expect);
++            expect = state == INSTALLSTATE_LOCAL || state == INSTALLSTATE_ABSENT ? features[i].existing : 0;
++            ok(temp == expect, "%s, %d: got %d, expected %d\n", component, valid[j], temp, expect);
++            size = sizeof(drive);
++            r = MsiEnumComponentCostsA(package, component, 1, valid[j], drive, &size, &cost, &temp);
++            ok(r == ERROR_NO_MORE_ITEMS, "%s, %d: got %u\n", component, valid[j], r);
++
++            if (valid[j] == INSTALLSTATE_LOCAL) expect = features[i].local;
++            else if (valid[j] == INSTALLSTATE_ABSENT) expect = -features[i].existing;
++            else expect = 0;
++            cost = 0xdead;
++            r = MsiGetFeatureCostA(package, features[i].name, MSICOSTTREE_SELFONLY, valid[j], &cost);
++            ok(r == ERROR_SUCCESS, "%s, %d: got %u\n", features[i].name, valid[j], r);
++            ok(cost == expect, "%s, %d: got %d, expected %d\n", features[i].name, valid[j], cost, expect);
++        }
++    }
++    for (i = 0; i < ARRAY_SIZE(invalid); i++)
++    {
++        size = sizeof(drive);
++        r = MsiEnumComponentCostsA(package, "c_one", 0, invalid[i], drive, &size, &cost, &temp);
++        ok(r == ERROR_INVALID_PARAMETER, "%d: got %u\n", invalid[i], r);
++        r = MsiGetFeatureCostA(package, "one", MSICOSTTREE_SELFONLY, invalid[i], &cost);
++        ok(r == ERROR_INVALID_PARAMETER, "%d: got %u\n", invalid[i], r);
++    }
++    for (i = 0; i < ARRAY_SIZE(trees); i++)
++    {
++        cost = 0xdead;
++        r = MsiGetFeatureCostA(package, trees[i].name, trees[i].tree, INSTALLSTATE_LOCAL, &cost);
++        ok(r == ERROR_SUCCESS, "%u: got %u\n", i, r);
++        ok(cost == trees[i].cost, "%u: got %d, expected %d\n", i, cost, trees[i].cost);
++    }
++    r = MsiGetFeatureCostA(package, "one", 5, INSTALLSTATE_LOCAL, &cost);
++    ok(r == ERROR_INVALID_PARAMETER, "got %u\n", r);
++
++    /* it is not the cost of the state that was asked for */
++    r = MsiSetFeatureStateA(package, "three", INSTALLSTATE_ABSENT);
++    ok(r == ERROR_SUCCESS, "got %u\n", r);
++    r = MsiGetFeatureCostA(package, "three", MSICOSTTREE_SELFONLY, INSTALLSTATE_LOCAL, &cost);
++    ok(r == ERROR_SUCCESS, "got %u\n", r);
++    ok(cost == 24, "got %d\n", cost);
++    MsiCloseHandle(package);
++
++    /* more than an int can hold */
++    if (!(package = open_cost_package(create_cost_package(&huge, 1), "costs"))) goto done;
++    size = sizeof(drive);
++    r = MsiEnumComponentCostsA(package, "c_huge", 0, INSTALLSTATE_LOCAL, drive, &size, &cost, &temp);
++    ok(r == ERROR_SUCCESS || broken(r == ERROR_FUNCTION_NOT_CALLED), "got %u\n", r);
++    if (r == ERROR_SUCCESS) ok(cost == huge.local, "got %d\n", cost);
++    r = MsiDoActionA(package, "InstallValidate");
++    ok(r == ERROR_SUCCESS, "got %u\n", r);
++    size = sizeof(drive);
++    r = MsiEnumComponentCostsA(package, "c_huge", 0, INSTALLSTATE_LOCAL, drive, &size, &cost, &temp);
++    ok(r == ERROR_SUCCESS, "got %u\n", r);
++    ok(cost == huge.local, "got %d\n", cost);
++    r = MsiGetFeatureCostA(package, "huge", MSICOSTTREE_SELFONLY, INSTALLSTATE_LOCAL, &cost);
++    ok(r == ERROR_SUCCESS, "got %u\n", r);
++    ok(cost == huge.local, "got %d\n", cost);
++    MsiCloseHandle(package);
++
++done:
++    DeleteFileA("states.msi");
++    DeleteFileA("costs\\same0");
++    DeleteFileA("costs\\grow0");
++    DeleteFileA("costs\\shrink0");
++    RemoveDirectoryA("costs");
++}
++
+ START_TEST(package)
+ {
+     char temp_path[MAX_PATH], prev_path[MAX_PATH];
+@@ -9891,6 +10112,7 @@ START_TEST(package)
+     test_desktopfolder();
+     test_MsiGetFeatureValidStates();
+     test_MsiVerifyDiskSpace();
++    test_file_costs();
+ 
+     SetCurrentDirectoryA(prev_path);
+ }

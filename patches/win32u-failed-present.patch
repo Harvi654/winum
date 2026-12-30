@@ -1,0 +1,28 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] win32u: Don't show a surface whose image failed.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted upstream.
+After winewayland-client-clip-v2 and the core. The order in Wine 11.23 is the same.
+
+win32u_vkQueuePresentKHR() told the driver that a surface was presented before it looked at the result. The driver then shows this
+surface and hides the others of the window. If the image had failed, the last picture of another surface was gone and nothing was seen.
+
+Look at the result first. The size is still compared for each image that was taken.
+
+---
+diff -urN a/dlls/win32u/vulkan.c b/dlls/win32u/vulkan.c
+--- a/dlls/win32u/vulkan.c
++++ b/dlls/win32u/vulkan.c
+@@ -2071,9 +2071,11 @@
+         RECT client_rect;
+ 
+         client_surface_end_present( surface->client, swapchain_res >= VK_SUCCESS ? &swapchain->host_size : NULL );
+-        client_surface_present( surface->client );
+ 
++        /* without an image it must not take the place of the surface that is shown */
+         if (swapchain_res < VK_SUCCESS) continue;
++        client_surface_present( surface->client );
++
+         if (!get_surface_rect( surface->hwnd, &client_rect, FALSE ))
+         {
+             WARN( "Swapchain window %p is invalid, returning VK_ERROR_OUT_OF_DATE_KHR\n", surface->hwnd );

@@ -1,0 +1,166 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] msi: Do not change the level of the user interface in MsiConfigureFeature.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted
+upstream.
+
+MsiConfigureFeature set the level of the user interface to
+INSTALLUILEVEL_BASIC and left it there. A program that had switched it off
+got windows from every later installation.
+
+Windows (measured 2026-12-29, Windows 11, packages of our own) leaves the
+level of the caller as it is, after success and failure, and installs with
+it. Only when the caller has not chosen a level it uses
+INSTALLUILEVEL_BASIC, for that installation. MsiReinstallFeature and
+MsiProvideComponent do the same.
+
+A feature that the product does not have is ERROR_INSTALL_FAILURE, Wine
+returned ERROR_UNKNOWN_FEATURE.
+
+--- a/dlls/msi/msi.c
++++ b/dlls/msi/msi.c
+@@ -3863,6 +3863,15 @@ end:
+     return r;
+ }
+ 
++/* A single feature is installed with the basic user interface when the caller has not chosen a level. The level of
++ * the process stays the same. */
++static void set_feature_ui_level( MSIPACKAGE *package )
++{
++    if ((package->ui_level & INSTALLUILEVEL_MASK) != INSTALLUILEVEL_DEFAULT) return;
++    package->ui_level = (package->ui_level & ~INSTALLUILEVEL_MASK) | INSTALLUILEVEL_BASIC;
++    msi_set_property( package->db, L"UILevel", L"3", -1 );
++}
++
+ /***********************************************************************
+  * MsiConfigureFeatureW            [MSI.@]
+  */
+@@ -3897,6 +3906,7 @@ UINT WINAPI MsiConfigureFeatureW(LPCWSTR szProduct, LPCWSTR szFeature, INSTALLST
+     r = MSI_OpenProductW( szProduct, &package );
+     if (r != ERROR_SUCCESS)
+         return r;
++    set_feature_ui_level( package );
+ 
+     r = msi_locate_product( szProduct, &context );
+     if (r != ERROR_SUCCESS)
+@@ -3918,15 +3928,16 @@ UINT WINAPI MsiConfigureFeatureW(LPCWSTR szProduct, LPCWSTR szFeature, INSTALLST
+     }
+     lstrcatW( sourcepath, filename );
+ 
+-    MsiSetInternalUI( INSTALLUILEVEL_BASIC, NULL );
+-
+     r = ACTION_PerformAction(package, L"CostInitialize");
+     if (r != ERROR_SUCCESS)
+         goto end;
+ 
+     r = MSI_SetFeatureStateW( package, szFeature, eInstallState);
+     if (r != ERROR_SUCCESS)
++    {
++        if (r == ERROR_UNKNOWN_FEATURE) r = ERROR_INSTALL_FAILURE;
+         goto end;
++    }
+ 
+     r = MSI_InstallPackage( package, sourcepath, NULL );
+ 
+@@ -4103,6 +4114,7 @@ UINT WINAPI MsiReinstallFeatureW( const WCHAR *szProduct, const WCHAR *szFeature
+ 
+     if (r != ERROR_SUCCESS)
+         return r;
++    set_feature_ui_level( package );
+ 
+     sz = (lstrlenW( L"%s=%s %s=%s" ) + lstrlenW( L"REINSTALLMODE" ) + lstrlenW( reinstallmode )) * sizeof(WCHAR);
+     sz += (lstrlenW( L"REINSTALL" ) + lstrlenW( szFeature )) * sizeof(WCHAR);
+--- a/dlls/msi/tests/msi.c
++++ b/dlls/msi/tests/msi.c
+@@ -14438,13 +14438,15 @@ static void check_use_sources(void)
+ #undef NET
+ #undef URL
+ 
+-static void check_use_configured(unsigned int line, INSTALLSTATE expect)
++static void check_use_configured(unsigned int line, INSTALLUILEVEL level, INSTALLSTATE expect)
+ {
++    INSTALLUILEVEL old = MsiSetInternalUI(level, NULL);
+     INSTALLSTATE state;
+     char name[32];
+     DWORD size;
+     UINT r;
+ 
++    ok(old == level, "line %u: got level %d\n", line, old);
+     state = MsiQueryProductStateA(USE_THIRD);
+     ok(state == INSTALLSTATE_DEFAULT, "line %u: got %d\n", line, state);
+     state = MsiQueryFeatureStateA(USE_THIRD, "main");
+@@ -14456,9 +14458,13 @@ static void check_use_configured(unsigned int line, INSTALLSTATE expect)
+     ok(r == ERROR_SUCCESS, "line %u: got %u\n", line, r);
+ }
+ 
+-/* a failed change leaves the product as it was */
++/* the level of the user interface belongs to the caller, and a failed change leaves the product as it was */
+ static void check_use_configure(void)
+ {
++    static const INSTALLUILEVEL levels[] =
++    {
++        INSTALLUILEVEL_NONE, INSTALLUILEVEL_BASIC | INSTALLUILEVEL_PROGRESSONLY, INSTALLUILEVEL_NONE | INSTALLUILEVEL_SOURCERESONLY,
++    };
+     static const char *extra[] =
+     {
+         "INSERT INTO `Component` (`Component`, `ComponentId`, `Directory_`, `Attributes`, `KeyPath`) VALUES ('extra', '" USE_EXTRA "', 'APP', 0, 'extra.txt')",
+@@ -14492,28 +14498,37 @@ static void check_use_configure(void)
+     r = MsiInstallProductA("msiuse3.msi", NULL);
+     ok(r == ERROR_SUCCESS, "got %u\n", r);
+ 
+-    check_use_configured(__LINE__, INSTALLSTATE_ABSENT);
+-    r = MsiConfigureFeatureA(USE_THIRD, "absent", INSTALLSTATE_LOCAL);
+-    ok(r == ERROR_SUCCESS, "got %u\n", r);
+-    check_use_configured(__LINE__, INSTALLSTATE_LOCAL);
+-    r = MsiConfigureFeatureA(USE_THIRD, "absent", INSTALLSTATE_ABSENT);
+-    ok(r == ERROR_SUCCESS, "got %u\n", r);
+-    check_use_configured(__LINE__, INSTALLSTATE_ABSENT);
+-
+-    ret = MoveFileA("msiuse", "msiuse_moved");
+-    ok(ret, "got error %lu\n", GetLastError());
+-    r = MsiConfigureFeatureA(USE_THIRD, "absent", INSTALLSTATE_LOCAL);
+-    ok(r == ERROR_INSTALL_FAILURE, "got %u\n", r);
+-    check_use_configured(__LINE__, INSTALLSTATE_ABSENT);
+-    size = sizeof(path);
+-    r = MsiProvideComponentA(USE_THIRD, "absent", USE_EXTRA, INSTALLMODE_DEFAULT, path, &size);
+-    ok(r == ERROR_INSTALL_FAILURE, "got %u\n", r);
+-    check_use_configured(__LINE__, INSTALLSTATE_ABSENT);
+-    r = MsiInstallProductA("msiuse3.msi", "ADDLOCAL=absent");
+-    ok(r == ERROR_INSTALL_FAILURE, "got %u\n", r);
+-    check_use_configured(__LINE__, INSTALLSTATE_ABSENT);
+-    ret = MoveFileA("msiuse_moved", "msiuse");
+-    ok(ret, "got error %lu\n", GetLastError());
++    for (i = 0; i < ARRAY_SIZE(levels); i++)
++    {
++        winetest_push_context("level %#x", levels[i]);
++        MsiSetInternalUI(levels[i], NULL);
++        check_use_configured(__LINE__, levels[i], INSTALLSTATE_ABSENT);
++        r = MsiConfigureFeatureA(USE_THIRD, "absent", INSTALLSTATE_LOCAL);
++        ok(r == ERROR_SUCCESS, "got %u\n", r);
++        check_use_configured(__LINE__, levels[i], INSTALLSTATE_LOCAL);
++        r = MsiConfigureFeatureA(USE_THIRD, "absent", INSTALLSTATE_ABSENT);
++        ok(r == ERROR_SUCCESS, "got %u\n", r);
++        check_use_configured(__LINE__, levels[i], INSTALLSTATE_ABSENT);
++        r = MsiConfigureFeatureA(USE_THIRD, "nosuch", INSTALLSTATE_LOCAL);
++        ok(r == ERROR_INSTALL_FAILURE, "got %u\n", r);
++        check_use_configured(__LINE__, levels[i], INSTALLSTATE_ABSENT);
++
++        ret = MoveFileA("msiuse", "msiuse_moved");
++        ok(ret, "got error %lu\n", GetLastError());
++        r = MsiConfigureFeatureA(USE_THIRD, "absent", INSTALLSTATE_LOCAL);
++        ok(r == ERROR_INSTALL_FAILURE, "got %u\n", r);
++        check_use_configured(__LINE__, levels[i], INSTALLSTATE_ABSENT);
++        size = sizeof(path);
++        r = MsiProvideComponentA(USE_THIRD, "absent", USE_EXTRA, INSTALLMODE_DEFAULT, path, &size);
++        ok(r == ERROR_INSTALL_FAILURE, "got %u\n", r);
++        check_use_configured(__LINE__, levels[i], INSTALLSTATE_ABSENT);
++        r = MsiInstallProductA("msiuse3.msi", "ADDLOCAL=absent");
++        ok(r == ERROR_INSTALL_FAILURE, "got %u\n", r);
++        check_use_configured(__LINE__, levels[i], INSTALLSTATE_ABSENT);
++        ret = MoveFileA("msiuse_moved", "msiuse");
++        ok(ret, "got error %lu\n", GetLastError());
++        winetest_pop_context();
++    }
+ 
+     MsiSetInternalUI(INSTALLUILEVEL_NONE, NULL);
+     r = MsiInstallProductA("msiuse3.msi", "REMOVE=ALL");

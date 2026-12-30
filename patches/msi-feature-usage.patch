@@ -1,0 +1,291 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] msi: Count the uses of a feature.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted
+upstream.
+
+MsiGetFeatureUsage returned ERROR_CALL_NOT_IMPLEMENTED, and MsiUseFeature
+only printed that the use should be counted.
+
+Windows (measured 2026-12-29, Windows 11, packages of our own) keeps the
+number and the date of the last use in the key Usage of the product, one
+value for each feature. MsiUseFeatureEx takes only the modes 0 and
+INSTALLMODE_NODETECTION. With 0 it returns INSTALLSTATE_BROKEN and counts
+nothing when the file of a component of the feature is missing.
+
+Only files are looked at, a missing registry key does not make a feature
+broken here. That case was not measured.
+
+--- a/dlls/msi/msi.c
++++ b/dlls/msi/msi.c
+@@ -3257,15 +3257,67 @@ UINT WINAPI MsiGetFileVersionW( const WCHAR *path, WCHAR *verbuf, DWORD *verlen,
+     return ret;
+ }
+ 
++/* the number of uses is in the low word, the date of the last one in the high word */
++static UINT open_usage_key( const WCHAR *product, BOOL create, HKEY *key )
++{
++    MSIINSTALLCONTEXT context;
++    HKEY data;
++    UINT r;
++
++    if (msi_locate_product( product, &context ) ||
++        MSIREG_OpenUserDataProductKey( product, context, NULL, &data, FALSE ))
++        return ERROR_UNKNOWN_PRODUCT;
++
++    if (create) r = RegCreateKeyW( data, L"Usage", key );
++    else r = RegOpenKeyW( data, L"Usage", key );
++    RegCloseKey( data );
++    return r;
++}
++
++static void count_feature_use( const WCHAR *product, const WCHAR *feature )
++{
++    WORD count, date, time;
++    FILETIME now, local;
++    DWORD usage;
++    HKEY key;
++
++    if (open_usage_key( product, TRUE, &key )) return;
++
++    if (!msi_reg_get_val_dword( key, feature, &usage )) usage = 0;
++    count = LOWORD(usage);
++    if (count < 0xffff) count++;
++    GetSystemTimeAsFileTime( &now );
++    if (!FileTimeToLocalFileTime( &now, &local ) || !FileTimeToDosDateTime( &local, &date, &time )) date = 0;
++    msi_reg_set_val_dword( key, feature, MAKELONG( count, date ) );
++    RegCloseKey( key );
++}
++
+ /***********************************************************************
+  * MsiGetFeatureUsageW           [MSI.@]
+  */
+ UINT WINAPI MsiGetFeatureUsageW( LPCWSTR szProduct, LPCWSTR szFeature,
+                                  LPDWORD pdwUseCount, LPWORD pwDateUsed )
+ {
+-    FIXME("%s %s %p %p\n",debugstr_w(szProduct), debugstr_w(szFeature),
+-          pdwUseCount, pwDateUsed);
+-    return ERROR_CALL_NOT_IMPLEMENTED;
++    WCHAR squashed[SQUASHED_GUID_SIZE];
++    DWORD usage = 0;
++    HKEY key;
++    UINT r;
++
++    TRACE( "%s, %s, %p, %p\n", debugstr_w(szProduct), debugstr_w(szFeature), pdwUseCount, pwDateUsed );
++
++    if (!szProduct || !squash_guid( szProduct, squashed ) || !szFeature)
++        return ERROR_INVALID_PARAMETER;
++
++    if ((r = open_usage_key( szProduct, FALSE, &key )) == ERROR_UNKNOWN_PRODUCT) return r;
++    if (!r)
++    {
++        if (!msi_reg_get_val_dword( key, szFeature, &usage )) usage = 0;
++        RegCloseKey( key );
++    }
++
++    if (pdwUseCount) *pdwUseCount = LOWORD(usage);
++    if (pwDateUsed) *pwDateUsed = HIWORD(usage);
++    return ERROR_SUCCESS;
+ }
+ 
+ /***********************************************************************
+@@ -3297,6 +3349,43 @@ end:
+     return ret;
+ }
+ 
++/* is the file missing that is the key path of a component of the feature? */
++static BOOL is_feature_broken( const WCHAR *product, const WCHAR *feature )
++{
++    WCHAR component[GUID_SIZE], path[MAX_PATH], *components;
++    MSIINSTALLCONTEXT context;
++    awstring buf = { TRUE, { .w = path } };
++    BOOL broken = FALSE;
++    INSTALLSTATE state;
++    void *cookie = NULL;
++    const WCHAR *p;
++    DWORD len;
++    HKEY key;
++    GUID guid;
++
++    if (msi_locate_product( product, &context )) return FALSE;
++    if (MSIREG_OpenUserDataFeaturesKey( product, NULL, context, &key, FALSE )) return FALSE;
++    components = msi_reg_get_val_str( key, feature );
++    RegCloseKey( key );
++    if (!components) return FALSE;
++
++    /* the path of a 64-bit component is not the one a 32-bit process sees */
++    if (is_wow64) Wow64DisableWow64FsRedirection( &cookie );
++    for (p = components; !broken && *p && *p != 2; p += 20)
++    {
++        if (!decode_base85_guid( p, &guid )) break;
++        StringFromGUID2( &guid, component, GUID_SIZE );
++        len = ARRAY_SIZE( path );
++        state = MSI_GetComponentPath( product, component, NULL, context, &buf, &len );
++        /* registry keys and assemblies are not checked */
++        broken = state == INSTALLSTATE_ABSENT && ((path[0] && path[1] == ':') || (path[0] == '\\' && path[1] == '\\'));
++        if (broken) TRACE( "%s is missing\n", debugstr_w(path) );
++    }
++    if (is_wow64) Wow64RevertWow64FsRedirection( cookie );
++    free( components );
++    return broken;
++}
++
+ /***********************************************************************
+  * MsiUseFeatureExW           [MSI.@]
+  */
+@@ -3309,13 +3398,14 @@ INSTALLSTATE WINAPI MsiUseFeatureExW( const WCHAR *szProduct, const WCHAR *szFea
+ 
+     state = MsiQueryFeatureStateW( szProduct, szFeature );
+ 
+-    if (dwReserved)
++    if (dwReserved || (dwInstallMode && dwInstallMode != INSTALLMODE_NODETECTION))
+         return INSTALLSTATE_INVALIDARG;
+ 
+-    if (state == INSTALLSTATE_LOCAL && dwInstallMode != INSTALLMODE_NODETECTION)
++    if (state == INSTALLSTATE_LOCAL || state == INSTALLSTATE_SOURCE)
+     {
+-        FIXME("mark product %s feature %s as used\n",
+-              debugstr_w(szProduct), debugstr_w(szFeature) );
++        if (dwInstallMode != INSTALLMODE_NODETECTION && is_feature_broken( szProduct, szFeature ))
++            return INSTALLSTATE_BROKEN;
++        count_feature_use( szProduct, szFeature );
+     }
+ 
+     return state;
+--- a/dlls/msi/tests/msi.c
++++ b/dlls/msi/tests/msi.c
+@@ -13876,6 +13876,125 @@ static void check_use_elevated(void)
+     ok(r == ERROR_INVALID_PARAMETER, "got %u\n", r);
+ }
+ 
++static WORD use_date(void)
++{
++    WORD date, time;
++    FILETIME now, local;
++
++    GetSystemTimeAsFileTime(&now);
++    FileTimeToLocalFileTime(&now, &local);
++    FileTimeToDosDateTime(&local, &date, &time);
++    return date;
++}
++
++static void check_use_count(unsigned int line, DWORD expect)
++{
++    DWORD count = 0xdead;
++    UINT r;
++
++    r = MsiGetFeatureUsageA(USE_MACHINE, "main", &count, NULL);
++    ok(r == ERROR_SUCCESS, "line %u: got %u\n", line, r);
++    ok(count == expect, "line %u: got %lu, expected %lu\n", line, count, expect);
++}
++
++static void check_use_usage(void)
++{
++    WORD date, before;
++    INSTALLSTATE state;
++    DWORD count;
++    UINT r;
++
++    count = 0xdead;
++    date = 0xbeef;
++    r = MsiGetFeatureUsageA(USE_MACHINE, "main", &count, &date);
++    ok(r == ERROR_SUCCESS, "got %u\n", r);
++    ok(!count, "got %lu\n", count);
++    ok(!date, "got %#x\n", date);
++    count = 0xdead;
++    date = 0xbeef;
++    r = MsiGetFeatureUsageA(USE_MACHINE, "nosuch", &count, &date);
++    ok(r == ERROR_SUCCESS, "got %u\n", r);
++    ok(!count, "got %lu\n", count);
++    ok(!date, "got %#x\n", date);
++    r = MsiGetFeatureUsageA(USE_MACHINE, NULL, &count, &date);
++    ok(r == ERROR_INVALID_PARAMETER, "got %u\n", r);
++    r = MsiGetFeatureUsageA(USE_UNKNOWN, "main", &count, &date);
++    ok(r == ERROR_UNKNOWN_PRODUCT, "got %u\n", r);
++    r = MsiGetFeatureUsageA("garbage", "main", &count, &date);
++    ok(r == ERROR_INVALID_PARAMETER, "got %u\n", r);
++    r = MsiGetFeatureUsageA(NULL, "main", &count, &date);
++    ok(r == ERROR_INVALID_PARAMETER, "got %u\n", r);
++    r = MsiGetFeatureUsageA(USE_MACHINE, "main", NULL, NULL);
++    ok(r == ERROR_SUCCESS, "got %u\n", r);
++
++    /* asking for the state is not a use */
++    state = MsiQueryFeatureStateA(USE_MACHINE, "main");
++    ok(state == INSTALLSTATE_LOCAL, "got %d\n", state);
++    check_use_count(__LINE__, 0);
++
++    before = use_date();
++    state = MsiUseFeatureA(USE_MACHINE, "main");
++    ok(state == INSTALLSTATE_LOCAL, "got %d\n", state);
++    r = MsiGetFeatureUsageA(USE_MACHINE, "main", &count, &date);
++    ok(r == ERROR_SUCCESS, "got %u\n", r);
++    ok(count == 1, "got %lu\n", count);
++    ok(date == before || date == use_date(), "got %#x, expected %#x\n", date, before);
++
++    state = MsiUseFeatureExA(USE_MACHINE, "main", INSTALLMODE_NODETECTION, 0);
++    ok(state == INSTALLSTATE_LOCAL, "got %d\n", state);
++    check_use_count(__LINE__, 2);
++    state = MsiUseFeatureExA(USE_MACHINE, "main", INSTALLMODE_EXISTING, 0);
++    ok(state == INSTALLSTATE_INVALIDARG, "got %d\n", state);
++    state = MsiUseFeatureExA(USE_MACHINE, "main", REINSTALLMODE_FILEMISSING, 0);
++    ok(state == INSTALLSTATE_INVALIDARG, "got %d\n", state);
++    state = MsiUseFeatureA(USE_MACHINE, "absent");
++    ok(state == INSTALLSTATE_ABSENT, "got %d\n", state);
++    state = MsiUseFeatureA(USE_MACHINE, "nosuch");
++    ok(state == INSTALLSTATE_UNKNOWN, "got %d\n", state);
++    check_use_count(__LINE__, 2);
++    r = MsiGetFeatureUsageA(USE_MACHINE, "absent", &count, NULL);
++    ok(r == ERROR_SUCCESS, "got %u\n", r);
++    ok(!count, "got %lu\n", count);
++
++    /* the products are counted separately */
++    r = MsiGetFeatureUsageA(USE_USER, "main", &count, NULL);
++    ok(r == ERROR_SUCCESS, "got %u\n", r);
++    ok(!count, "got %lu\n", count);
++    state = MsiUseFeatureA(USE_USER, "main");
++    ok(state == INSTALLSTATE_LOCAL, "got %d\n", state);
++    r = MsiGetFeatureUsageA(USE_USER, "main", &count, NULL);
++    ok(r == ERROR_SUCCESS, "got %u\n", r);
++    ok(count == 1, "got %lu\n", count);
++    check_use_count(__LINE__, 2);
++}
++
++static void check_use_broken(void)
++{
++    char path[MAX_PATH], saved[MAX_PATH + 4];
++    INSTALLSTATE state;
++    DWORD size;
++    BOOL ret;
++
++    size = sizeof(path);
++    state = MsiGetComponentPathA(USE_MACHINE, USE_OWN, path, &size);
++    ok(state == INSTALLSTATE_LOCAL, "got %d\n", state);
++    sprintf(saved, "%s.sav", path);
++    ret = MoveFileA(path, saved);
++    ok(ret, "got error %lu\n", GetLastError());
++
++    state = MsiQueryFeatureStateA(USE_MACHINE, "main");
++    ok(state == INSTALLSTATE_LOCAL, "got %d\n", state);
++    state = MsiUseFeatureA(USE_MACHINE, "main");
++    ok(state == INSTALLSTATE_BROKEN, "got %d\n", state);
++    check_use_count(__LINE__, 2);
++    state = MsiUseFeatureExA(USE_MACHINE, "main", INSTALLMODE_NODETECTION, 0);
++    ok(state == INSTALLSTATE_LOCAL, "got %d\n", state);
++    check_use_count(__LINE__, 3);
++
++    ret = MoveFileA(saved, path);
++    ok(ret, "got error %lu\n", GetLastError());
++}
++
+ static void test_product_use(void)
+ {
+     static const char *files[] = {"msiuse\\shared.txt", "msiuse\\own.txt"};
+@@ -13908,6 +14027,8 @@ static void test_product_use(void)
+ 
+     check_use_clients();
+     check_use_elevated();
++    check_use_usage();
++    check_use_broken();
+ 
+     MsiSetInternalUI(INSTALLUILEVEL_NONE, NULL);
+     r = MsiInstallProductA("msiuse2.msi", "REMOVE=ALL");

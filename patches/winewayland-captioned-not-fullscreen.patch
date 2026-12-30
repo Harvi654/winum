@@ -1,0 +1,40 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] winewayland: Don't make a resizable captioned window fullscreen.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted
+upstream.
+Contributed by krokosik (Wayland driver work for Inventor 2027 on
+Hyprland, winum pull request from krokosik/winum).
+
+A window that covers its monitor is treated as fullscreen unless it is
+maximized with a caption. An application window that restores itself
+to the size of the monitor (Inventor, after its maximized state was
+dropped) then asked the compositor for fullscreen, which Hyprland
+granted: the window filled the monitor and the pointer stayed on it.
+A resizable window with a caption is a normal window that only happens
+to be as large as the monitor, so let the compositor size it.
+
+Original code, written with AI help.
+---
+diff --git a/dlls/winewayland.drv/window.c b/dlls/winewayland.drv/window.c
+index 270fdfb4..8cbcc280 100644
+--- a/dlls/winewayland.drv/window.c
++++ b/dlls/winewayland.drv/window.c
+@@ -145,12 +145,15 @@ static void wayland_win_data_get_config(struct wayland_win_data *data,
+ 
+     conf->minimized = !!(style & WS_MINIMIZE);
+ 
+-    /* The fullscreen state is implied by the window position and style. */
++    /* The fullscreen state is implied by the window position and style. A
++     * resizable window with a caption that merely covers the monitor is a
++     * normal window, the compositor decides on its size. */
+     if (data->is_fullscreen)
+     {
+         if ((style & WS_MAXIMIZE) && (style & WS_CAPTION) == WS_CAPTION)
+             window_state |= WAYLAND_SURFACE_CONFIG_STATE_MAXIMIZED;
+-        else if (!(style & WS_MINIMIZE))
++        else if (!(style & WS_MINIMIZE) &&
++                 !((style & WS_CAPTION) == WS_CAPTION && (style & WS_THICKFRAME)))
+             window_state |= WAYLAND_SURFACE_CONFIG_STATE_FULLSCREEN;
+     }
+     else if (style & WS_MAXIMIZE)

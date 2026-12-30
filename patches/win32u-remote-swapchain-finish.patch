@@ -1,0 +1,31 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] win32u: Wait for the rendering of a remote swapchain image before queuing it.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted
+upstream.
+Contributed by krokosik (Wayland driver work for Inventor 2027 on
+Hyprland, winum pull request from krokosik/winum).
+
+An OpenGL window whose toplevel belongs to another process renders into
+a swapchain image shared with that process, and the other process blits
+the image as soon as it gets the present message. glFlush() doesn't wait
+for the rendering, and the other process could read the image before it
+was drawn: right after the swapchain was created (the window or its
+toplevel resized) the images are new and were shown empty (black) until
+the application drew another frame. An application that draws only when
+its window changes (WebView2's GPU process) then stayed black.
+
+Original code, written with AI help.
+---
+--- a/dlls/win32u/opengl.c
++++ b/dlls/win32u/opengl.c
+@@ -1102,7 +1102,8 @@
+ 
+     if (index != -1)
+     {
+-        funcs->p_glFlush();
++        /* the image is read by the process presenting it as soon as it is queued */
++        funcs->p_glFinish();
+         status = framebuffer_swapchain_queue_present( drawable, index );
+         if (status) WARN( "Failed to present swapchain image, status %#x\n", status );
+     }

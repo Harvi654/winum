@@ -1,0 +1,25 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] server: Don't merge a mouse message into one that a thread has already.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted upstream.
+Wine 11.23 has the same code.
+
+A hardware message stays in the queue while a thread looks at it, and is removed with accept_hardware_message. A new mouse move
+or turn of the wheel was merged into it in that time. The thread had the old values, and with the message the new ones were
+removed. So the last place of the mouse was never told to the window, and turns of the wheel got lost.
+
+A message that was given to a thread has a unique_id. Don't merge into it, queue a new one. If a program only looks at a message
+and leaves it in the queue, there is one message more, and the next ones are merged into that.
+
+---
+--- a/server/queue.c
++++ b/server/queue.c
+@@ -870,6 +870,8 @@
+     if (prev->win && msg->win && prev->win != msg->win) return NULL;
+     if (prev->msg != msg->msg) return NULL;
+     if (prev->type != msg->type) return NULL;
++    /* A thread may have it already and remove it when it is done with it. */
++    if (prev->unique_id) return NULL;
+     return prev;
+ }
+ 

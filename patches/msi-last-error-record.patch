@@ -1,0 +1,2257 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] msi: Implement MsiGetLastErrorRecord.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted
+upstream.
+
+The function always returned that there is no error.
+
+Windows (measured 2026-12-29, Windows 11, databases of our own) keeps a
+record of the last error for each thread. The functions for databases,
+views and streams clear it when they start and set it when they fail,
+others do not touch it. Reading it clears it. The first field is the number
+of the error, the others depend on it, for a query for example the
+database, the token that does not fit and the query.
+
+The code that finds an error notes it, and only the exported functions make
+a record of the note. So the queries of the installer itself do not leave
+anything behind. When the parser refuses a statement, a second reader goes
+through it from the left to find the token. It was written from what
+Windows reports for about 150 statements.
+
+Some results are different on Windows too, and are needed for the record:
+
+- A table that exists, a column twice in ALTER TABLE: the query cannot be
+  opened, Wine failed in MsiViewExecute. The transform view relied on that.
+- ERROR_OPEN_FAILED, ERROR_CREATE_FAILED, ERROR_INSTALL_PACKAGE_OPEN_FAILED,
+  ERROR_INSTALL_TRANSFORM_FAILURE and ERROR_BAD_PATHNAME for files that
+  cannot be opened, where Wine returned ERROR_FUNCTION_FAILED or the error of
+  the system.
+- A row with a value that its column cannot hold is not inserted. Wine left a
+  part of it in the table. UPDATE refuses a null for a column that needs a
+  value.
+- Text that is not a number cannot be imported into a number column.
+- MsiViewModify checks the mode first and returns
+  ERROR_INVALID_PARAMETER.
+
+Not done: for a custom action the record is not kept, its handles belong to
+another process. A table twice in a query, a column that is in two tables
+and VALIDATE_NEW without a table _Validation are errors on Windows only.
+
+v2 (2026-12-29): the code is the same. The tests also accept Windows 10
+(10.0.19045.6466, offline), which keeps one record for the process and not
+for each thread, and has a record with the error 2219 for a database that is
+opened as a patch.
+
+v3 (2026-12-29, after a second review by Codex): the code is the same. The
+test looks at both threads together: exactly one of them gets the error. v2
+also accepted that none or both of them did.
+
+v4 (2026-12-29): only a cast in the tests. The compiler of the CI (GCC 16)
+does not accept MSIDBOPEN_* in MsiOpenDatabaseA without it.
+
+--- a/dlls/msi/Makefile.in
++++ b/dlls/msi/Makefile.in
+@@ -27,6 +27,7 @@ SOURCES = \
+ 	handle.c \
+ 	insert.c \
+ 	install.c \
++	lasterror.c \
+ 	media.c \
+ 	msi.c \
+ 	msi.rc \
+--- a/dlls/msi/alter.c
++++ b/dlls/msi/alter.c
+@@ -160,7 +160,7 @@ static const MSIVIEWOPS alter_ops =
+ UINT ALTER_CreateView( MSIDATABASE *db, MSIVIEW **view, LPCWSTR name, column_info *colinfo, int hold )
+ {
+     struct alter_view *av;
+-    UINT r;
++    UINT r, n;
+ 
+     TRACE("%p %p %s %d\n", view, colinfo, debugstr_w(name), hold );
+ 
+@@ -175,6 +175,13 @@ UINT ALTER_CreateView( MSIDATABASE *db, MSIVIEW **view, LPCWSTR name, column_inf
+         return r;
+     }
+ 
++    if (colinfo && !VIEW_find_column( av->table, colinfo->column, NULL, &n ))
++    {
++        msi_note_error( MSIERR_SQL_DUPLICATE_COLUMN, colinfo->column, 0 );
++        av->table->ops->delete( av->table );
++        free( av );
++        return ERROR_BAD_QUERY_SYNTAX;
++    }
+     if (colinfo)
+         colinfo->table = name;
+ 
+--- a/dlls/msi/create.c
++++ b/dlls/msi/create.c
+@@ -152,7 +152,10 @@ static UINT check_columns( const column_info *col_info )
+     for( c1 = col_info; c1; c1 = c1->next )
+         for( c2 = c1->next; c2; c2 = c2->next )
+             if (!wcscmp( c1->column, c2->column ))
++            {
++                msi_note_error( MSIERR_SQL_DUPLICATE_COLUMN, c1->column, 0 );
+                 return ERROR_BAD_QUERY_SYNTAX;
++            }
+ 
+     return ERROR_SUCCESS;
+ }
+@@ -168,6 +171,12 @@ UINT CREATE_CreateView( MSIDATABASE *db, MSIVIEW **view, LPCWSTR table,
+ 
+     TRACE("%p\n", cv );
+ 
++    if( TABLE_Exists( db, table ) )
++    {
++        msi_note_error( MSIERR_SQL_TABLE_EXISTS, table, 0 );
++        return ERROR_BAD_QUERY_SYNTAX;
++    }
++
+     r = check_columns( col_info );
+     if( r != ERROR_SUCCESS )
+         return r;
+--- a/dlls/msi/database.c
++++ b/dlls/msi/database.c
+@@ -100,6 +100,7 @@ static VOID MSI_CloseDatabase( MSIOBJECTHDR *arg )
+         free( db->deletefile );
+     }
+     free( db->tempfolder );
++    free( db->name );
+ }
+ 
+ static HRESULT db_initialize( IStorage *stg, const GUID *clsid )
+@@ -155,6 +156,7 @@ UINT MSI_OpenDatabaseW(LPCWSTR szDBPath, LPCWSTR szPersist, MSIDATABASE **pdb)
+     if( !pdb )
+         return ERROR_INVALID_PARAMETER;
+ 
++    msi_drop_noted_error();
+     save_path = szDBPath;
+     if ( IS_INTMSIDBOPEN(szPersist) )
+     {
+@@ -163,7 +165,13 @@ UINT MSI_OpenDatabaseW(LPCWSTR szDBPath, LPCWSTR szPersist, MSIDATABASE **pdb)
+     else
+     {
+         if (!CopyFileW( szDBPath, szPersist, FALSE ))
+-            return ERROR_OPEN_FAILED;
++        {
++            HRESULT hr = MAKE_HRESULT( SEVERITY_ERROR, FACILITY_STORAGE, GetLastError() );
++            BOOL found = GetFileAttributesW( szDBPath ) != INVALID_FILE_ATTRIBUTES;
++
++            msi_note_error( MSIERR_OPEN_DATABASE, found ? szPersist : szDBPath, hr );
++            return found ? ERROR_CREATE_FAILED : ERROR_OPEN_FAILED;
++        }
+ 
+         szDBPath = szPersist;
+         mode = MSI_OPEN_TRANSACT;
+@@ -219,6 +227,7 @@ UINT MSI_OpenDatabaseW(LPCWSTR szDBPath, LPCWSTR szPersist, MSIDATABASE **pdb)
+     if( FAILED( r ) || !stg )
+     {
+         WARN("open failed r = %#lx for %s\n", r, debugstr_w(szDBPath));
++        msi_note_error( MSIERR_OPEN_DATABASE, szDBPath, r );
+         return ERROR_FUNCTION_FAILED;
+     }
+ 
+@@ -235,6 +244,7 @@ UINT MSI_OpenDatabaseW(LPCWSTR szDBPath, LPCWSTR szPersist, MSIDATABASE **pdb)
+     {
+         ERR("storage GUID is not a MSI database GUID %s\n",
+              debugstr_guid(&stat.clsid) );
++        msi_note_error( MSIERR_NOT_A_DATABASE, szDBPath, 0 );
+         goto end;
+     }
+ 
+@@ -264,6 +274,7 @@ UINT MSI_OpenDatabaseW(LPCWSTR szDBPath, LPCWSTR szPersist, MSIDATABASE **pdb)
+         lstrcpyW( path, save_path );
+ 
+     db->path = wcsdup( path );
++    db->name = wcsdup( save_path );
+     db->media_transform_offset = MSI_INITIAL_MEDIA_TRANSFORM_OFFSET;
+     db->media_transform_disk_id = MSI_INITIAL_MEDIA_TRANSFORM_DISKID;
+ 
+@@ -298,12 +309,26 @@ end:
+ 
+ UINT WINAPI MsiOpenDatabaseW(LPCWSTR szDBPath, LPCWSTR szPersist, MSIHANDLE *phDB)
+ {
++    BOOL create = FALSE;
+     MSIDATABASE *db;
+     UINT ret;
+ 
+     TRACE("%s %s %p\n",debugstr_w(szDBPath),debugstr_w(szPersist), phDB);
+ 
++    if (IS_INTMSIDBOPEN(szPersist))
++    {
++        UINT mode = LOWORD(szPersist) & ~MSI_OPEN_PATCHFILE;
++        create = mode == MSI_OPEN_CREATE || mode == MSI_OPEN_CREATEDIRECT;
++    }
++
++    msi_clear_last_error();
++    if (!create && (!szDBPath || !*szDBPath))
++        return ERROR_INVALID_PARAMETER;
++
+     ret = MSI_OpenDatabaseW( szDBPath, szPersist, &db );
++    if (ret == ERROR_FUNCTION_FAILED && msi_get_noted_error())
++        ret = create ? ERROR_CREATE_FAILED : ERROR_OPEN_FAILED;
++    if (ret) msi_set_last_error( NULL, NULL );
+     if( ret == ERROR_SUCCESS )
+     {
+         *phDB = alloc_msihandle( &db->hdr );
+@@ -654,6 +679,21 @@ static WCHAR *import_stream_filename(const WCHAR *path, const WCHAR *name)
+     return fullname;
+ }
+ 
++static BOOL is_folder( const WCHAR *path )
++{
++    DWORD attrs = GetFileAttributesW( path );
++    return attrs != INVALID_FILE_ATTRIBUTES && (attrs & FILE_ATTRIBUTE_DIRECTORY);
++}
++
++static BOOL is_number( const WCHAR *text )
++{
++    WCHAR *end;
++
++    if (*text != '-' && (*text < '0' || *text > '9')) return FALSE;
++    wcstol( text, &end, 10 );
++    return !*end;
++}
++
+ static UINT construct_record(DWORD num_columns, LPWSTR *types,
+                              LPWSTR *data, LPWSTR path, MSIRECORD **rec)
+ {
+@@ -672,7 +712,14 @@ static UINT construct_record(DWORD num_columns, LPWSTR *types,
+                 break;
+             case 'I': case 'i':
+                 if (*data[i])
++                {
++                    if (!is_number( data[i] ))
++                    {
++                        msiobj_release(&(*rec)->hdr);
++                        return ERROR_FUNCTION_FAILED;
++                    }
+                     MSI_RecordSetInteger(*rec, i + 1, wcstol(data[i], NULL, 10));
++                }
+                 break;
+             case 'V': case 'v':
+                 if (*data[i])
+@@ -699,7 +746,7 @@ static UINT construct_record(DWORD num_columns, LPWSTR *types,
+ }
+ 
+ static UINT add_records_to_table(MSIDATABASE *db, WCHAR **columns, WCHAR **types, WCHAR **labels, WCHAR ***records,
+-                                 int num_columns, int num_records, WCHAR *path)
++                                 int num_columns, int num_records, WCHAR *path, int *line)
+ {
+     UINT r;
+     int i;
+@@ -720,6 +767,7 @@ static UINT add_records_to_table(MSIDATABASE *db, WCHAR **columns, WCHAR **types
+ 
+     for (i = 0; i < num_records; i++)
+     {
++        *line = i + 4;
+         r = construct_record(num_columns, types, records[i], path, &rec);
+         if (r != ERROR_SUCCESS)
+             goto done;
+@@ -739,7 +787,7 @@ done:
+     return r;
+ }
+ 
+-static UINT MSI_DatabaseImport(MSIDATABASE *db, LPCWSTR folder, LPCWSTR file)
++static UINT import_file(MSIDATABASE *db, LPCWSTR folder, LPCWSTR file, int *line)
+ {
+     UINT r;
+     DWORD len, i, num_labels = 0, num_types = 0, num_columns = 0, num_records = 0;
+@@ -747,9 +795,6 @@ static UINT MSI_DatabaseImport(MSIDATABASE *db, LPCWSTR folder, LPCWSTR file)
+ 
+     TRACE("%p %s %s\n", db, debugstr_w(folder), debugstr_w(file) );
+ 
+-    if (!folder || !file)
+-        return ERROR_INVALID_PARAMETER;
+-
+     len = lstrlenW(folder) + lstrlenW(L"\\") + lstrlenW(file) + 1;
+     path = malloc( len * sizeof(WCHAR) );
+     if (!path)
+@@ -762,10 +807,13 @@ static UINT MSI_DatabaseImport(MSIDATABASE *db, LPCWSTR folder, LPCWSTR file)
+     data = read_text_archive( path, &len );
+     if (!data)
+     {
++        /* the line stays 0 when there is no file */
++        if (GetFileAttributesW( path ) != INVALID_FILE_ATTRIBUTES) *line = 2;
+         free(path);
+         return ERROR_FUNCTION_FAILED;
+     }
+ 
++    *line = 2;
+     ptr = data;
+     parse_line( &ptr, &columns, &num_columns, &len );
+     parse_line( &ptr, &types, &num_types, &len );
+@@ -794,6 +842,7 @@ static UINT MSI_DatabaseImport(MSIDATABASE *db, LPCWSTR folder, LPCWSTR file)
+     /* read in the table records */
+     while (len)
+     {
++        *line = num_records + 4;
+         r = parse_line( &ptr, &records[num_records], &num_columns, &len );
+         if (r != ERROR_SUCCESS)
+             goto done;
+@@ -821,15 +870,18 @@ static UINT MSI_DatabaseImport(MSIDATABASE *db, LPCWSTR folder, LPCWSTR file)
+     {
+         if (!TABLE_Exists(db, labels[0]))
+         {
++            *line = 2;
+             r = add_table_to_db( db, columns, types, labels, num_labels, num_columns );
+             if (r != ERROR_SUCCESS)
+             {
++                /* the keys are in the third line */
++                if (msi_get_noted_error() == MSIERR_SQL_COLUMN) *line = 3;
+                 r = ERROR_FUNCTION_FAILED;
+                 goto done;
+             }
+         }
+ 
+-        r = add_records_to_table( db, columns, types, labels, records, num_columns, num_records, path );
++        r = add_records_to_table( db, columns, types, labels, records, num_columns, num_records, path, line );
+     }
+ 
+ done:
+@@ -846,6 +898,27 @@ done:
+     return r;
+ }
+ 
++static UINT MSI_DatabaseImport(MSIDATABASE *db, LPCWSTR folder, LPCWSTR file)
++{
++    int line = 0;
++    UINT r;
++
++    if (!folder || !file)
++        return ERROR_INVALID_PARAMETER;
++
++    if (!is_folder( folder ))
++    {
++        msi_note_error( *folder ? MSIERR_NO_FOLDER : MSIERR_IMPORT_NO_FOLDER, folder, 0 );
++        return ERROR_BAD_PATHNAME;
++    }
++
++    r = import_file( db, folder, file, &line );
++    /* only the file is reported, not what the statements said */
++    msi_drop_noted_error();
++    if (r) msi_note_error( line ? MSIERR_BAD_IMPORT : MSIERR_OPEN_IMPORT, file, line );
++    return r;
++}
++
+ UINT WINAPI MsiDatabaseImportW( MSIHANDLE handle, const WCHAR *szFolder, const WCHAR *szFilename )
+ {
+     MSIDATABASE *db;
+@@ -856,7 +929,9 @@ UINT WINAPI MsiDatabaseImportW( MSIHANDLE handle, const WCHAR *szFolder, const W
+     if (!(db = msihandle2msiinfo(handle, MSIHANDLETYPE_DATABASE)))
+         return ERROR_INVALID_HANDLE;
+ 
++    msi_clear_last_error();
+     r = MSI_DatabaseImport( db, szFolder, szFilename );
++    if (r) msi_set_last_error( db, NULL );
+     msiobj_release( &db->hdr );
+     return r;
+ }
+@@ -1084,6 +1159,12 @@ static UINT MSI_DatabaseExport( MSIDATABASE *db, LPCWSTR table, LPCWSTR folder,
+     if (!table || !folder || !file)
+         return ERROR_INVALID_PARAMETER;
+ 
++    if (!is_folder( folder ))
++    {
++        msi_note_error( MSIERR_NO_FOLDER, folder, 0 );
++        return ERROR_BAD_PATHNAME;
++    }
++
+     len = lstrlenW(folder) + lstrlenW(file) + 2;
+     filename = malloc(len * sizeof(WCHAR));
+     if (!filename)
+@@ -1097,7 +1178,10 @@ static UINT MSI_DatabaseExport( MSIDATABASE *db, LPCWSTR table, LPCWSTR folder,
+                           NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL );
+     free( filename );
+     if (handle == INVALID_HANDLE_VALUE)
++    {
++        msi_note_error( MSIERR_WRITE_EXPORT, file, 0 );
+         return ERROR_FUNCTION_FAILED;
++    }
+ 
+     if (!wcscmp( table, L"_ForceCodepage" ))
+     {
+@@ -1146,6 +1230,12 @@ static UINT MSI_DatabaseExport( MSIDATABASE *db, LPCWSTR table, LPCWSTR folder,
+         r = MSI_IterateRecords( view, 0, export_row, &row_export_info );
+         msiobj_release( &view->hdr );
+     }
++    else
++    {
++        msi_drop_noted_error();
++        msi_note_error( MSIERR_NO_SUCH_TABLE, table, 0 );
++        r = ERROR_FUNCTION_FAILED;
++    }
+ 
+ done:
+     CloseHandle( handle );
+@@ -1177,7 +1267,9 @@ UINT WINAPI MsiDatabaseExportW( MSIHANDLE handle, const WCHAR *szTable, const WC
+     if (!(db = msihandle2msiinfo(handle, MSIHANDLETYPE_DATABASE)))
+         return ERROR_INVALID_HANDLE;
+ 
++    msi_clear_last_error();
+     r = MSI_DatabaseExport( db, szTable, szFolder, szFilename );
++    if (r) msi_set_last_error( db, NULL );
+     msiobj_release( &db->hdr );
+     return r;
+ }
+@@ -1276,7 +1368,7 @@ static BOOL merge_type_match(LPCWSTR type1, LPCWSTR type2)
+     return !wcscmp( type1, type2 );
+ }
+ 
+-static UINT merge_verify_colnames(MSIQUERY *dbview, MSIQUERY *mergeview)
++static UINT merge_verify_colnames(MSIQUERY *dbview, MSIQUERY *mergeview, const WCHAR *table)
+ {
+     MSIRECORD *dbrec, *mergerec;
+     UINT r, i, count;
+@@ -1300,6 +1392,7 @@ static UINT merge_verify_colnames(MSIQUERY *dbview, MSIQUERY *mergeview)
+ 
+         if (wcscmp( MSI_RecordGetString( dbrec, i ), MSI_RecordGetString( mergerec, i ) ))
+         {
++            msi_note_error( MSIERR_MERGE_COLUMN, table, i );
+             r = ERROR_DATATYPE_MISMATCH;
+             goto done;
+         }
+@@ -1329,6 +1422,7 @@ static UINT merge_verify_colnames(MSIQUERY *dbview, MSIQUERY *mergeview)
+         if (!merge_type_match(MSI_RecordGetString(dbrec, i),
+                      MSI_RecordGetString(mergerec, i)))
+         {
++            msi_note_error( MSIERR_MERGE_COLUMN, table, i );
+             r = ERROR_DATATYPE_MISMATCH;
+             break;
+         }
+@@ -1748,7 +1842,7 @@ static UINT merge_diff_tables(MSIRECORD *rec, LPVOID param)
+         if (r != ERROR_SUCCESS)
+             goto done;
+ 
+-        r = merge_verify_colnames(dbview, mergeview);
++        r = merge_verify_colnames(dbview, mergeview, name);
+         if (r != ERROR_SUCCESS)
+             goto done;
+ 
+@@ -1861,8 +1955,7 @@ UINT WINAPI MsiDatabaseMergeW( MSIHANDLE hDatabase, MSIHANDLE hDatabaseMerge, co
+     struct list *item, *cursor;
+     MSIDATABASE *db, *merge;
+     struct merge_table *table;
+-    BOOL conflicts;
+-    UINT r;
++    UINT r, conflicts;
+ 
+     TRACE( "%lu, %lu, %s\n", hDatabase, hDatabaseMerge, debugstr_w(szTableName) );
+ 
+@@ -1877,16 +1970,17 @@ UINT WINAPI MsiDatabaseMergeW( MSIHANDLE hDatabase, MSIHANDLE hDatabaseMerge, co
+         goto done;
+     }
+ 
++    msi_clear_last_error();
+     r = gather_merge_data(db, merge, &tabledata);
+     if (r != ERROR_SUCCESS)
+         goto done;
+ 
+-    conflicts = FALSE;
++    conflicts = 0;
+     LIST_FOR_EACH_ENTRY(table, &tabledata, struct merge_table, entry)
+     {
+         if (table->numconflicts)
+         {
+-            conflicts = TRUE;
++            conflicts++;
+ 
+             /* the table for the conflicts is optional */
+             if (!szTableName) continue;
+@@ -1912,9 +2006,14 @@ UINT WINAPI MsiDatabaseMergeW( MSIHANDLE hDatabase, MSIHANDLE hDatabaseMerge, co
+     }
+ 
+     if (conflicts)
++    {
++        msi_drop_noted_error();
++        msi_note_error( MSIERR_MERGE_CONFLICTS, NULL, conflicts );
+         r = ERROR_FUNCTION_FAILED;
++    }
+ 
+ done:
++    if (db && merge && r) msi_set_last_error( db, NULL );
+     msiobj_release(&db->hdr);
+     msiobj_release(&merge->hdr);
+     return r;
+--- a/dlls/msi/insert.c
++++ b/dlls/msi/insert.c
+@@ -86,6 +86,8 @@ MSIRECORD *msi_query_merge_record( UINT fields, const column_info *vl, MSIRECORD
+             MSI_RecordSetInteger( merged, i, vl->val->u.ival );
+             break;
+         case EXPR_WILDCARD:
++            if( !rec || wildcard_count > MSI_RecordGetFieldCount( rec ) )
++                msi_note_error( MSIERR_TOO_FEW_PARAMETERS, NULL, 0 );
+             if( !rec )
+                 goto err;
+             MSI_RecordCopyField( rec, wildcard_count, merged, i );
+@@ -201,6 +203,43 @@ static BOOL row_has_null_primary_keys(struct insert_view *iv, MSIRECORD *row)
+     return FALSE;
+ }
+ 
++/* Makes texts of numbers for text columns, and notes the first value that its column cannot hold. */
++BOOL msi_check_values( MSIVIEW *columns, MSIRECORD *values, UINT count )
++{
++    BOOL ret = TRUE;
++    WCHAR number[12];
++    UINT i, type;
++
++    for( i = 1; i <= count; i++ )
++    {
++        int val = MSI_RecordGetInteger( values, i );
++
++        if( columns->ops->get_column_info( columns, i, NULL, &type, NULL, NULL ) || MSITYPE_IS_BINARY( type ) )
++            continue;
++
++        if( MSI_RecordIsNull( values, i ) )
++        {
++            if( type & MSITYPE_NULLABLE )
++                continue;
++            msi_note_error( MSIERR_BAD_VALUE, NULL, i - 1 );
++            ret = FALSE;
++        }
++        else if( type & MSITYPE_STRING )
++        {
++            if( MSI_RecordGetString( values, i ) || val == MSI_NULL_INTEGER )
++                continue;
++            swprintf( number, ARRAY_SIZE(number), L"%d", val );
++            MSI_RecordSetStringW( values, i, number );
++        }
++        else if( (type & MSI_DATASIZEMASK) == 2 && val != MSI_NULL_INTEGER && (val < -0x8000 || val > 0x7fff) )
++        {
++            msi_note_error( MSIERR_BAD_VALUE, NULL, i - 1 );
++            ret = FALSE;
++        }
++    }
++    return ret;
++}
++
+ static UINT INSERT_execute( struct tagMSIVIEW *view, MSIRECORD *record )
+ {
+     struct insert_view *iv = (struct insert_view *)view;
+@@ -229,7 +268,11 @@ static UINT INSERT_execute( struct tagMSIVIEW *view, MSIRECORD *record )
+      */
+     values = msi_query_merge_record( col_count, iv->vals, record );
+     if( !values )
++    {
++        r = ERROR_FUNCTION_FAILED;
+         goto err;
++    }
++    msi_check_values( sv, values, col_count );
+ 
+     r = arrange_record( iv, &values );
+     if( r != ERROR_SUCCESS )
+@@ -240,6 +283,9 @@ static UINT INSERT_execute( struct tagMSIVIEW *view, MSIRECORD *record )
+         row = 0;
+ 
+     r = iv->table->ops->insert_row( iv->table, values, row, iv->bIsTemp );
++    /* also when a column that needs a value is not in the statement */
++    if( r == ERROR_FUNCTION_FAILED )
++        msi_note_error( MSIERR_DUPLICATE_KEY, NULL, 0 );
+ 
+ err:
+     if( values )
+@@ -359,7 +405,10 @@ UINT INSERT_CreateView( MSIDATABASE *db, MSIVIEW **view, LPCWSTR table,
+ 
+     /* there should be one value for each column */
+     if ( count_column_info( columns ) != count_column_info(values) )
++    {
++        msi_note_error( MSIERR_SQL_VALUE_COUNT, NULL, 0 );
+         return ERROR_BAD_QUERY_SYNTAX;
++    }
+ 
+     r = TABLE_CreateView( db, table, &tv );
+     if( r != ERROR_SUCCESS )
+--- /dev/null
++++ b/dlls/msi/lasterror.c
+@@ -0,0 +1,479 @@
++/*
++ * The record of the last error of a thread
++ *
++ * Copyright 2026 Harvi654
++ *
++ * This library is free software; you can redistribute it and/or
++ * modify it under the terms of the GNU Lesser General Public
++ * License as published by the Free Software Foundation; either
++ * version 2.1 of the License, or (at your option) any later version.
++ *
++ * This library is distributed in the hope that it will be useful,
++ * but WITHOUT ANY WARRANTY; without even the implied warranty of
++ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
++ * Lesser General Public License for more details.
++ *
++ * You should have received a copy of the GNU Lesser General Public
++ * License along with this library; if not, write to the Free Software
++ * Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA 02110-1301, USA
++ */
++
++#include <stdarg.h>
++
++#include "windef.h"
++#include "winbase.h"
++#include "wine/debug.h"
++#include "msi.h"
++#include "msiquery.h"
++#include "objbase.h"
++#include "msipriv.h"
++#include "query.h"
++#include "sql.tab.h"
++
++WINE_DEFAULT_DEBUG_CHANNEL(msi);
++
++/*
++ * The code that finds an error notes it, only the exported functions that
++ * report errors make a record of it. So what the installer itself asks a
++ * database for does not show up in MsiGetLastErrorRecord().
++ */
++struct thread_error
++{
++    MSIRECORD *last;     /* what MsiGetLastErrorRecord returns next */
++    UINT       code;     /* the noted error, 0 when there is none */
++    WCHAR     *text;
++    int        number;
++};
++
++static DWORD error_index = TLS_OUT_OF_INDEXES;
++
++BOOL msi_init_last_error(void)
++{
++    return (error_index = TlsAlloc()) != TLS_OUT_OF_INDEXES;
++}
++
++void msi_free_last_error( BOOL process )
++{
++    struct thread_error *error = TlsGetValue( error_index );
++
++    if (error)
++    {
++        if (error->last) msiobj_release( &error->last->hdr );
++        free( error->text );
++        free( error );
++        TlsSetValue( error_index, NULL );
++    }
++    if (process) TlsFree( error_index );
++}
++
++/* Notes an error. Until it is dropped the first one stays, it is the cause of those that follow. */
++void msi_note_error( UINT code, const WCHAR *text, int number )
++{
++    struct thread_error *error = TlsGetValue( error_index );
++
++    TRACE( "%u %s %d\n", code, debugstr_w(text), number );
++
++    if (!error)
++    {
++        if (!(error = calloc( 1, sizeof(*error) ))) return;
++        TlsSetValue( error_index, error );
++    }
++    if (error->code) return;
++    error->code = code;
++    error->text = text ? wcsdup( text ) : NULL;
++    error->number = number;
++}
++
++void msi_drop_noted_error(void)
++{
++    struct thread_error *error = TlsGetValue( error_index );
++
++    if (!error) return;
++    free( error->text );
++    error->text = NULL;
++    error->code = 0;
++}
++
++UINT msi_get_noted_error(void)
++{
++    struct thread_error *error = TlsGetValue( error_index );
++    return error ? error->code : 0;
++}
++
++/* Called by the exported functions that report errors, before they start. */
++void msi_clear_last_error(void)
++{
++    struct thread_error *error = TlsGetValue( error_index );
++
++    if (!error) return;
++    msi_drop_noted_error();
++    if (error->last) msiobj_release( &error->last->hdr );
++    error->last = NULL;
++}
++
++/* Makes the noted error the last one. */
++void msi_set_last_error( MSIDATABASE *db, const WCHAR *sql )
++{
++    struct thread_error *error = TlsGetValue( error_index );
++    const WCHAR *name = db ? db->name : NULL;
++    MSIRECORD *rec = NULL;
++
++    if (!error || !error->code) return;
++
++    switch (error->code)
++    {
++    case MSIERR_IMPORT_NO_FOLDER:
++        if ((rec = MSI_CreateRecord( 1 ))) break;
++        return;
++    case MSIERR_NO_FOLDER:
++        if (!(rec = MSI_CreateRecord( 2 ))) return;
++        msi_record_set_text( rec, 2, error->text );
++        break;
++    case MSIERR_READ_FILE:
++    case MSIERR_OPEN_DATABASE:
++        if (!(rec = MSI_CreateRecord( 3 ))) return;
++        msi_record_set_text( rec, 2, error->text );
++        MSI_RecordSetInteger( rec, 3, error->number );
++        break;
++    case MSIERR_NOT_A_DATABASE:
++        if (!(rec = MSI_CreateRecord( 4 ))) return;
++        msi_record_set_text( rec, 2, error->text );
++        msi_record_set_text( rec, 3, NULL );
++        msi_record_set_text( rec, 4, NULL );
++        break;
++    case MSIERR_NO_SUCH_TABLE:
++        if (!(rec = MSI_CreateRecord( 3 ))) return;
++        msi_record_set_text( rec, 2, name );
++        msi_record_set_text( rec, 3, error->text );
++        break;
++    case MSIERR_BAD_VALUE:
++    case MSIERR_BAD_PARAMETER:
++    case MSIERR_MERGE_CONFLICTS:
++        if (!(rec = MSI_CreateRecord( 3 ))) return;
++        msi_record_set_text( rec, 2, name );
++        MSI_RecordSetInteger( rec, 3, error->number );
++        break;
++    case MSIERR_TOO_FEW_PARAMETERS:
++    case MSIERR_DUPLICATE_KEY:
++    case MSIERR_NOT_A_TRANSFORM:
++    case MSIERR_WRITE_EXPORT:
++    case MSIERR_OPEN_IMPORT:
++        if (!(rec = MSI_CreateRecord( 4 ))) return;
++        msi_record_set_text( rec, 2, name );
++        msi_record_set_text( rec, 3, error->text );
++        msi_record_set_text( rec, 4, NULL );
++        break;
++    case MSIERR_BAD_IMPORT:
++    case MSIERR_MERGE_COLUMN:
++        if (!(rec = MSI_CreateRecord( 4 ))) return;
++        msi_record_set_text( rec, 2, name );
++        msi_record_set_text( rec, 3, error->text );
++        MSI_RecordSetInteger( rec, 4, error->number );
++        break;
++    default:
++        /* errors of a query, which can come from a table that the installer keeps for itself */
++        if (!sql) return;
++        if (!(rec = MSI_CreateRecord( 4 ))) return;
++        msi_record_set_text( rec, 2, name );
++        switch (error->code)
++        {
++        case MSIERR_SQL_PARENTHESIS:
++        case MSIERR_SQL_SYNTAX:
++        case MSIERR_SQL_NO_FROM:
++        case MSIERR_SQL_VALUE_COUNT:
++            msi_record_set_text( rec, 3, sql );
++            msi_record_set_text( rec, 4, NULL );
++            break;
++        default:
++            msi_record_set_text( rec, 3, error->text );
++            msi_record_set_text( rec, 4, sql );
++            break;
++        }
++    }
++    MSI_RecordSetInteger( rec, 1, error->code );
++
++    if (error->last) msiobj_release( &error->last->hdr );
++    error->last = rec;
++}
++
++/***********************************************************************
++ * MsiGetLastErrorRecord (MSI.@)
++ */
++MSIHANDLE WINAPI MsiGetLastErrorRecord( void )
++{
++    struct thread_error *error = TlsGetValue( error_index );
++    MSIHANDLE handle;
++
++    TRACE( "\n" );
++
++    if (!error || !error->last) return 0;
++    handle = alloc_msihandle( &error->last->hdr );
++    msiobj_release( &error->last->hdr );
++    error->last = NULL;
++    return handle;
++}
++
++/*
++ * The parser only knows that a statement is wrong. What is wrong is found by
++ * reading it again from the left, up to the first token that does not fit.
++ */
++struct reader
++{
++    const WCHAR *pos;
++    int          type;  /* of the current token, 0 at the end */
++    const WCHAR *start;
++    int          len;
++    BOOL         open;  /* the closing quote is missing */
++};
++
++static void next_token( struct reader *r )
++{
++    int skip;
++
++    do
++    {
++        r->start = r->pos;
++        r->type = r->len = 0;
++        r->open = FALSE;
++        if (!*r->pos) return;
++        r->len = sqliteGetToken( r->pos, &r->type, &skip );
++        if (r->len <= 0)
++        {
++            r->type = r->len = 0;
++            return;
++        }
++        r->pos += r->len;
++    } while (r->type == TK_SPACE);
++
++    if (*r->start == '`' || *r->start == '\'')
++        r->open = r->len == 1 || r->start[r->len - 1] != *r->start;
++}
++
++/* the token without its quotes, or nothing when they are not complete */
++static BOOL fail_at( struct reader *r, UINT code )
++{
++    const WCHAR *start = r->start;
++    int len = r->open ? 0 : r->len;
++    WCHAR *text;
++
++    if (len && (*start == '`' || *start == '\''))
++    {
++        start++;
++        len -= 2;
++    }
++    if ((text = malloc( (len + 1) * sizeof(WCHAR) )))
++    {
++        memcpy( text, start, len * sizeof(WCHAR) );
++        text[len] = 0;
++    }
++    msi_note_error( code, text, 0 );
++    free( text );
++    return FALSE;
++}
++
++static BOOL fail( UINT code )
++{
++    msi_note_error( code, NULL, 0 );
++    return FALSE;
++}
++
++static BOOL accept( struct reader *r, int type )
++{
++    if (r->type != type || r->open) return FALSE;
++    next_token( r );
++    return TRUE;
++}
++
++static BOOL expect( struct reader *r, int type, UINT code )
++{
++    return accept( r, type ) || fail( code );
++}
++
++static BOOL read_name( struct reader *r, UINT code )
++{
++    return accept( r, TK_ID ) || fail_at( r, code );
++}
++
++static BOOL read_column( struct reader *r, UINT code )
++{
++    if (!read_name( r, code )) return FALSE;
++    return !accept( r, TK_DOT ) || read_name( r, code );
++}
++
++static BOOL read_columns( struct reader *r, BOOL select )
++{
++    if (accept( r, TK_STAR )) return TRUE;
++    do
++    {
++        if (select && accept( r, TK_STRING )) continue;
++        if (!read_column( r, MSIERR_SQL_IDENTIFIER )) return FALSE;
++    } while (accept( r, TK_COMMA ));
++    return TRUE;
++}
++
++static BOOL read_constant( struct reader *r )
++{
++    if (accept( r, TK_MINUS )) return accept( r, TK_INTEGER );
++    return accept( r, TK_INTEGER ) || accept( r, TK_STRING ) || accept( r, TK_WILDCARD ) || accept( r, TK_NULL );
++}
++
++static BOOL read_condition( struct reader *r )
++{
++    unsigned int depth = 0;
++
++    for (;;)
++    {
++        while (accept( r, TK_LP )) depth++;
++        if (!read_column( r, MSIERR_SQL_CONSTANT )) return FALSE;
++        if (r->type == TK_IS)
++        {
++            struct reader is = *r;
++
++            next_token( r );
++            if (accept( r, TK_NOT ))
++            {
++                if (!accept( r, TK_NULL )) return fail( MSIERR_SQL_OPERATOR );
++            }
++            else if (!accept( r, TK_NULL )) return fail_at( &is, MSIERR_SQL_OPERATOR );
++        }
++        else
++        {
++            if (!accept( r, TK_EQ ) && !accept( r, TK_NE ) && !accept( r, TK_LT ) &&
++                !accept( r, TK_GT ) && !accept( r, TK_LE ) && !accept( r, TK_GE ))
++                return fail_at( r, MSIERR_SQL_OPERATOR );
++            if (r->type == TK_ID)
++            {
++                if (!read_column( r, MSIERR_SQL_CONSTANT )) return FALSE;
++            }
++            else if (!read_constant( r )) return fail_at( r, MSIERR_SQL_CONSTANT );
++        }
++        while (depth && accept( r, TK_RP )) depth--;
++        if (accept( r, TK_AND ) || accept( r, TK_OR )) continue;
++        return !depth || fail( MSIERR_SQL_PARENTHESIS );
++    }
++}
++
++static BOOL read_column_type( struct reader *r )
++{
++    if (accept( r, TK_CHAR ))
++    {
++        if (accept( r, TK_LP ) && (!accept( r, TK_INTEGER ) || !accept( r, TK_RP ))) return fail( MSIERR_SQL_SYNTAX );
++    }
++    else if (!accept( r, TK_LONGCHAR ) && !accept( r, TK_SHORT ) && !accept( r, TK_INT ) &&
++             !accept( r, TK_LONG ) && !accept( r, TK_OBJECT ))
++        return fail_at( r, MSIERR_SQL_TYPE );
++
++    if (accept( r, TK_NOT ) && !expect( r, TK_NULL, MSIERR_SQL_SYNTAX )) return FALSE;
++    if (!accept( r, TK_LOCALIZABLE )) accept( r, TK_TEMPORARY );
++    return TRUE;
++}
++
++static BOOL read_from( struct reader *r, BOOL select )
++{
++    struct reader all = *r;
++
++    while (all.type && all.type != TK_FROM) next_token( &all );
++    if (!all.type) return fail( MSIERR_SQL_NO_FROM );
++
++    if (select)
++    {
++        accept( r, TK_DISTINCT );
++        if (!read_columns( r, TRUE )) return FALSE;
++    }
++    if (!expect( r, TK_FROM, MSIERR_SQL_SYNTAX )) return FALSE;
++    do
++    {
++        if (!read_name( r, MSIERR_SQL_IDENTIFIER )) return FALSE;
++    } while (accept( r, TK_COMMA ));
++
++    if (accept( r, TK_WHERE ) && !read_condition( r )) return FALSE;
++    if (accept( r, TK_ORDER )) return expect( r, TK_BY, MSIERR_SQL_SYNTAX ) && read_columns( r, FALSE );
++    return TRUE;
++}
++
++static BOOL read_insert( struct reader *r )
++{
++    unsigned int columns = 0, values = 0;
++
++    if (!expect( r, TK_INTO, MSIERR_SQL_SYNTAX ) || !read_name( r, MSIERR_SQL_IDENTIFIER ) ||
++        !expect( r, TK_LP, MSIERR_SQL_SYNTAX )) return FALSE;
++    do
++    {
++        if (!read_column( r, MSIERR_SQL_CONSTANT )) return FALSE;
++        columns++;
++    } while (accept( r, TK_COMMA ));
++
++    if (!expect( r, TK_RP, MSIERR_SQL_SYNTAX ) || !expect( r, TK_VALUES, MSIERR_SQL_SYNTAX ) ||
++        !expect( r, TK_LP, MSIERR_SQL_SYNTAX )) return FALSE;
++    do
++    {
++        if (values++ == columns) return fail( MSIERR_SQL_VALUE_COUNT );
++        if (!read_constant( r )) return fail_at( r, MSIERR_SQL_IDENTIFIER );
++    } while (accept( r, TK_COMMA ));
++
++    if (!expect( r, TK_RP, MSIERR_SQL_SYNTAX )) return FALSE;
++    accept( r, TK_TEMPORARY );
++    return values == columns || fail( MSIERR_SQL_VALUE_COUNT );
++}
++
++static BOOL read_update( struct reader *r )
++{
++    if (!read_name( r, MSIERR_SQL_IDENTIFIER ) || !expect( r, TK_SET, MSIERR_SQL_SYNTAX )) return FALSE;
++    do
++    {
++        struct reader column = *r;
++
++        if (!read_column( r, MSIERR_SQL_CONSTANT ) || !expect( r, TK_EQ, MSIERR_SQL_SYNTAX )) return FALSE;
++        /* it is the column that is reported */
++        if (!read_constant( r )) return fail_at( &column, MSIERR_SQL_IDENTIFIER );
++    } while (accept( r, TK_COMMA ));
++    return !accept( r, TK_WHERE ) || read_condition( r );
++}
++
++static BOOL read_create( struct reader *r )
++{
++    if (!expect( r, TK_TABLE, MSIERR_SQL_SYNTAX ) || !read_name( r, MSIERR_SQL_IDENTIFIER ) ||
++        !expect( r, TK_LP, MSIERR_SQL_SYNTAX )) return FALSE;
++    do
++    {
++        if (!read_column( r, MSIERR_SQL_IDENTIFIER ) || !read_column_type( r )) return FALSE;
++    } while (accept( r, TK_COMMA ));
++
++    if (!expect( r, TK_PRIMARY, MSIERR_SQL_SYNTAX ) || !expect( r, TK_KEY, MSIERR_SQL_SYNTAX ) ||
++        !read_columns( r, FALSE ) || !expect( r, TK_RP, MSIERR_SQL_SYNTAX )) return FALSE;
++    accept( r, TK_HOLD );
++    return TRUE;
++}
++
++static BOOL read_alter( struct reader *r )
++{
++    if (!expect( r, TK_TABLE, MSIERR_SQL_SYNTAX ) || !read_name( r, MSIERR_SQL_IDENTIFIER )) return FALSE;
++    if (accept( r, TK_HOLD ) || accept( r, TK_FREE )) return TRUE;
++    if (!expect( r, TK_ADD, MSIERR_SQL_SYNTAX ) || !read_column( r, MSIERR_SQL_IDENTIFIER ) ||
++        !read_column_type( r )) return FALSE;
++    accept( r, TK_HOLD );
++    return TRUE;
++}
++
++/* Notes what is wrong with a statement that could not be parsed, when nothing is noted yet. */
++void msi_note_syntax_error( const WCHAR *sql )
++{
++    struct reader r = {sql};
++    BOOL ret;
++
++    if (msi_get_noted_error()) return;
++
++    next_token( &r );
++    if (accept( &r, TK_SELECT )) ret = read_from( &r, TRUE );
++    else if (accept( &r, TK_DELETE )) ret = read_from( &r, FALSE );
++    else if (accept( &r, TK_INSERT )) ret = read_insert( &r );
++    else if (accept( &r, TK_UPDATE )) ret = read_update( &r );
++    else if (accept( &r, TK_CREATE )) ret = read_create( &r );
++    else if (accept( &r, TK_ALTER )) ret = read_alter( &r );
++    else if (accept( &r, TK_DROP ))
++        ret = expect( &r, TK_TABLE, MSIERR_SQL_SYNTAX ) && read_name( &r, MSIERR_SQL_IDENTIFIER );
++    else ret = TRUE;
++
++    /* something follows, or it looks right and still cannot be used */
++    if (ret) fail( MSIERR_SQL_SYNTAX );
++}
+--- a/dlls/msi/msi_main.c
++++ b/dlls/msi/msi_main.c
+@@ -75,12 +75,16 @@ BOOL WINAPI DllMain(HINSTANCE hinstDLL, DWORD fdwReason, LPVOID lpvReserved)
+     {
+     case DLL_PROCESS_ATTACH:
+         msi_hInstance = hinstDLL;
+-        DisableThreadLibraryCalls(hinstDLL);
++        if (!msi_init_last_error()) return FALSE;
+         IsWow64Process( GetCurrentProcess(), &is_wow64 );
+         sysdir_len = GetSystemDirectoryW( sysdir, ARRAY_SIZE(sysdir) );
+         break;
++    case DLL_THREAD_DETACH:
++        msi_free_last_error( FALSE );
++        break;
+     case DLL_PROCESS_DETACH:
+         if (lpvReserved) break;
++        msi_free_last_error( TRUE );
+         msi_dialog_unregister_class();
+         msi_destroy_assembly_caches();
+         msi_free_handle_table();
+--- a/dlls/msi/msipriv.h
++++ b/dlls/msi/msipriv.h
+@@ -112,6 +112,7 @@ typedef struct tagMSIDATABASE
+     string_table *strings;
+     UINT bytes_per_strref;
+     LPWSTR path;
++    LPWSTR name;    /* as given when it was opened */
+     LPWSTR deletefile;
+     LPWSTR tempfolder;
+     UINT mode;
+@@ -807,6 +808,48 @@ extern UINT msi_get_string_table_codepage( const string_table *st );
+ extern UINT msi_set_string_table_codepage( string_table *st, UINT codepage );
+ extern WCHAR *msi_strdupW( const WCHAR *value, int len ) __WINE_DEALLOC(free) __WINE_MALLOC;
+ 
++/* the record of the last error, the numbers are those of the Windows Installer */
++enum
++{
++    MSIERR_READ_FILE = 1101,
++    MSIERR_NO_FOLDER = 1314,
++    MSIERR_OPEN_DATABASE = 2203,
++    MSIERR_SQL_TABLE_EXISTS = 2204,
++    MSIERR_NO_SUCH_TABLE = 2205,
++    MSIERR_TOO_FEW_PARAMETERS = 2208,
++    MSIERR_BAD_VALUE = 2210,
++    MSIERR_WRITE_EXPORT = 2214,
++    MSIERR_OPEN_IMPORT = 2215,
++    MSIERR_BAD_IMPORT = 2216,
++    MSIERR_NOT_A_DATABASE = 2219,
++    MSIERR_SQL_IDENTIFIER = 2227,
++    MSIERR_SQL_TABLE = 2228,
++    MSIERR_SQL_PARENTHESIS = 2231,
++    MSIERR_SQL_CONSTANT = 2232,
++    MSIERR_SQL_COLUMN = 2235,
++    MSIERR_SQL_OPERATOR = 2236,
++    MSIERR_SQL_SYNTAX = 2237,
++    MSIERR_SQL_NO_FROM = 2238,
++    MSIERR_SQL_VALUE_COUNT = 2239,
++    MSIERR_SQL_DUPLICATE_COLUMN = 2242,
++    MSIERR_SQL_TYPE = 2244,
++    MSIERR_NOT_A_TRANSFORM = 2246,
++    MSIERR_BAD_PARAMETER = 2258,
++    MSIERR_DUPLICATE_KEY = 2259,
++    MSIERR_MERGE_CONFLICTS = 2268,
++    MSIERR_MERGE_COLUMN = 2270,
++    MSIERR_IMPORT_NO_FOLDER = 2343,
++};
++extern void msi_record_set_text( MSIRECORD *rec, UINT field, const WCHAR *text );
++extern BOOL msi_init_last_error(void);
++extern void msi_free_last_error( BOOL process );
++extern void msi_note_error( UINT code, const WCHAR *text, int number );
++extern void msi_note_syntax_error( const WCHAR *sql );
++extern UINT msi_get_noted_error(void);
++extern void msi_drop_noted_error(void);
++extern void msi_clear_last_error(void);
++extern void msi_set_last_error( MSIDATABASE *db, const WCHAR *sql );
++
+ extern BOOL TABLE_Exists( MSIDATABASE *db, LPCWSTR name );
+ extern MSICONDITION MSI_DatabaseIsTablePersistent( MSIDATABASE *db, LPCWSTR table );
+ 
+--- a/dlls/msi/msiquery.c
++++ b/dlls/msi/msiquery.c
+@@ -245,9 +245,6 @@ UINT WINAPI MsiDatabaseOpenViewW(MSIHANDLE hdb,
+     if (!phView)
+         return ERROR_INVALID_PARAMETER;
+ 
+-    if (!szQuery)
+-        return ERROR_BAD_QUERY_SYNTAX;
+-
+     db = msihandle2msiinfo( hdb, MSIHANDLETYPE_DATABASE );
+     if( !db )
+     {
+@@ -256,6 +253,9 @@ UINT WINAPI MsiDatabaseOpenViewW(MSIHANDLE hdb,
+         if (!(remote = msi_get_remote(hdb)))
+             return ERROR_INVALID_HANDLE;
+ 
++        if (!szQuery)
++            return ERROR_BAD_QUERY_SYNTAX;
++
+         __TRY
+         {
+             ret = remote_DatabaseOpenView(remote, szQuery, &remote_view);
+@@ -271,7 +271,15 @@ UINT WINAPI MsiDatabaseOpenViewW(MSIHANDLE hdb,
+         return ret;
+     }
+ 
+-    ret = MSI_DatabaseOpenViewW( db, szQuery, &query );
++    msi_clear_last_error();
++    if (szQuery)
++        ret = MSI_DatabaseOpenViewW( db, szQuery, &query );
++    else
++    {
++        msi_note_error( MSIERR_SQL_SYNTAX, NULL, 0 );
++        ret = ERROR_BAD_QUERY_SYNTAX;
++    }
++    if (ret) msi_set_last_error( db, szQuery ? szQuery : L"" );
+     if( ret == ERROR_SUCCESS )
+     {
+         *phView = alloc_msihandle( &query->hdr );
+@@ -490,6 +498,7 @@ UINT WINAPI MsiViewClose( MSIHANDLE hView )
+         return ret;
+     }
+ 
++    msi_clear_last_error();
+     ret = MSI_ViewClose( query );
+     msiobj_release( &query->hdr );
+     return ret;
+@@ -549,9 +558,11 @@ UINT WINAPI MsiViewExecute( MSIHANDLE hView, MSIHANDLE hRec )
+         return ret;
+     }
+ 
++    msi_clear_last_error();
+     msiobj_lock( &rec->hdr );
+     ret = MSI_ViewExecute( query, rec );
+     msiobj_unlock( &rec->hdr );
++    if (ret) msi_set_last_error( query->db, NULL );
+ 
+     msiobj_release( &query->hdr );
+     if( rec )
+@@ -720,6 +731,9 @@ UINT WINAPI MsiViewModify( MSIHANDLE hView, MSIMODIFY eModifyMode, MSIHANDLE hRe
+ 
+     TRACE( "%lu, %#x, %lu\n", hView, eModifyMode, hRecord );
+ 
++    if (eModifyMode < MSIMODIFY_SEEK || eModifyMode > MSIMODIFY_VALIDATE_DELETE)
++        return ERROR_INVALID_PARAMETER;
++
+     rec = msihandle2msiinfo( hRecord, MSIHANDLETYPE_RECORD );
+ 
+     if (!rec)
+@@ -755,7 +769,11 @@ UINT WINAPI MsiViewModify( MSIHANDLE hView, MSIMODIFY eModifyMode, MSIHANDLE hRe
+         return r;
+     }
+ 
++    msi_clear_last_error();
+     r = MSI_ViewModify( query, eModifyMode, rec );
++    if (r == ERROR_FUNCTION_FAILED && eModifyMode == MSIMODIFY_UPDATE)
++        msi_note_error( MSIERR_DUPLICATE_KEY, NULL, 0 );
++    if (r) msi_set_last_error( query->db, NULL );
+ 
+     msiobj_release( &query->hdr );
+     msiobj_release(&rec->hdr);
+@@ -864,12 +882,6 @@ MSIDBERROR WINAPI MsiViewGetErrorA( MSIHANDLE handle, char *buffer, DWORD *bufle
+     return r;
+ }
+ 
+-MSIHANDLE WINAPI MsiGetLastErrorRecord( void )
+-{
+-    FIXME("\n");
+-    return 0;
+-}
+-
+ UINT MSI_DatabaseApplyTransformW( MSIDATABASE *db, const WCHAR *transform, int error_cond )
+ {
+     HRESULT hr;
+@@ -894,13 +906,18 @@ UINT MSI_DatabaseApplyTransformW( MSIDATABASE *db, const WCHAR *transform, int e
+         if (FAILED( hr ))
+         {
+             WARN( "failed to open file transform %#lx\n", hr );
++            msi_note_error( MSIERR_OPEN_DATABASE, transform, hr );
+             return ERROR_FUNCTION_FAILED;
+         }
+     }
+ 
+     hr = IStorage_Stat( stg, &stat, STATFLAG_NONAME );
+     if (FAILED( hr )) goto end;
+-    if (!IsEqualGUID( &stat.clsid, &CLSID_MsiTransform )) goto end;
++    if (!IsEqualGUID( &stat.clsid, &CLSID_MsiTransform ))
++    {
++        msi_note_error( MSIERR_NOT_A_TRANSFORM, NULL, 0 );
++        goto end;
++    }
+     if (TRACE_ON( msi )) enum_stream_names( stg );
+ 
+     ret = msi_table_apply_transform( db, stg, error_cond );
+@@ -920,7 +937,14 @@ UINT WINAPI MsiDatabaseApplyTransformW( MSIHANDLE hdb, const WCHAR *transform, i
+     if (!(db = msihandle2msiinfo(hdb, MSIHANDLETYPE_DATABASE)))
+         return ERROR_INVALID_HANDLE;
+ 
++    msi_clear_last_error();
+     r = MSI_DatabaseApplyTransformW( db, transform, error_cond );
++    if (r)
++    {
++        if (msi_get_noted_error() == MSIERR_OPEN_DATABASE) r = ERROR_OPEN_FAILED;
++        else if (msi_get_noted_error() == MSIERR_NOT_A_TRANSFORM) r = ERROR_INSTALL_TRANSFORM_FAILURE;
++        msi_set_last_error( db, NULL );
++    }
+     msiobj_release( &db->hdr );
+     return r;
+ }
+@@ -975,6 +999,7 @@ UINT WINAPI MsiDatabaseCommit( MSIHANDLE hdb )
+         return ERROR_SUCCESS;
+     }
+ 
++    msi_clear_last_error();
+     if (db->mode == MSI_OPEN_READONLY)
+     {
+         msiobj_release( &db->hdr );
+--- a/dlls/msi/package.c
++++ b/dlls/msi/package.c
+@@ -1377,6 +1377,7 @@ UINT MSI_OpenPackageW(LPCWSTR szPackage, DWORD dwOptions, MSIPACKAGE **pPackage)
+         {
+             if (GetFileAttributesW( file ) == INVALID_FILE_ATTRIBUTES)
+                 return ERROR_FILE_NOT_FOUND;
++            if (msi_get_noted_error() == MSIERR_OPEN_DATABASE) return ERROR_INSTALL_PACKAGE_INVALID;
+             return r;
+         }
+         r = get_local_package( db, localfile );
+--- a/dlls/msi/query.h
++++ b/dlls/msi/query.h
+@@ -124,6 +124,8 @@ UINT WHERE_CreateView( MSIDATABASE *db, MSIVIEW **view, LPWSTR tables, struct ex
+ UINT CREATE_CreateView( MSIDATABASE *db, MSIVIEW **view, LPCWSTR table,
+                         column_info *col_info, BOOL hold );
+ 
++BOOL msi_check_values( MSIVIEW *columns, MSIRECORD *values, UINT count );
++
+ UINT INSERT_CreateView( MSIDATABASE *db, MSIVIEW **view, LPCWSTR table,
+                         column_info *columns, column_info *values, BOOL temp );
+ 
+--- a/dlls/msi/record.c
++++ b/dlls/msi/record.c
+@@ -134,6 +134,8 @@ static BOOL string2intW( LPCWSTR str, int *out )
+     int x = 0;
+     LPCWSTR p = str;
+ 
++    if( !*p )
++        return FALSE;
+     if( *p == '-' ) /* skip the minus sign */
+         p++;
+     while ( *p )
+@@ -573,7 +575,7 @@ UINT WINAPI MsiRecordSetStringA( MSIHANDLE handle, UINT iField, const char *szVa
+ UINT msi_record_set_string( MSIRECORD *rec, UINT field, const WCHAR *value, int len )
+ {
+     if (field > rec->count)
+-        return ERROR_INVALID_FIELD;
++        return ERROR_INVALID_PARAMETER;
+ 
+     MSI_FreeField( &rec->fields[field] );
+ 
+@@ -594,6 +596,14 @@ UINT msi_record_set_string( MSIRECORD *rec, UINT field, const WCHAR *value, int
+     return 0;
+ }
+ 
++/* For records that the installer makes: an empty text is not null there. */
++void msi_record_set_text( MSIRECORD *rec, UINT field, const WCHAR *text )
++{
++    if (msi_record_set_string( rec, field, text, -1 ) || (text && *text)) return;
++    if (!(rec->fields[field].u.szwVal = calloc( 1, sizeof(WCHAR) ))) return;
++    rec->fields[field].type = MSIFIELD_WSTR;
++}
++
+ UINT MSI_RecordSetStringW( MSIRECORD *rec, UINT iField, LPCWSTR szValue )
+ {
+     TRACE("%p %d %s\n", rec, iField, debugstr_w(szValue));
+@@ -751,9 +761,16 @@ UINT WINAPI MsiRecordSetStreamW( MSIHANDLE handle, UINT iField, const WCHAR *szF
+     if( !rec )
+         return ERROR_INVALID_HANDLE;
+ 
++    msi_clear_last_error();
+     msiobj_lock( &rec->hdr );
+     ret = MSI_RecordSetStreamFromFileW( rec, iField, szFilename );
+     msiobj_unlock( &rec->hdr );
++    if (ret && ret != ERROR_INVALID_PARAMETER && szFilename)
++    {
++        msi_note_error( MSIERR_READ_FILE, szFilename, ret );
++        msi_set_last_error( NULL, NULL );
++        ret = ERROR_BAD_PATHNAME;
++    }
+     msiobj_release( &rec->hdr );
+     return ret;
+ }
+--- a/dlls/msi/select.c
++++ b/dlls/msi/select.c
+@@ -294,6 +294,7 @@ UINT msi_select_update(MSIVIEW *view, MSIRECORD *rec, UINT row)
+         if (r != ERROR_SUCCESS)
+         {
+             ERR("Failed to modify record: %d\n", r);
++            msi_note_error( type & MSITYPE_KEY ? MSIERR_DUPLICATE_KEY : MSIERR_BAD_VALUE, NULL, i );
+             return r;
+         }
+     }
+@@ -381,6 +382,19 @@ static const MSIVIEWOPS select_ops =
+     NULL,
+ };
+ 
++static BOOL is_table_of_view( MSIVIEW *view, const WCHAR *name )
++{
++    const WCHAR *table;
++    UINT i, count;
++
++    if( view->ops->get_dimensions( view, NULL, &count ) )
++        return FALSE;
++    for( i = 1; i <= count; i++ )
++        if( !view->ops->get_column_info( view, i, NULL, NULL, NULL, &table ) && !wcscmp( table, name ) )
++            return TRUE;
++    return FALSE;
++}
++
+ static UINT SELECT_AddColumn( struct select_view *sv, const WCHAR *name, const WCHAR *table_name )
+ {
+     UINT r, n;
+@@ -408,7 +422,13 @@ static UINT SELECT_AddColumn( struct select_view *sv, const WCHAR *name, const W
+     {
+         r = VIEW_find_column( table, name, table_name, &n );
+         if( r != ERROR_SUCCESS )
++        {
++            if( table_name && !is_table_of_view( table, table_name ) )
++                msi_note_error( MSIERR_SQL_TABLE, table_name, 0 );
++            else
++                msi_note_error( MSIERR_SQL_COLUMN, name, 0 );
+             return r;
++        }
+     }
+ 
+     sv->cols[sv->num_cols] = n;
+--- a/dlls/msi/sql.y
++++ b/dlls/msi/sql.y
+@@ -981,6 +981,7 @@ static BOOL SQL_MarkPrimaryKeys( column_info **cols,
+             if (idx != count)
+                 swap_columns( cols, c, count );
+         }
++        if (!found) msi_note_error( MSIERR_SQL_COLUMN, k->column, 0 );
+     }
+ 
+     return found;
+@@ -1002,6 +1003,7 @@ UINT MSI_ParseSQL( MSIDATABASE *db, LPCWSTR command, MSIVIEW **phview,
+     sql.view = phview;
+     sql.mem = mem;
+ 
++    msi_drop_noted_error();
+     r = sql_parse(&sql);
+ 
+     TRACE("Parse returned %d\n", r);
+@@ -1012,6 +1014,7 @@ UINT MSI_ParseSQL( MSIDATABASE *db, LPCWSTR command, MSIVIEW **phview,
+             (*sql.view)->ops->delete(*sql.view);
+             *sql.view = NULL;
+         }
++        msi_note_syntax_error( command );
+         return sql.r;
+     }
+ 
+--- a/dlls/msi/suminfo.c
++++ b/dlls/msi/suminfo.c
+@@ -529,9 +529,14 @@ UINT WINAPI MsiGetSummaryInformationW( MSIHANDLE hDatabase, const WCHAR *szDatab
+     {
+         LPCWSTR persist = uiUpdateCount ? MSIDBOPEN_DIRECT : MSIDBOPEN_READONLY;
+ 
++        msi_clear_last_error();
+         ret = MSI_OpenDatabaseW( szDatabase, persist, &db );
+         if( ret != ERROR_SUCCESS )
++        {
++            if (msi_get_noted_error() == MSIERR_OPEN_DATABASE) ret = ERROR_INSTALL_PACKAGE_OPEN_FAILED;
++            msi_set_last_error( NULL, NULL );
+             return ret;
++        }
+     }
+     else
+     {
+@@ -558,6 +563,7 @@ UINT WINAPI MsiGetSummaryInformationW( MSIHANDLE hDatabase, const WCHAR *szDatab
+ 
+             return ret;
+         }
++        msi_clear_last_error();
+     }
+ 
+     ret = msi_get_suminfo( db->storage, uiUpdateCount, &si );
+--- a/dlls/msi/table.c
++++ b/dlls/msi/table.c
+@@ -1485,7 +1485,10 @@ static UINT TABLE_set_row( struct tagMSIVIEW *view, UINT row, MSIRECORD *rec, UI
+             else
+             {
+                 if ( r != ERROR_SUCCESS )
++                {
++                    msi_note_error( MSIERR_BAD_VALUE, NULL, i );
+                     return ERROR_FUNCTION_FAILED;
++                }
+             }
+         }
+ 
+@@ -1746,6 +1749,8 @@ static int find_insert_index( struct table_view *tv, MSIRECORD *rec, BOOL tempor
+     return high + 1;
+ }
+ 
++static UINT TABLE_delete_row( struct tagMSIVIEW *view, UINT row );
++
+ static UINT TABLE_insert_row( struct tagMSIVIEW *view, MSIRECORD *rec, UINT row, BOOL temporary )
+ {
+     struct table_view *tv = (struct table_view *)view;
+@@ -1776,7 +1781,10 @@ static UINT TABLE_insert_row( struct tagMSIVIEW *view, MSIRECORD *rec, UINT row,
+ 
+     /* Re-set the persistence flag */
+     tv->table->data_persistent[row] = !temporary;
+-    return TABLE_set_row( view, row, rec, (1<<tv->num_cols) - 1 );
++    r = TABLE_set_row( view, row, rec, (1<<tv->num_cols) - 1 );
++    if( r != ERROR_SUCCESS )
++        TABLE_delete_row( view, row );
++    return r;
+ }
+ 
+ static UINT TABLE_delete_row( struct tagMSIVIEW *view, UINT row )
+@@ -1878,6 +1886,18 @@ static UINT refresh_record( struct tagMSIVIEW *view, MSIRECORD *rec, UINT row )
+     return ERROR_SUCCESS;
+ }
+ 
++static UINT validate_insert( struct table_view *tv, MSIRECORD *rec )
++{
++    UINT r, column = 0;
++
++    r = table_validate_new( tv, rec, &column );
++    if (r == ERROR_SUCCESS)
++        return ERROR_SUCCESS;
++
++    msi_note_error( r == ERROR_INVALID_DATA ? MSIERR_BAD_VALUE : MSIERR_DUPLICATE_KEY, NULL, column );
++    return ERROR_FUNCTION_FAILED;
++}
++
+ static UINT TABLE_modify( struct tagMSIVIEW *view, MSIMODIFY eModifyMode,
+                           MSIRECORD *rec, UINT row)
+ {
+@@ -1902,14 +1922,14 @@ static UINT TABLE_modify( struct tagMSIVIEW *view, MSIMODIFY eModifyMode,
+         break;
+ 
+     case MSIMODIFY_INSERT:
+-        r = table_validate_new( tv, rec, NULL );
++        r = validate_insert( tv, rec );
+         if (r != ERROR_SUCCESS)
+             break;
+         r = TABLE_insert_row( view, rec, -1, FALSE );
+         break;
+ 
+     case MSIMODIFY_INSERT_TEMPORARY:
+-        r = table_validate_new( tv, rec, NULL );
++        r = validate_insert( tv, rec );
+         if (r != ERROR_SUCCESS)
+             break;
+         r = TABLE_insert_row( view, rec, -1, TRUE );
+@@ -1932,7 +1952,7 @@ static UINT TABLE_modify( struct tagMSIVIEW *view, MSIMODIFY eModifyMode,
+         r = table_find_row( tv, rec, &frow, &column );
+         if (r != ERROR_SUCCESS)
+         {
+-            r = table_validate_new( tv, rec, NULL );
++            r = validate_insert( tv, rec );
+             if (r == ERROR_SUCCESS)
+                 r = TABLE_insert_row( view, rec, -1, FALSE );
+         }
+@@ -2251,6 +2271,7 @@ UINT TABLE_CreateView( MSIDATABASE *db, LPCWSTR name, MSIVIEW **view )
+     {
+         free( tv );
+         WARN("table not found\n");
++        msi_note_error( MSIERR_SQL_TABLE, name, 0 );
+         return r;
+     }
+ 
+@@ -3489,24 +3510,28 @@ UINT msi_table_apply_transform( MSIDATABASE *db, IStorage *stg, int err_cond )
+             L"`Row` CHAR(0) TEMPORARY, `Data` CHAR(0) TEMPORARY, `Current` CHAR(0) TEMPORARY "
+             L"PRIMARY KEY `Table`, `Column`, `Row` ) HOLD";
+ 
++        BOOL exists = TABLE_Exists( db, L"_TransformView" );
+         MSIQUERY *query;
+         UINT r;
+ 
+-        r = MSI_DatabaseOpenViewW( db, create_query, &query );
+-        if (r != ERROR_SUCCESS)
+-            goto end;
++        if (!exists)
++        {
++            r = MSI_DatabaseOpenViewW( db, create_query, &query );
++            if (r != ERROR_SUCCESS)
++                goto end;
+ 
+-        r = MSI_ViewExecute( query, NULL );
+-        if (r == ERROR_SUCCESS)
+-            MSI_ViewClose( query );
+-        msiobj_release( &query->hdr );
+-        if (r != ERROR_BAD_QUERY_SYNTAX && r != ERROR_SUCCESS)
+-            goto end;
++            r = MSI_ViewExecute( query, NULL );
++            if (r == ERROR_SUCCESS)
++                MSI_ViewClose( query );
++            msiobj_release( &query->hdr );
++            if (r != ERROR_SUCCESS)
++                goto end;
++        }
+ 
+         if (TABLE_CreateView(db, L"_TransformView", &transform_view) != ERROR_SUCCESS)
+             goto end;
+ 
+-        if (r == ERROR_BAD_QUERY_SYNTAX)
++        if (exists)
+             transform_view->ops->add_ref( transform_view );
+ 
+         r = transform_view->ops->add_column( transform_view, L"new",
+--- a/dlls/msi/tests/db.c
++++ b/dlls/msi/tests/db.c
+@@ -9821,6 +9821,557 @@ static void test_database_arguments(void)
+     DeleteFileA("arguments2.msi");
+ }
+ 
++struct query
++{
++    const char *sql, *error;
++};
++
++static void create_error_database(MSIHANDLE *db)
++{
++    static const char *queries[] =
++    {
++        "CREATE TABLE `T` (`K` CHAR(8) NOT NULL, `N` SHORT, `R` CHAR(4), `O` OBJECT PRIMARY KEY `K`)",
++        "CREATE TABLE `U` (`K` CHAR(8) NOT NULL, `M` LONG PRIMARY KEY `K`)",
++        "INSERT INTO `T` (`K`, `N`) VALUES ('a', 1)",
++        "INSERT INTO `U` (`K`, `M`) VALUES ('a', 1)",
++    };
++    unsigned int i, r;
++
++    r = MsiOpenDatabaseA("error.msi", (const char *)MSIDBOPEN_CREATE, db);
++    ok(r == ERROR_SUCCESS, "got %u\n", r);
++    for (i = 0; i < ARRAY_SIZE(queries); i++)
++    {
++        r = run_query(*db, 0, queries[i]);
++        ok(r == ERROR_SUCCESS, "%u: got %u\n", i, r);
++    }
++}
++
++/* the fields of the last error, # is the database and $ the query */
++static const char *last_error(const char *sql)
++{
++    static char ret[1024];
++    char value[512];
++    MSIHANDLE record;
++    unsigned int i;
++    DWORD size;
++
++    ret[0] = 0;
++    if (!(record = MsiGetLastErrorRecord())) return ret;
++    ok(MsiRecordIsNull(record, 0), "field 0 is not null\n");
++    for (i = 1; i <= MsiRecordGetFieldCount(record); i++)
++    {
++        size = sizeof(value);
++        value[0] = 0;
++        MsiRecordGetStringA(record, i, value, &size);
++        ok(!MsiRecordIsNull(record, i), "field %u is null\n", i);
++        if (!*value) ok(MsiRecordGetInteger(record, i) == MSI_NULL_INTEGER, "field %u is a number\n", i);
++        if (i > 1) strcat(ret, "|");
++        if (i == 2 && !strcmp(value, "error.msi")) strcat(ret, "#");
++        else if (*value && sql && !strcmp(value, sql)) strcat(ret, "$");
++        else strcat(ret, value);
++    }
++    MsiCloseHandle(record);
++    ok(!MsiGetLastErrorRecord(), "there is another error\n");
++    return ret;
++}
++#define check_last_error(a, b, c) check_last_error_(__LINE__, a, b, c)
++static void check_last_error_(unsigned int line, UINT r, UINT expect, const char *error)
++{
++    const char *last = last_error(NULL);
++    ok_(__FILE__, line)(r == expect, "got %u, expected %u\n", r, expect);
++    ok_(__FILE__, line)(!strcmp(last, error), "got %s, expected %s\n", last, error);
++}
++
++static void check_queries(MSIHANDLE db, MSIHANDLE record, const struct query *queries, unsigned int count)
++{
++    const char *last, *error;
++    unsigned int i, r;
++    MSIHANDLE view;
++
++    for (i = 0; i < count; i++)
++    {
++        error = queries[i].error;
++        view = 0;
++        r = MsiDatabaseOpenViewA(db, queries[i].sql, &view);
++        if (!strncmp(error, "open ", 5))
++        {
++            error += 5;
++            ok(r == ERROR_BAD_QUERY_SYNTAX, "%s: got %u\n", queries[i].sql, r);
++        }
++        else
++        {
++            ok(r == ERROR_SUCCESS, "%s: got %u\n", queries[i].sql, r);
++            r = MsiViewExecute(view, record);
++            ok(r == (*error ? ERROR_FUNCTION_FAILED : ERROR_SUCCESS), "%s: got %u\n", queries[i].sql, r);
++            if (*error) error += 8;
++        }
++        last = last_error(queries[i].sql);
++        ok(!strcmp(last, error), "%s: got %s, expected %s\n", queries[i].sql, last, error);
++        if (view) MsiCloseHandle(view);
++    }
++}
++
++static DWORD WINAPI last_error_thread(void *arg)
++{
++    strcpy(arg, last_error(NULL));
++    return 0;
++}
++
++static void test_last_error_queries(void)
++{
++    static const struct query queries[] =
++    {
++        {"", "open 2237|#||"},
++        {" ", "open 2237|#|$|"},
++        {"nonsense", "open 2237|#|$|"},
++        {"SELECT", "open 2238|#|$|"},
++        {"SELECT `K`", "open 2238|#|$|"},
++        {"SELECT `K` FROM", "open 2227|#||$"},
++        {"SELECT `K`, FROM `T`", "open 2227|#|FROM|$"},
++        {"SELECT * FROM `T` garbage", "open 2237|#|$|"},
++        {"SELECT * FROM `T` WHERE", "open 2232|#||$"},
++        {"SELECT * FROM `T` WHERE `K`", "open 2236|#||$"},
++        {"SELECT * FROM `T` WHERE `K` =", "open 2232|#||$"},
++        {"SELECT * FROM `T` WHERE `K` = 5", "open 2232|#|5|$"},
++        {"SELECT * FROM `T` WHERE `N` = 'a'", "open 2232|#|a|$"},
++        {"SELECT * FROM `T` WHERE `Q` = 5", "open 2235|#|Q|$"},
++        {"SELECT * FROM `T` WHERE `T`.`Q` = 5", "open 2235|#|Q|$"},
++        {"SELECT * FROM `T` WHERE `X`.`K` = 'a'", "open 2228|#|X|$"},
++        {"SELECT * FROM `T` WHERE `K` = 'a", "open 2232|#||$"},
++        {"SELECT * FROM `T` WHERE `O` = 'a'", "open 2232|#|a|$"},
++        {"SELECT * FROM `T` WHERE (`K` = 'a'", "open 2231|#|$|"},
++        {"SELECT * FROM `T` ORDER BY `Q`", "open 2235|#|Q|$"},
++        {"SELECT `Q`, `R` FROM `T`", "open 2235|#|Q|$"},
++        {"SELECT `T`.`Q` FROM `T`", "open 2235|#|Q|$"},
++        {"SELECT `X`.`K` FROM `T`", "open 2228|#|X|$"},
++        {"SELECT * FROM `Missing`", "open 2228|#|Missing|$"},
++        {"SELECT * FROM `T`, `Missing`", "open 2228|#|Missing|$"},
++        {"SELECT * FROM `Missing`, `Missing2`", "open 2228|#|Missing|$"},
++        {"SELECT * FROM `T`, `U`", ""},
++        {"SELECT * FROM `T` WHERE `K` = ?", "execute 2208|#||"},
++        {"INSERT INTO `Missing` (`K`) VALUES ('a')", "open 2228|#|Missing|$"},
++        {"INSERT INTO `T` (`Q`) VALUES ('a')", "open 2235|#|Q|$"},
++        {"INSERT INTO `T` (`K`, `N`) VALUES ('b')", "open 2239|#|$|"},
++        {"INSERT INTO `T` (`K`) VALUES ('b', 'c')", "open 2239|#|$|"},
++        {"INSERT INTO `T` (`K`) VALUES (NULL)", "execute 2210|#|0"},
++        {"INSERT INTO `T` (`N`) VALUES (1)", "execute 2259|#||"},
++        {"INSERT INTO `T` (`K`) VALUES ('')", "execute 2210|#|0"},
++        {"INSERT INTO `T` (`K`) VALUES (5)", ""},
++        {"INSERT INTO `T` (`K`, `N`) VALUES ('b', 'c')", ""},
++        {"INSERT INTO `T` (`K`, `N`) VALUES ('b', 99999)", "execute 2210|#|1"},
++        {"INSERT INTO `T` (`K`) VALUES ('a')", "execute 2259|#||"},
++        {"INSERT INTO `T` (`K`, `R`) VALUES ('long', '123456789')", ""},
++        {"INSERT INTO `T` (`K`, `K`) VALUES ('x', 'y')", ""},
++        {"INSERT INTO `U` (`K`) VALUES ('a')", "execute 2259|#||"},
++        {"INSERT INTO `T` `K` VALUES ('a')", "open 2237|#|$|"},
++        {"UPDATE `Missing` SET `K` = 'a'", "open 2228|#|Missing|$"},
++        {"UPDATE `T` SET `Q` = 'a'", "open 2235|#|Q|$"},
++        {"UPDATE `T` SET `K` = 'z'", "execute 2259|#||"},
++        {"UPDATE `T` SET `N` = 'z'", ""},
++        {"UPDATE `T` SET `N` = 1 WHERE `Q` = 1", "open 2235|#|Q|$"},
++        {"UPDATE `T` SET", "open 2232|#||$"},
++        {"DELETE FROM `Missing`", "open 2228|#|Missing|$"},
++        {"DELETE FROM `T` WHERE `Q` = 1", "open 2235|#|Q|$"},
++        {"DELETE `T`", "open 2238|#|$|"},
++        {"CREATE TABLE `T` (`K` CHAR(8) NOT NULL PRIMARY KEY `K`)", "open 2204|#|T|$"},
++        {"CREATE TABLE `N` (`K` CHAR(8) NOT NULL)", "open 2237|#|$|"},
++        {"CREATE TABLE `N` (`K` CHAR(8) NOT NULL PRIMARY KEY `Q`)", "open 2235|#|Q|$"},
++        {"CREATE TABLE `N` (`K` FOO NOT NULL PRIMARY KEY `K`)", "open 2244|#|FOO|$"},
++        {"CREATE TABLE `N` (`K` CHAR(8) NOT NULL, `K` SHORT PRIMARY KEY `K`)", "open 2242|#|K|$"},
++        {"CREATE TABLE `N` (`K` CHAR(8) NOT NULL PRIMARY KEY `K`", "open 2237|#|$|"},
++        {"CREATE TABLE `N` ()", "open 2227|#|)|$"},
++        {"CREATE TABLE `N`", "open 2237|#|$|"},
++        {"CREATE TABLE `_Tables` (`K` CHAR(8) NOT NULL PRIMARY KEY `K`)", "open 2204|#|_Tables|$"},
++        {"ALTER TABLE `Missing` HOLD", "open 2228|#|Missing|$"},
++        {"ALTER TABLE `T` ADD `K` SHORT", "open 2242|#|K|$"},
++        {"ALTER TABLE `T` ADD `W` FOO", "open 2244|#|FOO|$"},
++        {"ALTER TABLE `T` DROP `K`", "open 2237|#|$|"},
++        {"ALTER TABLE `T` FREE", ""},
++        {"DROP TABLE `Missing`", "open 2228|#|Missing|$"},
++        {"DROP TABLE `T` garbage", "open 2237|#|$|"},
++        {"DROP `T`", "open 2237|#|$|"},
++        {"INSERT INTO `_Tables` (`Name`) VALUES ('T')", "execute 2259|#||"},
++        {"SELECT * FROM `T`", ""},
++    };
++    static const struct query more[] =
++    {
++        {"SELECT FROM `T`", "open 2227|#|FROM|$"},
++        {"SELECT DISTINCT", "open 2238|#|$|"},
++        {"SELECT DISTINCT `K`", "open 2238|#|$|"},
++        {"SELECT `K` `N` FROM `T`", "open 2237|#|$|"},
++        {"SELECT `K FROM `T`", "open 2238|#|$|"},
++        {"SELECT * FROM `T", "open 2227|#||$"},
++        {"SELECT * FROM 'T'", "open 2227|#|T|$"},
++        {"SELECT * FROM", "open 2227|#||$"},
++        {"SELECT * FROM `T`,", "open 2227|#||$"},
++        {"SELECT * FROM `T` ORDER", "open 2237|#|$|"},
++        {"SELECT * FROM `T` ORDER BY", "open 2227|#||$"},
++        {"SELECT * FROM `T` ORDER BY `K`,", "open 2227|#||$"},
++        {"SELECT * FROM `T` WHERE = 'a'", "open 2232|#|=|$"},
++        {"SELECT * FROM `T` WHERE `K` 'a'", "open 2236|#|a|$"},
++        {"SELECT * FROM `T` WHERE `K` = FROM", "open 2232|#|FROM|$"},
++        {"SELECT * FROM `T` WHERE `K` = )", "open 2232|#|)|$"},
++        {"SELECT * FROM `T` WHERE `K` = 'a' AND", "open 2232|#||$"},
++        {"SELECT * FROM `T` WHERE `K` = 'a' OR", "open 2232|#||$"},
++        {"SELECT * FROM `T` WHERE `K` = 'a' `N` = 1", "open 2237|#|$|"},
++        {"SELECT * FROM `T` WHERE `K` = 'a')", "open 2237|#|$|"},
++        {"SELECT * FROM `T` WHERE (`K` = )", "open 2232|#|)|$"},
++        {"SELECT * FROM `T` WHERE ()", "open 2232|#|)|$"},
++        {"SELECT * FROM `T` WHERE 'a' = `K`", "open 2232|#|a|$"},
++        {"SELECT * FROM `T` WHERE `K` IS", "open 2236|#|IS|$"},
++        {"SELECT * FROM `T` WHERE `K` IS NOT", "open 2236|#||$"},
++        {"SELECT * FROM `T` WHERE `K` IS 'a'", "open 2236|#|IS|$"},
++        {"SELECT * FROM `T` WHERE `K` < 'b'", "open 2237|#|$|"},
++        {"SELECT * FROM `T` WHERE `K` = `N`", "open 2237|#|$|"},
++        {"SELECT * FROM `T` WHERE `N` = `K`", "open 2237|#|$|"},
++        {"SELECT * FROM `T` WHERE `K` = `Q`", "open 2235|#|Q|$"},
++        {"SELECT * FROM `T` WHERE `N` = -5", ""},
++        {"SELECT * FROM `T` WHERE `K` = -5", "open 2232|#|-5|$"},
++        {"SELECT * FROM `T` WHERE `N` = 99999", ""},
++        {"SELECT `T`.`K`, `X`.`N` FROM `T`", "open 2228|#|X|$"},
++        {"SELECT `K` FROM `Missing` WHERE `Q` = 1", "open 2228|#|Missing|$"},
++        {"SELECT * FROM `Missing` garbage", "open 2228|#|Missing|$"},
++        {"INSERT", "open 2237|#|$|"},
++        {"INSERT `T`", "open 2237|#|$|"},
++        {"INSERT INTO", "open 2227|#||$"},
++        {"INSERT INTO `T`", "open 2237|#|$|"},
++        {"INSERT INTO `T` () VALUES ()", "open 2232|#|)|$"},
++        {"INSERT INTO `T` (`K`) VALUES ()", "open 2227|#|)|$"},
++        {"INSERT INTO `T` (`K`)", "open 2237|#|$|"},
++        {"INSERT INTO `T` (`K`,) VALUES ('q')", "open 2232|#|)|$"},
++        {"INSERT INTO `T` (`K`) VALUES ('q',)", "open 2239|#|$|"},
++        {"INSERT INTO `T` (`K`) VALUES ('q'", "open 2237|#|$|"},
++        {"INSERT INTO `T` (`K`) VALUES ('q", "open 2227|#||$"},
++        {"INSERT INTO `T` (`K`) VALUES (q)", "open 2227|#|q|$"},
++        {"INSERT INTO `T` (`K`) VALUES ('q') garbage", "open 2237|#|$|"},
++        {"INSERT INTO `T` (`K`) 'q'", "open 2237|#|$|"},
++        {"UPDATE", "open 2227|#||$"},
++        {"UPDATE `T`", "open 2237|#|$|"},
++        {"UPDATE `T` SET `N`", "open 2237|#|$|"},
++        {"UPDATE `T` SET `N` =", "open 2227|#|N|$"},
++        {"UPDATE `T` SET `N` = 1,", "open 2232|#||$"},
++        {"UPDATE `T` SET `N` = 1 WHERE", "open 2232|#||$"},
++        {"UPDATE `T` SET 1", "open 2232|#|1|$"},
++        {"DELETE", "open 2238|#|$|"},
++        {"DELETE FROM", "open 2227|#||$"},
++        {"DELETE FROM `T` WHERE", "open 2232|#||$"},
++        {"DELETE FROM `T` garbage", "open 2237|#|$|"},
++        {"CREATE", "open 2237|#|$|"},
++        {"CREATE TABLE", "open 2227|#||$"},
++        {"CREATE TABLE `N` (", "open 2227|#||$"},
++        {"CREATE TABLE `N` (`K`", "open 2244|#||$"},
++        {"CREATE TABLE `N` (`K`)", "open 2244|#|)|$"},
++        {"CREATE TABLE `N` (`K` CHAR(", "open 2237|#|$|"},
++        {"CREATE TABLE `N` (`K` CHAR(8)", "open 2237|#|$|"},
++        {"CREATE TABLE `N` (`K` CHAR(x) PRIMARY KEY `K`)", "open 2237|#|$|"},
++        {"CREATE TABLE `N` (`K` CHAR(8) NOT PRIMARY KEY `K`)", "open 2237|#|$|"},
++        {"CREATE TABLE `N` (`K` CHAR(8), PRIMARY KEY `K`)", "open 2227|#|PRIMARY|$"},
++        {"CREATE TABLE `N` (`K` CHAR(8) PRIMARY KEY)", "open 2227|#|)|$"},
++        {"CREATE TABLE `N` (`K` CHAR(8) PRIMARY `K`)", "open 2237|#|$|"},
++        {"CREATE TABLE `N` (`K` CHAR(8) FOO PRIMARY KEY `K`)", "open 2237|#|$|"},
++        {"CREATE TABLE `T` (`K` CHAR(8) NOT NULL TEMPORARY PRIMARY KEY `K`) HOLD", "open 2204|#|T|$"},
++        {"CREATE TABLE `T` (`K` CHAR(8) NOT NULL TEMPORARY PRIMARY KEY `K`)", "open 2204|#|T|$"},
++        {"ALTER", "open 2237|#|$|"},
++        {"ALTER TABLE", "open 2227|#||$"},
++        {"ALTER TABLE `T` ADD", "open 2227|#||$"},
++        {"ALTER TABLE `T` ADD `W`", "open 2244|#||$"},
++        {"ALTER TABLE `T` ADD `W` SHORT garbage", "open 2237|#|$|"},
++        {"DROP", "open 2237|#|$|"},
++        {"DROP TABLE", "open 2227|#||$"},
++        {"DROP TABLE `T", "open 2227|#||$"},
++        {"CREATE TABLE `M` (`K` CHAR(8) NOT NULL, `N` SHORT NOT NULL, `L` LONG, `S` CHAR(4) NOT NULL PRIMARY KEY `K`)", ""},
++        {"INSERT INTO `M` (`K`, `N`) VALUES ('a', 1)", "execute 2259|#||"},
++        {"INSERT INTO `M` (`K`, `S`) VALUES ('a', 's')", "execute 2259|#||"},
++        {"INSERT INTO `M` (`N`, `K`, `S`) VALUES (99999, 'a', 's')", "execute 2210|#|0"},
++        {"INSERT INTO `M` (`S`, `K`, `N`) VALUES ('', 'a', 1)", "execute 2210|#|0"},
++        {"INSERT INTO `M` (`K`, `N`, `S`) VALUES ('a', -32768, 's')", ""},
++        {"INSERT INTO `M` (`K`, `N`, `S`) VALUES ('b', -32767, 's')", ""},
++        {"INSERT INTO `M` (`K`, `N`, `S`) VALUES ('c', 32767, 's')", ""},
++        {"INSERT INTO `M` (`K`, `N`, `S`) VALUES ('d', 32768, 's')", "execute 2210|#|1"},
++        {"INSERT INTO `M` (`K`, `N`, `L`, `S`) VALUES ('e', 1, 99999, 5)", ""},
++        {"INSERT INTO `M` (`K`, `N`, `S`) VALUES ('f', 'x', 's')", "execute 2259|#||"},
++        {"UPDATE `M` SET `N` = 99999", "execute 2210|#|0"},
++        {"UPDATE `M` SET `S` = ''", "execute 2210|#|0"},
++        {"UPDATE `M` SET `N` = ?", "execute 2208|#||"},
++        {"SELECT * FROM `M` WHERE `N` = ? AND `K` = ?", "execute 2208|#||"},
++    };
++    static const struct query parameters[] =
++    {
++        {"SELECT * FROM `T` WHERE `N` = ?", "execute 2258|#|1"},
++        {"SELECT * FROM `T` WHERE `K` = ? AND `N` = ?", "execute 2208|#||"},
++        {"INSERT INTO `T` (`N`) VALUES (?)", "execute 2259|#||"},
++        {"SELECT * FROM `T` WHERE `K` = ?", ""},
++    };
++    MSIHANDLE db, db2, view, record, copy;
++    unsigned int i, r;
++    static const char nonsense[] = "2238|#|SELECT nonsense|";
++    const char *error;
++    HANDLE thread;
++    char value[32], other[1024];
++    DWORD size;
++
++    while ((record = MsiGetLastErrorRecord())) MsiCloseHandle(record);
++
++    create_error_database(&db);
++    check_queries(db, 0, queries, ARRAY_SIZE(queries));
++    record = MsiCreateRecord(1);
++    MsiRecordSetStringA(record, 1, "text");
++    check_queries(db, record, parameters, ARRAY_SIZE(parameters));
++    MsiCloseHandle(record);
++    r = MsiDatabaseOpenViewA(db, NULL, &view);
++    check_last_error(r, ERROR_BAD_QUERY_SYNTAX, "2237|#||");
++    MsiCloseHandle(db);
++
++    create_error_database(&db);
++    check_queries(db, 0, more, ARRAY_SIZE(more));
++
++    /* a row that cannot be inserted does not stay */
++    r = MsiDatabaseOpenViewA(db, "SELECT * FROM `M`", &view);
++    ok(r == ERROR_SUCCESS, "got %u\n", r);
++    MsiViewExecute(view, 0);
++    for (i = 0; !MsiViewFetch(view, &record); i++) MsiCloseHandle(record);
++    ok(i == 4, "got %u rows\n", i);
++    MsiCloseHandle(view);
++
++    /* views */
++    r = MsiDatabaseOpenViewA(db, "SELECT * FROM `T`", &view);
++    ok(r == ERROR_SUCCESS, "got %u\n", r);
++    MsiViewExecute(view, 0);
++    r = MsiViewFetch(view, &record);
++    check_last_error(r, ERROR_SUCCESS, "");
++    r = MsiViewModify(view, 99, record);
++    check_last_error(r, ERROR_INVALID_PARAMETER, "");
++    r = MsiViewModify(view, MSIMODIFY_INSERT, record);
++    check_last_error(r, ERROR_FUNCTION_FAILED, "2259|#||");
++    MsiRecordSetStringA(record, 1, "nokey");
++    r = MsiViewModify(view, MSIMODIFY_UPDATE, record);
++    check_last_error(r, ERROR_FUNCTION_FAILED, "2259|#||");
++    MsiRecordSetStringA(record, 1, NULL);
++    r = MsiViewModify(view, MSIMODIFY_INSERT, record);
++    check_last_error(r, ERROR_FUNCTION_FAILED, "2210|#|0");
++    MsiCloseHandle(record);
++
++    /* what clears it */
++#define set_error() MsiDatabaseOpenViewA(db, "SELECT nonsense", &copy)
++    r = set_error();
++    check_last_error(r, ERROR_BAD_QUERY_SYNTAX, "2238|#|SELECT nonsense|");
++    set_error();
++    r = MsiViewExecute(view, 0);
++    check_last_error(r, ERROR_SUCCESS, "");
++    set_error();
++    r = MsiViewModify(view, 99, 0);
++    ok(r == ERROR_INVALID_PARAMETER, "got %u\n", r);
++    r = MsiViewModify(0, 99, 0);
++    ok(r == ERROR_INVALID_PARAMETER, "got %u\n", r);
++    r = MsiViewModify(view, MSIMODIFY_INSERT, 0);
++    ok(r == ERROR_INVALID_HANDLE, "got %u\n", r);
++    r = MsiViewFetch(view, &record);
++    check_last_error(r, ERROR_SUCCESS, "2238|#|SELECT nonsense|");
++    set_error();
++    r = MsiViewModify(view, 99, record);
++    check_last_error(r, ERROR_INVALID_PARAMETER, "2238|#|SELECT nonsense|");
++    set_error();
++    r = MsiCloseHandle(record);
++    check_last_error(r, ERROR_SUCCESS, "2238|#|SELECT nonsense|");
++    set_error();
++    r = MsiViewClose(view);
++    check_last_error(r, ERROR_SUCCESS, "");
++    set_error();
++    r = MsiCloseHandle(view);
++    check_last_error(r, ERROR_SUCCESS, "2238|#|SELECT nonsense|");
++    set_error();
++    r = MsiDatabaseCommit(db);
++    check_last_error(r, ERROR_SUCCESS, "");
++    set_error();
++    r = MsiGetSummaryInformationA(db, NULL, 0, &record);
++    check_last_error(r, ERROR_SUCCESS, "");
++    MsiCloseHandle(record);
++    set_error();
++    r = MsiOpenDatabaseA("other.msi", (const char *)MSIDBOPEN_CREATE, &db2);
++    check_last_error(r, ERROR_SUCCESS, "");
++    MsiCloseHandle(db2);
++    DeleteFileA("other.msi");
++    set_error();
++    r = MsiDatabaseGetPrimaryKeysA(db, "T", &record);
++    check_last_error(r, ERROR_SUCCESS, "2238|#|SELECT nonsense|");
++    MsiCloseHandle(record);
++    set_error();
++    r = MsiDatabaseCommit(0);
++    check_last_error(r, ERROR_INVALID_HANDLE, "2238|#|SELECT nonsense|");
++
++    /* it belongs to the thread, before Windows 11 to the process. Exactly one of both threads gets it, once: last_error
++     * checks that a second read returns nothing. */
++    set_error();
++    strcpy(other, "not run");
++    thread = CreateThread(NULL, 0, last_error_thread, other, 0, NULL);
++    ok(!!thread, "got error %lu\n", GetLastError());
++    r = WaitForSingleObject(thread, 10000);
++    ok(r == WAIT_OBJECT_0, "got %u\n", r);
++    CloseHandle(thread);
++    error = last_error(NULL);
++    ok((!*other && !strcmp(error, nonsense)) || broken(!strcmp(other, nonsense) && !*error) /* before Windows 11 */,
++       "the other thread got '%s', this one '%s'\n", other, error);
++    trace("the last error belongs to the %s\n", *error ? "thread" : "process");
++
++    /* and the record to the caller */
++    set_error();
++    record = MsiGetLastErrorRecord();
++    set_error();
++    r = MsiRecordSetStringA(record, 2, "changed");
++    ok(r == ERROR_SUCCESS, "got %u\n", r);
++    copy = MsiGetLastErrorRecord();
++    size = sizeof(value);
++    r = MsiRecordGetStringA(copy, 2, value, &size);
++    ok(r == ERROR_SUCCESS, "got %u\n", r);
++    ok(!strcmp(value, "error.msi"), "got %s\n", value);
++    MsiCloseHandle(copy);
++    MsiCloseHandle(record);
++#undef set_error
++
++    MsiCloseHandle(db);
++    DeleteFileA("error.msi");
++}
++
++static void test_last_error_files(void)
++{
++    static const struct
++    {
++        const char *name, *text, *error;
++    }
++    files[] =
++    {
++        /* Windows can crash with an empty file and one without lines */
++        {"type.idt", "A\tB\r\ns72\tz9\r\nI\tA\r\nx\ty\r\n", "2216|#|type.idt|2"},
++        {"number.idt", "A\tB\r\ns72\ti2\r\nI\tA\r\nx\ty\r\n", "2216|#|number.idt|4"},
++        {"twice.idt", "A\tB\r\ns72\ti2\r\nJ\tA\r\nx\t1\r\nx\t2\r\n", "2216|#|twice.idt|5"},
++        {"short.idt", "A\tB\r\ns72\ti2\r\nL\tA\r\nx\r\n", "2216|#|short.idt|4"},
++        {"key.idt", "A\tB\r\ns72\ti2\r\nM\tQ\r\nx\t1\r\n", "2216|#|key.idt|3"},
++    };
++    static const char *merge[] =
++    {
++        "CREATE TABLE `V` (`K` CHAR(8) NOT NULL, `N` SHORT PRIMARY KEY `K`)",
++        "CREATE TABLE `W` (`K` CHAR(8) NOT NULL, `N` SHORT PRIMARY KEY `K`)",
++    };
++    char dir[MAX_PATH], sql[128];
++    const char *error;
++    MSIHANDLE db, other, record;
++    unsigned int i, r;
++
++    GetCurrentDirectoryA(sizeof(dir), dir);
++    create_error_database(&db);
++
++    r = MsiOpenDatabaseA("nosuch.msi", (const char *)MSIDBOPEN_READONLY, &other);
++    check_last_error(r, ERROR_OPEN_FAILED, "2203|nosuch.msi|-2147287038");
++    r = MsiOpenDatabaseA("nosuch.msi", (const char *)MSIDBOPEN_TRANSACT, &other);
++    check_last_error(r, ERROR_OPEN_FAILED, "2203|nosuch.msi|-2147287038");
++    r = MsiOpenDatabaseA("nosuch.msi", "out.msi", &other);
++    check_last_error(r, ERROR_OPEN_FAILED, "2203|nosuch.msi|-2147287038");
++    r = MsiOpenDatabaseA("nosuch\\x.msi", (const char *)MSIDBOPEN_CREATE, &other);
++    check_last_error(r, ERROR_CREATE_FAILED, "2203|nosuch\\x.msi|-2147287037");
++    r = MsiOpenDatabaseA("", (const char *)MSIDBOPEN_READONLY, &other);
++    check_last_error(r, ERROR_INVALID_PARAMETER, "");
++    r = MsiOpenDatabaseA(NULL, (const char *)MSIDBOPEN_READONLY, &other);
++    check_last_error(r, ERROR_INVALID_PARAMETER, "");
++    r = MsiGetSummaryInformationA(0, "nosuch.msi", 0, &record);
++    check_last_error(r, ERROR_INSTALL_PACKAGE_OPEN_FAILED, "2203|nosuch.msi|-2147287038");
++    r = MsiDatabaseApplyTransformA(db, "nosuch.mst", 0);
++    check_last_error(r, ERROR_OPEN_FAILED, "2203|nosuch.mst|-2147287038");
++    write_file("garbage.mst", "garbage", 7);
++    r = MsiDatabaseApplyTransformA(db, "garbage.mst", 0);
++    check_last_error(r, ERROR_OPEN_FAILED, "2203|garbage.mst|-2147286960");
++    r = MsiOpenDatabaseA("garbage.mst", (const char *)MSIDBOPEN_READONLY, &other);
++    check_last_error(r, ERROR_OPEN_FAILED, "2203|garbage.mst|-2147286960");
++    r = MsiInstallProductA("garbage.mst", NULL);
++    check_last_error(r, ERROR_INSTALL_PACKAGE_INVALID, "");
++
++    record = MsiCreateRecord(1);
++    r = MsiRecordSetStreamA(record, 1, "nosuch.bin");
++    check_last_error(r, ERROR_BAD_PATHNAME, "1101|nosuch.bin|2");
++    r = MsiRecordSetStreamA(record, 1, "nosuch\\x.bin");
++    check_last_error(r, ERROR_BAD_PATHNAME, "1101|nosuch\\x.bin|3");
++    r = MsiRecordSetStreamA(record, 9, "garbage.mst");
++    check_last_error(r, ERROR_INVALID_PARAMETER, "");
++    r = MsiRecordSetStringA(record, 9, "x");
++    check_last_error(r, ERROR_INVALID_PARAMETER, "");
++    MsiCloseHandle(record);
++    DeleteFileA("garbage.mst");
++
++    r = MsiDatabaseImportA(db, "nosuch", "x.idt");
++    check_last_error(r, ERROR_BAD_PATHNAME, "1314|nosuch");
++    r = MsiDatabaseImportA(db, "", "x.idt");
++    check_last_error(r, ERROR_BAD_PATHNAME, "2343");
++    r = MsiDatabaseImportA(db, NULL, "x.idt");
++    check_last_error(r, ERROR_INVALID_PARAMETER, "");
++    r = MsiDatabaseImportA(db, dir, NULL);
++    check_last_error(r, ERROR_INVALID_PARAMETER, "");
++    r = MsiDatabaseImportA(db, dir, "x.idt");
++    check_last_error(r, ERROR_FUNCTION_FAILED, "2215|#|x.idt|");
++    for (i = 0; i < ARRAY_SIZE(files); i++)
++    {
++        write_file(files[i].name, files[i].text, strlen(files[i].text));
++        r = MsiDatabaseImportA(db, dir, files[i].name);
++        check_last_error(r, ERROR_FUNCTION_FAILED, files[i].error);
++        DeleteFileA(files[i].name);
++    }
++
++    r = MsiDatabaseExportA(db, "Missing", dir, "x.idt");
++    check_last_error(r, ERROR_FUNCTION_FAILED, "2205|#|Missing");
++    DeleteFileA("x.idt");
++    r = MsiDatabaseExportA(db, "T", "nosuch", "x.idt");
++    check_last_error(r, ERROR_BAD_PATHNAME, "1314|nosuch");
++    r = MsiDatabaseExportA(db, "T", dir, "nosuch\\x.idt");
++    check_last_error(r, ERROR_FUNCTION_FAILED, "2214|#|nosuch\\x.idt|");
++    r = MsiDatabaseExportA(db, NULL, dir, "x.idt");
++    check_last_error(r, ERROR_INVALID_PARAMETER, "");
++    r = MsiDatabaseExportA(db, "T", dir, NULL);
++    check_last_error(r, ERROR_INVALID_PARAMETER, "");
++
++    r = MsiOpenDatabaseA("other.msi", (const char *)MSIDBOPEN_CREATE, &other);
++    ok(r == ERROR_SUCCESS, "got %u\n", r);
++    for (i = 0; i < ARRAY_SIZE(merge); i++)
++    {
++        r = run_query(db, 0, merge[i]);
++        ok(r == ERROR_SUCCESS, "got %u\n", r);
++        r = run_query(other, 0, merge[i]);
++        ok(r == ERROR_SUCCESS, "got %u\n", r);
++    }
++    for (i = 0; i < 3; i++)
++    {
++        sprintf(sql, "INSERT INTO `V` (`K`, `N`) VALUES ('k%u', 1)", i);
++        run_query(db, 0, sql);
++        sprintf(sql, "INSERT INTO `V` (`K`, `N`) VALUES ('k%u', 2)", i);
++        run_query(other, 0, sql);
++    }
++    /* the number of tables, not of rows */
++    r = MsiDatabaseMergeA(db, other, NULL);
++    check_last_error(r, ERROR_FUNCTION_FAILED, "2268|#|1");
++    run_query(db, 0, "INSERT INTO `W` (`K`, `N`) VALUES ('a', 1)");
++    run_query(other, 0, "INSERT INTO `W` (`K`, `N`) VALUES ('a', 2)");
++    r = MsiDatabaseMergeA(db, other, NULL);
++    check_last_error(r, ERROR_FUNCTION_FAILED, "2268|#|2");
++    MsiCloseHandle(other);
++    r = MsiOpenDatabaseA("other.msi", (const char *)MSIDBOPEN_CREATE, &other);
++    ok(r == ERROR_SUCCESS, "got %u\n", r);
++    r = MsiDatabaseMergeA(db, other, NULL);
++    check_last_error(r, ERROR_SUCCESS, "");
++    run_query(other, 0, "CREATE TABLE `V` (`K` CHAR(8) NOT NULL, `M` SHORT PRIMARY KEY `K`)");
++    r = MsiDatabaseMergeA(db, other, NULL);
++    check_last_error(r, ERROR_DATATYPE_MISMATCH, "2270|#|V|2");
++    MsiCloseHandle(other);
++
++    /* a database is not a patch, MSIDBOPEN_READONLY + MSIDBOPEN_PATCHFILE */
++    r = MsiDatabaseCommit(db);
++    ok(r == ERROR_SUCCESS, "got %u\n", r);
++    MsiCloseHandle(db);
++    r = MsiOpenDatabaseW(L"error.msi", (const WCHAR *)32, &other);
++    ok(r == ERROR_OPEN_FAILED, "got %u\n", r);
++    error = last_error(NULL);
++    ok(!*error || broken(!strcmp(error, "2219|#||")) /* before Windows 11 */, "got %s\n", error);
++    trace("a database that is opened as a patch leaves %s\n", *error ? error : "no error");
++    DeleteFileA("other.msi");
++    DeleteFileA("error.msi");
++}
++
+ START_TEST(db)
+ {
+     test_msidatabase();
+@@ -9885,4 +10436,6 @@ START_TEST(db)
+     test_viewfetch_wraparound();
+     test_where_types();
+     test_database_arguments();
++    test_last_error_queries();
++    test_last_error_files();
+ }
+--- a/dlls/msi/update.c
++++ b/dlls/msi/update.c
+@@ -76,7 +76,11 @@ static UINT UPDATE_execute( struct tagMSIVIEW *view, MSIRECORD *record )
+             i++;
+ 
+         cols_count = i;
+-        if (cols_count > r) return ERROR_FUNCTION_FAILED;
++        if (cols_count > r)
++        {
++            msi_note_error( MSIERR_TOO_FEW_PARAMETERS, NULL, 0 );
++            return ERROR_FUNCTION_FAILED;
++        }
+         where_count = r - i;
+ 
+         if (where_count > 0)
+@@ -112,6 +116,12 @@ static UINT UPDATE_execute( struct tagMSIVIEW *view, MSIRECORD *record )
+         goto done;
+     }
+ 
++    if (row_count && !msi_check_values( wv, values, col_count ))
++    {
++        r = ERROR_FUNCTION_FAILED;
++        goto done;
++    }
++
+     for ( i=0; i<row_count; i++ )
+     {
+         r = msi_select_update( wv, values, i );
+--- a/dlls/msi/where.c
++++ b/dlls/msi/where.c
+@@ -175,6 +175,7 @@ static UINT parse_column(MSIWHEREVIEW *wv, union ext_column *column,
+                          UINT *column_type)
+ {
+     struct join_table *table = wv->tables;
++    BOOL found = FALSE;
+     UINT i, r;
+ 
+     do
+@@ -190,6 +191,7 @@ static UINT parse_column(MSIWHEREVIEW *wv, union ext_column *column,
+             if (wcscmp(table_name, column->unparsed.table) != 0)
+                 continue;
+         }
++        found = TRUE;
+ 
+         for(i = 1; i <= table->col_count; i++)
+         {
+@@ -210,6 +212,8 @@ static UINT parse_column(MSIWHEREVIEW *wv, union ext_column *column,
+     while ((table = table->next));
+ 
+     WARN("Couldn't find column %s.%s\n", debugstr_w( column->unparsed.table ), debugstr_w( column->unparsed.column ) );
++    if (found) msi_note_error( MSIERR_SQL_COLUMN, column->unparsed.column, 0 );
++    else msi_note_error( MSIERR_SQL_TABLE, column->unparsed.table, 0 );
+     return ERROR_BAD_QUERY_SYNTAX;
+ }
+ 
+@@ -845,7 +849,12 @@ static UINT convert_params( const struct expr *cond, MSIRECORD *record )
+         const WCHAR *str = MSI_RecordGetString( record, param->u.uval );
+         int val = MSI_RecordGetInteger( record, param->u.uval );
+ 
+-        if (cond->type != EXPR_STRCMP) return str && *str ? ERROR_FUNCTION_FAILED : ERROR_SUCCESS;
++        if (cond->type != EXPR_STRCMP)
++        {
++            if (!str || !*str) return ERROR_SUCCESS;
++            msi_note_error( MSIERR_BAD_PARAMETER, NULL, param->u.uval );
++            return ERROR_FUNCTION_FAILED;
++        }
+         if (str || val == MSI_NULL_INTEGER) return ERROR_SUCCESS;
+         swprintf( number, ARRAY_SIZE(number), L"%d", val );
+         return MSI_RecordSetStringW( record, param->u.uval, number );
+@@ -877,7 +886,10 @@ static UINT WHERE_execute( struct tagMSIVIEW *view, MSIRECORD *record )
+     if (wv->param_count)
+     {
+         if (!record || MSI_RecordGetFieldCount(record) < wv->param_count)
++        {
++            msi_note_error( MSIERR_TOO_FEW_PARAMETERS, NULL, 0 );
+             return ERROR_FUNCTION_FAILED;
++        }
+         if (!(params = MSI_CloneRecord(record)))
+             return ERROR_OUTOFMEMORY;
+         if ((r = convert_params(wv->cond, params)))
+@@ -1197,6 +1209,21 @@ static inline BOOL is_string_expr( const struct expr *expr )
+     return expr->type == EXPR_SVAL || expr->type == EXPR_COL_NUMBER_STRING;
+ }
+ 
++static void note_wrong_type( const struct expr *cond )
++{
++    const struct expr *left = cond->u.expr.left, *right = cond->u.expr.right;
++    const struct expr *value = left->type == EXPR_SVAL || left->type == EXPR_UVAL ? left : right;
++    WCHAR number[12];
++
++    if (value->type == EXPR_SVAL)
++        msi_note_error( MSIERR_SQL_CONSTANT, value->u.sval, 0 );
++    else if (value->type == EXPR_UVAL)
++    {
++        swprintf( number, ARRAY_SIZE(number), L"%d", (int)value->u.uval );
++        msi_note_error( MSIERR_SQL_CONSTANT, number, 0 );
++    }
++}
++
+ static UINT WHERE_VerifyCondition( MSIWHEREVIEW *wv, struct expr *cond,
+                                    UINT *valid )
+ {
+@@ -1239,6 +1266,7 @@ static UINT WHERE_VerifyCondition( MSIWHEREVIEW *wv, struct expr *cond,
+         /* a stream can only be compared with null */
+         if( cond->u.expr.left->type == EXPR_COL_BINARY || cond->u.expr.right->type == EXPR_COL_BINARY )
+         {
++            note_wrong_type( cond );
+             *valid = FALSE;
+             return ERROR_INVALID_PARAMETER;
+         }
+@@ -1249,6 +1277,7 @@ static UINT WHERE_VerifyCondition( MSIWHEREVIEW *wv, struct expr *cond,
+             if( ( !is_string_expr( cond->u.expr.left ) && cond->u.expr.left->type != EXPR_WILDCARD ) ||
+                 ( !is_string_expr( cond->u.expr.right ) && cond->u.expr.right->type != EXPR_WILDCARD ) )
+             {
++                note_wrong_type( cond );
+                 *valid = FALSE;
+                 return ERROR_INVALID_PARAMETER;
+             }
+@@ -1336,6 +1365,15 @@ UINT WHERE_CreateView( MSIDATABASE *db, MSIVIEW **view, LPWSTR tables,
+         {
+             WARN("can't create table: %s\n", debugstr_w(tables));
+             free(table);
++            /* the list is in reverse order, the first one that is missing is reported */
++            while (ptr)
++            {
++                tables = ptr + 1;
++                if ((ptr = wcschr(tables, ' '))) *ptr = 0;
++                if (TABLE_Exists(db, tables)) continue;
++                msi_drop_noted_error();
++                msi_note_error( MSIERR_SQL_TABLE, tables, 0 );
++            }
+             r = ERROR_BAD_QUERY_SYNTAX;
+             goto end;
+         }

@@ -1,0 +1,77 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] win32u: Don't wait for the display in a hidden surface of a remote window.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted upstream.
+
+A producer's window inside of a window of another process is shown by that
+process. If it can't give an image (it is busy, or its presenter is gone), the
+frame went to our own surface of the window, which is not shown. With a swap
+interval of 1 the producer then never returned from its second such frame, also
+when the other process answered again after 800 ms (cycles.c, busy). That
+happens in the stack without our candidates too. It sits in a poll without a
+timeout. By source this is the EGL platform waiting for a frame callback, which
+a compositor doesn't send for a hidden surface.
+Set the interval to 0 for these swaps. A local window keeps its own.
+Found while measuring R25 of the fifth review. Test only.
+---
+diff --git a/dlls/win32u/opengl.c b/dlls/win32u/opengl.c
+--- a/dlls/win32u/opengl.c
++++ b/dlls/win32u/opengl.c
+@@ -1005,7 +1005,7 @@
+     return d3dkmt_swapchain_queue_present( surface->swapchain, index );
+ }
+ 
+-static void blit_framebuffer_surface( struct opengl_drawable *drawable )
++static void present_framebuffer_surface( struct opengl_drawable *drawable )
+ {
+     const struct opengl_funcs *funcs = &display_funcs;
+     struct framebuffer_surface *surface = framebuffer_from_opengl_drawable( drawable );
+@@ -1015,11 +1015,14 @@
+     GLenum ret, draw_buffer = GL_BACK;
+     GLuint fbo = 0, tex = 0;
+     NTSTATUS status;
++    BOOL remote;
+     UINT index = -1;
+ 
+     TRACE( "%s src %s dst %s fbo %u\n", debugstr_opengl_drawable( drawable ), debugstr_size( &src ), debugstr_size( &dst ), drawable->read_fbo );
+ 
+-    if ((status = framebuffer_swapchain_acquire_image( drawable, &index )))
++    status = framebuffer_swapchain_acquire_image( drawable, &index );
++    remote = status != STATUS_NOT_IMPLEMENTED;
++    if (status)
+         WARN( "Failed to acquire swapchain image, status %#x\n", status );
+     else
+     {
+@@ -1109,6 +1112,12 @@
+         status = framebuffer_swapchain_queue_present( drawable, index );
+         if (status) WARN( "Failed to present swapchain image, status %#x\n", status );
+     }
++
++    if (surface->swapchain) return;
++    /* The other process shows this window. If it didn't take the frame, our own surface stays hidden, and the
++     * display may never answer a swap that waits for it. */
++    if (remote) opengl_drawable_flush( surface->target, 0, 0 );
++    opengl_drawable_swap( surface->target );
+ }
+ 
+ static void framebuffer_surface_flush( struct opengl_drawable *drawable, UINT flags )
+@@ -1169,8 +1178,7 @@
+         if (flags & GL_FLUSH_PRESENT)
+         {
+             make_thread_context_current( surface->root_context, surface->target );
+-            blit_framebuffer_surface( drawable );
+-            if (!surface->swapchain) opengl_drawable_swap( surface->target );
++            present_framebuffer_surface( drawable );
+         }
+     }
+ 
+@@ -1225,8 +1233,7 @@
+     if (surface->target)
+     {
+         make_thread_context_current( surface->root_context, surface->target );
+-        blit_framebuffer_surface( drawable );
+-        if (!surface->swapchain) opengl_drawable_swap( surface->target );
++        present_framebuffer_surface( drawable );
+     }
+ 
+     make_client_context_current();

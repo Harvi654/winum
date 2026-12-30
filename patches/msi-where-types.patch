@@ -1,0 +1,509 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] msi: Check the types in the condition of a query.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted
+upstream.
+
+Windows (measured 2026-12-29, Windows 11, databases of our own) refuses
+to open a query that compares a string column with a number, a number
+column with a string, or a stream with anything but null, with
+ERROR_BAD_QUERY_SYNTAX. Wine opened it, printed an error for every row and
+returned no rows.
+
+For the parameters (?) Windows needs a record with as many fields, else
+MsiViewExecute fails with ERROR_FUNCTION_FAILED; Wine crashed without a
+record. An integer is compared with a string column as text, Wine took it
+for null. A string other than an empty one cannot be compared with a
+number column, also when the table is empty.
+
+A null number is not less and not greater than another one. The null of a
+short column was -32768 and that of a long column the smallest integer, so
+they were not equal to each other either.
+
+An integer that is written into a string column becomes text, Wine wrote
+null.
+
+A custom action of type 19 looked its message up by comparing the number
+column Error with a string, which never found one. Compare numbers there.
+This part is from reading the code, a message box cannot be tested.
+
+--- a/dlls/msi/custom.c
++++ b/dlls/msi/custom.c
+@@ -989,16 +989,20 @@ static UINT HANDLE_CustomType19( MSIPACKAGE *package, const WCHAR *source, const
+ {
+     MSIRECORD *row = 0;
+     LPWSTR deformated = NULL;
++    WCHAR *end;
++    int error;
+ 
+     deformat_string( package, target, &deformated );
+ 
+     /* first try treat the error as a number */
+-    row = MSI_QueryGetRecord( package->db, L"SELECT `Message` FROM `Error` WHERE `Error` = '%s'", deformated );
++    error = deformated ? wcstol( deformated, &end, 10 ) : 0;
++    if (deformated && end != deformated && !*end)
++        row = MSI_QueryGetRecord( package->db, L"SELECT `Message` FROM `Error` WHERE `Error` = %d", error );
+     if( row )
+     {
+-        LPCWSTR error = MSI_RecordGetString( row, 1 );
++        const WCHAR *message = MSI_RecordGetString( row, 1 );
+         if ((package->ui_level & INSTALLUILEVEL_MASK) != INSTALLUILEVEL_NONE)
+-            MessageBoxW( NULL, error, NULL, MB_OK );
++            MessageBoxW( NULL, message, NULL, MB_OK );
+         msiobj_release( &row->hdr );
+     }
+     else if ((package->ui_level & INSTALLUILEVEL_MASK) != INSTALLUILEVEL_NONE)
+--- a/dlls/msi/query.h
++++ b/dlls/msi/query.h
+@@ -55,6 +55,7 @@
+ #define EXPR_COL_NUMBER_STRING 10
+ #define EXPR_COL_NUMBER32 11
+ #define EXPR_UNARY    12
++#define EXPR_COL_BINARY 13
+ 
+ struct sql_str {
+     LPCWSTR data;
+--- a/dlls/msi/select.c
++++ b/dlls/msi/select.c
+@@ -275,8 +275,14 @@ UINT msi_select_update(MSIVIEW *view, MSIRECORD *rec, UINT row)
+         }
+         else if (type & MSITYPE_STRING)
+         {
++            WCHAR number[12];
+             int len;
+             str = msi_record_get_string(rec, i + 1, &len);
++            if (!str && (val = MSI_RecordGetInteger(rec, i + 1)) != MSI_NULL_INTEGER)
++            {
++                len = swprintf(number, ARRAY_SIZE(number), L"%d", (int)val);
++                str = number;
++            }
+             r = sv->table->ops->set_string(sv->table, row, col, str, len);
+         }
+         else
+--- a/dlls/msi/tests/db.c
++++ b/dlls/msi/tests/db.c
+@@ -9606,6 +9606,179 @@ static void test_viewfetch_wraparound(void)
+     DeleteFileA(msifile);
+ }
+ 
++static UINT where_query(MSIHANDLE db, const char *where, MSIHANDLE params, UINT *execute, char *keys)
++{
++    MSIHANDLE view, row;
++    char query[256];
++    DWORD size;
++    UINT r;
++
++    keys[0] = 0;
++    *execute = 0xdead;
++    sprintf(query, "SELECT `K` FROM `T` WHERE %s", where);
++    r = MsiDatabaseOpenViewA(db, query, &view);
++    if (r) return r;
++    *execute = MsiViewExecute(view, params);
++    while (!*execute && !MsiViewFetch(view, &row))
++    {
++        size = 8;
++        MsiRecordGetStringA(row, 1, keys + strlen(keys), &size);
++        MsiCloseHandle(row);
++    }
++    MsiCloseHandle(view);
++    return ERROR_SUCCESS;
++}
++
++static void test_where_types(void)
++{
++    static const char *setup[] =
++    {
++        "CREATE TABLE `T` (`K` CHAR(8) NOT NULL, `S` CHAR(8), `S2` CHAR(8), `I` SHORT, `L` LONG, `D` OBJECT PRIMARY KEY `K`)",
++        "INSERT INTO `T` (`K`, `S`, `S2`, `I`, `L`) VALUES ('a', '1', '1', 1, 1)",
++        "INSERT INTO `T` (`K`, `S`, `S2`) VALUES ('b', 'x', 'y')",
++        "INSERT INTO `T` (`K`, `I`, `L`) VALUES ('c', -5, 70000)",
++    };
++    static const struct
++    {
++        const char *where;
++        UINT open;
++        const char *keys;
++    }
++    literals[] =
++    {
++        /* a string column and a number, or the other way round */
++        {"`S` = 1", ERROR_BAD_QUERY_SYNTAX},
++        {"`S` <> 1", ERROR_BAD_QUERY_SYNTAX},
++        {"`I` = '1'", ERROR_BAD_QUERY_SYNTAX},
++        {"`I` = ''", ERROR_BAD_QUERY_SYNTAX},
++        {"`I` <> ''", ERROR_BAD_QUERY_SYNTAX},
++        {"`L` = '1'", ERROR_BAD_QUERY_SYNTAX},
++        {"`S` = `I`", ERROR_BAD_QUERY_SYNTAX},
++        {"`I` = `S`", ERROR_BAD_QUERY_SYNTAX},
++        {"`S` = 'x' AND `I` = ''", ERROR_BAD_QUERY_SYNTAX},
++        {"`S` = 'x' OR `I` = ''", ERROR_BAD_QUERY_SYNTAX},
++        /* a stream can only be null or not */
++        {"`D` = ''", ERROR_BAD_QUERY_SYNTAX},
++        {"`D` = 1", ERROR_BAD_QUERY_SYNTAX},
++        {"`D` = ?", ERROR_BAD_QUERY_SYNTAX},
++        {"`D` IS NULL", ERROR_SUCCESS, "abc"},
++        {"`D` IS NOT NULL", ERROR_SUCCESS, ""},
++        {"`S` = '1'", ERROR_SUCCESS, "a"},
++        {"`S` = `S2`", ERROR_SUCCESS, "ac"},
++        {"`I` = `L`", ERROR_SUCCESS, "ab"},
++        /* null is not less and not greater than a number, but it is another value */
++        {"`I` < 1", ERROR_SUCCESS, "c"},
++        {"`I` <= 1", ERROR_SUCCESS, "ac"},
++        {"`I` > -10", ERROR_SUCCESS, "ac"},
++        {"`I` >= -5", ERROR_SUCCESS, "ac"},
++        {"`I` <> 1", ERROR_SUCCESS, "bc"},
++        {"`L` < 1", ERROR_SUCCESS, ""},
++        {"`L` > 1", ERROR_SUCCESS, "c"},
++        {"`L` <> 1", ERROR_SUCCESS, "bc"},
++        {"`I` IS NULL", ERROR_SUCCESS, "b"},
++        {"`L` IS NOT NULL", ERROR_SUCCESS, "ac"},
++    };
++    enum { NONE, EMPTY, STRING, INTEGER, NULLINT, MORE };
++    static const struct
++    {
++        const char *where;
++        int type;
++        const char *string;
++        int integer;
++        UINT execute;
++        const char *keys;
++    }
++    params[] =
++    {
++        {"`S` = ?", NONE, NULL, 0, ERROR_FUNCTION_FAILED, ""},
++        {"`I` = ?", NONE, NULL, 0, ERROR_FUNCTION_FAILED, ""},
++        {"`S` = ? AND `I` = ?", STRING, "1", 0, ERROR_FUNCTION_FAILED, ""},
++        {"`S` = ?", MORE, "1", 0, ERROR_SUCCESS, "a"},
++        {"`S` = ?", STRING, "x", 0, ERROR_SUCCESS, "b"},
++        {"`S` = ?", STRING, "", 0, ERROR_SUCCESS, "c"},
++        {"`S` = ?", EMPTY, NULL, 0, ERROR_SUCCESS, "c"},
++        {"`S` = ?", INTEGER, NULL, 1, ERROR_SUCCESS, "a"},
++        {"`S` = ?", INTEGER, NULL, 2, ERROR_SUCCESS, ""},
++        {"`S` <> ?", INTEGER, NULL, 1, ERROR_SUCCESS, "bc"},
++        {"`S` = ?", NULLINT, NULL, 0, ERROR_SUCCESS, "c"},
++        {"`I` = ?", INTEGER, NULL, 1, ERROR_SUCCESS, "a"},
++        {"`I` = ?", STRING, "1", 0, ERROR_FUNCTION_FAILED, ""},
++        {"`I` <> ?", STRING, "x", 0, ERROR_FUNCTION_FAILED, ""},
++        {"`L` = ?", STRING, "1", 0, ERROR_FUNCTION_FAILED, ""},
++        {"`I` = ?", STRING, "", 0, ERROR_SUCCESS, "b"},
++        {"`I` = ?", EMPTY, NULL, 0, ERROR_SUCCESS, "b"},
++        {"`I` <> ?", EMPTY, NULL, 0, ERROR_SUCCESS, "ac"},
++        {"`L` = ?", EMPTY, NULL, 0, ERROR_SUCCESS, "b"},
++    };
++    MSIHANDLE db, view, record;
++    UINT i, r, execute;
++    char keys[64];
++
++    DeleteFileA("wheretypes.msi");
++    r = MsiOpenDatabaseA("wheretypes.msi", (const char *)MSIDBOPEN_CREATE, &db);
++    ok(r == ERROR_SUCCESS, "got %u\n", r);
++    for (i = 0; i < ARRAY_SIZE(setup); i++)
++    {
++        r = MsiDatabaseOpenViewA(db, setup[i], &view);
++        ok(r == ERROR_SUCCESS, "%u: got %u\n", i, r);
++        r = MsiViewExecute(view, 0);
++        ok(r == ERROR_SUCCESS, "%u: got %u\n", i, r);
++        MsiCloseHandle(view);
++    }
++
++    for (i = 0; i < ARRAY_SIZE(literals); i++)
++    {
++        winetest_push_context("%s", literals[i].where);
++        r = where_query(db, literals[i].where, 0, &execute, keys);
++        ok(r == literals[i].open, "got %u, expected %u\n", r, literals[i].open);
++        if (!r && !literals[i].open)
++        {
++            ok(execute == ERROR_SUCCESS, "got %u\n", execute);
++            ok(!strcmp(keys, literals[i].keys), "got rows %s, expected %s\n", keys, literals[i].keys);
++        }
++        winetest_pop_context();
++    }
++
++    for (i = 0; i < ARRAY_SIZE(params); i++)
++    {
++        winetest_push_context("%u: %s", i, params[i].where);
++        record = 0;
++        if (params[i].type != NONE) record = MsiCreateRecord(params[i].type == MORE ? 2 : 1);
++        if (params[i].string) MsiRecordSetStringA(record, 1, params[i].string);
++        if (params[i].type == INTEGER) MsiRecordSetInteger(record, 1, params[i].integer);
++        if (params[i].type == NULLINT) MsiRecordSetInteger(record, 1, MSI_NULL_INTEGER);
++        r = where_query(db, params[i].where, record, &execute, keys);
++        ok(r == ERROR_SUCCESS, "got %u\n", r);
++        ok(execute == params[i].execute, "got %u, expected %u\n", execute, params[i].execute);
++        ok(!strcmp(keys, params[i].keys), "got rows %s, expected %s\n", keys, params[i].keys);
++        /* the record of the caller is not changed */
++        if (params[i].type == INTEGER)
++            ok(MsiRecordGetInteger(record, 1) == params[i].integer, "got %d\n", MsiRecordGetInteger(record, 1));
++        MsiCloseHandle(record);
++        winetest_pop_context();
++    }
++
++    /* the types are checked also when there are no rows */
++    r = MsiDatabaseOpenViewA(db, "DELETE FROM `T` WHERE `I` = ''", &view);
++    ok(r == ERROR_BAD_QUERY_SYNTAX, "got %u\n", r);
++    r = MsiDatabaseOpenViewA(db, "DELETE FROM `T`", &view);
++    ok(r == ERROR_SUCCESS, "got %u\n", r);
++    r = MsiViewExecute(view, 0);
++    ok(r == ERROR_SUCCESS, "got %u\n", r);
++    MsiCloseHandle(view);
++    r = where_query(db, "`I` = '1'", 0, &execute, keys);
++    ok(r == ERROR_BAD_QUERY_SYNTAX, "got %u\n", r);
++    record = MsiCreateRecord(1);
++    MsiRecordSetStringA(record, 1, "1");
++    r = where_query(db, "`I` = ?", record, &execute, keys);
++    ok(r == ERROR_SUCCESS, "got %u\n", r);
++    ok(execute == ERROR_FUNCTION_FAILED, "got %u\n", execute);
++    MsiCloseHandle(record);
++
++    MsiCloseHandle(db);
++    DeleteFileA("wheretypes.msi");
++}
++
+ START_TEST(db)
+ {
+     test_msidatabase();
+@@ -9668,4 +9841,5 @@ START_TEST(db)
+     test_viewmodify_insert();
+     test_view_get_error();
+     test_viewfetch_wraparound();
++    test_where_types();
+ }
+--- a/dlls/msi/where.c
++++ b/dlls/msi/where.c
+@@ -71,7 +71,7 @@ typedef struct tagMSIWHEREVIEW
+     struct row_entry **reorder;
+     UINT           reorder_size; /* number of entries available in reorder */
+     struct expr   *cond;
+-    UINT           rec_index;
++    UINT           param_count; /* number of ? in the condition */
+     MSIORDERINFO  *order_info;
+ } MSIWHEREVIEW;
+ 
+@@ -457,6 +457,23 @@ static INT INT_evaluate_binary( MSIWHEREVIEW *wv, const UINT rows[],
+         return ERROR_CONTINUE;
+     }
+ 
++    switch( expr->op )
++    {
++    case OP_GT:
++    case OP_LT:
++    case OP_LE:
++    case OP_GE:
++        /* null is neither less nor greater than a number */
++        if (lval == MSI_NULL_INTEGER || rval == MSI_NULL_INTEGER)
++        {
++            *val = FALSE;
++            return ERROR_SUCCESS;
++        }
++        break;
++    default:
++        break;
++    }
++
+     switch( expr->op )
+     {
+     case OP_EQ:
+@@ -552,7 +569,7 @@ static UINT STRING_evaluate( MSIWHEREVIEW *wv, const UINT rows[],
+         break;
+ 
+     case EXPR_WILDCARD:
+-        *str = MSI_RecordGetString(record, ++wv->rec_index);
++        *str = MSI_RecordGetString(record, expr->u.uval);
+         break;
+ 
+     default:
+@@ -612,7 +629,7 @@ static UINT WHERE_evaluate( MSIWHEREVIEW *wv, const UINT rows[],
+         r = expr_fetch_value(&cond->u.column, rows, &tval);
+         if( r != ERROR_SUCCESS )
+             return r;
+-        *val = tval - 0x8000;
++        *val = tval ? tval - 0x8000 : MSI_NULL_INTEGER;
+         return ERROR_SUCCESS;
+ 
+     case EXPR_COL_NUMBER32:
+@@ -636,7 +653,7 @@ static UINT WHERE_evaluate( MSIWHEREVIEW *wv, const UINT rows[],
+         return STRCMP_Evaluate( wv, rows, &cond->u.expr, val, record );
+ 
+     case EXPR_WILDCARD:
+-        *val = MSI_RecordGetInteger( record, ++wv->rec_index );
++        *val = MSI_RecordGetInteger( record, cond->u.uval );
+         return ERROR_SUCCESS;
+ 
+     default:
+@@ -658,7 +675,6 @@ static UINT check_condition( MSIWHEREVIEW *wv, MSIRECORD *record, struct join_ta
+          table_rows[(*tables)->table_index]++)
+     {
+         val = 0;
+-        wv->rec_index = 0;
+         r = WHERE_evaluate( wv, table_rows, wv->cond, &val, record );
+         if (r != ERROR_SUCCESS && r != ERROR_CONTINUE)
+             break;
+@@ -762,6 +778,7 @@ static UINT reorder_check( const struct expr *expr, struct join_table **ordered_
+         case EXPR_COL_NUMBER:
+         case EXPR_COL_NUMBER32:
+         case EXPR_COL_NUMBER_STRING:
++        case EXPR_COL_BINARY:
+             if (in_array(ordered_tables, expr->u.column.parsed.table))
+                 return JOIN_TO_CONST_EXPR;
+             *lastused = expr->u.column.parsed.table;
+@@ -810,6 +827,34 @@ static struct join_table **ordertables( MSIWHEREVIEW *wv )
+     return tables;
+ }
+ 
++/* convert numbers that are compared with a string, and refuse strings that are compared with a number */
++static UINT convert_params( const struct expr *cond, MSIRECORD *record )
++{
++    const struct expr *param = NULL;
++    WCHAR number[12];
++    UINT r;
++
++    if (cond->type != EXPR_COMPLEX && cond->type != EXPR_STRCMP)
++        return ERROR_SUCCESS;
++
++    if (cond->u.expr.left->type == EXPR_WILDCARD) param = cond->u.expr.left;
++    else if (cond->u.expr.right->type == EXPR_WILDCARD) param = cond->u.expr.right;
++
++    if (param)
++    {
++        const WCHAR *str = MSI_RecordGetString( record, param->u.uval );
++        int val = MSI_RecordGetInteger( record, param->u.uval );
++
++        if (cond->type != EXPR_STRCMP) return str && *str ? ERROR_FUNCTION_FAILED : ERROR_SUCCESS;
++        if (str || val == MSI_NULL_INTEGER) return ERROR_SUCCESS;
++        swprintf( number, ARRAY_SIZE(number), L"%d", val );
++        return MSI_RecordSetStringW( record, param->u.uval, number );
++    }
++
++    if ((r = convert_params( cond->u.expr.left, record ))) return r;
++    return convert_params( cond->u.expr.right, record );
++}
++
+ static UINT WHERE_execute( struct tagMSIVIEW *view, MSIRECORD *record )
+ {
+     MSIWHEREVIEW *wv = (MSIWHEREVIEW*)view;
+@@ -817,6 +862,7 @@ static UINT WHERE_execute( struct tagMSIVIEW *view, MSIRECORD *record )
+     struct join_table *table = wv->tables;
+     UINT *rows;
+     struct join_table **ordered_tables;
++    MSIRECORD *params = NULL;
+     UINT i = 0;
+ 
+     TRACE("%p %p\n", wv, record);
+@@ -828,6 +874,16 @@ static UINT WHERE_execute( struct tagMSIVIEW *view, MSIRECORD *record )
+     if (r != ERROR_SUCCESS)
+         return r;
+ 
++    if (wv->param_count)
++    {
++        if (!record || MSI_RecordGetFieldCount(record) < wv->param_count)
++            return ERROR_FUNCTION_FAILED;
++        if (!(params = MSI_CloneRecord(record)))
++            return ERROR_OUTOFMEMORY;
++        if ((r = convert_params(wv->cond, params)))
++            goto done;
++    }
++
+     do
+     {
+         table->view->ops->execute(table->view, NULL);
+@@ -836,12 +892,12 @@ static UINT WHERE_execute( struct tagMSIVIEW *view, MSIRECORD *record )
+         if (r != ERROR_SUCCESS)
+         {
+             ERR("failed to get table dimensions\n");
+-            return r;
++            goto done;
+         }
+ 
+         /* each table must have at least one row */
+         if (table->row_count == 0)
+-            return ERROR_SUCCESS;
++            goto done;
+     }
+     while ((table = table->next));
+ 
+@@ -851,7 +907,7 @@ static UINT WHERE_execute( struct tagMSIVIEW *view, MSIRECORD *record )
+     for (i = 0; i < wv->table_count; i++)
+         rows[i] = INVALID_ROW_INDEX;
+ 
+-    r =  check_condition(wv, record, ordered_tables, rows);
++    r =  check_condition(wv, params, ordered_tables, rows);
+ 
+     if (wv->order_info)
+         wv->order_info->error = ERROR_SUCCESS;
+@@ -863,6 +919,8 @@ static UINT WHERE_execute( struct tagMSIVIEW *view, MSIRECORD *record )
+ 
+     free(rows);
+     free(ordered_tables);
++done:
++    if (params) msiobj_release(&params->hdr);
+     return r;
+ }
+ 
+@@ -1134,6 +1192,11 @@ static const MSIVIEWOPS where_ops =
+     NULL,
+ };
+ 
++static inline BOOL is_string_expr( const struct expr *expr )
++{
++    return expr->type == EXPR_SVAL || expr->type == EXPR_COL_NUMBER_STRING;
++}
++
+ static UINT WHERE_VerifyCondition( MSIWHEREVIEW *wv, struct expr *cond,
+                                    UINT *valid )
+ {
+@@ -1151,7 +1214,9 @@ static UINT WHERE_VerifyCondition( MSIWHEREVIEW *wv, struct expr *cond,
+         if (r != ERROR_SUCCESS)
+             break;
+ 
+-        if (type&MSITYPE_STRING)
++        if (MSITYPE_IS_BINARY(type))
++            cond->type = EXPR_COL_BINARY;
++        else if (type&MSITYPE_STRING)
+             cond->type = EXPR_COL_NUMBER_STRING;
+         else if ((type&0xff) == 4)
+             cond->type = EXPR_COL_NUMBER32;
+@@ -1171,12 +1236,23 @@ static UINT WHERE_VerifyCondition( MSIWHEREVIEW *wv, struct expr *cond,
+         if( r != ERROR_SUCCESS )
+             return r;
+ 
++        /* a stream can only be compared with null */
++        if( cond->u.expr.left->type == EXPR_COL_BINARY || cond->u.expr.right->type == EXPR_COL_BINARY )
++        {
++            *valid = FALSE;
++            return ERROR_INVALID_PARAMETER;
++        }
++
+         /* check the type of the comparison */
+-        if( ( cond->u.expr.left->type == EXPR_SVAL ) ||
+-            ( cond->u.expr.left->type == EXPR_COL_NUMBER_STRING ) ||
+-            ( cond->u.expr.right->type == EXPR_SVAL ) ||
+-            ( cond->u.expr.right->type == EXPR_COL_NUMBER_STRING ) )
++        if( is_string_expr( cond->u.expr.left ) || is_string_expr( cond->u.expr.right ) )
+         {
++            if( ( !is_string_expr( cond->u.expr.left ) && cond->u.expr.left->type != EXPR_WILDCARD ) ||
++                ( !is_string_expr( cond->u.expr.right ) && cond->u.expr.right->type != EXPR_WILDCARD ) )
++            {
++                *valid = FALSE;
++                return ERROR_INVALID_PARAMETER;
++            }
++
+             switch( cond->u.expr.op )
+             {
+             case OP_EQ:
+@@ -1187,8 +1263,6 @@ static UINT WHERE_VerifyCondition( MSIWHEREVIEW *wv, struct expr *cond,
+                 return ERROR_INVALID_PARAMETER;
+             }
+ 
+-            /* FIXME: check we're comparing a string to a column */
+-
+             cond->type = EXPR_STRCMP;
+         }
+ 
+@@ -1210,6 +1284,7 @@ static UINT WHERE_VerifyCondition( MSIWHEREVIEW *wv, struct expr *cond,
+         break;
+     case EXPR_WILDCARD:
+         *valid = 1;
++        cond->u.uval = ++wv->param_count;
+         break;
+     case EXPR_SVAL:
+         *valid = 1;

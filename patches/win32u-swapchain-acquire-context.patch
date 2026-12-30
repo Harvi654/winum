@@ -1,0 +1,26 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] win32u: Copy to a new remote swapchain with our own context.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted upstream.
+
+A window that another process shows can get a new swapchain with another size
+while a frame is presented. framebuffer_swapchain_acquire_image() then resizes
+the buffers with opengl_drawable_flush(), which ends with
+make_client_context_current(). The rest of present_framebuffer_surface() so
+copies the frame with the state of the application: its scissor box and color
+mask cut the copy, and the bindings of the application change.
+Make the internal context current again after the resize.
+No Windows counterpart: Windows has no such copy.
+---
+diff --git a/dlls/win32u/opengl.c b/dlls/win32u/opengl.c
+--- a/dlls/win32u/opengl.c
++++ b/dlls/win32u/opengl.c
+@@ -990,6 +990,8 @@
+         {
+             drawable->virtual_size = drawable->monitor_size = size;
+             opengl_drawable_flush( drawable, drawable->interval, GL_FLUSH_UPDATED );
++            /* the flush makes the context of the application current */
++            make_thread_context_current( surface->root_context, surface->target );
+         }
+     }
+ }

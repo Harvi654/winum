@@ -1,0 +1,120 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] msi: Keep an installed product when a change fails.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted
+upstream.
+
+When a feature is added to an installed product and the source is gone, the
+installation fails, and the rollback unregistered the whole product as if it
+was new. The product was unknown afterwards, its files were still there.
+
+Windows (measured 2026-12-29, Windows 11, a package of our own) leaves the
+product, its features, its local package and its entry in the list of
+installed programs as they were, after adding a feature with
+MsiConfigureFeature, MsiProvideComponent and ADDLOCAL and after a repair.
+That needs the former state of all features, which PublishFeatures did not
+look up behind the first one that is installed.
+Nothing is left of a product whose first installation fails, as before.
+
+The fault is in vanilla Wine. msi-provide-component makes it easier to
+reach, because it installs features on demand.
+
+--- a/dlls/msi/action.c
++++ b/dlls/msi/action.c
+@@ -4551,15 +4551,16 @@ static UINT publish_upgrade_code(MSIPACKAGE *package)
+ static BOOL check_publish(MSIPACKAGE *package)
+ {
+     MSIFEATURE *feature;
++    BOOL ret = FALSE;
+ 
+     LIST_FOR_EACH_ENTRY(feature, &package->features, MSIFEATURE, entry)
+     {
+         feature->Action = msi_get_feature_action( package, feature );
+         if (feature->Action == INSTALLSTATE_LOCAL || feature->Action == INSTALLSTATE_SOURCE)
+-            return TRUE;
++            ret = TRUE;
+     }
+ 
+-    return FALSE;
++    return ret;
+ }
+ 
+ static UINT publish_patches( MSIPACKAGE *package )
+@@ -5329,6 +5330,10 @@ static UINT ACTION_UnpublishFeatures(MSIPACKAGE *package)
+     if (package->script == SCRIPT_NONE)
+         return msi_schedule_action(package, SCRIPT_INSTALL, L"UnpublishFeatures");
+ 
++    /* the features go back to their former states */
++    if (package->need_rollback && msi_get_property_int( package->db, L"Installed", 0 ))
++        return ACTION_PublishFeatures(package);
++
+     if (!check_unpublish(package))
+         return ERROR_SUCCESS;
+ 
+@@ -5567,6 +5572,9 @@ static UINT ACTION_UnpublishProduct(MSIPACKAGE *package)
+ {
+     MSIPATCHINFO *patch;
+ 
++    /* the product was there before the installation that failed */
++    if (package->need_rollback && msi_get_property_int( package->db, L"Installed", 0 )) return ERROR_SUCCESS;
++
+     MSIREG_DeleteProductKey(package->ProductCode);
+     MSIREG_DeleteUserDataProductKey(package->ProductCode, package->Context);
+     MSIREG_DeleteUninstallKey(package->ProductCode, package->platform);
+--- a/dlls/msi/tests/msi.c
++++ b/dlls/msi/tests/msi.c
+@@ -14456,7 +14456,7 @@ static void check_use_configured(unsigned int line, INSTALLSTATE expect)
+     ok(r == ERROR_SUCCESS, "line %u: got %u\n", line, r);
+ }
+ 
+-/* a feature that goes away stays known */
++/* a failed change leaves the product as it was */
+ static void check_use_configure(void)
+ {
+     static const char *extra[] =
+@@ -14465,8 +14465,10 @@ static void check_use_configure(void)
+         "INSERT INTO `File` (`File`, `Component_`, `FileName`, `FileSize`, `Attributes`, `Sequence`) VALUES ('extra.txt', 'extra', 'extra.txt', 5, 8192, 3)",
+         "INSERT INTO `FeatureComponents` (`Feature_`, `Component_`) VALUES ('absent', 'extra')",
+     };
++    char path[MAX_PATH];
+     MSIHANDLE db, view;
+     unsigned int i, r;
++    DWORD size;
+     BOOL ret;
+ 
+     create_use_package("msiuse3.msi", USE_THIRD, "{6B1F0C47-4A53-4D0B-8E6C-3F2A9D7B5E37}", TRUE);
+@@ -14498,10 +14500,34 @@ static void check_use_configure(void)
+     ok(r == ERROR_SUCCESS, "got %u\n", r);
+     check_use_configured(__LINE__, INSTALLSTATE_ABSENT);
+ 
++    ret = MoveFileA("msiuse", "msiuse_moved");
++    ok(ret, "got error %lu\n", GetLastError());
++    r = MsiConfigureFeatureA(USE_THIRD, "absent", INSTALLSTATE_LOCAL);
++    ok(r == ERROR_INSTALL_FAILURE, "got %u\n", r);
++    check_use_configured(__LINE__, INSTALLSTATE_ABSENT);
++    size = sizeof(path);
++    r = MsiProvideComponentA(USE_THIRD, "absent", USE_EXTRA, INSTALLMODE_DEFAULT, path, &size);
++    ok(r == ERROR_INSTALL_FAILURE, "got %u\n", r);
++    check_use_configured(__LINE__, INSTALLSTATE_ABSENT);
++    r = MsiInstallProductA("msiuse3.msi", "ADDLOCAL=absent");
++    ok(r == ERROR_INSTALL_FAILURE, "got %u\n", r);
++    check_use_configured(__LINE__, INSTALLSTATE_ABSENT);
++    ret = MoveFileA("msiuse_moved", "msiuse");
++    ok(ret, "got error %lu\n", GetLastError());
++
+     MsiSetInternalUI(INSTALLUILEVEL_NONE, NULL);
+     r = MsiInstallProductA("msiuse3.msi", "REMOVE=ALL");
+     ok(r == ERROR_SUCCESS, "got %u\n", r);
+ 
++    /* nothing is left of a product that was not there */
++    ret = MoveFileA("msiuse", "msiuse_moved");
++    ok(ret, "got error %lu\n", GetLastError());
++    r = MsiInstallProductA("msiuse3.msi", "ADDLOCAL=absent");
++    ok(r == ERROR_INSTALL_FAILURE, "got %u\n", r);
++    ok(MsiQueryProductStateA(USE_THIRD) == INSTALLSTATE_UNKNOWN, "got %d\n", MsiQueryProductStateA(USE_THIRD));
++    ret = MoveFileA("msiuse_moved", "msiuse");
++    ok(ret, "got error %lu\n", GetLastError());
++
+     DeleteFileA("msiuse\\extra.txt");
+     DeleteFileA("msiuse3.msi");
+ }

@@ -1,0 +1,227 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] winewayland: Place owned windows by their nearest visible owner.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted upstream.
+Goes on top of krokosik's winewayland-unmanaged-owned-popup-v2 (pull request 14).
+
+A panel can have windows of its own, such as four narrow shadows, that are
+shown before the panel. Their owner is then not visible yet. If they are
+shown with activation they became toplevels, which the compositor puts where it wants.
+Without activation they became subsurfaces of the panel, whose surface has no
+role yet, and stay invisible if the panel is never shown.
+Look for the nearest visible owner, for both decisions. A window with no
+visible owner at all stays managed as before.
+No Windows counterpart: Windows has no surfaces and roles.
+
+v2 2026-12-26: after the sixth review by Codex (R36), measured with
+docs/wine-repro/winewayland-owned-shadows/owners.c.
+- When an owner is hidden, the windows on its surface vanished with it, though
+  they are still visible for the program. With v1 this also happened to windows
+  that had been toplevels before. When a window is shown or hidden, the windows
+  it owns, also indirectly, now look for their place again. That is posted, because
+  the window has its new state only afterwards.
+- A surface loses its contents with its role or parent, and the window stayed
+  empty until the program painted it again. The contents are now sent again.
+
+v3 2026-12-26: after the eighth review by Codex (R40). A window can get a new Wayland
+surface, for example when it turns from a part of its owner into a window of its own. The
+windows on it stayed on the old surface, which is destroyed, because only the window handle
+of the owner was compared. Measured (owners.c, chain): the popup was not shown any more, also
+after everything was visible again. Each surface now has a number, as in
+winewayland-client-subsurface-zorder, which this build leaves out, and the windows on
+it look for their place again when it is replaced.
+---
+diff --git a/dlls/winewayland.drv/wayland_surface.c b/dlls/winewayland.drv/wayland_surface.c
+--- a/dlls/winewayland.drv/wayland_surface.c
++++ b/dlls/winewayland.drv/wayland_surface.c
+@@ -319,6 +319,7 @@
+  */
+ struct wayland_surface *wayland_surface_create(HWND hwnd)
+ {
++    static LONG last_id;
+     struct wayland_surface *surface;
+ 
+     surface = calloc(1, sizeof(*surface));
+@@ -331,6 +332,7 @@
+     TRACE("surface=%p\n", surface);
+ 
+     surface->hwnd = hwnd;
++    surface->id = InterlockedIncrement(&last_id);
+     surface->wl_surface = wl_compositor_create_surface(process_wayland.wl_compositor);
+     if (!surface->wl_surface)
+     {
+@@ -512,7 +514,10 @@
+                                      struct wayland_surface *owner)
+ {
+     assert(!surface->role || surface->role == WAYLAND_SURFACE_ROLE_SUBSURFACE);
+-    if (surface->wl_subsurface && surface->owner_hwnd == owner->hwnd) return;
++    /* A new surface of the same owner needs a new subsurface too. */
++    if (surface->wl_subsurface && surface->owner_hwnd == owner->hwnd &&
++        surface->owner_id == owner->id)
++        return;
+ 
+     wayland_surface_clear_role(surface);
+     surface->role = WAYLAND_SURFACE_ROLE_SUBSURFACE;
+@@ -533,6 +538,7 @@
+ 
+     surface->role = WAYLAND_SURFACE_ROLE_SUBSURFACE;
+     surface->owner_hwnd = owner->hwnd;
++    surface->owner_id = owner->id;
+ 
+     /* Present contents independently of the owner surface. */
+     wl_subsurface_set_desync(surface->wl_subsurface);
+diff --git a/dlls/winewayland.drv/waylanddrv.h b/dlls/winewayland.drv/waylanddrv.h
+--- a/dlls/winewayland.drv/waylanddrv.h
++++ b/dlls/winewayland.drv/waylanddrv.h
+@@ -282,6 +282,7 @@
+ struct wayland_surface
+ {
+     HWND hwnd;
++    unsigned int id; /* differs for each surface, also of the same window */
+ 
+     struct wl_surface *wl_surface;
+     struct wp_viewport *wp_viewport;
+@@ -302,6 +303,7 @@
+         {
+             struct wl_subsurface *wl_subsurface;
+             HWND owner_hwnd;
++            unsigned int owner_id;
+         };
+     };
+     struct wp_alpha_modifier_surface_v1 *wp_alpha_modifier_surface_v1;
+diff --git a/dlls/winewayland.drv/window.c b/dlls/winewayland.drv/window.c
+--- a/dlls/winewayland.drv/window.c
++++ b/dlls/winewayland.drv/window.c
+@@ -371,6 +371,49 @@
+ }
+ 
+ /***********************************************************************
++ *		get_visible_owner
++ *
++ * Get the nearest owner that is visible. An owner may be shown only after
++ * the windows it owns, or never.
++ */
++static HWND get_visible_owner(HWND hwnd)
++{
++    HWND owner = hwnd;
++
++    while ((owner = NtUserGetWindowRelative(owner, GW_OWNER)))
++    {
++        owner = NtUserGetAncestor(owner, GA_ROOT);
++        if (NtUserIsWindowVisible(owner)) break;
++    }
++
++    return owner;
++}
++
++/***********************************************************************
++ *		update_owned_windows
++ *
++ * The nearest visible owner of these windows, or its surface, can be another one now.
++ */
++static void update_owned_windows(HWND hwnd)
++{
++    HWND *list, owner;
++    UINT i;
++
++    if (!(list = build_hwnd_list())) return;
++
++    for (i = 0; list[i] != HWND_BOTTOM; i++)
++    {
++        if (!NtUserIsWindowVisible(list[i])) continue;
++        for (owner = list[i]; (owner = NtUserGetWindowRelative(owner, GW_OWNER));)
++            if ((owner = NtUserGetAncestor(owner, GA_ROOT)) == hwnd) break;
++        /* later, when this window has its new state */
++        if (owner) NtUserPostMessage(list[i], WM_WINE_UPDATEWINDOWSTATE, 0, 0);
++    }
++
++    free(list);
++}
++
++/***********************************************************************
+  *		is_window_managed
+  *
+  * Check if a given window should be managed
+@@ -378,7 +421,6 @@
+ static BOOL is_window_managed(HWND hwnd, UINT swp_flags, BOOL fullscreen)
+ {
+     DWORD style, ex_style;
+-    HWND owner;
+ 
+     /* child windows are not managed */
+     style = NtUserGetWindowLongW(hwnd, GWL_STYLE);
+@@ -387,12 +429,11 @@
+     /* owned windows without a sizing frame that are not dialogs with a caption
+      * and system menu (shadows, in-place editors, overlays, floating tool
+      * panels, borderless WPF windows) are placed by the application relative
+-     * to their visible owner, even when activated */
++     * to their nearest visible owner, even when activated */
+     if (!(style & WS_THICKFRAME) && !fullscreen &&
+         ((style & WS_POPUP) ? !((style & WS_CAPTION) == WS_CAPTION && (style & WS_SYSMENU))
+                             : !(style & WS_CAPTION)) &&
+-        !(ex_style & WS_EX_APPWINDOW) && (owner = NtUserGetWindowRelative(hwnd, GW_OWNER)) &&
+-        NtUserIsWindowVisible(owner))
++        !(ex_style & WS_EX_APPWINDOW) && get_visible_owner(hwnd))
+         return FALSE;
+     /* activated windows are managed */
+     if (!(swp_flags & (SWP_NOACTIVATE|SWP_HIDEWINDOW))) return TRUE;
+@@ -451,17 +492,23 @@
+ void WAYLAND_WindowPosChanged(HWND hwnd, HWND insert_after, HWND owner_hint, UINT swp_flags,
+                               const struct window_rects *new_rects, struct window_surface *surface)
+ {
+-    HWND owner = NtUserGetAncestor(hwnd, GA_ROOT);
++    HWND owner = NtUserGetAncestor(hwnd, GA_ROOT), visible_owner;
+     struct wayland_surface *owner_surface;
+     struct wayland_win_data *data, *owner_data;
+-    BOOL managed, fullscreen = swp_flags & WINE_SWP_FULLSCREEN;
++    BOOL managed, fullscreen = swp_flags & WINE_SWP_FULLSCREEN, expose = FALSE;
++    unsigned int old_id, old_owner, new_id = 0;
+ 
+     TRACE("hwnd %p new_rects %s after %p flags %08x\n", hwnd, debugstr_window_rects(new_rects), insert_after, swp_flags);
+ 
+     /* Get the managed state with win_data unlocked, as is_window_managed
+      * may need to query win_data information about other HWNDs and thus
+      * acquire the lock itself internally. */
+-    if (!(managed = is_window_managed(hwnd, swp_flags, fullscreen)) && surface) owner = owner_hint;
++    if (!(managed = is_window_managed(hwnd, swp_flags, fullscreen)) && surface)
++    {
++        owner = owner_hint;
++        /* a subsurface isn't shown as long as its parent has no role */
++        if (owner && !NtUserIsWindowVisible(owner) && (visible_owner = get_visible_owner(hwnd))) owner = visible_owner;
++    }
+ 
+     if (!(data = wayland_win_data_get(hwnd))) return;
+     owner_data = owner && owner != hwnd ? wayland_win_data_get(owner) : NULL;
+@@ -472,6 +519,9 @@
+     data->resizeable = swp_flags & WINE_SWP_RESIZABLE;
+     data->managed = managed;
+ 
++    old_id = data->wayland_surface ? data->wayland_surface->id : 0;
++    old_owner = old_id && data->wayland_surface->role == WAYLAND_SURFACE_ROLE_SUBSURFACE ? data->wayland_surface->owner_id : 0;
++
+     if (!surface)
+     {
+         if (data->wayland_surface)
+@@ -483,6 +533,11 @@
+     else if (wayland_win_data_create_wayland_surface(data, owner_surface))
+     {
+         struct wayland_surface *wayland_surface = data->wayland_surface;
++        unsigned int new_owner = wayland_surface->role == WAYLAND_SURFACE_ROLE_SUBSURFACE ? wayland_surface->owner_id : 0;
++
++        /* contents are lost with the old role, and the window isn't always repainted */
++        new_id = wayland_surface->id;
++        expose = old_id && (old_id != new_id || old_owner != new_owner);
+ 
+         wayland_win_data_update_wayland_state(data);
+ 
+@@ -499,6 +554,10 @@
+ 
+     if (owner_data) wayland_win_data_release(owner_data);
+     wayland_win_data_release(data);
++
++    if (expose) NtUserExposeWindowSurface(hwnd, 0, NULL);
++    /* the windows on the old surface have to go to the new one */
++    if (swp_flags & (SWP_SHOWWINDOW|SWP_HIDEWINDOW) || (old_id && old_id != new_id)) update_owned_windows(hwnd);
+ }
+ 
+ /**********************************************************************

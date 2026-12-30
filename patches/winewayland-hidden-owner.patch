@@ -1,0 +1,177 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] winewayland: Place a window whose owner is never shown.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted upstream.
+After the series of step12.
+
+WPF gives a window that has no taskbar button an owner that is never shown. The driver found no visible owner for it. When it was the
+active window it became an xdg_toplevel, and the compositor put it in the middle of the screen, with the menu that lies on it. When it
+wasn't, it wasn't shown at all.
+
+If there is an owner but none that is visible, and the window has no caption and no sizing frame, make it a part of the toplevel of
+this process below its corner. win32u looks at the same point for a window without an owner. It stays with that window until one of
+the two is hidden, so that moving it doesn't give it another surface. If the one below goes away, it becomes a toplevel. If there is
+none below, nothing changes. A window without any owner is treated as before.
+
+---
+diff -urN a/dlls/winewayland.drv/waylanddrv.h b/dlls/winewayland.drv/waylanddrv.h
+--- a/dlls/winewayland.drv/waylanddrv.h
++++ b/dlls/winewayland.drv/waylanddrv.h
+@@ -472,6 +472,7 @@
+     BOOL managed;
+     BOOL layered_attribs_set;
+     BOOL contents_lost; /* has to be drawn again when it gets a new role */
++    HWND placed_on; /* the window that it lies on, if all of its owners are hidden */
+     unsigned int info_serial; /* raised when win32u tells about a new title or new layered attributes */
+ };
+ 
+diff -urN a/dlls/winewayland.drv/window.c b/dlls/winewayland.drv/window.c
+--- a/dlls/winewayland.drv/window.c
++++ b/dlls/winewayland.drv/window.c
+@@ -838,6 +838,7 @@
+  */
+ static void update_owned_windows(HWND hwnd)
+ {
++    struct wayland_win_data *data;
+     HWND *list, owner;
+     UINT i;
+ 
+@@ -848,6 +849,11 @@
+         if (!NtUserIsWindowVisible(list[i])) continue;
+         for (owner = list[i]; (owner = NtUserGetWindowRelative(owner, GW_OWNER));)
+             if ((owner = NtUserGetAncestor(owner, GA_ROOT)) == hwnd) break;
++        if (!owner && (data = wayland_win_data_get(list[i])))
++        {
++            if (data->placed_on == hwnd) owner = hwnd;
++            wayland_win_data_release(data);
++        }
+         /* later, when this window has its new state */
+         if (owner) NtUserPostMessage(list[i], WM_WINE_UPDATEWINDOWSTATE, 0, 0);
+     }
+@@ -856,13 +862,81 @@
+ }
+ 
+ /***********************************************************************
++ *		get_toplevel_at
++ *
++ * Get the toplevel of this process below the corner of a window, in raw
++ * coordinates. win32u looks there too for a window without an owner.
++ */
++static HWND get_toplevel_at(HWND hwnd, const RECT *rect)
++{
++    UINT context = NtUserSetThreadDpiAwarenessContext(NTUSER_DPI_PER_MONITOR_AWARE);
++    HWND toplevel = NtUserWindowFromPoint(rect->left - 1, rect->top - 1);
++    struct wayland_surface *surface;
++    struct wayland_win_data *data;
++
++    NtUserSetThreadDpiAwarenessContext(context);
++    if (toplevel) toplevel = NtUserGetAncestor(toplevel, GA_ROOT);
++
++    while (toplevel && toplevel != hwnd && (data = wayland_win_data_get(toplevel)))
++    {
++        surface = data->wayland_surface;
++        if (surface && surface->role == WAYLAND_SURFACE_ROLE_TOPLEVEL && surface->xdg_surface)
++        {
++            wayland_win_data_release(data);
++            return toplevel;
++        }
++        toplevel = surface && surface->role == WAYLAND_SURFACE_ROLE_SUBSURFACE ? surface->owner_hwnd : NULL;
++        wayland_win_data_release(data);
++    }
++
++    return NULL;
++}
++
++/***********************************************************************
++ *		place_window_of_hidden_owner
++ *
++ * WPF gives a window without a taskbar button an owner that is never shown.
++ * The application places it all the same, but the owner doesn't tell on what.
++ * Sets parent to that window. It stays the same until one of the two is
++ * hidden, or the window would get another surface each time it is moved.
++ * Returns FALSE if nothing is known.
++ */
++static BOOL place_window_of_hidden_owner(HWND hwnd, const RECT *rect, HWND *parent, BOOL *managed)
++{
++    struct wayland_surface *surface;
++    struct wayland_win_data *data;
++    BOOL is_toplevel;
++    HWND placed_on;
++
++    if (!NtUserGetWindowRelative(hwnd, GW_OWNER)) return FALSE;
++    if (!(data = wayland_win_data_get(hwnd))) return FALSE;
++    surface = data->wayland_surface;
++    is_toplevel = surface && surface->role == WAYLAND_SURFACE_ROLE_TOPLEVEL && surface->xdg_surface;
++    placed_on = data->placed_on;
++    wayland_win_data_release(data);
++
++    if (!is_toplevel)
++    {
++        if (placed_on && NtUserIsWindowVisible(placed_on)) *parent = placed_on;
++        else *parent = get_toplevel_at(hwnd, rect);
++    }
++    *managed = !*parent;
++    /* a window that was shown doesn't go away with the one below it */
++    return is_toplevel || placed_on || *parent;
++}
++
++/***********************************************************************
+  *		is_window_managed
+  *
+- * Check if a given window should be managed
++ * Check if a given window should be managed. If it isn't, parent can be the
++ * window that it lies on.
+  */
+-static BOOL is_window_managed(HWND hwnd, UINT swp_flags, BOOL fullscreen)
++static BOOL is_window_managed(HWND hwnd, UINT swp_flags, BOOL fullscreen, const RECT *rect, HWND *parent)
+ {
+     DWORD style, ex_style;
++    BOOL managed;
++
++    *parent = NULL;
+ 
+     /* child windows are not managed */
+     style = NtUserGetWindowLongW(hwnd, GWL_STYLE);
+@@ -875,8 +949,11 @@
+     if (!(style & WS_THICKFRAME) && !fullscreen &&
+         ((style & WS_POPUP) ? !((style & WS_CAPTION) == WS_CAPTION && (style & WS_SYSMENU))
+                             : !(style & WS_CAPTION)) &&
+-        !(ex_style & WS_EX_APPWINDOW) && get_visible_owner(hwnd))
+-        return FALSE;
++        !(ex_style & WS_EX_APPWINDOW))
++    {
++        if (get_visible_owner(hwnd)) return FALSE;
++        if ((style & WS_VISIBLE) && place_window_of_hidden_owner(hwnd, rect, parent, &managed)) return managed;
++    }
+     /* activated windows are managed */
+     if (!(swp_flags & (SWP_NOACTIVATE|SWP_HIDEWINDOW))) return TRUE;
+     if (hwnd == get_active_window()) return TRUE;
+@@ -967,7 +1044,7 @@
+ void WAYLAND_WindowPosChanged(HWND hwnd, HWND insert_after, HWND owner_hint, UINT swp_flags,
+                               const struct window_rects *new_rects, struct window_surface *surface)
+ {
+-    HWND owner = NtUserGetAncestor(hwnd, GA_ROOT), visible_owner, known_owner = NULL;
++    HWND owner = NtUserGetAncestor(hwnd, GA_ROOT), visible_owner, known_owner = NULL, parent;
+     struct wayland_surface *owner_surface;
+     struct wayland_win_data *data, *owner_data;
+     struct wayland_window_info info;
+@@ -980,9 +1057,9 @@
+     /* Get the managed state with win_data unlocked, as is_window_managed
+      * may need to query win_data information about other HWNDs and thus
+      * acquire the lock itself internally. */
+-    if (!(managed = is_window_managed(hwnd, swp_flags, fullscreen)) && surface)
++    if (!(managed = is_window_managed(hwnd, swp_flags, fullscreen, &new_rects->window, &parent)) && surface)
+     {
+-        owner = owner_hint;
++        owner = parent ? parent : owner_hint;
+         /* a subsurface isn't shown as long as its parent has no role */
+         if (owner && !NtUserIsWindowVisible(owner) && (visible_owner = get_visible_owner(hwnd))) owner = visible_owner;
+     }
+@@ -999,6 +1076,7 @@
+     data->resizeable = swp_flags & WINE_SWP_RESIZABLE;
+     data->managed = managed;
+     data->owner = known_owner;
++    data->placed_on = parent;
+ 
+     old_id = data->wayland_surface ? data->wayland_surface->id : 0;
+     old_owner = old_id && data->wayland_surface->role == WAYLAND_SURFACE_ROLE_SUBSURFACE ? data->wayland_surface->owner_id : 0;

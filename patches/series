@@ -1,11 +1,4 @@
-# Patches of a normal winum build, applied in this order to vanilla Wine $WINE_VERSION
-# (wine/version.env). One name per line; '#' starts a comment. Nothing else in
-# patches/ is applied. Each patch has a status page in docs/patches/<name>.md
-# with its validation levels; docs/patches/README.md is the overview.
-
-# From Autodesk-Inventor-for-Linux (its wine-11.20-6, alphabetical). From
-# winum-11.20-1, 21 of them are the promoted candidates of
-# docs/release/winum-11.20-1.md (oleaut32 typedesc-pointee is v3).
+# step14 of a7605abbf5b203bb21230b8ae05f3bf1245f6b36
 combase-stub-activation-context.patch
 comctl32-statusbar-erase-background.patch
 comctl32-toolbar-padding-height.patch
@@ -37,8 +30,6 @@ wbemprox-timezone.patch
 winex11-flush-putimage.patch
 winex11-shape-alpha-xwayland.patch
 winex11-xinput-bad-device.patch
-
-# From Solidworks-for-Linux (its series order).
 server-input-attachment-components.patch
 msxml3-parseerror-filepos.patch
 wininet-http-same-position-seek.patch
@@ -52,15 +43,9 @@ mshtml-document-open-optional-result.patch
 winex11-owner-managed-async.patch
 glu32-nurbs-curves.patch
 win32u-fixed-negative-mat2.patch
-
-# SOLIDWORKS fixes A, B, C (PropertyManager headers, themed checkboxes,
-# Extrude depth field).
 win32u-child-topmost-ignore.patch
 comctl32-themed-checkbox-buffered-paint.patch
 winex11-stale-map-activation.patch
-
-# MSI feature selection (17 patches, written by Codex), in the order they
-# were developed and validated.
 msi-addlocal-feature-ancestors.patch
 msi-follow-parent-install-level.patch
 msi-setfeaturestate-post-cost-action.patch
@@ -78,64 +63,110 @@ msi-costfinalize-feature-depth.patch
 msi-ui-localonly-source-state.patch
 msi-executeaction-ui-selection-transfer.patch
 msi-source-directory-component-state.patch
-
-# Inventor: type library cache (3D PDF export) and the pixel format
-# description needed for GPU ray tracing.
 oleaut32-typelib-keep-released.patch
 opengl32-window-format-color-bits.patch
 ole32-createfromfile-package.patch
 ole32-storage-localdocs.patch
 ole32-propset-null-strings.patch
 packager-save-view-advise.patch
-
-# Inventor Open breadcrumb labels.
 shell32-parentrelativeforui.patch
-
-# Inventor Open inline folder name confirmation.
 shell32-label-edit-enter.patch
-
-# Inventor Open New Folder command.
 shell32-background-menu.patch
-
-# Responsive filename editing with the recorded provider-thread deviation.
 shell32-autocomplete-responsive.patch
-
-# DWG TrueView and AutoCAD Profile.aws: replaceChild with the same node (Lukas10999, #4).
 msxml3-replacechild-same-node.patch
-
-# AutoCAD 2027 Save As (CoreCLR fail fast): x86-64 UCRT exception frame size.
 ucrtbase-cxx-exception-size.patch
-
-# AutoCAD 2027 "Connection Lost": cancelling a windowless timer from another thread.
 server-cross-thread-killtimer.patch
-
-# Inventor Nastran 2027 0x80040154: a limited token reports Medium integrity (wineserver).
 server-token-integrity-level.patch
-
-# Inventor Nastran 2027: ntdll reports the token's integrity level.
 ntdll-token-integrity-level.patch
-
-# Inventor Nastran 2027: COM finds classes registered per user (HKCU), not at High integrity.
 combase-per-user-classes.patch
-
-# Inventor Nastran 2027: HKCR read opens of a per-user CLSID.
 kernelbase-hkcr-class-reads.patch
-
-# Inventor Nastran 2027 add-in registration: WMI method calls from VBScript (StdRegProv).
 wbemdisp-method-invoke.patch
-
-# Inventor Nastran 2027 add-in registration: ADODB.Stream UTF-8 and single-byte text.
 msado15-stream-charset.patch
-
-# Inventor text: ClearType and desktop font smoothing over fontconfig (@krokosik, #13).
 win32u-font-smoothing.patch
-
-# Inventor #45: Content Center filter updates an MSXML selection.
 msxml3-selection-removeall.patch
-
 server-restore-ancestor-visibility.patch
 d3dcompiler-blob-part-root-signature.patch
 win32u-blank-separator-chars.patch
-
-winewayland-client-subsurface-zorder.patch
 win32u-cursor-foreign-process.patch
+winewayland-gl-other-process.patch
+winewayland-hide-obscured-client.patch
+winewayland-current-client-surface.patch
+winewayland-unmanaged-owned-popup-v2.patch
+winewayland-scale-event-deadlock.patch
+winewayland-keep-compositor-fullscreen.patch
+winewayland-captioned-not-fullscreen.patch
+win32u-ulw-keep-layered-surface.patch
+winewayland-maximized-work-area.patch
+win32u-remote-swapchain-finish.patch
+winewayland-initial-toplevel-scale.patch
+win32u-rgb10-framebuffer.patch
+win32u-presenter-on-pr14.patch
+server-keyed-mutex-handle-owner.patch
+server-keyed-mutex-64bit-key.patch
+server-d3dkmt-fence-waiters.patch
+win32u-swapchain-host-exit.patch
+win32u-swapchain-orphans-v6-on-pr14.patch
+win32u-remote-gl-hidden-swap.patch
+win32u-swapchain-post-failure.patch
+win32u-egl-required-driver.patch
+win32u-swapchain-acquire-context.patch
+win32u-gl-resize-keeps-frame.patch
+winewayland-nearest-visible-owner.patch
+win32u-gl-foreign-window.patch
+win32u-swapchain-own-images.patch
+win32u-d3dkmt-failed-create.patch
+winewayland-window-shape-input.patch
+winewayland-client-surface-order.patch
+winewayland-gl-hidden-swap.patch
+win32u-palette-broadcast.patch
+winewayland-delete-translation.patch
+imm32-direct-delete.patch
+gdi32-empty-fallback.patch
+comctl32-edit-forced-wrap.patch
+comctl32-edit-rect.patch
+explorer-taskbar-not-hidden.patch
+uxtheme-composition-active.patch
+winewayland-crop-moves-clients.patch
+win32u-padded-border-v2.patch
+winewayland-window-on-screen.patch
+winewayland-client-clip.patch
+winewayland-release-after-drag.patch
+winewayland-dialog-parent.patch
+winewayland-window-info.patch
+winewayland-cursor-clip.patch
+win32u-layered-first-picture.patch
+winewayland-buffer-edge.patch
+winewayland-ack-order.patch
+winewayland-cursor-lock.patch
+win32u-narrow-shape.patch
+winewayland-ime-lock-order.patch
+winewayland-relative-motion-surface.patch
+winewayland-cursor-request-order.patch
+winewayland-held-buttons.patch
+winewayland-long-owner-chain.patch
+win32u-layered-source-dc.patch
+win32u-failed-present.patch
+winewayland-hidden-owner.patch
+server-keep-last-mouse-message.patch
+winewayland-drag-outside.patch
+# trial, not a release: candidates of 8cf3b7733d184884d046427f854ee0df8a974d41
+msi-related-products-enum.patch
+msi-related-products-version.patch
+msi-related-products-unregister.patch
+msi-enum-components-speed.patch
+ntdll-short-name-extension.patch
+msi-where-types.patch
+msi-enum-clients.patch
+msi-product-elevated.patch
+msi-feature-usage.patch
+msi-provide-component.patch
+msi-source-list.patch
+msi-feature-valid-states.patch
+msi-verify-disk-space.patch
+msi-file-costs.patch
+msi-out-of-disk-space.patch
+msi-database-arguments.patch
+msi-last-error-record.patch
+msi-removed-feature-state.patch
+msi-rollback-installed.patch
+msi-configure-feature.patch
