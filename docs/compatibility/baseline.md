@@ -71,6 +71,8 @@ DirectX 12, then the same as in the runs before.
 | AutoCAD | **step5** | 2026-12-28 | **all right**, nothing left for the maintainer. Exit code 0. 1455 lines d3d12_command_allocator_Release of vkd3d-proton |
 | Inventor | **step5** | 2026-12-28 | **all right**, two runs, DirectX 12 and 11, exit code 0. Dialogs stay in front, no click needed after dragging. Left, small: one click in the first document of a session, white areas while the window is resized, the border of the model tree follows the mouse slowly |
 | Inventor | **step4** | 2026-12-28 | all right, DirectX 12. Home right, also after a change from the dark to the light theme. Left: one click near an edge before the cursor for dragging appears, as after New |
+| Inventor | **step16** | 2026-12-31 | **all right**, copy of the prefix with Vault and ray tracing, three runs of 410, 214 and 42 s, DirectX 12 and 11, exit code 0. Dragging and Vault right, nothing worse than step15. Left: the pointer is sometimes not seen after the first document has loaded, until a click. With DirectX 11 ray tracing starts and draws nothing. In the second run 456 of 457 images came back to the host and 86 of 87 were opened, no warning |
+| AutoCAD | **step16** | 2026-12-31 | **all right**, one run of 288 s, exit code 0: windows, the scale and the other menus at their place. 1076 of 1076 images back. 10053 lines d3d12_command_allocator_Release of vkd3d-proton |
 
 What step3 has over pr14-core-7 is the order, the wait with a limit, A04, A15, A16, A20, A21 and A22. Which of them ends the standing still wasn't separated. menu A and the command line are covered windows that draw, so the wait is the first suspect **[?]**.
 

@@ -89,6 +89,18 @@ x86_64, Wayland driver, KWin 5.27.11, llvmpipe, step16 against Wine 11.23 withou
 - With ray tracing on, working with the window in Inventor is worse. Only written down.
 - Everything under [Not forgotten](review-step10.md#not-forgotten-new).
 
+## step16 at the maintainer's, 2026-12-31
+
+KDE Plasma, Wayland, AMD RX 9060 XT, build run 52842760377. [Both programs are right](baseline.md), nothing is worse than on step15. New, or said for the first time:
+
+| | What is known | |
+| --- | --- | --- |
+| Inventor: the pointer is sometimes not seen after the first document has loaded, a click brings it back | A destroyed cursor hides the pointer in Wine 11.23 too, **measured.** That it is the same thing in Inventor is a **hypothesis** | [cursor-lost](../wine-repro/winewayland-cursor-lost/README.md). Windows has to be measured first |
+| Inventor with **DirectX 11**: GPU ray tracing can be started, the panel says GPU, and the view stays black | Seen in the video. The Inventor project found for Inventor 2026 that ray tracing with a DirectX 11 view draws with Direct3D 12 and hands the picture to Direct3D 11, which needs textures shared from 12 to 11. Our DXVK and vkd3d-proton don't have that. That 2027 does the same with DirectX 11 is a **hypothesis** | use DirectX 12. Not a matter of Wayland |
+| Num Lock has to be pressed before numbers can be typed on the keypad, since the first builds with Wayland | **Source:** winewayland gets the state of Num Lock from the compositor and doesn't give it to Wine, there is a FIXME for it in keyboard_handle_modifiers(). winex11 does it. The server takes the keypad for arrows then | put off by the maintainer. Wine's own gap, not from our patches |
+
+**Not covered by the answer:** whether a file was saved, closed and opened again, a second start of AutoCAD, and Nastran on step16.
+
 ## The whole L4, on one build
 
 step16 has nothing in it for measuring. On exactly this build, with the graphics path, the versions of DXVK and VKD3D, the card, the compositor and the scale written down:
