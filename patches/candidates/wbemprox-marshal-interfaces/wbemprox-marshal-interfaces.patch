@@ -1,0 +1,457 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] wbemprox: Let the WMI objects be used from another apartment.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted
+upstream.
+
+.NET marshals the WMI objects between its threads with
+CoGetStandardMarshal(), which needs a registered proxy. Wine had none for
+IWbemServices and IEnumWbemClassObject, so a program got E_NOINTERFACE (an
+InvalidCastException) when one window thread connected and another one
+asked. Generate the proxies from wbemcli.idl.
+
+Callers may leave out the results they do not want, so those pointers are
+unique instead of ref. This changes only the proxies.
+
+IWbemClassObject is a local interface and has no proxy. It, the services
+and the enumerator offer the free threaded marshaler, so an object can
+also be used while the thread that made it does not handle messages.
+
+Candidate: the new test is not run on Windows yet.
+
+--- a/dlls/wbemprox/Makefile.in
++++ b/dlls/wbemprox/Makefile.in
+@@ -1,5 +1,5 @@
+ MODULE    = wbemprox.dll
+-IMPORTS   = winspool version iphlpapi setupapi oleaut32 ole32 advapi32 user32 gdi32 ws2_32
++IMPORTS   = uuid winspool version iphlpapi setupapi oleaut32 ole32 rpcrt4 advapi32 user32 gdi32 ws2_32
+ 
+ SOURCES = \
+ 	builtin.c \
+@@ -16,4 +16,7 @@
+ 	table.c \
+ 	wbemlocator.c \
+ 	wbemprox.idl \
++	wbemprox_wbemcli.idl \
+ 	wql.y
++
++dlldata_EXTRADEFS = -DENTRY_PREFIX=WBEMPROX_ -DPROXY_DELEGATION
+--- a/dlls/wbemprox/class.c
++++ b/dlls/wbemprox/class.c
+@@ -37,6 +37,7 @@
+     struct query *query;
+     UINT index;
+     enum wbm_namespace ns;
++    IUnknown *marshal;
+ };
+ 
+ static inline struct enum_class_object *impl_from_IEnumWbemClassObject(
+@@ -61,6 +62,7 @@
+     {
+         TRACE("destroying %p\n", ec);
+         release_query( ec->query );
++        IUnknown_Release( ec->marshal );
+         free( ec );
+     }
+     return refs;
+@@ -80,6 +82,10 @@
+     {
+         *ppvObject = &ec->IEnumWbemClassObject_iface;
+     }
++    else if ( IsEqualGUID( riid, &IID_IMarshal ) )
++    {
++        return IUnknown_QueryInterface( ec->marshal, riid, ppvObject );
++    }
+     else if ( IsEqualGUID( riid, &IID_IClientSecurity ) )
+     {
+         *ppvObject = &client_security;
+@@ -202,6 +208,7 @@
+ HRESULT EnumWbemClassObject_create( struct query *query, LPVOID *ppObj )
+ {
+     struct enum_class_object *ec;
++    HRESULT hr;
+ 
+     TRACE("%p\n", ppObj);
+ 
+@@ -209,6 +216,11 @@
+ 
+     ec->IEnumWbemClassObject_iface.lpVtbl = &enum_class_object_vtbl;
+     ec->refs  = 1;
++    if (FAILED(hr = CoCreateFreeThreadedMarshaler( (IUnknown *)&ec->IEnumWbemClassObject_iface, &ec->marshal )))
++    {
++        free( ec );
++        return hr;
++    }
+     ec->query = addref_query( query );
+     ec->index = 0;
+     ec->ns = query->ns;
+@@ -282,6 +294,7 @@
+     UINT index_property;
+     enum wbm_namespace ns;
+     struct record *record; /* uncommitted instance */
++    IUnknown *marshal;
+ };
+ 
+ static inline struct class_object *impl_from_IWbemClassObject(
+@@ -308,6 +321,7 @@
+         if (co->iter) IEnumWbemClassObject_Release( co->iter );
+         destroy_record( co->record );
+         free( co->name );
++        IUnknown_Release( co->marshal );
+         free( co );
+     }
+     return refs;
+@@ -327,6 +341,10 @@
+     {
+         *ppvObject = &co->IWbemClassObject_iface;
+     }
++    else if ( IsEqualGUID( riid, &IID_IMarshal ) )
++    {
++        return IUnknown_QueryInterface( co->marshal, riid, ppvObject );
++    }
+     else if (IsEqualGUID( riid, &IID_IClientSecurity ))
+     {
+         *ppvObject = &client_security;
+@@ -1088,6 +1106,7 @@
+                              struct record *record, IWbemClassObject **obj )
+ {
+     struct class_object *co;
++    HRESULT hr;
+ 
+     TRACE("%s, %p\n", debugstr_w(name), obj);
+ 
+@@ -1101,6 +1120,12 @@
+         free( co );
+         return E_OUTOFMEMORY;
+     }
++    if (FAILED(hr = CoCreateFreeThreadedMarshaler( (IUnknown *)&co->IWbemClassObject_iface, &co->marshal )))
++    {
++        free( co->name );
++        free( co );
++        return hr;
++    }
+     co->iter           = iter;
+     co->index          = index;
+     co->index_method   = 0;
+--- a/dlls/wbemprox/main.c
++++ b/dlls/wbemprox/main.c
+@@ -35,6 +35,8 @@
+ 
+ struct list *table_list[WBEMPROX_NAMESPACE_LAST];
+ 
++extern HRESULT WINAPI WBEMPROX_DllGetClassObject( REFCLSID, REFIID, void ** );
++
+ typedef HRESULT (*fnCreateInstance)( LPVOID *ppObj, REFIID riid );
+ 
+ typedef struct
+@@ -137,6 +139,6 @@
+     {
+        cf = &wbem_context_cf.IClassFactory_iface;
+     }
+-    if (!cf) return CLASS_E_CLASSNOTAVAILABLE;
++    if (!cf) return WBEMPROX_DllGetClassObject( rclsid, iid, ppv );
+     return IClassFactory_QueryInterface( cf, iid, ppv );
+ }
+--- a/dlls/wbemprox/services.c
++++ b/dlls/wbemprox/services.c
+@@ -213,6 +213,7 @@
+     enum wbm_namespace ns;
+     struct async_header *async;
+     IWbemContext *context;
++    IUnknown *marshal;
+ };
+ 
+ static inline struct wbem_services *impl_from_IWbemServices( IWbemServices *iface )
+@@ -248,6 +249,7 @@
+         DeleteCriticalSection( &ws->cs );
+         if (ws->context)
+             IWbemContext_Release( ws->context );
++        IUnknown_Release( ws->marshal );
+         free( ws );
+     }
+     return refs;
+@@ -267,6 +269,10 @@
+     {
+         *ppvObject = &ws->IWbemServices_iface;
+     }
++    else if ( IsEqualGUID( riid, &IID_IMarshal ) )
++    {
++        return IUnknown_QueryInterface( ws->marshal, riid, ppvObject );
++    }
+     else if ( IsEqualGUID( riid, &IID_IClientSecurity ) )
+     {
+         *ppvObject = &client_security;
+@@ -981,6 +987,7 @@
+ {
+     struct wbem_services *ws;
+     enum wbm_namespace ns;
++    HRESULT hr;
+ 
+     TRACE("namespace %s, context %p, ppObj %p.\n", debugstr_w(namespace), context, ppObj);
+ 
+@@ -994,6 +1001,11 @@
+     ws->IWbemServices_iface.lpVtbl = &wbem_services_vtbl;
+     ws->refs      = 1;
+     ws->ns        = ns;
++    if (FAILED(hr = CoCreateFreeThreadedMarshaler( (IUnknown *)&ws->IWbemServices_iface, &ws->marshal )))
++    {
++        free( ws );
++        return hr;
++    }
+     InitializeCriticalSectionEx( &ws->cs, 0, RTL_CRITICAL_SECTION_FLAG_FORCE_DEBUG_INFO );
+     ws->cs.DebugInfo->Spare[0] = (DWORD_PTR)(__FILE__ ": wbemprox_services.cs");
+     if (context)
+--- a/dlls/wbemprox/tests/services.c
++++ b/dlls/wbemprox/tests/services.c
+@@ -285,6 +285,142 @@
+     IWbemLocator_Release( locator );
+ }
+ 
++struct marshal_params
++{
++    IStream *services, *iter, *obj;
++};
++
++/* what a second window thread does with the objects of the first one */
++static DWORD WINAPI marshal_thread( void *arg )
++{
++    struct marshal_params *params = arg;
++    IEnumWbemClassObject *iter;
++    IWbemServices *services;
++    IWbemClassObject *obj;
++    BSTR wql, query;
++    ULONG count;
++    VARIANT var;
++    HRESULT hr;
++
++    CoInitialize( NULL );
++
++    hr = CoGetInterfaceAndReleaseStream( params->services, &IID_IWbemServices, (void **)&services );
++    ok( hr == S_OK, "got %#lx\n", hr );
++    if (hr == S_OK)
++    {
++        wql = SysAllocString( L"wql" );
++        query = SysAllocString( L"SELECT * FROM Win32_OperatingSystem" );
++        hr = IWbemServices_ExecQuery( services, wql, query, 0, NULL, &iter );
++        ok( hr == S_OK, "got %#lx\n", hr );
++        if (hr == S_OK) IEnumWbemClassObject_Release( iter );
++        SysFreeString( query );
++        SysFreeString( wql );
++        IWbemServices_Release( services );
++    }
++
++    hr = CoGetInterfaceAndReleaseStream( params->iter, &IID_IEnumWbemClassObject, (void **)&iter );
++    ok( hr == S_OK, "got %#lx\n", hr );
++    if (hr == S_OK)
++    {
++        obj = NULL;
++        count = 0;
++        hr = IEnumWbemClassObject_Reset( iter );
++        ok( hr == S_OK, "got %#lx\n", hr );
++        hr = IEnumWbemClassObject_Next( iter, 10000, 1, &obj, &count );
++        ok( hr == S_OK, "got %#lx\n", hr );
++        ok( count == 1, "got %lu\n", count );
++        if (hr == S_OK) IWbemClassObject_Release( obj );
++        IEnumWbemClassObject_Release( iter );
++    }
++
++    hr = CoGetInterfaceAndReleaseStream( params->obj, &IID_IWbemClassObject, (void **)&obj );
++    ok( hr == S_OK, "got %#lx\n", hr );
++    if (hr == S_OK)
++    {
++        VariantInit( &var );
++        hr = IWbemClassObject_Get( obj, L"Caption", 0, &var, NULL, NULL );
++        ok( hr == S_OK, "got %#lx\n", hr );
++        ok( V_VT(&var) == VT_BSTR, "got %#x\n", V_VT(&var) );
++        VariantClear( &var );
++        IWbemClassObject_Release( obj );
++    }
++
++    CoUninitialize();
++    return 0;
++}
++
++static void test_marshal(void)
++{
++    static const IID *iids[] = { &IID_IWbemServices, &IID_IEnumWbemClassObject };
++    struct marshal_params params = {0};
++    IEnumWbemClassObject *iter;
++    IWbemServices *services;
++    IWbemLocator *locator;
++    IWbemClassObject *obj;
++    BSTR path, wql, query;
++    unsigned int i;
++    HANDLE thread;
++    CLSID clsid;
++    DWORD res;
++    ULONG count;
++    HRESULT hr;
++
++    /* .NET marshals these with CoGetStandardMarshal(), without asking the object */
++    for (i = 0; i < ARRAY_SIZE( iids ); i++)
++    {
++        hr = CoGetPSClsid( iids[i], &clsid );
++        ok( hr == S_OK, "%u: got %#lx\n", i, hr );
++    }
++
++    hr = CoCreateInstance( &CLSID_WbemLocator, NULL, CLSCTX_INPROC_SERVER, &IID_IWbemLocator, (void **)&locator );
++    ok( hr == S_OK, "got %#lx\n", hr );
++    path = SysAllocString( L"ROOT\\CIMV2" );
++    hr = IWbemLocator_ConnectServer( locator, path, NULL, NULL, NULL, 0, NULL, NULL, &services );
++    ok( hr == S_OK, "got %#lx\n", hr );
++    SysFreeString( path );
++    IWbemLocator_Release( locator );
++    hr = CoSetProxyBlanket( (IUnknown *)services, RPC_C_AUTHN_WINNT, RPC_C_AUTHZ_NONE, NULL, RPC_C_AUTHN_LEVEL_CALL,
++                            RPC_C_IMP_LEVEL_IMPERSONATE, NULL, EOAC_NONE );
++    ok( hr == S_OK, "got %#lx\n", hr );
++
++    wql = SysAllocString( L"wql" );
++    query = SysAllocString( L"SELECT * FROM Win32_OperatingSystem" );
++    hr = IWbemServices_ExecQuery( services, wql, query, 0, NULL, &iter );
++    ok( hr == S_OK, "got %#lx\n", hr );
++    SysFreeString( query );
++    SysFreeString( wql );
++    hr = IEnumWbemClassObject_Next( iter, 10000, 1, &obj, &count );
++    ok( hr == S_OK, "got %#lx\n", hr );
++
++    hr = CoMarshalInterThreadInterfaceInStream( &IID_IWbemServices, (IUnknown *)services, &params.services );
++    ok( hr == S_OK, "got %#lx\n", hr );
++    if (hr == S_OK)
++        hr = CoMarshalInterThreadInterfaceInStream( &IID_IEnumWbemClassObject, (IUnknown *)iter, &params.iter );
++    ok( hr == S_OK, "got %#lx\n", hr );
++    if (hr == S_OK)
++        hr = CoMarshalInterThreadInterfaceInStream( &IID_IWbemClassObject, (IUnknown *)obj, &params.obj );
++    ok( hr == S_OK, "got %#lx\n", hr );
++
++    if (hr == S_OK)
++    {
++        thread = CreateThread( NULL, 0, marshal_thread, &params, 0, NULL );
++        ok( thread != NULL, "got %lu\n", GetLastError() );
++        /* calls into this apartment need its messages */
++        do
++        {
++            MSG msg;
++            while (PeekMessageW( &msg, NULL, 0, 0, PM_REMOVE )) DispatchMessageW( &msg );
++            res = MsgWaitForMultipleObjects( 1, &thread, FALSE, 30000, QS_ALLINPUT );
++        } while (res == WAIT_OBJECT_0 + 1);
++        ok( res == WAIT_OBJECT_0, "got %#lx\n", res );
++        CloseHandle( thread );
++    }
++
++    IWbemClassObject_Release( obj );
++    IEnumWbemClassObject_Release( iter );
++    IWbemServices_Release( services );
++}
++
+ START_TEST(services)
+ {
+     CoInitialize( NULL );
+@@ -292,5 +428,6 @@
+     test_IWbemLocator();
+     test_IWbemContext();
+     test_namespaces();
++    test_marshal();
+     CoUninitialize();
+ }
+--- /dev/null
++++ b/dlls/wbemprox/wbemprox_wbemcli.idl
+@@ -0,0 +1,28 @@
++/*
++ * COM proxies for wbemprox
++ *
++ * This library is free software; you can redistribute it and/or
++ * modify it under the terms of the GNU Lesser General Public
++ * License as published by the Free Software Foundation; either
++ * version 2.1 of the License, or (at your option) any later version.
++ *
++ * This library is distributed in the hope that it will be useful,
++ * but WITHOUT ANY WARRANTY; without even the implied warranty of
++ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
++ * Lesser General Public License for more details.
++ *
++ * You should have received a copy of the GNU Lesser General Public
++ * License along with this library; if not, write to the Free Software
++ * Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA 02110-1301, USA
++ */
++
++#pragma makedep proxy
++#pragma makedep register
++
++#include "wbemcli.idl"
++
++[
++    threading(both),
++    uuid(7c857801-7381-11cf-884d-00aa004b2e24)  /* IWbemObjectSink */
++]
++coclass PSFactoryBuffer { interface IPSFactoryBuffer; }
+--- a/include/wbemcli.idl
++++ b/include/wbemcli.idl
+@@ -393,8 +393,8 @@
+         [in] const BSTR strNamespace,
+         [in] long lFlags,
+         [in] IWbemContext *pCtx,
+-        [out] IWbemServices **ppWorkingNamespace,
+-        [out] IWbemCallResult **ppResult);
++        [in, out, unique] IWbemServices **ppWorkingNamespace,
++        [in, out, unique] IWbemCallResult **ppResult);
+ 
+     HRESULT CancelAsyncCall(
+         [in] IWbemObjectSink *pSink);
+@@ -407,8 +407,8 @@
+         [in] const BSTR strObjectPath,
+         [in] long lFlags,
+         [in] IWbemContext *pCtx,
+-        [out] IWbemClassObject **ppObject,
+-        [out] IWbemCallResult **ppCallResult);
++        [in, out, unique] IWbemClassObject **ppObject,
++        [in, out, unique] IWbemCallResult **ppCallResult);
+ 
+     HRESULT GetObjectAsync(
+         [in] const BSTR strObjectPath,
+@@ -420,7 +420,7 @@
+         [in] IWbemClassObject *pObject,
+         [in] long lFlags,
+         [in] IWbemContext *pCtx,
+-        [out] IWbemCallResult **ppCallResult);
++        [in, out, unique] IWbemCallResult **ppCallResult);
+ 
+     HRESULT PutClassAsync(
+         [in] IWbemClassObject *pObject,
+@@ -432,7 +432,7 @@
+         [in] const BSTR strClass,
+         [in] long lFlags,
+         [in] IWbemContext *pCtx,
+-        [out] IWbemCallResult **ppCallResult);
++        [in, out, unique] IWbemCallResult **ppCallResult);
+ 
+     HRESULT DeleteClassAsync(
+         [in] const BSTR strClass,
+@@ -456,7 +456,7 @@
+         [in] IWbemClassObject *pInst,
+         [in] long lFlags,
+         [in] IWbemContext *pCtx,
+-        [out] IWbemCallResult **ppCallResult);
++        [in, out, unique] IWbemCallResult **ppCallResult);
+ 
+     HRESULT PutInstanceAsync(
+         [in] IWbemClassObject *pInst,
+@@ -468,7 +468,7 @@
+         [in] const BSTR strObjectPath,
+         [in] long lFlags,
+         [in] IWbemContext *pCtx,
+-        [out] IWbemCallResult **ppCallResult);
++        [in, out, unique] IWbemCallResult **ppCallResult);
+ 
+     HRESULT DeleteInstanceAsync(
+         [in] const BSTR strObjectPath,
+@@ -522,8 +522,8 @@
+         [in] long lFlags,
+         [in] IWbemContext *pCtx,
+         [in] IWbemClassObject *pInParams,
+-        [out] IWbemClassObject **ppOutParams,
+-        [out] IWbemCallResult **ppCallResult);
++        [in, out, unique] IWbemClassObject **ppOutParams,
++        [in, out, unique] IWbemCallResult **ppCallResult);
+ 
+     HRESULT ExecMethodAsync(
+         [in] const BSTR strObjectPath,
