@@ -1,6 +1,6 @@
 # A window whose owner is never shown
 
-Status: **trial**, waits for review and for L4 in AutoCAD. Not in patches/series. In step13. Answers N1, R103 of the [review of step10](../../../docs/compatibility/review-step10.md).
+Status: **trial**, right in AutoCAD, waits for review. Not in patches/series. In step13. Answers N1, R103 of the [review of step10](../../../docs/compatibility/review-step10.md).
 
 In plain words: some menus open from a tiny window of 1x1 that lies at the button. That window belongs to another one that is never shown, so Wine didn't know where it belongs, and the compositor put it in the middle of the screen.
 
@@ -30,7 +30,7 @@ Not changed, as the review asked: the rule for activated windows without an owne
 | L0 | the series of step13 applies to Wine 11.23 with --fuzz=0, the changed DLL builds here |
 | L2 | dialog-owner 13 of 13, on-screen 9 of 9, edge-drag 8 of 8, owner-circle 5 of 5, owner-stress with 4 threads without an error, x86_64. The tests of Wine weren't run |
 | L3 | [popup-place](../../../docs/wine-repro/winewayland-popup-place/README.md) p, q and r, x86_64 and i686, and the WPF program: right, before all wrong or not shown. a to o as before |
-| L4 | not run |
+| L4 | **AutoCAD 2027 on step14, 2026-12-30, KDE, AMD:** the windows appear where they belong, as the maintainer says. Inventor 2027 on step14, DirectX 12: nothing new |
 
 <!-- winum-test: l3-only: the Wayland driver has no counterpart on Windows -->
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# One smoke test of Inventor 2027 or AutoCAD 2027 with a trial build, on a copy of the prefix. AI-assisted (Claude), LGPL-2.1-or-later.
+# One smoke test of Inventor 2027 or AutoCAD 2027 with a trial build, on a copy of the prefix or in it. AI-assisted (Claude), LGPL-2.1-or-later.
 #
 #   l4.sh WORK_DIRECTORY BUILD DRIVER WEBVIEW
 #
@@ -43,6 +43,10 @@
 # The first run of a build copies the prefix to ~/winum-l4/BUILD (AutoCAD:
 # ~/winum-l4/autocad-BUILD). The original is only read. D: is the empty folder ~/winum-l4/data, not your own files.
 #
+# L4_IN_PLACE=1 makes no copy: it starts the program in L4_SOURCE_PREFIX itself, with its own D:. The registry files are
+# copied to ~/winum-l4/registry-backups first, and the settings that this script makes are put back when the program is closed.
+# What the program and the project's launcher write stays. L4_SOURCE_PREFIX has to be given.
+#
 # L4_PRODUCT=autocad starts AutoCAD. L4_SOURCE_PREFIX has to be its prefix then.
 # FRAME_WORK_RECT=left,top,right,bottom: the screen without the panel. acad and
 # acad-edit need it, because they do not ask the compositor for it. The others
@@ -57,7 +61,7 @@
 # project makes for X11, to see the empty Home page again.
 set -euo pipefail
 umask 077
-usage() { sed -n '4,50p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
+usage() { sed -n '4,/^set -euo/{/^#/p}' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
 [[ $# == 4 ]] || usage
 root=$(realpath "$1") build=$2 driver=$3 webview=$4
 [[ $driver == x11 || $driver == wayland ]] || usage
@@ -75,8 +79,11 @@ source_prefix=${L4_SOURCE_PREFIX:-$HOME/.wine-$product$year}
 project=${L4_PROJECT:-$HOME/inventor-on-linux}
 base=${L4_DIRECTORY:-$HOME/winum-l4}
 trace=${L4_TRACE:-}
+in_place=${L4_IN_PLACE:-}
 here=$(dirname "$(realpath "$0")")
 die() { echo "STOP: $*" >&2; exit 1; }
+[[ -z $in_place || $in_place == 1 ]] || die "L4_IN_PLACE has to be 1 or not set."
+if [[ -n $in_place && -z ${L4_SOURCE_PREFIX:-} ]]; then die "L4_IN_PLACE needs L4_SOURCE_PREFIX."; fi
 if [[ $trace == time ]] && ! command -v gcc >/dev/null; then die "L4_TRACE=time needs gcc: sudo pacman -S gcc"; fi
 
 case $build in
@@ -180,6 +187,17 @@ if [[ ! -f $wine_dir/ready ]]; then
 fi
 wine_bin="$wine_dir/$name/bin"
 
+if [[ -n $in_place ]]; then
+    prefix=$source_prefix copy=in-place-$copy
+    # The launcher sets the drives up. It gets the D: that the prefix has. Without one, or with a Z:, it leaves drives and folders alone.
+    data=$(realpath -e "$prefix/dosdevices/d:" 2>/dev/null || true) sandbox=1
+    if [[ -z $data || ! -d $data || -L $prefix/dosdevices/z: ]]; then data='' sandbox=0; fi
+    backup="$base/registry-backups/$(basename "$prefix")-$(date +%Y%m%d-%H%M%S)"
+    mkdir -p "$backup"
+    cp -a "$prefix"/{system,user,userdef}.reg "$backup/"
+    echo "No copy, this is the prefix itself: $prefix"
+    echo "Registry files saved in $backup"
+else
 # The copy of the prefix
 prefix="$base/$copy$build/prefix"
 if [[ ! -f $base/$copy$build/ready ]]; then
@@ -207,13 +225,53 @@ if [[ ! -f $base/$copy$build/ready ]]; then
     done < <(find "$prefix" -type l -lname '/*' -print0)
     touch "$base/$copy$build/ready"
 fi
+    data="$base/data" sandbox=
+fi
 mkdir -p "$base/data"
 
 # No Wine setting of the calling shell may lead to the original prefix.
 while read -r variable; do unset "$variable"; done < <(compgen -e | grep -E '^(INV_|WINE|DXVK_|VKD3D_|_INV_)' || true)
 export WINEPREFIX="$prefix" PATH="$wine_bin:$PATH"
-[[ $(realpath "$WINEPREFIX") != $(realpath "$source_prefix") ]] || die "the copy is the original."
-trap 'wineserver -k 2>/dev/null || true' EXIT
+[[ -n $in_place || $(realpath "$WINEPREFIX") != "$source_prefix" ]] || die "the copy is the original."
+
+# For L4_IN_PLACE: each setting as it was, to put it back at the end
+settings=('HKCU\Software\Wine\Drivers|Graphics' 'HKCU\Control Panel\Desktop\WindowMetrics|BorderWidth' 'HKCU\Control Panel\Desktop\WindowMetrics|PaddedBorderWidth'
+    'HKCU\Software\Wine\Debug|RelayInclude')
+if [[ $product == inventor ]]; then
+    settings+=('HKLM\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments|Inventor.exe' 'HKCU\Software\Wine\AppDefaults\Inventor.exe\X11 Driver|UseEGL')
+else
+    settings+=('HKCU\Software\Wine\AppDefaults\msedgewebview2.exe\X11 Driver|EmulateModeset')
+fi
+saved=()
+quiet() { WINEDEBUG=-all WINEDLLOVERRIDES='winemenubuilder.exe=d' wine "$@" 2>/dev/null; }
+remember() {
+    local setting line
+    for setting in "${settings[@]}"; do
+        line=$(quiet reg query "${setting%|*}" /v "${setting#*|}" | tr -d '\r' | grep -aE '^ +.* REG_[A-Z_]+ ' | head -1 || true)
+        if [[ -z $line ]]; then saved+=('')
+        elif [[ $line =~ [[:space:]](REG_[A-Z_]+)[[:space:]]+(.*)$ ]]; then saved+=("${BASH_REMATCH[1]}|${BASH_REMATCH[2]}"); fi
+    done
+    [[ ${#saved[@]} == "${#settings[@]}" ]] || die "the settings of the prefix can't be read."
+}
+finish() {
+    local i setting failed=0
+    trap - EXIT
+    wineserver -k 2>/dev/null || true
+    if [[ ${#saved[@]} -gt 0 ]]; then
+        wineserver -w || true
+        for i in "${!settings[@]}"; do
+            setting=${settings[i]}
+            if [[ -n ${saved[i]} ]]; then quiet reg add "${setting%|*}" /v "${setting#*|}" /t "${saved[i]%%|*}" /d "${saved[i]#*|}" /f >/dev/null || failed=1
+            elif quiet reg query "${setting%|*}" /v "${setting#*|}" >/dev/null; then quiet reg delete "${setting%|*}" /v "${setting#*|}" /f >/dev/null || failed=1; fi
+        done
+        wineserver -k 2>/dev/null || true
+        wineserver -w || true
+        if [[ $failed == 0 ]]; then echo "The settings of the prefix are as before: driver=$(sed -n '/^\[Software\\\\Wine\\\\Drivers\]/,/^$/s/^"Graphics"="\(.*\)"/\1/p' "$WINEPREFIX/user.reg")"
+        else echo "WARNING: not all settings of the prefix could be put back. They are in $backup" >&2; fi
+    fi
+}
+trap finish EXIT
+if [[ -n $in_place ]]; then remember; fi
 arguments='--no-sandbox --enable-unsafe-swiftshader --use-angle=swiftshader --disable-gpu'
 if [[ $webview == gl ]]; then arguments='--no-sandbox --ignore-gpu-blocklist --use-angle=gl'; fi
 egl=N
@@ -253,8 +311,9 @@ if [[ $trace == home ]]; then arguments+=' --enable-logging --log-file=C:\l4-web
 
 logs="$base/logs/$copy$build-$driver-$webview-$(date +%Y%m%d-%H%M%S)"
 mkdir -p "$logs"
-export INV_PREFIX="$prefix" INV_YEAR=$year INV_WINE=system INV_DATA_DIR="$base/data" INV_LOGDIR="$logs"
-export WINEDLLOVERRIDES='winemenubuilder.exe=d'  # no menu entries for the copy
+export INV_PREFIX="$prefix" INV_YEAR=$year INV_WINE=system INV_DATA_DIR="$data" INV_LOGDIR="$logs"
+if [[ -n $sandbox ]]; then export INV_SANDBOX=$sandbox; fi
+export WINEDLLOVERRIDES='winemenubuilder.exe=d'  # no menu entries for the test
 unset WINUM_WORK_RECT WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS
 if [[ -n $work_rect ]]; then export WINUM_WORK_RECT=$work_rect; fi
 if [[ $product == autocad ]]; then
@@ -293,7 +352,7 @@ released() {
 }
 count() { grep -acE "$1" "$log" || true; }
 {
-    echo "l4 product=$product build=$build driver=$driver webview=$webview launcher_exit=$rc seconds=$(($(date +%s) - start))"
+    echo "l4 product=$product${in_place:+ in_place=1} build=$build driver=$driver webview=$webview launcher_exit=$rc seconds=$(($(date +%s) - start))"
     echo "${product}_exit=$(sed -nE 's/.*(Inventor|acad) exited \(code ([0-9]+)\).*/\2/p' "$logs/launcher.txt" | tail -1)"
     if [[ $product == inventor ]]; then echo "home arguments kept=$(grep -acF -- "$(printf '%s' "$arguments" | sed 's/\\/\\\\/g')" "$prefix/system.reg" || true)"
     echo "egl=$(sed -n '/^\[Software\\\\Wine\\\\AppDefaults\\\\Inventor.exe\\\\X11 Driver\]/,/^$/s/^"UseEGL"="\(.*\)"/\1/p' "$prefix/user.reg")"; fi

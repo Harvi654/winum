@@ -5,7 +5,7 @@
 The thirteenth independent review (Codex, read only, e9dad77) has twenty-one findings, R93 to R113. It keeps all eleven patches of step6 to step10, approves win32u-narrow-shape as a candidate for further validation, and approves nothing for patches/series. It recommends step10 as the build to go on with, not yet as the last stable one for Wine 11.23. The answers are of 2026-12-29.
 
 **Measured** = a test shows it. **With help** = a wait or a failure was built into the test build at the place in question, the same in both builds. **Source** = read, not made to happen. **Hypothesis** = neither.
-"Here" is KWin 5.27.11 in Xvfb without a graphics card, x86_64. **step12 to step14 haven't run in a CAD program yet, step11 has.**
+"Here" is KWin 5.27.11 in Xvfb without a graphics card, x86_64. step11 and step14 have run in Inventor and AutoCAD, step12 and step13 not by themselves.
 
 ## Builds
 
@@ -95,6 +95,21 @@ Reported before and again for step11, both DirectX versions. In the trace the st
 
 R110: Inventor gives the size, 5x3 and then 5x872, with each picture. So N3, a picture without a size, has nothing to do with this edge.
 
+## step14 in the programs, 2026-12-30
+
+KDE, AMD, WebView2 with OpenGL.
+
+| | Inventor 2027, DirectX 12 | AutoCAD 2027 |
+| --- | --- | --- |
+| Time | 363 s | 244 s |
+| Images of other processes | 776, all given back | 677, all given back |
+| Warnings of the core | 0 | 0 |
+| Exit code | 0 | **96** **[?]** |
+| The maintainer | the panel can be made larger as it should, nothing new found | the windows appear where they belong, and the command line can be made larger better than before. All fine |
+
+- Saving, opening again and restarting were asked for and aren't named in the answer. So this isn't the full L4.
+- **AutoCAD's exit code 96** was there on step7 too, and 0 on step10 and step11-trace. Nothing was seen of it. The reason isn't known.
+
 ## L4, R108
 
 What was run, and what wasn't written down:
@@ -115,7 +130,7 @@ For the last 11.23 build, for each program and each of its graphics setups: star
 1. **Done:** Inventor on step11, DirectX 11 and 12. The edge can be taken along its whole length. It still follows slowly, see below.
 2. **Done:** the traces of AutoCAD and Inventor on step11-trace, and Windows 11.
 3. Windows 10, run-quick.bat.
-4. Both programs on step14.
+4. **Done, a first run:** both programs on step14, 2026-12-30. See below. Inventor with Nastran is next, in its own prefix.
 5. Review of the corrections in step12 to step14, then both programs in full, then the reference for 11.23.
 
 After that: N3, the white flash, the first click in Inventor, NVIDIA and Hyprland with krokosik, tidying up, Wine 12.0, SOLIDWORKS.

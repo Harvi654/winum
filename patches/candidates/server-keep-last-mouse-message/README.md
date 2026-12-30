@@ -24,7 +24,7 @@ A message that was given to a thread has a unique_id. Nothing is merged into it 
 | L1 | **not reached.** [Windows 11](../../../docs/wine-repro/server-last-mousemove/README.md): the last move came in 1000 of 1000 rounds, 64 and 32 bit. Turns of the wheel: 2 and 17 of 1000 were lost there as well. Windows 10 is open, a test in Wine's test suite isn't written |
 | L2 | step12 with this wineserver: on-screen 9 of 9, dialog-owner 13 of 13, cursor-clip 24 of 24, x86_64. **The tests of user32 weren't run**, they are needed |
 | L3 | last-move, two moves right after each other: 22 of 30 rounds lost the last one, with the patch 0 of 5000, x86_64 and i686. Two turns of the wheel: 16 of 25 lost one, with the patch 0 of 2000, x86_64 |
-| L4 | not run |
+| L4 | in step14 for Inventor 2027 (DirectX 12) and AutoCAD 2027, 2026-12-30: nothing new was found. No fault of a program was known that it corrects |
 
 ## Open
 

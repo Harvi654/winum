@@ -1,6 +1,6 @@
 # The pointer outside of the window while a button is held
 
-Status: **trial**, waits for review and for L4 in Inventor. Not in patches/series. In step14.
+Status: **trial**, right in Inventor, waits for review. Not in patches/series. In step14.
 
 In plain words: when something is dragged, Wine told the program that the mouse never leaves the window where the drag began. The edge of Inventor's model tree is a window 5 points wide, so the program never heard of more than 4 points at a time.
 
@@ -30,7 +30,7 @@ Bring it inside only while no button is held. The server keeps the position on t
 | L0 | the changed DLL builds here |
 | L2 | cursor-clip 24 of 24, dialog-owner 13 of 13, on-screen 9 of 9, edge-drag 8 of 8 and 4 of 4, owner-circle 5 of 5, menu-stress 109 rounds, x86_64. The tests of Wine weren't run |
 | L3 | [splitter](../../../docs/wine-repro/winewayland-splitter/README.md) modes 6 and 7 on Weston: 360 and 320 without, 450 with the patch, as asked. x86_64 and i686. [drag-out](../../../docs/wine-repro/winewayland-drag-outside/README.md): all positions right |
-| L4 | not run |
+| L4 | **Inventor 2027 on step14, 2026-12-30, DirectX 12, KDE, AMD:** the edge of the tree is right, nothing new was found. DirectX 11 not run. **AutoCAD 2027:** the command line can be made larger upward and to the sides better than before, a fault that hadn't been reported. The maintainer thinks it is this correction **[?]**, it wasn't run without it |
 
 <!-- winum-test: l3-only: the Wayland driver has no counterpart on Windows -->
 
