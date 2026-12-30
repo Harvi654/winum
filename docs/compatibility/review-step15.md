@@ -40,6 +40,8 @@ step15 with version 2 of six patches and four new ones, and **without** server-k
 
 ## Tests of step16
 
+After winewayland-owner-root-circle these were run again: dialog-owner, on-screen, owner-circle, owner-stress, splitter, edge-drag, popup-place, all-stress. The others are from the build here just before it.
+
 The changed DLLs and the server built here from the same sources as the build. The assembled series was compared with them, file by file.
 
 | | |
@@ -48,7 +50,9 @@ The changed DLLs and the server built here from the same sources as the build. T
 | ulw-failed, ulw-threads | see above, x86_64 and i686 |
 | popup-place | p to z right in KWin (x86_64) and Weston (i686), a to m as before |
 | layered-parts | 54 of 54 measured |
-| dialog-owner, on-screen, owner-circle | 13 of 13, 9 of 9, 5 of 5 (i686) |
+| dialog-owner | 13 of 13 in Weston, x86_64 and i686. In KWin one case can't be judged, on step15 as well: the main window is already above |
+| on-screen, owner-circle | 9 of 9, 5 of 5 (x86_64 and i686) |
+| child-owner | 5 of 5, KWin (x86_64) and Weston (i686) |
 | edge-drag, drag-release, drag-out, splitter | 8 of 8 (x86_64 and i686), 4 of 4, right, 8 of 8 |
 | cursor-clip | 24 of 24 |
 | owner-stress, lock-stress | no error of the protocol with 1 and 4 threads, no hang and no failed call |
@@ -60,7 +64,19 @@ present-failed and present-race need a build with a test patch and weren't run. 
 
 x86_64, Wayland driver, KWin 5.27.11, llvmpipe, step16 against Wine 11.23 without patches, the same test programs. Failures:
 
-They run now, the numbers follow. `user32_test win` ends: 15 failures, 17 on Wine 11.23.
+| | step16 | Wine 11.23 |
+| --- | --- | --- |
+| user32: class, clipboard, cursoricon, dce, dialog, menu, monitor, scroll, uitools, winstation | 0 | 0 |
+| user32 win | 15, **no end before winewayland-owner-root-circle** | 17 |
+| user32 msg | 47 | 47, the same lines but one: the last message of a sequence that is too long |
+| user32 input, three runs | 87, 100, 92 | 99, 120, 117 |
+| user32 mousemove | 8 | 8 |
+| user32 sysparams | 10 | 129, most are our own test for the padded border |
+| win32u win32u | 8 | 8, the same |
+| win32u d3dkmt | 0 | 44, our own tests for fences and mutexes |
+| opengl32 opengl | 2 | 13 |
+
+2026-12-30, one run each, except input. Its failures change from run to run on both, and lines 4612 and 4616 fail only on step16, in all three runs. There a small popup is shown while the test moves the mouse by itself to 50,50. The right window gets the click, but at 24,34, where the pointer of the compositor is. Wine 11.23 has the same 24,34 in many other lines of this test. So it looks like the compositor telling where the pointer is when a window appears below it, not like another window being hit **[?]**. Not traced. The numbers for input are the exit codes, which count the parts in other processes too. No other unit has a line that fails only on step16, apart from the one of msg. The server has no tests of its own, these go through it.
 
 ## Open
 
