@@ -25,11 +25,11 @@ Also done: the numbers of the cursors are compared without a signed overflow, [w
 
 ## Found on the way
 
-- **The program hangs with one processor busy if a window is owned by its own child.** **Measured** with Wine's own test of user32, which never ends on step10 and step15 and does on Wine 11.23. It came with our winewayland-nearest-visible-owner. [winewayland-owner-root-circle](../../patches/candidates/winewayland-owner-root-circle/README.md), in step16. No CAD program is known to do it. This is what Wine's own tests are for, and we had put them off since step1.
+- **The program hangs with one processor busy if a window is owned by its own child.** **Measured** with Wine's own test of user32, which never ends on step10 and step15 and does on Wine 11.23. It came with our winewayland-nearest-visible-owner. [winewayland-owner-root-circle](../../patches/candidates/winewayland-owner-root-circle/README.md), in step16. Windows 11 hangs with it too, **measured,** so no program can depend on it. This is what Wine's own tests are for, and we had put them off since step1.
 - **The program hangs if two threads change the surface of one layered window.** **Measured,** and in Wine 11.23 without our patches as well: a crash with the lock of the list of surfaces held. [win32u-surface-list-order](../../patches/candidates/win32u-surface-list-order/README.md), in step16. No CAD program is known to do it.
 - **The window below goes with its thread, and the small one on it is gone too.** Measured, in winewayland-hidden-owner-v2.
 - **No 24-bit format for a swapchain:** the number after the last one was used. Source, [win32u-swapchain-no-format](../../patches/candidates/win32u-swapchain-no-format/README.md).
-- **The package for Windows 10 didn't end** because our test counted calls of Sleep(1) as milliseconds. [The new one](../wine-repro/windows-measure-quick-2026-12-30/README.md) looks at the clock. Its first version had child-owner in it, which doesn't end on Windows 11 either.
+- **The package for Windows 10 didn't end** because our test counted calls of Sleep(1) as milliseconds. [The new one](../wine-repro/windows-measure-quick-2026-12-30/README.md) looks at the clock. Don't use its first version, run 52842760438: child-owner in it hangs Windows 11 as a whole.
 - dialog-owner.py called its first case wrong if the pointer covered some points of the dialog. The same on step15 and step16, corrected in the test.
 
 ## step16

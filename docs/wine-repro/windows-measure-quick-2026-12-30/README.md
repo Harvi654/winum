@@ -6,7 +6,7 @@ It replaces `run-quick.bat` of layered-parts. That one didn't come to an end on 
 
 Now each program looks at the clock, and has a second thread that ends it with a line that begins with INVALID. Everything together takes at most 20 minutes, on a fast machine about 4.
 
-**The first package, run 52842760438, had child-owner as well, and that one didn't end on Windows 11**, 2026-12-30: still there after about 5 minutes, although its second thread should end it after 30 seconds. It is taken out, see [its page](../winewayland-dialog-owner/README.md).
+**Don't use the first package, run 52842760438.** It had child-owner as well, and that one hangs Windows 11 as a whole. It is taken out, see [its page](../winewayland-dialog-owner/README.md).
 
 | Program | Question |
 | --- | --- |

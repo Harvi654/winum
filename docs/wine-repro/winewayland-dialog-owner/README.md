@@ -78,8 +78,8 @@ The owner of a window is a child that lies in the window itself, or in one that 
 | --- | --- |
 | step15, case 5, and step16 before the patch, case 1 | **hangs** |
 | [winewayland-owner-root-circle](../../../patches/candidates/winewayland-owner-root-circle/README.md), step16 | all five end |
-| Windows 11, all cases, x86_64 | **doesn't end.** Seen by the maintainer on 2026-12-30, still there after about 5 minutes. The second thread, which calls TerminateProcess() after 30 seconds, didn't end it either. Which case it was isn't known yet |
+| Windows 11 (10.0.26300.10251), x86_64, 2026-12-30 | **case 1 hangs, and the whole machine with it.** The owner is accepted, error 0. Then the window is moved and shown, and that never ends. The second thread wrote its line after 30 seconds, but the process wasn't ended. The virtual machine had to be switched off. The other cases weren't reached |
 
-**Don't run it on Windows** unless the machine can be started again. **Hypothesis:** Windows goes around in the same circle, in a place where a process can't be ended. Then no program can rely on such owners
+**Don't run it on Windows.** **Hypothesis:** Windows goes around in the same circle, in a place where a process can't be ended. **What follows from the measurement:** no program that works on Windows does this with a window that it shows, so there is no behaviour to copy. Wine only has to survive it
 
 KWin 5.27.11, x86_64. Wine's own `user32_test win` finds it as well.
