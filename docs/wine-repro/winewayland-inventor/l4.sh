@@ -34,6 +34,7 @@
 #          step12     step11 with seven corrections after the review of step10: three hangs or crashes, cursor, buttons, owners, failed images
 #          step13     step12, the menus of AutoCAD's status bar are at their place, and the last move of the mouse isn't lost
 #          step14     step13, and the edge of Inventor's model tree stays with the mouse
+#          step15     step14, and the same pixel format whichever way a program asks, for GPU ray tracing in Inventor
 #          acad       the reference of AutoCAD, 9b6b87c
 #          acad-edit  the same with the two patches for EDIT, 8190ece
 # DRIVER   x11 | wayland
@@ -120,6 +121,8 @@ case $build in
         expect="trial-variant: $build" ;;
     step14) run=52644386657 revision=a7605abbf5b203bb21230b8ae05f3bf1245f6b36 workflow=test-pr14-comparison.yml artifact=step14
         expect='trial-variant: step14' ;;
+    step15) run=52809237505 revision=63c7575cb5b2b9436002a8497453e7afbf9bc0df workflow=test-pr14-comparison.yml artifact=step15
+        expect='trial-variant: step15' ;;
     step13) run=52641056112 revision=92fb9e9cf2c7d53fe9c02e48d95cdf919ab9638e workflow=test-pr14-comparison.yml artifact=step13
         expect='trial-variant: step13' ;;
     step12) run=52565937770 revision=7949d8b50ace0e02d8474fa11ce21ae3e34a52aa workflow=test-pr14-comparison.yml artifact=step12
