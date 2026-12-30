@@ -1,5 +1,7 @@
 # A window whose owner is never shown
 
+**Replaced on 2026-12-30 by [winewayland-hidden-owner-v2](../winewayland-hidden-owner-v2/README.md).** This one stays as it was reviewed.
+
 Status: **trial**, right in AutoCAD, waits for review. Not in patches/series. In step13. Answers N1, R103 of the [review of step10](../../../docs/compatibility/review-step10.md).
 
 In plain words: some menus open from a tiny window of 1x1 that lies at the button. That window belongs to another one that is never shown, so Wine didn't know where it belongs, and the compositor put it in the middle of the screen.

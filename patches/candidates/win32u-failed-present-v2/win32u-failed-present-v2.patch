@@ -1,0 +1,92 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] win32u: Don't show a surface whose image failed.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted upstream.
+After winewayland-client-clip-v2 and the core. The order in Wine 11.23 is the same.
+
+win32u_vkQueuePresentKHR() told the driver that a surface was presented before it looked at the result. The driver then shows this
+surface and hides the others of the window. If the image had failed, the last picture of another surface was gone and nothing was seen.
+
+Look at the result first. The size is still compared for each image that was taken.
+
+v2, 2026-12-30, R115: the host is always asked for the result of each swapchain. Without pResults of the application the result of the
+whole call was used for all of them. It is an error if one has failed, so the good image of another window wasn't shown. It could also be
+changed in the loop by the window before.
+
+---
+diff --git a/dlls/win32u/vulkan.c b/dlls/win32u/vulkan.c
+index ba5af64..37658b2 100644
+--- a/dlls/win32u/vulkan.c
++++ b/dlls/win32u/vulkan.c
+@@ -2027,15 +2027,16 @@ static VkResult win32u_vkQueuePresentKHR( VkQueue client_queue, const VkPresentI
+     VkPresentInfoKHR *present_info = (VkPresentInfoKHR *)client_present_info; /* cast away const, it has been copied in the thunks */
+     struct vulkan_queue *queue = vulkan_queue_from_handle( client_queue );
+     VkSwapchainKHR swapchains_buffer[16], *swapchains = swapchains_buffer;
++    VkResult results_buffer[16], *results = results_buffer, *client_results, host_res, res;
+     struct vulkan_device *device = queue->device;
+     const VkSwapchainKHR *client_swapchains;
+-    VkResult res;
+ 
+     TRACE( "queue %p, present_info %p\n", queue, present_info );
+ 
+     if (present_info->swapchainCount > ARRAY_SIZE(swapchains_buffer) &&
+-        !(swapchains = malloc( present_info->swapchainCount * sizeof(*swapchains) )))
++        !(swapchains = malloc( present_info->swapchainCount * (sizeof(*swapchains) + sizeof(*results)) )))
+         return VK_ERROR_OUT_OF_HOST_MEMORY;
++    if (swapchains != swapchains_buffer) results = (VkResult *)(swapchains + present_info->swapchainCount);
+ 
+     for (uint32_t i = 0; i < present_info->waitSemaphoreCount; i++)
+     {
+@@ -2053,6 +2054,11 @@ static VkResult win32u_vkQueuePresentKHR( VkQueue client_queue, const VkPresentI
+     client_swapchains = present_info->pSwapchains;
+     present_info->pSwapchains = swapchains;
+ 
++    /* The result of each swapchain is needed, also if the application doesn't ask for it. */
++    client_results = present_info->pResults;
++    present_info->pResults = results;
++    for (uint32_t i = 0; i < present_info->swapchainCount; i++) results[i] = VK_RESULT_MAX_ENUM;
++
+     for (uint32_t i = 0; i < present_info->swapchainCount; i++)
+     {
+         struct swapchain *swapchain = swapchain_from_handle( client_swapchains[i] );
+@@ -2061,23 +2067,27 @@ static VkResult win32u_vkQueuePresentKHR( VkQueue client_queue, const VkPresentI
+         client_surface_begin_present( surface->client, &swapchain->host_size );
+     }
+ 
+-    res = device->p_vkQueuePresentKHR( queue->host.queue, present_info );
++    res = host_res = device->p_vkQueuePresentKHR( queue->host.queue, present_info );
+ 
+     for (uint32_t i = 0; i < present_info->swapchainCount; i++)
+     {
+         struct swapchain *swapchain = swapchain_from_handle( client_swapchains[i] );
+-        VkResult swapchain_res = present_info->pResults ? present_info->pResults[i] : res;
++        /* the host doesn't have to set it if the whole call fails, and res may be changed for another swapchain below */
++        VkResult swapchain_res = results[i] != VK_RESULT_MAX_ENUM ? results[i] : host_res;
+         struct surface *surface = swapchain->surface;
+         RECT client_rect;
+ 
++        if (client_results) client_results[i] = swapchain_res;
+         client_surface_end_present( surface->client, swapchain_res >= VK_SUCCESS ? &swapchain->host_size : NULL );
+-        client_surface_present( surface->client );
+ 
++        /* without an image it must not take the place of the surface that is shown */
+         if (swapchain_res < VK_SUCCESS) continue;
++        client_surface_present( surface->client );
++
+         if (!get_surface_rect( surface->hwnd, &client_rect, FALSE ))
+         {
+             WARN( "Swapchain window %p is invalid, returning VK_ERROR_OUT_OF_DATE_KHR\n", surface->hwnd );
+-            if (present_info->pResults) present_info->pResults[i] = VK_ERROR_OUT_OF_DATE_KHR;
++            if (client_results) client_results[i] = VK_ERROR_OUT_OF_DATE_KHR;
+             if (res >= VK_SUCCESS) res = VK_ERROR_OUT_OF_DATE_KHR;
+         }
+         else if (swapchain_res)
+@@ -2086,7 +2096,7 @@ static VkResult win32u_vkQueuePresentKHR( VkQueue client_queue, const VkPresentI
+         {
+             WARN( "Swapchain size %dx%d does not match client rect %s, returning VK_SUBOPTIMAL_KHR\n",
+                   swapchain->extents.width, swapchain->extents.height, wine_dbgstr_rect( &client_rect ) );
+-            if (present_info->pResults) present_info->pResults[i] = VK_SUBOPTIMAL_KHR;
++            if (client_results) client_results[i] = VK_SUBOPTIMAL_KHR;
+             if (!res) res = VK_SUBOPTIMAL_KHR;
+         }
+     }

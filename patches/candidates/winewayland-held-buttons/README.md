@@ -1,5 +1,7 @@
 # Which mouse buttons are held
 
+**Replaced on 2026-12-30 by [winewayland-held-buttons-v2](../winewayland-held-buttons-v2/README.md).** This one stays as it was reviewed.
+
 Status: **trial**, waits for review and for L4. Not in patches/series. In step12. Answers R101 of the [review of step10](../../../docs/compatibility/review-step10.md).
 
 In plain words: a window isn't moved while a mouse button is held. With two buttons held and one released, Wine thought that none was.

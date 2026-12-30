@@ -1,0 +1,65 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] winewayland: Don't replace a cursor with an older one.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted upstream.
+After winewayland-relative-motion-surface. Corrects winewayland-cursor-lock.
+
+winewayland-cursor-lock makes the picture of a cursor before the pointer is locked. So a thread that was asked later can be the
+first to show its cursor, and the older one came last and stayed.
+
+Number the requests in the order in which they change the cursor of the window, and drop one that is older than what is shown.
+
+v2, 2026-12-30: compare the numbers without a signed overflow. The result is the same with the compilers that we use.
+
+---
+diff --git a/dlls/winewayland.drv/wayland_pointer.c b/dlls/winewayland.drv/wayland_pointer.c
+index 2bdf98b..b43f2d1 100644
+--- a/dlls/winewayland.drv/wayland_pointer.c
++++ b/dlls/winewayland.drv/wayland_pointer.c
+@@ -918,6 +918,7 @@ static void wayland_set_cursor(HWND hwnd, HCURSOR hcursor, BOOL use_hcursor)
+     struct cursor_image image = {0};
+     double scale;
+     BOOL reapply_clip = FALSE;
++    LONG serial;
+ 
+     if ((data = wayland_win_data_get(hwnd)))
+     {
+@@ -930,19 +931,24 @@ static void wayland_set_cursor(HWND hwnd, HCURSOR hcursor, BOOL use_hcursor)
+         if (use_hcursor) surface->hcursor = hcursor;
+         else hcursor = surface->hcursor;
+         use_hcursor = TRUE;
++        /* with the win_data locked, so that it has the order of surface->hcursor */
++        serial = InterlockedIncrement(&pointer->cursor_request);
+         wayland_win_data_release(data);
+     }
+     else
+     {
+         scale = 1.0;
++        serial = InterlockedIncrement(&pointer->cursor_request);
+     }
+ 
+     if (wayland_pointer_get_focused_hwnd() != hwnd) return;
+     if (use_hcursor) cursor_image_init(&image, hcursor, scale);
+ 
+     pthread_mutex_lock(&pointer->mutex);
+-    if (pointer->focused_hwnd == hwnd)
++    /* a later request may have been faster with its image */
++    if (pointer->focused_hwnd == hwnd && (LONG)((ULONG)serial - (ULONG)pointer->cursor_serial) > 0)
+     {
++        pointer->cursor_serial = serial;
+         if ((!use_hcursor && pointer->wp_cursor_shape_device_v1) ||
+             (image.shape && wayland_pointer_set_cursor_shape(image.shape)))
+         {
+diff --git a/dlls/winewayland.drv/waylanddrv.h b/dlls/winewayland.drv/waylanddrv.h
+index 3a9851b..dae7a65 100644
+--- a/dlls/winewayland.drv/waylanddrv.h
++++ b/dlls/winewayland.drv/waylanddrv.h
+@@ -125,6 +125,8 @@ struct wayland_pointer
+     uint32_t enter_serial;
+     uint32_t button_serial;
+     uint32_t button; /* the one of button_serial */
++    LONG cursor_request; /* number of the last request for a cursor */
++    LONG cursor_serial; /* and of the one that is shown */
+     HWND grab_hwnd; /* window that the compositor moves or resizes */
+     uint32_t grab_button; /* and the button that is held for it */
+     struct wayland_cursor cursor;

@@ -161,6 +161,23 @@ static int failed(const char *file, VkInstance instance, VkWin32SurfaceCreateInf
     return 0;
 }
 
+/* present-failed.py finds the window by the yellow square */
+static LRESULT CALLBACK window_proc( HWND hwnd, UINT msg, WPARAM wp, LPARAM lp )
+{
+    if (msg == WM_PAINT && !(GetWindowLongA( hwnd, GWL_STYLE ) & WS_CHILD))
+    {
+        static const RECT marker = {0, 0, 16, 16};
+        PAINTSTRUCT ps;
+        HDC hdc = BeginPaint( hwnd, &ps );
+        HBRUSH brush = CreateSolidBrush( RGB(250, 250, 0) );
+        FillRect( hdc, &marker, brush );
+        DeleteObject( brush );
+        EndPaint( hwnd, &ps );
+        return 0;
+    }
+    return DefWindowProcA( hwnd, msg, wp, lp );
+}
+
 int main(int argc, char **argv)
 {
     static const char *instance_ext[] = {"VK_KHR_surface", "VK_KHR_win32_surface"}, *device_ext[] = {"VK_KHR_swapchain"};
@@ -173,7 +190,7 @@ int main(int argc, char **argv)
     VkWin32SurfaceCreateInfoKHR surface_info = {VK_STRUCTURE_TYPE_WIN32_SURFACE_CREATE_INFO_KHR, NULL, 0, GetModuleHandleA(NULL)};
     VkQueueFamilyProperties families[16];
     HMODULE module = LoadLibraryA("vulkan-1.dll");
-    WNDCLASSA wc = {0, DefWindowProcA, 0, 0, GetModuleHandleA(NULL), 0, 0, (HBRUSH)GetStockObject(GRAY_BRUSH), 0, "present-overlap"};
+    WNDCLASSA wc = {0, window_proc, 0, 0, GetModuleHandleA(NULL), 0, 0, (HBRUSH)GetStockObject(GRAY_BRUSH), 0, "present-overlap"};
     struct chain small = {0}, large = {0};
     uint32_t count = 1, family_count = ARRAYSIZE(families), other = 0;
     HWND window, panel, child;

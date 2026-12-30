@@ -1,5 +1,7 @@
 # A transparent window drawn from another window
 
+**Replaced on 2026-12-30 by [win32u-layered-source-dc-v2](../win32u-layered-source-dc-v2/README.md).** This one stays as it was reviewed.
+
 Status: **trial**, waits for review and for L4. Not in patches/series. In step12. Answers R94 and R102 of the [review of step10](../../../docs/compatibility/review-step10.md).
 
 In plain words: a program can take the picture for a transparent window from another window. Then two locks could be taken in the wrong order, and the program stood still.

@@ -48,3 +48,17 @@ The second row isn't judged, what Windows shows there isn't measured. It comes f
 ## present-overlap.c
 
 Two swapchains of one window, the old one gives its image later than the new one. Vulkan allows that. **Mesa 25.2 doesn't take the image of the old one** (VK_ERROR_OUT_OF_DATE_KHR), x86_64 and i686, step5 and step6, and the program goes on. lavapipe has one queue, so the two calls can't be in the host at the same time. So the dangerous order wasn't reached. **Not known:** NVIDIA, and drivers with more queues.
+
+## present-two.exe, present-two.py
+
+R115 of the [review of step15](../../compatibility/review-step15.md). Two swapchains of two windows in one vkQueuePresentKHR(). One image is good and the first one of a new surface, the other one is right, of an old swapchain, of another size, or of a window that is gone. With and without pResults, and in both orders. KWin 5.27.11, lavapipe, 2026-12-30:
+
+| | good image on the screen |
+| --- | --- |
+| step10 | 16 of 16 |
+| **step15** | **13 of 16**. Without pResults: an old swapchain in both orders, a window that is gone when the good one is first |
+| step16, x86_64 and i686 | 16 of 16 |
+
+    DISPLAY=:N python3 present-two.py wine present-two.exe
+
+It needs no build with a test patch. present-failed.py does, without one it says INVALID ("the image didn't fail"). Since 2026-12-30 both judge the picture at its place in the window, found by a yellow square, and not only by the number of points.

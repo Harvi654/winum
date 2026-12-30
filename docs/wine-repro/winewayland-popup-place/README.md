@@ -84,3 +84,18 @@ wpf-menu opens a window of 1x1 without a frame, transparent, ShowInTaskbar=false
 | --- | --- | --- |
 | w, activated | popup 639,99, small window 639,399 | 1000,440 and 1000,740, right |
 | x, not activated | popup right, small window not shown | both right |
+
+## The window below changes, 2026-12-30
+
+R118 to R120 of the [review of step15](../../compatibility/review-step15.md). The owner is never shown in all of them. The program prints how often a window was asked with WM_NCHITTEST about the point beside the corner. KWin 5.27.11, x86_64, step16 also in Weston, i686.
+
+| | Case | step15 | [version 2](../../../patches/candidates/winewayland-hidden-owner-v2/README.md), in step16 |
+| --- | --- | --- | --- |
+| **u** | a window with a caption | **placed as a part of the window below** | the compositor places it, as before step13 |
+| **v** | the program hides the anchor when it is asked about the point | **the anchor isn't on the screen** | right, nobody asks |
+| w | the window below becomes a part of another one | right | right |
+| x | the window below is hidden, there is another one below that | right | right |
+| y | a window that lets the mouse through is above | right | right |
+| **z** | the window below goes with its thread | **the anchor is gone** | stays |
+
+step15 asks once in u to y, step16 never.

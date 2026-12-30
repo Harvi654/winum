@@ -1,5 +1,7 @@
 # The last place of the mouse isn't lost
 
+**Replaced on 2026-12-30 by [server-keep-last-mouse-message-v2](../server-keep-last-mouse-message-v2/README.md).** This one stays as it was reviewed.
+
 Status: **trial, waits for review and for Windows 10.** In step13, not in patches/series. Found on 2026-12-29 while [layered-size](../../../docs/wine-repro/winewayland-layered-size/README.md) was corrected (R112).
 
 In plain words: the mouse moves once more just when the program is taking the last move out of its queue. Wine wrote the new place into the old message, and then threw that message away. The program never heard where the mouse stopped. The same happened to turns of the wheel.

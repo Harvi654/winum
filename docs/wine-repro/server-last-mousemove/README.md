@@ -33,3 +33,19 @@ A lost round takes a second, so without the patch 30 rounds are enough.
 - **The last move always comes on Windows.** Windows nearly always makes one message of the two, with the last place.
 - For the wheel Windows 11 loses a few too, 2 and 17 of 1000. Where they went isn't known **[?]**. So for the wheel there is no clean reference, only that it is seldom there, and 16 of 25 in Wine.
 - Windows 10 wasn't reached. It is in run-quick.bat.
+
+## filter-queue.exe [CASE]
+
+R114 of the [review of step15](../../compatibility/review-step15.md). The mouse moves over one window while the program reads the messages of another one, or other messages. Then the queue is read without a filter: how many moves were waiting? 2026-12-30, without a graphics driver:
+
+| 1000 moves | step10 | step15 | with [version 2](../../../patches/candidates/server-keep-last-mouse-message-v2/README.md) |
+| --- | --- | --- | --- |
+| no reading, keys only | 1 waiting | 1 | 1 |
+| another window, WM_NCMOUSEMOVE, look at another window, another window in a hook | 1 waiting, 0.12 s | **1000 waiting, 34.3 s** | 1, as step10 |
+| look only | 1 | 2 | 2 |
+
+The last place was right and the order too in all of them. More than 2 waiting is called BAD, that limit is ours, Windows isn't measured yet.
+
+## last-move, 2026-12-30
+
+It counted calls of Sleep(1) for the time that it waits, up to 16 ms each on Windows. It uses the clock now, ends after 40 seconds, and a round counts as lost only if the window is the active one and has the mouse.

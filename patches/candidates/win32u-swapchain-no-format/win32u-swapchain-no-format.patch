@@ -1,0 +1,25 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] win32u: Refuse a foreign swapchain if there is no format for it.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted upstream.
+After the core of the swapchains.
+
+create_opengl_swapchain() looks for a format with 24 bits. If there is none, it went on with a number after the last one.
+
+---
+diff --git a/dlls/win32u/opengl.c b/dlls/win32u/opengl.c
+index e5b5072..838022a 100644
+--- a/dlls/win32u/opengl.c
++++ b/dlls/win32u/opengl.c
+@@ -4316,6 +4316,11 @@ D3DKMT_HANDLE create_opengl_swapchain( HWND toplevel, HWND hwnd, LPARAM request
+         if (desc->pfd.iPixelType != PFD_TYPE_RGBA) continue;
+         if (desc->pfd.cColorBits == 24) break;
+     }
++    if (format > formats_count)
++    {
++        WARN( "No 24-bit format for an external swapchain\n" );
++        return 0;
++    }
+ 
+     if (!(swapchain = calloc( 1, sizeof(*swapchain) ))) return 0;
+     swapchain->created = swapchain_time();

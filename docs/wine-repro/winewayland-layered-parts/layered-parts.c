@@ -11,6 +11,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "../common/watchdog.h"
 
 #define LEFT 400
 #define TOP 100
@@ -360,6 +361,8 @@ int main( int argc, char **argv )
     WNDCLASSA wc = { 0 };
     HDC screen;
 
+    /* a case takes about 2 seconds on a fast machine */
+    if (!driven) start_watchdog( 10 + 15 * max( 1, last - number + 1 ) );
     SetProcessDPIAware();
     wc.lpfnWndProc = window_proc;
     wc.lpszClassName = "layered-parts";

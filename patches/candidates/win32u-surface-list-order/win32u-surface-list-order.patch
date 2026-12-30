@@ -1,0 +1,50 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] win32u: Accept surfaces of a window in any order in the list.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted upstream.
+After win32u-layered-copy-dc. Wine 11.23 has the same order, it hangs in the same test.
+
+The surface of a window is put into the list of all surfaces after the window is unlocked. If two threads change the surface of one
+window, the second one may remove a surface that the first one hasn't added yet. list_remove() crashes then with the lock of the list
+held, and all threads that draw wait for it forever. The first thread adds the surface afterwards, and nobody would remove it.
+
+Count how often a surface was added and removed, and keep it in the list while the number is above 0.
+
+---
+diff --git a/dlls/win32u/dce.c b/dlls/win32u/dce.c
+index d58a80b..6ab24a9 100644
+--- a/dlls/win32u/dce.c
++++ b/dlls/win32u/dce.c
+@@ -745,6 +745,9 @@ void window_surface_set_shape( struct window_surface *surface, HRGN shape_region
+  *           register_window_surface
+  *
+  * Register a window surface in the global list, possibly replacing another one.
++ *
++ * It is called after the window is unlocked. If several threads replace the surface of one window, a surface may be removed
++ * before the thread that made it adds it.
+  */
+ void register_window_surface( struct window_surface *old, struct window_surface *new )
+ {
+@@ -752,8 +755,8 @@ void register_window_surface( struct window_surface *old, struct window_surface
+     if (new == &dummy_surface) new = NULL;
+     if (old == new) return;
+     pthread_mutex_lock( &surfaces_lock );
+-    if (old) list_remove( &old->entry );
+-    if (new) list_add_tail( &window_surfaces, &new->entry );
++    if (old && old->registered-- == 1) list_remove( &old->entry );
++    if (new && ++new->registered == 1) list_add_tail( &window_surfaces, &new->entry );
+     pthread_mutex_unlock( &surfaces_lock );
+ }
+ 
+diff --git a/include/wine/gdi_driver.h b/include/wine/gdi_driver.h
+index 214bc33..9ea9bfd 100644
+--- a/include/wine/gdi_driver.h
++++ b/include/wine/gdi_driver.h
+@@ -318,6 +318,7 @@ struct window_surface
+     const struct window_surface_funcs *funcs; /* driver-specific implementations  */
+     struct list                        entry; /* entry in global list managed by user32 */
+     LONG                               ref;   /* reference count */
++    int                                registered; /* > 0 if it is in the global list, protected by the lock of the list */
+     HWND                               hwnd;  /* window the surface was created for */
+     RECT                               rect;  /* constant, no locking needed */
+ 

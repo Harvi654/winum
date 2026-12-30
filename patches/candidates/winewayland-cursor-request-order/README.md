@@ -1,5 +1,7 @@
 # A cursor isn't replaced by an older one
 
+**Replaced on 2026-12-30 by [winewayland-cursor-request-order-v2](../winewayland-cursor-request-order-v2/README.md).** This one stays as it was reviewed.
+
 Status: **trial**, waits for review and for L4. Not in patches/series. In step12. Answers R96 of the [review of step10](../../../docs/compatibility/review-step10.md).
 
 In plain words: two threads set the cursor of a window shortly after each other. The first one could be slower with its picture, and the older cursor stayed.

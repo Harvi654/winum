@@ -4,7 +4,8 @@
    DISPLAY=:N dialog-owner.py COMMAND...      COMMAND starts "dialog-owner.exe external" in a compositor that runs in the X server :N
 
 Needs xdotool, import (ImageMagick), numpy and PIL. For each case it counts the green points of the dialog, clicks the main window low
-down where it is blue, and counts again.."""
+down where it is blue, and counts again. The pointer of the compositor may cover some points in the first case, so more points after the
+click are fine."""
 import io
 import os
 import subprocess
@@ -52,7 +53,7 @@ for line in program.stdout:
     if not before or not len(rows):
         result.invalid(int(number), name, "the dialog or the main window can't be seen before the click")
     else:
-        result.judge(int(number), name, after < full if place == "below" else after == full, details)
+        result.judge(int(number), name, after < full if place == "below" else after >= full, details)
     program.stdin.write("\n")
     program.stdin.flush()
 sys.exit(result.finish(program.wait()))

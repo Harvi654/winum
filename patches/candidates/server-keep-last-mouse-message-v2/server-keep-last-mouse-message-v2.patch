@@ -1,0 +1,69 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] server: Don't merge a mouse message into one that a thread has already.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted upstream.
+Wine 11.23 has the same code.
+
+A hardware message stays in the queue while a thread looks at it, and is removed with accept_hardware_message. A new mouse move
+or turn of the wheel was merged into it in that time. The thread had the old values, and with the message the new ones were
+removed. So the last place of the mouse was never told to the window, and turns of the wheel got lost.
+
+A message that was given to a thread has a unique_id. Don't merge into it, queue a new one. If a program only looks at a message
+and leaves it in the queue, there is one message more, and the next ones are merged into that.
+
+v2, 2026-12-30, R114: a message kept its unique_id when the thread refused it. A program that only reads the messages of another window,
+or other messages, refused each mouse move, and none was merged anymore: 1000 moves, 1000 messages, 34 seconds.
+
+Count how often a message was given to a thread and not refused. The thread refuses it by asking for the next one with its number. Only
+a message with a number above 0 isn't merged.
+
+---
+--- a/server/queue.c
++++ b/server/queue.c
+@@ -90,6 +90,7 @@
+     void                  *data;      /* message data for sent messages */
+     unsigned int           data_size; /* size of message data */
+     unsigned int           unique_id; /* unique id for nested hw message waits */
++    unsigned int           held;      /* how often a hw message was returned and not refused */
+     struct message_result *result;    /* result in sender queue */
+     bool                   mergeable; /* message can be coalesced if eligible for that */
+ };
+@@ -870,6 +871,8 @@
+     if (prev->win && msg->win && prev->win != msg->win) return NULL;
+     if (prev->msg != msg->msg) return NULL;
+     if (prev->type != msg->type) return NULL;
++    /* A thread has it and may remove it when it is done with it. */
++    if (prev->held) return NULL;
+     return prev;
+ }
+ 
+@@ -2042,6 +2045,7 @@
+     else
+     {
+         msg->unique_id = 0;  /* will be set once we return it to the app */
++        msg->held = 0;
+         list_add_tail( &input->msg_list, &msg->entry );
+         set_queue_bits( thread->queue, msg_bit );
+     }
+@@ -2843,7 +2847,12 @@
+         while (ptr)
+         {
+             struct message *msg = LIST_ENTRY( ptr, struct message, entry );
+-            if (msg->unique_id == hw_id) break;
++            if (msg->unique_id == hw_id)
++            {
++                /* the thread refused it and asks for the next one */
++                if (msg->held) msg->held--;
++                break;
++            }
+             ptr = list_next( &input->msg_list, ptr );
+         }
+         if (!ptr) ptr = list_head( &input->msg_list );
+@@ -2914,6 +2923,7 @@
+ 
+         /* now we can return it */
+         if (!msg->unique_id) msg->unique_id = get_unique_id();
++        msg->held++;
+         reply->type   = MSG_HARDWARE;
+         reply->win    = win;
+         reply->msg    = msg_code;

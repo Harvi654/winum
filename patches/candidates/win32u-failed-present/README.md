@@ -1,5 +1,7 @@
 # An image that failed doesn't take the last picture away
 
+**Replaced on 2026-12-30 by [win32u-failed-present-v2](../win32u-failed-present-v2/README.md).** This one stays as it was reviewed.
+
 Status: **trial**, waits for review and for L4. Not in patches/series. In step12. Answers R97 of the [review of step10](../../../docs/compatibility/review-step10.md).
 
 In plain words: a window with two Vulkan surfaces. If the image of the second one failed, the picture of the first one was gone too.

@@ -33,3 +33,9 @@ Threads change the transparency of a window all the time while the first one mov
 | 1 or 3 threads without a pause | **the first move never ended** | the same |
 
 So the endless asking exists: the limit was reached 833 to 1055 times in 12 s. But the window stands still with the limit too. Why isn't known **[?]**; the threads may simply take the lock from each other. The limit helps nothing that was measured, so it isn't in step12.
+
+## all-stress.exe [SECONDS] [MASK]
+
+Seven threads and the main one at the same time: windows with owners are made and destroyed, owners exchanged, a layered window drawn from a bitmap and from the DC of a window, windows resized and given regions, OpenGL drawn and swapped, icons and titles, monitors, and the caret, IME and cursor in the main thread. A thread that doesn't go on for 10 seconds is told, with STAY set it stays for hang-report.py.
+
+2026-12-30, 25 seconds, the mouse moved from outside, KWin 5.27.11 (x86_64) and Weston (i686): step15 and step16 don't hang, no crash in the trace. The main thread makes only 28 to 88 rounds, it is kept busy by the messages of the others. No Vulkan in it, and one graphics card (llvmpipe).

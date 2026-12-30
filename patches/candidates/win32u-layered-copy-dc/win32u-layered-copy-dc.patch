@@ -1,0 +1,60 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] win32u: Let the bitmap of a layered surface go before it is unlocked.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted upstream.
+After win32u-layered-source-dc-v2. Wine 11.23 has the same order.
+
+A bitmap can be selected into one DC only. copy_layered_surface() and clear_layered_surface() unlocked the surface and deleted the DC
+after that. A thread that drew to the same surface in between couldn't select the bitmap, and its picture was lost.
+
+Delete the DCs first. Take the color key and the alpha of the old surface with it locked too.
+
+---
+diff --git a/dlls/win32u/window.c b/dlls/win32u/window.c
+index dd3abf2..cde91df 100644
+--- a/dlls/win32u/window.c
++++ b/dlls/win32u/window.c
+@@ -2295,7 +2295,8 @@ static struct window_surface *get_ulw_window_surface( HWND hwnd )
+     return surface;
+ }
+ 
+-/* copy the contents of a layered surface into a new one, leaving the rest transparent */
++/* Copy the contents and the attributes of a layered surface into a new one, leaving the rest transparent. A bitmap can only be
++ * selected into one DC, so the DCs have to be gone when the surfaces are unlocked. */
+ static void copy_layered_surface( struct window_surface *dst, struct window_surface *src )
+ {
+     int width = min( src->rect.right - src->rect.left, dst->rect.right - dst->rect.left );
+@@ -2316,12 +2317,12 @@ static void copy_layered_surface( struct window_surface *dst, struct window_surf
+     NtGdiSelectBitmap( hdc_src, src->color_bitmap );
+     NtGdiPatBlt( hdc_dst, 0, 0, rect.right, rect.bottom, BLACKNESS );
+     NtGdiBitBlt( hdc_dst, 0, 0, width, height, hdc_src, 0, 0, SRCCOPY, 0, 0 );
++    NtGdiDeleteObjectApp( hdc_src );
++    NtGdiDeleteObjectApp( hdc_dst );
+     add_bounds_rect( &dst->bounds, &rect );
++    window_surface_set_layered_locked( dst, src->color_key, -1, src->alpha_mask );
+     window_surface_unlock( src );
+     window_surface_unlock( dst );
+-
+-    NtGdiDeleteObjectApp( hdc_src );
+-    NtGdiDeleteObjectApp( hdc_dst );
+ }
+ 
+ /* a layered surface has no pixels until something is drawn into it */
+@@ -2334,8 +2335,8 @@ static void clear_layered_surface( struct window_surface *surface )
+     NtGdiSelectBitmap( hdc, surface->color_bitmap );
+     NtGdiPatBlt( hdc, 0, 0, surface->rect.right - surface->rect.left,
+                  surface->rect.bottom - surface->rect.top, BLACKNESS );
+-    window_surface_unlock( surface );
+     NtGdiDeleteObjectApp( hdc );
++    window_surface_unlock( surface );
+ }
+ 
+ static struct window_surface *get_window_surface( HWND hwnd, UINT swp_flags, BOOL create_layered,
+@@ -2402,7 +2403,6 @@ static struct window_surface *get_window_surface( HWND hwnd, UINT swp_flags, BOO
+     if (ulw_surface && new_surface && new_surface != &dummy_surface && new_surface != ulw_surface && !is_layered)
+     {
+         copy_layered_surface( new_surface, ulw_surface );
+-        window_surface_set_layered( new_surface, ulw_surface->color_key, -1, ulw_surface->alpha_mask );
+     }
+     else if (new_surface && new_surface != &dummy_surface && !is_layered)
+     {

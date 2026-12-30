@@ -31,7 +31,7 @@ def report(directory):
     logs = [directory] if directory.is_file() else sorted([*directory.glob('inventor-*.log'), *directory.glob('autocad-*.log')], key=lambda p: p.stat().st_size)
     print(f'== {directory.name}')
     calls, sizes, layered, pending = collections.defaultdict(list), collections.defaultdict(set), set(), {}
-    returns = {}
+    returns = collections.defaultdict(list)     # of each thread, the calls that haven't returned: one can come within another
     first, lines, traced = None, 0, 0
 
     def add(hwnd, now, text, size=None):
@@ -82,13 +82,21 @@ def report(directory):
                 picture = f"bitmap {call['bitmap']} from {call['point']}" if call['source'] == '1' else 'none'
                 if call['is_window'] == '1':
                     picture += ', the DC of a window'
-                returns[pid, tid] = hwnd, (f"UpdateLayeredWindow, size given {given}, place given {'yes' if call['position'] == '1' else 'no'}, picture {picture}, dirty {dirty}, "
-                                           f"flags {call['flags']} alpha {call['alpha']}, window {right - left}x{bottom - top} at {left},{top}")
+                returns[pid, tid].append((hwnd, f"UpdateLayeredWindow, size given {given}, place given {'yes' if call['position'] == '1' else 'no'}, picture {picture}, dirty {dirty}, "
+                                           f"flags {call['flags']} alpha {call['alpha']}, window {right - left}x{bottom - top} at {left},{top}"))
                 sizes[hwnd].add((right - left, bottom - top))
             elif function == 'NtUserUpdateLayeredWindow' and (result := re.match(r'ulw-return window (\S+) return_value (\d+)', text)):
-                hwnd, called = returns.pop((pid, tid), ((pid, result[1]), 'UpdateLayeredWindow, the call was refused'))
-                add(hwnd, now, f'{called}, returned {result[2]}')
-            elif function == 'NtUserUpdateLayeredWindow' and (pid, tid) not in returns and (update := re.match(r'window (\S+) new_rects { window ' + RECT, text)):
+                hwnd, open_calls = (pid, result[1]), returns[pid, tid]
+                if hwnd not in [entry[0] for entry in open_calls]:
+                    add(hwnd, now, f'UpdateLayeredWindow, the call was refused, returned {result[2]}')
+                    continue
+                while open_calls[-1][0] != hwnd:        # left by an exception
+                    inner, called = open_calls.pop()
+                    add(inner, now, f'{called}, NOT RETURNED')
+                add(hwnd, now, f'{open_calls.pop()[1]}, returned {result[2]}')
+            elif function == 'NtUserUpdateLayeredWindow' and (update := re.match(r'window (\S+) new_rects { window ' + RECT, text)):
+                if returns[pid, tid] and returns[pid, tid][-1][0] == (pid, update[1]):
+                    continue
                 left, top, right, bottom = map(int, update.groups()[1:])
                 layered.add((pid, update[1]))
                 add((pid, update[1]), now, f'UpdateLayeredWindow, window {right - left}x{bottom - top} at {left},{top}, {UNKNOWN}', (right - left, bottom - top))
@@ -97,8 +105,9 @@ def report(directory):
                 add((pid, attributes[1]), now, f'SetLayeredWindowAttributes alpha {attributes[2]} flags {attributes[3]}')
             elif function == 'show_window' and (shown := re.match(r'hwnd=?\s*(\S+?), cmd=?\s*(-?\d+)', text)):
                 add((pid, shown[1]), now, f'ShowWindow {shown[2]}')
-    for hwnd, called in returns.values():
-        add(hwnd, now, f'{called}, NOT RETURNED')
+    for open_calls in returns.values():
+        for hwnd, called in open_calls:
+            add(hwnd, now, f'{called}, NOT RETURNED')
     if not lines:
         print('no trace of the windows in it, was it run with L4_TRACE=layers?')
         return
