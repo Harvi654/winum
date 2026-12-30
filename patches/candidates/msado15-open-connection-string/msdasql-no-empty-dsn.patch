@@ -1,0 +1,31 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] msdasql: Do not name a data source that was not given.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted
+upstream.
+
+Without the property "Data Source" the string for SQLDriverConnect began
+with "DSN=(null);", so a driver that is named in the provider string was
+never looked for.
+
+Candidate: not measured on Windows yet.
+
+--- a/dlls/msdasql/msdasql_main.c
++++ b/dlls/msdasql/msdasql_main.c
+@@ -564,9 +564,13 @@
+     {
+         if (provider->properties[i].id == DBPROP_INIT_DATASOURCE)
+         {
+-            len = swprintf(p, ARRAY_SIZE(connection) - (p - connection),
+-                           L"DSN=%s;", V_BSTR(&provider->properties[i].value));
+-            p+= len;
++            /* the driver can be named in the provider string instead */
++            if (V_VT(&provider->properties[i].value) == VT_BSTR && SysStringLen(V_BSTR(&provider->properties[i].value)) )
++            {
++                len = swprintf(p, ARRAY_SIZE(connection) - (p - connection),
++                               L"DSN=%s;", V_BSTR(&provider->properties[i].value));
++                p+= len;
++            }
+         }
+         else if (provider->properties[i].id == DBPROP_INIT_PROVIDERSTRING)
+         {

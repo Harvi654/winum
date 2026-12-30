@@ -1,0 +1,81 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] msado15: Open the stored ConnectionString when Open gets none.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted
+upstream.
+
+Windows opens the string of put_ConnectionString when Open gets NULL (the
+existing test expects the error of its missing data source). Wine returned
+E_FAIL for NULL, and for an empty string it opened the default provider
+without any property. SOLIDWORKS CAM does the latter for its SQLite data.
+
+Candidate: the empty string is not measured on Windows yet.
+
+--- a/dlls/msado15/connection.c
++++ b/dlls/msado15/connection.c
+@@ -393,6 +393,7 @@
+     IDataInitialize *datainit;
+     IDBInitialize *dso = NULL;
+     IUnknown *session = NULL;
++    const WCHAR *source = connect_str;
+     HRESULT hr;
+ 
+     TRACE( "%p, %s, %s, %p, %08lx\n", iface, debugstr_w(connect_str), debugstr_w(userid), password, options );
+@@ -402,11 +403,13 @@
+         FIXME("Username/password parameters currently not supported\n");
+ 
+     if (connection->state == adStateOpen) return MAKE_ADO_HRESULT( adErrObjectOpen );
+-    if (!connect_str) return E_FAIL;
++    /* without a string of its own the one from put_ConnectionString is opened */
++    if (!source || !*source) source = connection->datasource ? connection->datasource : connect_str;
++    if (!source) return E_FAIL;
+ 
+     if ((hr = CoCreateInstance( &CLSID_MSDAINITIALIZE, NULL, CLSCTX_INPROC_SERVER, &IID_IDataInitialize,
+                                 (void **)&datainit )) != S_OK) return hr;
+-    hr = IDataInitialize_GetDataSource( datainit, NULL, CLSCTX_INPROC_SERVER, connect_str,
++    hr = IDataInitialize_GetDataSource( datainit, NULL, CLSCTX_INPROC_SERVER, source,
+                                         &IID_IDBInitialize, (IUnknown **)&dso);
+     IDataInitialize_Release( datainit );
+     if (hr != S_OK) goto done;
+--- a/dlls/msado15/tests/msado15.c
++++ b/dlls/msado15/tests/msado15.c
+@@ -3089,7 +3089,7 @@
+     ADOConnectionConstruction15 *construct = NULL;
+     IUnknown *dso = NULL;
+     IDBInitialize *dbinit;
+-    BSTR str;
++    BSTR str, empty;
+ 
+     if (!db_created)
+     {
+@@ -3129,7 +3129,30 @@
+ 
+     ADOConnectionConstruction15_Release(construct);
+ 
++    /* Without a string, or with an empty one, ConnectionString is opened. */
++    hr = _Connection_put_ConnectionString(connection, str);
++    ok(hr == S_OK, "Failed, hr 0x%08lx\n", hr);
++
++    empty = SysAllocString(L"");
++    hr = _Connection_Open(connection, empty, empty, empty, adConnectUnspecified);
++    ok(hr == S_OK, "Failed, hr 0x%08lx\n", hr);
++    if (hr == S_OK)
++    {
++        hr = _Connection_Close(connection);
++        ok(hr == S_OK, "Failed, hr 0x%08lx\n", hr);
++    }
++    SysFreeString(empty);
++
++    hr = _Connection_Open(connection, NULL, NULL, NULL, adConnectUnspecified);
++    ok(hr == S_OK, "Failed, hr 0x%08lx\n", hr);
++    if (hr == S_OK)
++    {
++        hr = _Connection_Close(connection);
++        ok(hr == S_OK, "Failed, hr 0x%08lx\n", hr);
++    }
++
+ done:
++    SysFreeString(str);
+     ok(!_Connection_Release(connection), "_Connection not released\n");
+ }
+ 
