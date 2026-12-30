@@ -33,6 +33,9 @@ jobs:
           pacman-key --init
           pacman -Syu --noconfirm --needed git mingw-w64-gcc xorg-server-xvfb xorg-xauth alsa-lib libpulse gnutls krb5 dbus fontconfig freetype2 \
             libx11 libxext libxi libxrandr libxrender libxcursor libxcomposite libxinerama libxxf86vm libxkbcommon wayland mesa libglvnd vulkan-icd-loader
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          path: repo
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           pattern: winum-trial-msi*
@@ -54,22 +57,6 @@ jobs:
           make -j"$(nproc)" dlls/ntdll/tests/i386-windows/ntdll_test.exe dlls/ntdll/tests/x86_64-windows/ntdll_test.exe > make.log 2>&1 || { tail -30 make.log; exit 1; }
       - name: 20 pairs for each architecture
         run: |
-          top="$PWD"; mkdir out
-          export WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml,winemenubuilder.exe=d"
-          Xvfb :9 -screen 0 1280x1024x24 -nolisten tcp & sleep 2; export DISPLAY=:9
-          for side in without with; do
-            WINEPREFIX="$top/pfx-$side" timeout 180 "$top/$side/bin/wine" wineboot -i >/dev/null 2>&1
-            WINEPREFIX="$top/pfx-$side" "$top/$side/bin/wineserver" -w
-          done
-          for n in $(seq 20); do for arch in i386 x86_64; do for side in without with; do
-            f="out/$arch-$side-$n.txt"
-            WINEPREFIX="$top/pfx-$side" timeout 100 "$top/$side/bin/wine" "build/dlls/ntdll/tests/$arch-windows/ntdll_test.exe" exception > "$f" 2>&1 || echo "exit $?" >> "$f"
-          done; done; done
-          {
-            echo "PAIRS cpu: $(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2 | xargs), xsave: $(grep -m1 ^flags /proc/cpuinfo | tr ' ' '\n' | grep -E '^(xsave|avx512f|amx_tile|pku|user_shstk)' | sort -u | xargs)"
-            for arch in i386 x86_64; do for side in without with; do
-              ended=$(grep -lE ':exception: [0-9]{4,} tests executed' out/$arch-$side-*.txt | wc -l)
-              ymm=$(grep -lE '^exception.c:(11701|11755|11758): Test failed' out/$arch-$side-*.txt | wc -l)
-              echo "PAIRS $arch $side the patch: $ended of 20 ended, $ymm with the three YMM failures; all failures: $(cat out/$arch-$side-*.txt | grep -oE '^exception.c:[0-9]+: Test failed' | cut -d: -f2 | sort | uniq -c | awk '{print $2 "x" $1}' | xargs)"
-            done; done
-          } | tee -a "$GITHUB_STEP_SUMMARY"
+          mkdir tests
+          for arch in i386 x86_64; do cp build/dlls/ntdll/tests/$arch-windows/ntdll_test.exe tests/$arch.exe; done
+          xvfb-run -a bash repo/scripts/pairs-ntdll-exception.sh without with tests 20 out | tee -a "$GITHUB_STEP_SUMMARY"

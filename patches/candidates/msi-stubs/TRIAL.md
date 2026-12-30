@@ -65,7 +65,29 @@ a parameter of the wrong type in the new msi tests. Both were faults of the test
 ## What these builds cannot show
 
 - **They have no Wayland candidates.** Of winum-11.23-2 itself it is expected that the pages of the SOLIDWORKS Installation Manager stay empty on
-  Wayland; they were drawn with the trial `step3-edge`. "Modify" needs a build that has both. Libraries cannot be put from one build into the other: the Wayland
+  Wayland; they were drawn with the trial `step3-edge`. "Modify" needs a build that has both, see below. Libraries cannot be put from one build into the other: the Wayland
   candidates change the protocol between `ntdll` and the server.
-- The SOLIDWORKS installer keeps the build of a prefix in its record and refuses another one for `manager`, for a copy of a prefix too.
+- The SOLIDWORKS installer keeps the build of a prefix in its record. Its command `duplicate` makes a copy that uses another one (since 2026-12-30).
 - Inventor can be tested with them as they are.
+
+## With a Wayland trial: `msi-step14`
+
+For the SOLIDWORKS Installation Manager (maintainer, 2026-12-30). `step14` as `topic/compatibility-guide` builds it, commit `a7605ab`, 150 patches, and after
+them the 20 of `msi-ntdll`: 170, all with `--fuzz=0`. No file is changed by both parts. `scripts/make-step-trial.sh` puts it together from the two
+branches and leaves both as they are:
+
+```bash
+bash scripts/make-step-trial.sh step14 a7605abbf5b203bb21230b8ae05f3bf1245f6b36 /a/new/folder
+```
+
+[Run 52647498165](https://github.com/Harvi654/winum/actions/runs/52647498165), 2026-12-30, from `test-run/msi-step14` at `1164a43`. That branch is only there
+for this build and can be deleted, as the maintainer wants; the command above, run on `8cf3b77`, makes the same tree again (checked). The artifact `winum-trial-msi-step14` is there until 2027-03-30.
+
+| File | SHA-256 |
+| --- | --- |
+| the artifact (zip) | `ab921aa1f98542229382c199e4c0d96635181ccfb5558e7dab3008d48edae57b` |
+| `winum-11.23-2-trial-msi-step14-x86_64.tar.xz` | `a7995e082099b2dbc967875543cd57b7d12dad693eeb3c98ae9d80121ee8b98f` |
+| `winum-11.23-2-trial-msi-step14-source.tar.xz` | `eb1ecfdf81280c763ed8f05c3709a381614ac0b4073c075854fa09091a40134a` |
+
+`check-trial.sh`, x86_64 and i686: `msi-stubs/l1.c` 4461 checks, `msi-related-products/l1.c` 1147, `aliases.c`, 0 failures each. Wine's own tests were not run
+with this build, and `step14` had not run in a CAD program when it was made: something that is drawn wrong need not come from the msi patches.
