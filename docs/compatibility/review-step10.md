@@ -88,7 +88,7 @@ The tests of Wine (L2 as AGENTS.md has it) weren't run.
 
 ## The edge of the tree follows slowly
 
-Reported before and again for step11, both DirectX versions. In the trace the steps are often 100 to 120 ms apart, with others of 10 to 30 ms in between. A video of step5 had about 10 places a second, too. What takes the 100 ms isn't known. [drag-report.py](../wine-repro/winewayland-inventor/drag-report.py) looks for it in the trace that exists, timeline-report.py in a new run. Our splitter.exe has 43 to 50 steps a second in the container, so a layered narrow window alone isn't slow.
+Reported before and again for step11, both DirectX versions. In the trace the steps are often 100 to 120 ms apart, with others of 10 to 30 ms in between. A video of step5 had about 10 places a second, too. [drag-report.py](../wine-repro/winewayland-inventor/drag-report.py) read that trace, 2026-12-30: each of the 26 long steps has one silence of 51 to 53 ms on the main thread, while it has the DC of a window. The short steps have none. What waits there isn't known yet **[?]**, timeline-report.py in a new run says it. Our splitter.exe has 43 to 50 steps a second in the container, so a layered narrow window alone isn't slow.
 
 R110: Inventor gives the size, 5x3 and then 5x872, with each picture. So N3, a picture without a size, has nothing to do with this edge.
 
