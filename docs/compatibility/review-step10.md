@@ -110,6 +110,13 @@ KDE, AMD, WebView2 with OpenGL.
 - Saving, opening again and restarting were asked for and aren't named in the answer. So this isn't the full L4.
 - **AutoCAD's exit code 96** was there on step7 too, and 0 on step10 and step11-trace. Nothing was seen of it. The reason isn't known.
 
+### With Nastran
+
+2026-12-30, step14, KDE, AMD, 408 s, exit code 0, 212 images of other processes and all given back, 0 warnings of the core. The graphics driver wasn't named. The maintainer: all right, and the fields above the scale of the results are drawn. **With X11 they were black.** So meshing, solving and the result view work on Wayland.
+
+- **Seen in the screenshot, not reported [?]:** in Nastran's tree, below Results, lines lie on top of each other: "Parameters" and "Coordinate Systems" between "von Mises" and "Deformed", and a rest of a word, "nt". As if the tree had grown and wasn't drawn again as a whole. Not known: whether it goes away with a movement of the mouse, whether X11 or Windows have it too.
+- **All L4 runs before this one had no Nastran**, although it was in their prefix: its add-in names its file without a full path, as Wine at the time of that installation couldn't run the script that writes it. [find-nastran.py](../wine-repro/winewayland-inventor/find-nastran.py) tells such prefixes apart.
+
 ## L4, R108
 
 What was run, and what wasn't written down:
@@ -130,7 +137,7 @@ For the last 11.23 build, for each program and each of its graphics setups: star
 1. **Done:** Inventor on step11, DirectX 11 and 12. The edge can be taken along its whole length. It still follows slowly, see below.
 2. **Done:** the traces of AutoCAD and Inventor on step11-trace, and Windows 11.
 3. Windows 10, run-quick.bat.
-4. **Done, a first run:** both programs on step14, 2026-12-30. See below. Inventor with Nastran is next, in its own prefix.
+4. **Done, a first run:** both programs on step14, 2026-12-30. See below. **Inventor with Nastran too,** the same day. A prefix with GPU ray tracing and the Vault client is next.
 5. Review of the corrections in step12 to step14, then both programs in full, then the reference for 11.23.
 
 After that: N3, the white flash, the first click in Inventor, NVIDIA and Hyprland with krokosik, tidying up, Wine 12.0, SOLIDWORKS.
