@@ -1,0 +1,75 @@
+# Is ntdll:exception (i386, exception.c:11701, 11755, 11758) different with ntdll-short-name-extension? Both runs of
+# "Build msi trial" listed it, but the two sides ran on different computers. Here both finished builds of run 52629386909
+# run the same test program in turns on one computer: msi is without that patch, msi-ntdll is with it. Several
+# jobs, because the processors of the runners are not all the same.
+name: Pairs of ntdll exception
+
+on:
+  push:
+    branches: ['topic/msi-compatibility']
+    paths:
+      - '.github/workflows/test-ntdll-exception-pairs.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  pairs:
+    strategy:
+      fail-fast: false
+      matrix:
+        computer: [1, 2, 3, 4, 5, 6]
+    runs-on: ubuntu-24.04
+    container: archlinux:base-devel
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Dependencies (official Arch repositories)
+        run: |
+          pacman-key --init
+          pacman -Syu --noconfirm --needed git mingw-w64-gcc xorg-server-xvfb xorg-xauth alsa-lib libpulse gnutls krb5 dbus fontconfig freetype2 \
+            libx11 libxext libxi libxrandr libxrender libxcursor libxcomposite libxinerama libxxf86vm libxkbcommon wayland mesa libglvnd vulkan-icd-loader
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: winum-trial-msi*
+          path: got
+          run-id: 52629386909
+          github-token: ${{ github.token }}
+      - name: The builds, and the test program from their source
+        run: |
+          echo "750864a6e1a04fdbcfc19e20d1299b6f478674b5a0d909b7773d521b68cc5deb  got/winum-trial-msi/winum-11.23-2-trial-msi-x86_64.tar.xz
+          48ca23809d92ace19559c7d7a928df90212268bd3553a04788b5dd109066c473  got/winum-trial-msi-ntdll/winum-11.23-2-trial-msi-ntdll-x86_64.tar.xz
+          c9085f7d5bd556682f332582a95a20ea8fd31e0da9e7e4ed6e1b32d2a74f6496  got/winum-trial-msi-ntdll/winum-11.23-2-trial-msi-ntdll-source.tar.xz" | sed 's/^ *//' | sha256sum -c -
+          mkdir -p without with source build
+          tar -xJf got/winum-trial-msi/*-x86_64.tar.xz -C without --strip-components=1
+          tar -xJf got/winum-trial-msi-ntdll/*-x86_64.tar.xz -C with --strip-components=1
+          tar -xJf got/winum-trial-msi-ntdll/*-source.tar.xz -C source
+          src="$(find "$PWD/source" -maxdepth 2 -type d -name wine-11.23)"
+          cd build
+          "$src/configure" --enable-archs=x86_64,i386 --enable-tests --without-x --without-freetype > configure.log 2>&1 || { tail -30 configure.log; exit 1; }
+          make -j"$(nproc)" dlls/ntdll/tests/i386-windows/ntdll_test.exe dlls/ntdll/tests/x86_64-windows/ntdll_test.exe > make.log 2>&1 || { tail -30 make.log; exit 1; }
+      - name: 20 pairs for each architecture
+        run: |
+          top="$PWD"; mkdir out
+          export WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml,winemenubuilder.exe=d"
+          Xvfb :9 -screen 0 1280x1024x24 -nolisten tcp & sleep 2; export DISPLAY=:9
+          for side in without with; do
+            WINEPREFIX="$top/pfx-$side" timeout 180 "$top/$side/bin/wine" wineboot -i >/dev/null 2>&1
+            WINEPREFIX="$top/pfx-$side" "$top/$side/bin/wineserver" -w
+          done
+          for n in $(seq 20); do for arch in i386 x86_64; do for side in without with; do
+            f="out/$arch-$side-$n.txt"
+            WINEPREFIX="$top/pfx-$side" timeout 100 "$top/$side/bin/wine" "build/dlls/ntdll/tests/$arch-windows/ntdll_test.exe" exception > "$f" 2>&1 || echo "exit $?" >> "$f"
+          done; done; done
+          {
+            echo "PAIRS cpu: $(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2 | xargs), xsave: $(grep -m1 ^flags /proc/cpuinfo | tr ' ' '\n' | grep -E '^(xsave|avx512f|amx_tile|pku|user_shstk)' | sort -u | xargs)"
+            for arch in i386 x86_64; do for side in without with; do
+              ended=$(grep -lE ':exception: [0-9]{4,} tests executed' out/$arch-$side-*.txt | wc -l)
+              ymm=$(grep -lE '^exception.c:(11701|11755|11758): Test failed' out/$arch-$side-*.txt | wc -l)
+              echo "PAIRS $arch $side the patch: $ended of 20 ended, $ymm with the three YMM failures; all failures: $(cat out/$arch-$side-*.txt | grep -oE '^exception.c:[0-9]+: Test failed' | cut -d: -f2 | sort | uniq -c | awk '{print $2 "x" $1}' | xargs)"
+            done; done
+          } | tee -a "$GITHUB_STEP_SUMMARY"
