@@ -60,6 +60,12 @@ The original i386 YMM failure seen in [run 46093282605](https://github.com/Harvi
 did not recur. The maintainer classified the intermittent x86_64 results,
 also seen on vanilla, as flaky for this release. The patch is unchanged.
 
+**When the i386 YMM failure appears (2026-12-30):** on processors without AVX-512, there in every run; with AVX-512 never
+([run 52654369339](https://github.com/Harvi654/winum/actions/runs/52654369339), 60 of 60 against 0 of 60 on three runners each, two builds alike,
+[table](../../patches/candidates/msi-stubs/TRIAL.md#results)). All runners of the focused run above had AVX-512, so it could not recur there. An L2 pair shows it as
+new or as fixed when its two sides get different processors. Why is not measured. Hypothesis: a comment in `get_context` of ntdll says that `memcpy` may use AVX there,
+and the C library chooses another `memcpy` with AVX-512.
+
 ## Open points
 
 Its Wine test was never run on Windows.

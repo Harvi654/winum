@@ -55,5 +55,5 @@ does what the second test does, has 0 failures there too, both architectures.
 ## Open
 
 - **Cross review** by a second assistant.
-- L0 and L2 in CI are done, 2026-12-29: [TRIAL.md](../msi-stubs/TRIAL.md#results). One unit of ntdll failed there that also fails without this patch.
+- L0 and L2 in CI are done, 2026-12-29: [TRIAL.md](../msi-stubs/TRIAL.md#results). One unit of ntdll failed there; measured in pairs, it fails the same without this patch, on processors without AVX-512.
 - **L4:** Marketplace in the SOLIDWORKS Installation Manager; Inventor and AutoCAD in an existing prefix, because `ntdll` is shared.

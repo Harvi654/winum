@@ -55,9 +55,17 @@ regression, and the job `compare` is red because of it: `ntdll.i386.exception`, 
   ([2026-11-08](../../../docs/wine-repro/l2-series-2026-11-08.md)), and in
   [run 42815100059](../../../docs/wine-repro/l2-all-2-2026-11-10/README.md) they are listed as "fixed". They come and go between runs, see
   [the page of the XState patch](../../../docs/patches/ntdll-locate-xstate-feature-enabled.md#winum-1123-1-2026-11-30).
-- Run again in pairs on one processor (container, a Xeon with AVX-512, 2026-12-30), 20 times for each side and architecture: i386 0 failures in 20 of 20 on both
-  sides; x86_64 the same three other failures (`exception.c:6158`, `6246`, `6315`) in 20 of 20 on both sides. The three of the run did not come back there on
-  either side, so what makes them appear is still not known.
+- The job was run again: the same three failures, only on the side of the trial again. The two sides are on different computers, so that proved nothing yet.
+- **Measured in pairs on one computer** ([run 52654369339](https://github.com/Harvi654/winum/actions/runs/52654369339), 2026-12-30): the finished builds
+  `msi` (without the patch) and `msi-ntdll` (with it) ran the unit in turns, 20 times each, on six runners. **The patch makes no difference, the processor does:**
+
+| Processors | i386, without the patch | i386, with it |
+| --- | --- | --- |
+| 3 runners without AVX-512 (EPYC 7763 twice, EPYC 9V74) | the three failures in 60 of 60 | in 60 of 60 |
+| 3 runners with AVX-512 (EPYC 9V74 twice, Xeon 6973P-C) | 0 of 60 | 0 of 60 |
+
+  x86_64 has none of the three. A single check there (`exception.c:4815` or `4899`) failed at times, on both sides alike. So L2 has no new failure that the patch
+  causes. `scripts/pairs-ntdll-exception.sh` runs the pairs.
 
 Two runs before this one gave no result: in 52622931480 the CostFinalize test did not apply behind the candidates, and in 52623451501 GCC 16 refused
 a parameter of the wrong type in the new msi tests. Both were faults of the tests, not of the libraries.
