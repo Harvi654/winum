@@ -5,7 +5,7 @@ name: Build msi and Wayland trial
 
 on:
   push:
-    branches: ['test-run/msi-step*']
+    branches: ['test-run/msi-step14-drawing']
 
 permissions:
   contents: read
@@ -51,7 +51,7 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         id: upload
         with:
-          name: winum-trial-msi-step14
+          name: winum-trial-msi-step14-drawing
           path: dist/*
           if-no-files-found: error
           retention-days: 90

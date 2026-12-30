@@ -1,0 +1,499 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] TRIAL winewayland.drv, win32u: Draw OpenGL behind the window.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted
+upstream.
+
+An experiment for SOLIDWORKS, not a candidate: three changes in one
+patch, no Windows measurement, only on this branch. What was found and
+how is in the SOLIDWORKS repository, docs/wayland-drawing.md and
+docs/wine-repro/viewport. All three are on; the environment variable
+WINUM_WITHOUT names what is switched off, such as "behind,format".
+
+behind: client subsurfaces lie below the window's surface, and the
+window's picture gets transparent holes where one has a picture and no
+other window lies over it (window_surface set_clip, empty before). So
+child windows and siblings of any form are seen over OpenGL and Vulkan.
+Before, the picture lay above and was cut to one rectangle. A hole is
+only made after the first picture. The window tells the compositor when
+it is opaque: Weston didn't draw what is behind it after a change from
+XRGB to ARGB alone. The alpha of the program's picture is ignored.
+
+picture: windows with a double buffered format draw into framebuffers of
+ours, which are then shown. The host's buffers don't keep the front
+buffer after a swap, and SOLIDWORKS draws highlights into it.
+
+format: more pixel formats beside the others, with PFD_SWAP_COPY and an
+accumulation buffer, as SOLIDWORKS asks for with "Enhanced graphics
+performance". The back buffer is copied on a swap. glAccum itself still
+fails. Needs "picture".
+
+---
+--- a/dlls/win32u/opengl.c
++++ b/dlls/win32u/opengl.c
+@@ -25,6 +25,8 @@
+ 
+ #include <assert.h>
+ #include <pthread.h>
++#include <stdlib.h>
++#include <string.h>
+ #include <dlfcn.h>
+ #include <unistd.h>
+ 
+@@ -84,6 +86,13 @@
+ 
+ static BOOLEAN enabled_extensions[GL_EXTENSION_COUNT];
+ static struct wgl_pixel_format *pixel_formats;
++/* Trial: WINUM_WITHOUT names the parts that are switched off, to compare. */
++static BOOL trial_part( const char *name )
++{
++    const char *without = getenv( "WINUM_WITHOUT" );
++    return !without || !strstr( without, name );
++}
++
+ static UINT formats_count, onscreen_count;
+ 
+ static DWORD get_ascii_config_key( HKEY defkey, HKEY appkey, const char *name,
+@@ -1247,7 +1256,17 @@
+ 
+     TRACE( "%s\n", debugstr_opengl_drawable( drawable ) );
+ 
+-    if (drawable->doublebuffer)
++    if (drawable->doublebuffer && pixel_formats[drawable->format - 1].swap_method == WGL_SWAP_COPY_ARB)
++    {
++        SIZE size = surface->size;
++
++        make_thread_context_current( surface->root_context, NULL );
++        funcs->p_glBindFramebuffer( GL_FRAMEBUFFER, drawable->draw_fbo );
++        funcs->p_glReadBuffer( GL_COLOR_ATTACHMENT1 );
++        funcs->p_glDrawBuffer( GL_COLOR_ATTACHMENT0 );
++        funcs->p_glBlitFramebuffer( 0, 0, size.cx, size.cy, 0, 0, size.cx, size.cy, GL_COLOR_BUFFER_BIT, GL_NEAREST );
++    }
++    else if (drawable->doublebuffer)
+     {
+         GLint front, back;
+ 
+@@ -1366,11 +1385,13 @@
+ {
+     UINT flags;
+     BOOL srgb;
++    BOOL copy;  /* the back buffer keeps its picture, and there is an accumulation buffer */
+ } pixel_format_flags[] =
+ {
+     { .flags = PFD_SUPPORT_GDI, .srgb = FALSE },
+     { .flags = PFD_DOUBLEBUFFER, .srgb = FALSE },
+     { .flags = PFD_DOUBLEBUFFER, .srgb = TRUE },
++    { .flags = PFD_DOUBLEBUFFER, .copy = TRUE },
+     { .flags = 0, /* offscreen */ .srgb = FALSE },
+ };
+ 
+@@ -1469,6 +1490,14 @@
+     SET_ATTRIB( cStencilBits, EGL_STENCIL_SIZE );
+ 
+     fmt->swap_method = WGL_SWAP_UNDEFINED_ARB;
++    if (alias->copy && trial_part( "format" ) && trial_part( "picture" ))
++    {
++        /* As drivers on Windows have it, beside the formats without. FIXME: glAccum fails. */
++        fmt->swap_method = WGL_SWAP_COPY_ARB;
++        pfd->dwFlags |= PFD_SWAP_COPY;
++        pfd->cAccumBits = 64;
++        pfd->cAccumRedBits = pfd->cAccumGreenBits = pfd->cAccumBlueBits = pfd->cAccumAlphaBits = 16;
++    }
+ 
+     if (funcs->p_eglGetConfigAttrib( egl->display, config, EGL_TRANSPARENT_TYPE, &value ))
+     {
+@@ -2521,6 +2550,15 @@
+                 drawable = framebuffer;
+                 TRACE( "Window %p toplevel belongs to another process, presenting remotely\n", hwnd );
+             }
++            else if (!raw && drawable->doublebuffer && drawable->funcs != &framebuffer_surface_funcs && trial_part( "picture" ))
++            {
++                /* The buffers of the host don't keep their picture when they are shown, and
++                 * programs draw into the front buffer, or ask for swap copy. Ours do. */
++                struct opengl_drawable *framebuffer = framebuffer_surface_create( format, client, NULL, drawable );
++                opengl_drawable_release( drawable );
++                drawable = framebuffer;
++                TRACE( "Window %p keeps its buffers\n", hwnd );
++            }
+             else if (!raw && emulate_modeset && drawable->funcs != &framebuffer_surface_funcs)
+             {
+                 struct opengl_drawable *framebuffer = framebuffer_surface_create( format, client, NULL, drawable );
+--- a/dlls/winewayland.drv/wayland_surface.c
++++ b/dlls/winewayland.drv/wayland_surface.c
+@@ -26,6 +26,7 @@
+ 
+ #include <assert.h>
+ #include <stdlib.h>
++#include <string.h>
+ #include <unistd.h>
+ 
+ #include "ntstatus.h"
+@@ -683,6 +684,19 @@
+     wayland_shm_buffer_extend_edges(shm_buffer, win_width, win_height);
+     wl_surface_attach(surface->wl_surface, shm_buffer->wl_buffer, 0, 0);
+ 
++    /* Compositors don't draw what is behind an opaque surface. Tell them when
++     * that changes, Weston doesn't notice it from the format of the buffer. */
++    if (surface->opaque != shm_buffer->opaque)
++    {
++        struct wl_region *region = NULL;
++
++        if (shm_buffer->opaque && (region = wl_compositor_create_region(process_wayland.wl_compositor)))
++            wl_region_add(region, 0, 0, 0x7fffffff, 0x7fffffff);
++        wl_surface_set_opaque_region(surface->wl_surface, region);
++        if (region) wl_region_destroy(region);
++        surface->opaque = shm_buffer->opaque;
++    }
++
+     /* Add surface damage, i.e., which parts of the surface have changed since
+      * the last surface commit. Note that this is different from the buffer
+      * damage region. */
+@@ -1046,6 +1060,8 @@
+     if (data) wayland_win_data_release(data);
+ }
+ 
++static void wayland_client_surface_update_shown(struct wayland_client_surface *client);
++
+ /**********************************************************************
+  *          wayland_client_surface_begin_present
+  *
+@@ -1122,6 +1138,7 @@
+         wayland_client_surface_commit(surface);
+         /* the host has sent its image before, and there may not be another one */
+         wl_display_flush(process_wayland.wl_display);
++        wayland_client_surface_update_shown(surface);
+     }
+     wayland_win_data_unlock();
+ }
+@@ -1617,6 +1634,74 @@
+     return point;
+ }
+ 
++/**********************************************************************
++ *          wayland_client_surfaces_behind
++ *
++ * Trial: client surfaces lie below their toplevel, whose picture has holes for them.
++ */
++BOOL wayland_client_surfaces_behind(void)
++{
++    static int behind = -1;
++    const char *without;
++
++    if (behind < 0) behind = !(without = getenv("WINUM_WITHOUT")) || !strstr(without, "behind");
++    return behind;
++}
++
++/**********************************************************************
++ *          wayland_client_surface_update_shown
++ *
++ * Where a client surface has a picture now. The window has to be flushed when
++ * that changes. Its thread does it, nobody may wait for a window surface here.
++ * Called with the win_data mutex held.
++ */
++static void wayland_client_surface_update_shown(struct wayland_client_surface *client)
++{
++    struct wayland_win_data *data;
++    HWND toplevel = 0;
++    RECT shown = {0};
++
++    if (!wayland_client_surfaces_behind()) return;
++
++    if (client->wl_subsurface && client->has_image && (data = wayland_win_data_get(client->toplevel)))
++    {
++        if (data->wayland_surface && data->wayland_surface->id == client->toplevel_id)
++        {
++            POINT origin = wayland_surface_content_origin(data->wayland_surface);
++
++            SetRect(&shown, client->position.x, client->position.y, client->position.x + client->destination.cx,
++                    client->position.y + client->destination.cy);
++            shown = map_rect_from_surface(data->wayland_surface, shown);
++            OffsetRect(&shown, origin.x, origin.y);
++            toplevel = client->toplevel;
++        }
++        wayland_win_data_release(data);
++    }
++
++    if (toplevel == client->shown_toplevel && EqualRect(&shown, &client->shown)) return;
++    TRACE("hwnd=%p toplevel=%p shown=%s\n", client->client.hwnd, toplevel, wine_dbgstr_rect(&shown));
++    if (client->shown_toplevel && client->shown_toplevel != toplevel)
++        NtUserPostMessage(client->shown_toplevel, WM_WAYLAND_CLIENT_SHOWN, 0, 0);
++    if (toplevel) NtUserPostMessage(toplevel, WM_WAYLAND_CLIENT_SHOWN, 0, 0);
++    client->shown_toplevel = toplevel;
++    client->shown = shown;
++}
++
++/**********************************************************************
++ *          wayland_client_surfaces_get_shown
++ */
++UINT wayland_client_surfaces_get_shown(HWND toplevel, RECT *rects, UINT max)
++{
++    struct wayland_client_surface *client;
++    UINT count = 0;
++
++    wayland_win_data_lock();
++    LIST_FOR_EACH_ENTRY(client, &client_surfaces, struct wayland_client_surface, entry)
++        if (client->shown_toplevel == toplevel && count < max) rects[count++] = client->shown;
++    wayland_win_data_unlock();
++    return count;
++}
++
+ static UINT64 client_surfaces_serial;
+ 
+ /* Whether another client surface of the same window presented after this
+@@ -1652,6 +1737,12 @@
+         if (client->client.hwnd != hwnd || !client->wl_subsurface) continue;
+         if (client->toplevel != surface->hwnd || client->toplevel_id != surface->id) continue;
+         TRACE("client hwnd=%p above %p\n", hwnd, below);
++        if (wayland_client_surfaces_behind())
++        {
++            /* from the bottom to the top, each one directly below the window */
++            wl_subsurface_place_below(client->wl_subsurface, surface->wl_surface);
++            continue;
++        }
+         wl_subsurface_place_above(client->wl_subsurface, below);
+         below = client->wl_surface;
+     }
+@@ -1666,6 +1757,7 @@
+ 
+     wayland_win_data_lock();
+     list_remove(&surface->entry);
++    if (surface->shown_toplevel) NtUserPostMessage(surface->shown_toplevel, WM_WAYLAND_CLIENT_SHOWN, 0, 0);
+     if (surface->color_management)
+         wp_color_management_surface_v1_destroy(surface->color_management);
+     if (surface->wp_viewport)
+@@ -1914,6 +2006,19 @@
+     wl_surface_set_input_region(client->wl_surface, empty_region);
+     wl_region_destroy(empty_region);
+ 
++    /* The alpha of a program's picture isn't seen on Windows. */
++    if (wayland_client_surfaces_behind())
++    {
++        struct wl_region *region = wl_compositor_create_region(process_wayland.wl_compositor);
++
++        if (region)
++        {
++            wl_region_add(region, 0, 0, 0x7fffffff, 0x7fffffff);
++            wl_surface_set_opaque_region(client->wl_surface, region);
++            wl_region_destroy(region);
++        }
++    }
++
+     client->wp_viewport =
+         wp_viewporter_get_viewport(process_wayland.wp_viewporter,
+                                     client->wl_surface);
+@@ -1965,6 +2070,8 @@
+ 
+         /* Present contents independently of the parent surface. */
+         wl_subsurface_set_desync(client->wl_subsurface);
++        if (wayland_client_surfaces_behind())
++            wl_subsurface_place_below(client->wl_subsurface, surface->wl_surface);
+ 
+         client->toplevel = toplevel;
+         client->toplevel_id = surface->id;
+@@ -1980,6 +2087,7 @@
+     }
+ 
+ done:
++    wayland_client_surface_update_shown(client);
+     if (toplevel_data) wayland_win_data_release(toplevel_data);
+     wayland_win_data_unlock();
+ }
+--- a/dlls/winewayland.drv/waylanddrv.h
++++ b/dlls/winewayland.drv/waylanddrv.h
+@@ -73,6 +73,7 @@
+     WM_WAYLAND_SET_FOREGROUND,
+     WM_WAYLAND_SET_WORK_AREA,
+     WM_WAYLAND_MOVE_ON_SCREEN,
++    WM_WAYLAND_CLIENT_SHOWN,
+ };
+ 
+ enum wayland_surface_config_state
+@@ -279,6 +280,8 @@
+     BOOL mixed_sizes;   /* and they don't have the same size */
+     BOOL has_image;
+     BOOL uncommitted;   /* the viewport has changed since the last commit */
++    HWND shown_toplevel; /* the window whose picture has a hole for this one, */
++    RECT shown;         /* and where, in pixels of its picture */
+     POINT position;     /* what was last asked for: position of the subsurface, */
+     SIZE destination;   /* size, */
+     wl_fixed_t source[4]; /* and part of the buffer, 0 for all of it */
+@@ -296,6 +299,7 @@
+     struct wl_buffer *wl_buffer;
+     int width, height;
+     uint32_t format;
++    BOOL opaque;  /* has an alpha channel, but all of it is opaque */
+     void *map_data;
+     size_t map_size;
+     BOOL busy;
+@@ -348,6 +352,7 @@
+     double input_region_scale;
+     POINT input_region_origin;
+     HCURSOR hcursor;
++    BOOL opaque;  /* the compositor was told so */
+ };
+ 
+ /**********************************************************************
+@@ -405,6 +410,8 @@
+ BOOL wayland_client_surface_is_shown(HWND hwnd, HWND toplevel, const RECT *rect, RECT *visible);
+ void wayland_client_surface_begin_present(struct client_surface *client, const SIZE *size);
+ void wayland_client_surface_end_present(struct client_surface *client, const SIZE *size);
++BOOL wayland_client_surfaces_behind(void);
++UINT wayland_client_surfaces_get_shown(HWND toplevel, RECT *rects, UINT max);
+ struct wl_surface *wayland_client_surface_stack(struct wayland_surface *surface, HWND hwnd, struct wl_surface *below);
+ void wayland_surface_set_title(struct wayland_surface *surface, LPCWSTR title);
+ void wayland_surface_assign_icon(struct wayland_surface *surface);
+--- a/dlls/winewayland.drv/window.c
++++ b/dlls/winewayland.drv/window.c
+@@ -1437,6 +1437,9 @@
+     case WM_WAYLAND_MOVE_ON_SCREEN:
+         wayland_move_on_screen(hwnd);
+         return 0;
++    case WM_WAYLAND_CLIENT_SHOWN:
++        NtUserExposeWindowSurface(hwnd, 0, NULL);
++        return 0;
+     default:
+         FIXME("got window msg %x hwnd %p wp %lx lp %lx\n", msg, hwnd, (long)wp, lp);
+         return 0;
+--- a/dlls/winewayland.drv/window_surface.c
++++ b/dlls/winewayland.drv/window_surface.c
+@@ -47,6 +47,7 @@
+     struct wayland_buffer_queue *wayland_buffer_queue;
+     BOOL layered;
+     BOOL input_shape_changed; /* the input region has to follow */
++    HRGN holes; /* where the window leaves its place to client surfaces, if they have a picture */
+ };
+ 
+ static struct wayland_window_surface *wayland_window_surface_cast(
+@@ -214,11 +215,58 @@
+ 
+ /***********************************************************************
+  *           wayland_window_surface_set_clip
++ *
++ * The rects are the window without the client areas that are drawn by OpenGL or
++ * Vulkan, and with the windows that lie over those.
+  */
+ static void wayland_window_surface_set_clip(struct window_surface *window_surface,
+                                             const RECT *rects, UINT count)
+ {
+-    /* TODO */
++    struct wayland_window_surface *wws = wayland_window_surface_cast(window_surface);
++    HRGN rect;
++    UINT i;
++
++    if (!wayland_client_surfaces_behind()) return;
++
++    if (wws->holes) NtGdiDeleteObjectApp(wws->holes);
++    wws->holes = 0;
++    if (count)
++    {
++        wws->holes = NtGdiCreateRectRgn(0, 0, window_surface->rect.right - window_surface->rect.left,
++                                        window_surface->rect.bottom - window_surface->rect.top);
++        for (i = 0; i < count; i++)
++        {
++            rect = NtGdiCreateRectRgn(rects[i].left, rects[i].top, rects[i].right, rects[i].bottom);
++            NtGdiCombineRgn(wws->holes, wws->holes, rect, RGN_DIFF);
++            NtGdiDeleteObjectApp(rect);
++        }
++    }
++    /* all of the window is shown again */
++    window_surface->bounds = window_surface->rect;
++}
++
++/***********************************************************************
++ *           get_window_holes
++ *
++ * The holes that have a picture of a client surface behind them. NULL if there are none.
++ */
++static HRGN get_window_holes(struct wayland_window_surface *wws, HWND hwnd)
++{
++    RECT shown[64];
++    HRGN holes, rect;
++    UINT i, count;
++
++    if (!wws->holes || !(count = wayland_client_surfaces_get_shown(hwnd, shown, ARRAY_SIZE(shown)))) return 0;
++    if (!(holes = NtGdiCreateRectRgn(0, 0, 0, 0))) return 0;
++    for (i = 0; i < count; i++)
++    {
++        rect = NtGdiCreateRectRgn(shown[i].left, shown[i].top, shown[i].right, shown[i].bottom);
++        NtGdiCombineRgn(holes, holes, rect, RGN_OR);
++        NtGdiDeleteObjectApp(rect);
++    }
++    if (NtGdiCombineRgn(holes, holes, wws->holes, RGN_AND) != NULLREGION) return holes;
++    NtGdiDeleteObjectApp(holes);
++    return 0;
+ }
+ 
+ /**********************************************************************
+@@ -447,6 +495,27 @@
+     return rects;
+ }
+ 
++static void wayland_shm_buffer_cut_holes(struct wayland_shm_buffer *buffer, HRGN holes)
++{
++    RGNDATA *data = get_region_data(holes);
++    const RECT *rects;
++    UINT i;
++    int y;
++
++    if (!data) return;
++    rects = (const RECT *)data->Buffer;
++    TRACE("buffer=%p parts=%u first=%s\n", buffer, (int)data->rdh.nCount, data->rdh.nCount ? wine_dbgstr_rect(rects) : "");
++    for (i = 0; i < data->rdh.nCount; i++)
++    {
++        int left = max(rects[i].left, 0), right = min(rects[i].right, buffer->width);
++
++        if (left >= right) continue;
++        for (y = max(rects[i].top, 0); y < min(rects[i].bottom, buffer->height); y++)
++            memset((UINT32 *)buffer->map_data + y * buffer->width + left, 0, (right - left) * sizeof(UINT32));
++    }
++    free(data);
++}
++
+ /***********************************************************************
+  *           wayland_window_surface_flush
+  */
+@@ -460,6 +529,7 @@
+     BOOL flushed = FALSE;
+     HRGN surface_damage_region = NULL;
+     HRGN copy_from_window_region;
++    HRGN holes = get_window_holes(wws, window_surface->hwnd);
+     uint32_t buffer_format;
+ 
+     surface_damage_region = NtGdiCreateRectRgn(rect->left + dirty->left, rect->top + dirty->top,
+@@ -486,7 +556,7 @@
+         }
+     }
+ 
+-    buffer_format = (shape_bits || wws->layered) ? WL_SHM_FORMAT_ARGB8888 : WL_SHM_FORMAT_XRGB8888;
++    buffer_format = (shape_bits || wws->layered || wws->holes) ? WL_SHM_FORMAT_ARGB8888 : WL_SHM_FORMAT_XRGB8888;
+     if (wws->wayland_buffer_queue->format != buffer_format)
+     {
+         int width = wws->wayland_buffer_queue->width;
+@@ -538,8 +608,10 @@
+     }
+ 
+     wayland_shm_buffer_copy_data(shm_buffer, color_bits, &surface_rect, copy_from_window_region,
+-                                 shape_bits && !wws->layered);
++                                 (shape_bits || wws->holes) && !wws->layered);
+     if (shape_bits) wayland_shm_buffer_copy_shape(shm_buffer, rect, shape_info, shape_bits);
++    if (holes) wayland_shm_buffer_cut_holes(shm_buffer, holes);
++    shm_buffer->opaque = wws->holes && !holes && !shape_bits && !wws->layered;
+ 
+     NtGdiSetRectRgn(shm_buffer->damage_region, 0, 0, 0, 0);
+ 
+@@ -547,6 +619,7 @@
+     wl_display_flush(process_wayland.wl_display);
+ 
+ done:
++    if (holes) NtGdiDeleteObjectApp(holes);
+     if (surface_damage_region) NtGdiDeleteObjectApp(surface_damage_region);
+     return flushed;
+ }
+@@ -560,6 +633,7 @@
+ 
+     TRACE("surface=%p\n", wws);
+ 
++    if (wws->holes) NtGdiDeleteObjectApp(wws->holes);
+     wayland_buffer_queue_destroy(wws->wayland_buffer_queue);
+ }
+ 
