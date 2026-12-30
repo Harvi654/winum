@@ -2,6 +2,8 @@
  *
  * Moves the mouse over one window while the program asks for the messages of another one, or for other messages. Then it
  * empties the queue without a filter: how many WM_MOUSEMOVE were waiting, is the last one the last place, are they in order?
+ * Windows puts a move into the queue some time after SetCursorPos() returns. So it waits a moment before the queue is emptied, and with
+ * 100 moves also after each of them, or the filter would never see one.
  * Don't touch the mouse. The numbers are printed, a wrong last place, a wrong order or more than 2 waiting are judged. Exit code 0, 1 (wrong) or 3 (INVALID).
  * AI-assisted (Claude), original code; LGPL-2.1-or-later.
  */
@@ -80,9 +82,11 @@ static void run( enum filter filter, int moves )
     for (i = 0; i < moves; i++)
     {
         SetCursorPos( origin.x + i % 250, origin.y + i / 250 );
+        if (moves == 100) Sleep( 1 );
         read_filtered( filter );
     }
     QueryPerformanceCounter( &end );
+    Sleep( 200 );
     if (handle) UnhookWindowsHookEx( handle );
     while (PeekMessageA( &msg, 0, 0, 0, PM_REMOVE ))
     {

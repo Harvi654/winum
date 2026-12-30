@@ -49,3 +49,7 @@ The last place was right and the order too in all of them. More than 2 waiting i
 ## last-move, 2026-12-30
 
 It counted calls of Sleep(1) for the time that it waits, up to 16 ms each on Windows. It uses the clock now, ends after 40 seconds, and a round counts as lost only if the window is the active one and has the mouse.
+
+## Windows 10 and 11, 2026-12-30
+
+[Results](../windows-measure-quick-2026-12-30/README.md#results-2026-12-30). No move is lost on either, 800 rounds. Of the wheel 44 of 400 on Windows 10 and 9 of 400 on Windows 11. filter-queue wasn't valid: it read before Windows had put the moves into the queue. Since then it waits 200 ms before it empties the queue, and 1 ms after each of 100 moves. In Wine it says the same as before: version 2 passes (x86_64), step16 without it passes (i686), step15 has 100 of 100 waiting.

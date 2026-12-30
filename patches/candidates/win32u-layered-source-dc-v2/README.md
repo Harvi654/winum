@@ -17,14 +17,16 @@ The source is tried first: its mapping, the copy if it is the DC of a window, an
 | Level | |
 | --- | --- |
 | L0 | the whole series of step16 applies to Wine 11.23 with --fuzz=0, the changed DLLs build here. The build is step16 |
+| L1 | no Wine test yet. ulw-failed on Windows 10 and 11, 64 and 32 bit, 2026-12-30: with a source that can't be used the call fails, and place, size and picture stay, **as with this version** |
 | L2 | the tests of Wine weren't run. Our own tests for windows, mouse, dialogs and locks: see the review |
 | L3 | [ulw-failed](../../../docs/wine-repro/win32u-ulw-failed/README.md): the three cases above are right, the other 15 as step15, x86_64 and i686. lock-stress source: no hang |
 | L4 | not run |
 
-<!-- winum-test: l3-only: until the measurement on Windows, then a test in user32 -->
+<!-- winum-test: l3-only: measured on Windows with ulw-failed, the test in user32 has to be written -->
 
 ## Open
 
-- **Windows wasn't measured yet**, ulw-failed.exe is in the next package. That the window keeps its picture is our assumption.
-- A source that exists but is too small, or a place outside of it, and a mirrored one: the call fails when it draws, and the window is at the new place without a picture, as in Wine 11.23. Not changed before Windows was measured.
+- The last error is 31 on Windows, ours is 1400 or 6.
+- The test for user32 has to be written, the values are there.
+- A source that exists but is too small, or a place outside of it, and a mirrored one: the call fails when it draws, and the window is at the new place without a picture, as in Wine 11.23. **Windows succeeds and keeps the old picture,** and draws the mirrored one. [Table](../../../docs/wine-repro/win32u-ulw-failed/README.md#windows-10-and-11-2026-12-30). For later.
 - If the source is the DC of a window and only a part of it is outside, version 1 and 2 may differ from a bitmap.

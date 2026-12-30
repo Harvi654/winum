@@ -1,0 +1,194 @@
+Microsoft Windows [Version 10.0.19045.6466]
+### 23:11:47.07 filter-queue64.exe
+no reading                   1 moves:     0 waiting, last    -1, backwards 0, 104 us  BAD
+no reading                 100 moves:     0 waiting, last    -1, backwards 0, 5605 us  BAD
+no reading                1000 moves:     0 waiting, last    -1, backwards 0, 7694 us  BAD
+other window                 1 moves:     0 waiting, last    -1, backwards 0, 142 us  BAD
+other window               100 moves:     0 waiting, last    -1, backwards 0, 893 us  BAD
+other window              1000 moves:     0 waiting, last    -1, backwards 0, 12648 us  BAD
+WM_NCMOUSEMOVE               1 moves:     0 waiting, last    -1, backwards 0, 52 us  BAD
+WM_NCMOUSEMOVE             100 moves:     0 waiting, last    -1, backwards 0, 1314 us  BAD
+WM_NCMOUSEMOVE            1000 moves:     0 waiting, last    -1, backwards 0, 5480 us  BAD
+keys                         1 moves:     0 waiting, last    -1, backwards 0, 89 us  BAD
+keys                       100 moves:     0 waiting, last    -1, backwards 0, 698 us  BAD
+keys                      1000 moves:     0 waiting, last    -1, backwards 0, 6318 us  BAD
+look only                    1 moves:     0 waiting, last    -1, backwards 0, 31 us  BAD
+look only                  100 moves:     0 waiting, last    -1, backwards 0, 646 us  BAD
+look only                 1000 moves:     0 waiting, last    -1, backwards 0, 6561 us  BAD
+look, other window           1 moves:     0 waiting, last    -1, backwards 0, 137 us  BAD
+look, other window         100 moves:     0 waiting, last    -1, backwards 0, 922 us  BAD
+look, other window        1000 moves:     0 waiting, last    -1, backwards 0, 6745 us  BAD
+other window in a hook       1 moves:     0 waiting, last    -1, backwards 0, 61 us  BAD
+other window in a hook     100 moves:     0 waiting, last    -1, backwards 0, 765 us  BAD
+other window in a hook    1000 moves:     0 waiting, last    -1, backwards 0, 8947 us  BAD
+wrong 21, invalid 0  FAILED
+exit 1
+### 23:11:50.32 last-move64.exe 200 move
+move: 200 rounds, 203 messages, lost 0, not judged 0
+exit 0
+### 23:11:56.84 last-move64.exe 200 wheel
+wheel: 200 rounds, 381 messages, lost 22, not judged 0
+exit 1
+### 23:12:24.59 ulw-failed64.exe windows
+ 0 nothing more                     ret 1 error none, at 0,0 100x100: red red - - -
+ 1 a DC that was deleted            ret 0 error 31, at 0,0 100x100: red red - - -
+ 2 a bitmap in place of a DC        ret 0 error 31, at 0,0 100x100: red red - - -
+ 3 the DC of a window that is gone  ret 0 error 31, at 0,0 100x100: red red - - -
+ 4 no source, a size                ret 0 error 31, at 0,0 100x100: red red - - -
+ 5 no source, no size               ret 1 error none, at 20,20 100x100: - red - - -
+ 6 a source of 60x60                ret 1 error none, at 20,20 140x120: - red - - -
+ 7 source from -20,-20              ret 1 error none, at 20,20 140x120: - red - - -
+ 8 source from 500,500              ret 1 error none, at 20,20 140x120: - red - - -
+ 9 a dirty part, same size          ret 1 error none, at 0,0 100x100: red blue - - -
+10 a dirty part, source from 20,0   ret 1 error none, at 0,0 100x100: red blue - - -
+11 a dirty part outside             ret 1 error none, at 0,0 100x100: red red - - -
+12 source with a viewport           ret 1 error none, at 20,20 140x120: - green green blue -
+13 source with a scale of 2         ret 1 error none, at 20,20 140x120: - green green blue -
+14 source with LAYOUT_RTL           ret 1 error none, at 20,20 140x120: - green green blue -
+15 source with alpha 128            ret 1 error none, at 20,20 140x120: - 3ca03c 3ca03c aa3c3c -
+16 a size of 0x0                    ret 0 error 31, at 0,0 100x100: - - - - -
+17 the DC of a window               ret 1 error none, at 20,20 140x120: - f0f0f0 f0f0f0 f0f0f0 -
+END 18 cases
+exit 0
+### 23:12:34.32 layered-parts64.exe windows 1 3
+CASES 1 3 1920x1080, 96 dpi
+ 1 | 0,1 g1 0,100 g1 0,599 g0 1,1 -0 0,600 -0 | window 1x600 | update 1 update 1 | 1 wide, picture 3, sized to 600, picture 600 | 468 + 407 ms
+ 2 | 0,1 g1 1,1 g1 0,100 g1 1,100 g0 0,599 g1 1,599 g0 2,1 -0 0,600 -0 | window 2x600 | update 1 update 1 | 2 wide, picture 3, sized to 600, picture 600 | 468 + 657 ms
+ 3 | 0,1 g1 2,1 g1 0,100 g0 2,100 g1 0,599 g1 2,599 g1 3,1 -0 0,600 -0 | window 3x600 | update 1 update 1 | 3 wide, picture 3, sized to 600, picture 600 | 468 + 657 ms
+DONE
+exit 0
+### 23:12:39.42 layered-parts64.exe windows 4 6
+CASES 4 6 1920x1080, 96 dpi
+ 4 | 0,1 g1 3,1 g0 0,100 g0 3,100 g1 0,599 g0 3,599 g0 4,1 -0 0,600 -0 | window 4x600 | update 1 update 1 | 4 wide, picture 3, sized to 600, picture 600 | 468 + 657 ms
+ 5 | 0,1 g1 4,1 g1 0,100 g0 4,100 g0 0,599 g0 4,599 g0 5,1 -0 0,600 -0 | window 5x600 | update 1 update 1 | 5 wide, picture 3, sized to 600, picture 600 | 468 + 672 ms
+ 6 | 0,1 g1 5,1 g1 0,100 g0 5,100 g0 0,599 g1 5,599 g1 6,1 -0 0,600 -0 | window 6x600 | update 1 update 1 | 6 wide, picture 3, sized to 600, picture 600 | 468 + 672 ms
+DONE
+exit 0
+### 23:12:44.74 layered-parts64.exe windows 7 9
+CASES 7 9 1920x1080, 96 dpi
+ 7 | 0,1 g1 6,1 g1 0,100 g0 6,100 g1 0,599 g1 6,599 g0 7,1 -0 0,600 -0 | window 7x600 | update 1 update 1 | 7 wide, picture 3, sized to 600, picture 600 | 468 + 657 ms
+ 8 | 0,1 g1 7,1 g1 0,100 g0 7,100 g1 0,599 g1 7,599 g1 8,1 -0 0,600 -0 | window 8x600 | update 1 update 1 | 8 wide, picture 3, sized to 600, picture 600 | 468 + 657 ms
+ 9 | 0,1 g0 8,1 g1 0,100 g0 8,100 g1 0,599 g1 8,599 g0 9,1 -0 0,600 -0 | window 9x600 | update 1 update 1 | 9 wide, picture 3, sized to 600, picture 600 | 469 + 672 ms
+DONE
+exit 0
+### 23:12:50.04 layered-parts64.exe windows 13 13
+CASES 13 13 1920x1080, 96 dpi
+13 | 0,1 g1 4,1 g1 0,100 g1 4,100 g1 0,599 g1 4,599 g1 5,1 -0 0,600 -0 | window 5x600 | update 1 update 1 update 1 update 1 | 5 wide, 3, 600, 3 and 600 again, always with a picture | 672 + 657 ms
+DONE
+exit 0
+### 23:12:53.02 layered-parts64.exe windows 17 19
+CASES 17 19 1920x1080, 96 dpi
+17 | 0,1 g1 0,199 g1 0,100 g1 1,100 -0 150,100 -0 | window 200x200 | update 1 indirect 1 | 200 wide, transparent, then green with 0,1 wide dirty | 454 + 421 ms
+18 | 0,1 g1 0,199 g1 7,100 g0 8,100 -0 150,100 -0 | window 200x200 | update 1 indirect 1 | 200 wide, transparent, then green with 0,8 wide dirty | 437 + 407 ms
+19 | 0,100 -0 1,1 g0 1,199 g1 3,100 g1 4,100 -0 150,100 -0 | window 200x200 | update 1 indirect 1 | 200 wide, transparent, then green with 1,3 wide dirty | 468 + 500 ms
+DONE
+exit 0
+### 23:12:57.62 layered-parts64.exe windows 20 21
+CASES 20 21 1920x1080, 96 dpi
+20 | 4,100 -0 5,1 g0 5,199 g0 7,100 g1 8,100 -0 150,100 -0 | window 200x200 | update 1 indirect 1 | 200 wide, transparent, then green with 5,3 wide dirty | 468 + 485 ms
+21 | 6,100 -0 7,1 g1 7,199 g0 7,100 g1 8,100 -0 150,100 -0 | window 200x200 | update 1 indirect 1 | 200 wide, transparent, then green with 7,1 wide dirty | 468 + 500 ms
+DONE
+exit 0
+### 23:13:01.34 layered-parts64.exe windows 29 30
+CASES 29 30 1920x1080, 96 dpi
+29 | 0,1 -0 4,1 -0 0,100 -0 4,100 -0 0,599 -0 4,599 -0 5,1 -0 0,600 -0 1,300 g1 3,300 g0 | window 5x600 | update 1 update 1 | 5 wide, region from 1 to 4, picture 3, sized to 600, picture 600 | 485 + 890 ms
+30 | 4,100 -0 5,100 g1 7,100 g1 8,100 -0 | window 200x200 | update 1 | 200 wide, region from 5 to 8, picture | 375 + 343 ms
+DONE
+exit 0
+### 23:13:05.22 filter-queue32.exe
+no reading                   1 moves:     0 waiting, last    -1, backwards 0, 107 us  BAD
+no reading                 100 moves:     1 waiting, last     7, backwards 0, 2122 us  BAD
+no reading                1000 moves:     0 waiting, last    -1, backwards 0, 9373 us  BAD
+other window                 1 moves:     0 waiting, last    -1, backwards 0, 441 us  BAD
+other window               100 moves:     0 waiting, last    -1, backwards 0, 1264 us  BAD
+other window              1000 moves:     1 waiting, last    61, backwards 0, 21438 us  BAD
+WM_NCMOUSEMOVE               1 moves:     0 waiting, last    -1, backwards 0, 45 us  BAD
+WM_NCMOUSEMOVE             100 moves:     0 waiting, last    -1, backwards 0, 803 us  BAD
+WM_NCMOUSEMOVE            1000 moves:     0 waiting, last    -1, backwards 0, 6598 us  BAD
+keys                         1 moves:     0 waiting, last    -1, backwards 0, 90 us  BAD
+keys                       100 moves:     0 waiting, last    -1, backwards 0, 1029 us  BAD
+keys                      1000 moves:     0 waiting, last    -1, backwards 0, 7214 us  BAD
+look only                    1 moves:     0 waiting, last    -1, backwards 0, 37 us  BAD
+look only                  100 moves:     0 waiting, last    -1, backwards 0, 1174 us  BAD
+look only                 1000 moves:     0 waiting, last    -1, backwards 0, 7284 us  BAD
+look, other window           1 moves:     0 waiting, last    -1, backwards 0, 97 us  BAD
+look, other window         100 moves:     0 waiting, last    -1, backwards 0, 7369 us  BAD
+look, other window        1000 moves:     0 waiting, last    -1, backwards 0, 7816 us  BAD
+other window in a hook       1 moves:     0 waiting, last    -1, backwards 0, 90 us  BAD
+other window in a hook     100 moves:     0 waiting, last    -1, backwards 0, 1061 us  BAD
+other window in a hook    1000 moves:     0 waiting, last    -1, backwards 0, 8149 us  BAD
+wrong 21, invalid 0  FAILED
+exit 1
+### 23:13:08.44 last-move32.exe 200 move
+move: 200 rounds, 200 messages, lost 0, not judged 0
+exit 0
+### 23:13:16.71 last-move32.exe 200 wheel
+wheel: 200 rounds, 380 messages, lost 22, not judged 0
+exit 1
+### 23:13:44.43 ulw-failed32.exe windows
+ 0 nothing more                     ret 1 error none, at 0,0 100x100: red red - - -
+ 1 a DC that was deleted            ret 0 error 31, at 0,0 100x100: red red - - -
+ 2 a bitmap in place of a DC        ret 0 error 31, at 0,0 100x100: red red - - -
+ 3 the DC of a window that is gone  ret 0 error 31, at 0,0 100x100: red red - - -
+ 4 no source, a size                ret 0 error 31, at 0,0 100x100: red red - - -
+ 5 no source, no size               ret 1 error none, at 20,20 100x100: - red - - -
+ 6 a source of 60x60                ret 1 error none, at 20,20 140x120: - red - - -
+ 7 source from -20,-20              ret 1 error none, at 20,20 140x120: - red - - -
+ 8 source from 500,500              ret 1 error none, at 20,20 140x120: - red - - -
+ 9 a dirty part, same size          ret 1 error none, at 0,0 100x100: red blue - - -
+10 a dirty part, source from 20,0   ret 1 error none, at 0,0 100x100: red blue - - -
+11 a dirty part outside             ret 1 error none, at 0,0 100x100: red red - - -
+12 source with a viewport           ret 1 error none, at 20,20 140x120: - green green blue -
+13 source with a scale of 2         ret 1 error none, at 20,20 140x120: - green green blue -
+14 source with LAYOUT_RTL           ret 1 error none, at 20,20 140x120: - green green blue -
+15 source with alpha 128            ret 1 error none, at 20,20 140x120: - 3ca03c 3ca03c aa3c3c -
+16 a size of 0x0                    ret 0 error 31, at 0,0 100x100: - - - - -
+17 the DC of a window               ret 1 error none, at 20,20 140x120: - f0f0f0 f0f0f0 f0f0f0 -
+END 18 cases
+exit 0
+### 23:13:54.14 layered-parts32.exe windows 1 3
+CASES 1 3 1920x1080, 96 dpi
+ 1 | 0,1 g1 0,100 g0 0,599 g1 1,1 -0 0,600 -0 | window 1x600 | update 1 update 1 | 1 wide, picture 3, sized to 600, picture 600 | 468 + 422 ms
+ 2 | 0,1 g1 1,1 g1 0,100 g1 1,100 g1 0,599 g1 1,599 g0 2,1 -0 0,600 -0 | window 2x600 | update 1 update 1 | 2 wide, picture 3, sized to 600, picture 600 | 500 + 672 ms
+ 3 | 0,1 g1 2,1 g1 0,100 g1 2,100 g1 0,599 g1 2,599 g0 3,1 -0 0,600 -0 | window 3x600 | update 1 update 1 | 3 wide, picture 3, sized to 600, picture 600 | 468 + 657 ms
+DONE
+exit 0
+### 23:13:59.29 layered-parts32.exe windows 4 6
+CASES 4 6 1920x1080, 96 dpi
+ 4 | 0,1 g1 3,1 g0 0,100 g1 3,100 g1 0,599 g0 3,599 g0 4,1 -0 0,600 -0 | window 4x600 | update 1 update 1 | 4 wide, picture 3, sized to 600, picture 600 | 468 + 672 ms
+ 5 | 0,1 g1 4,1 g1 0,100 g1 4,100 g1 0,599 g1 4,599 g1 5,1 -0 0,600 -0 | window 5x600 | update 1 update 1 | 5 wide, picture 3, sized to 600, picture 600 | 468 + 672 ms
+ 6 | 0,1 g1 5,1 g1 0,100 g1 5,100 g1 0,599 g1 5,599 g1 6,1 -0 0,600 -0 | window 6x600 | update 1 update 1 | 6 wide, picture 3, sized to 600, picture 600 | 468 + 672 ms
+DONE
+exit 0
+### 23:14:04.62 layered-parts32.exe windows 7 9
+CASES 7 9 1920x1080, 96 dpi
+ 7 | 0,1 g1 6,1 g1 0,100 g1 6,100 g1 0,599 g1 6,599 g1 7,1 -0 0,600 -0 | window 7x600 | update 1 update 1 | 7 wide, picture 3, sized to 600, picture 600 | 468 + 657 ms
+ 8 | 0,1 g1 7,1 g0 0,100 g1 7,100 g1 0,599 g1 7,599 g1 8,1 -0 0,600 -0 | window 8x600 | update 1 update 1 | 8 wide, picture 3, sized to 600, picture 600 | 468 + 657 ms
+ 9 | 0,1 g1 8,1 g1 0,100 g1 8,100 g0 0,599 g1 8,599 g1 9,1 -0 0,600 -0 | window 9x600 | update 1 update 1 | 9 wide, picture 3, sized to 600, picture 600 | 468 + 657 ms
+DONE
+exit 0
+### 23:14:09.92 layered-parts32.exe windows 13 13
+CASES 13 13 1920x1080, 96 dpi
+13 | 0,1 g1 4,1 g1 0,100 g0 4,100 g1 0,599 g1 4,599 g1 5,1 -0 0,600 -0 | window 5x600 | update 1 update 1 update 1 update 1 | 5 wide, 3, 600, 3 and 600 again, always with a picture | 750 + 672 ms
+DONE
+exit 0
+### 23:14:13.05 layered-parts32.exe windows 17 19
+CASES 17 19 1920x1080, 96 dpi
+17 | 0,1 g1 0,199 g0 0,100 g1 1,100 -0 150,100 -0 | window 200x200 | update 1 indirect 1 | 200 wide, transparent, then green with 0,1 wide dirty | 468 + 422 ms
+18 | 0,1 g1 0,199 g0 7,100 g0 8,100 -0 150,100 -0 | window 200x200 | update 1 indirect 1 | 200 wide, transparent, then green with 0,8 wide dirty | 468 + 422 ms
+19 | 0,100 -0 1,1 g0 1,199 g1 3,100 g0 4,100 -0 150,100 -0 | window 200x200 | update 1 indirect 1 | 200 wide, transparent, then green with 1,3 wide dirty | 468 + 500 ms
+DONE
+exit 0
+### 23:14:17.72 layered-parts32.exe windows 20 21
+CASES 20 21 1920x1080, 96 dpi
+20 | 4,100 -0 5,1 g1 5,199 g0 7,100 g1 8,100 -0 150,100 -0 | window 200x200 | update 1 indirect 1 | 200 wide, transparent, then green with 5,3 wide dirty | 468 + 500 ms
+21 | 6,100 -0 7,1 g1 7,199 g1 7,100 g0 8,100 -0 150,100 -0 | window 200x200 | update 1 indirect 1 | 200 wide, transparent, then green with 7,1 wide dirty | 500 + 500 ms
+DONE
+exit 0
+### 23:14:21.49 layered-parts32.exe windows 29 30
+CASES 29 30 1920x1080, 96 dpi
+29 | 0,1 -0 4,1 -0 0,100 -0 4,100 -0 0,599 -0 4,599 -0 5,1 -0 0,600 -0 1,300 g1 3,300 g1 | window 5x600 | update 1 update 1 | 5 wide, region from 1 to 4, picture 3, sized to 600, picture 600 | 468 + 828 ms
+30 | 4,100 -0 5,100 g0 7,100 g1 8,100 -0 | window 200x200 | update 1 | 200 wide, region from 5 to 8, picture | 360 + 344 ms
+DONE
+exit 0
+END

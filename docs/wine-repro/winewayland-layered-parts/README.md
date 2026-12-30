@@ -60,3 +60,5 @@ What is different from Wine (KWin 5.27.11):
 All but the last row belong to N3, R109, after the stable 11.23.
 
 **Windows 10: not complete, twice.** The program was very slow, and after case 2 its windows were gone (error 1400), so only cases 1 and 2 count: the picture is seen in full, 1 and 2 wide. No mouse message was heard in them. Why is not known **[?]**. The program now says INVALID when a window is closed, and how long each case takes.
+
+**Windows 10, 2026-12-30, complete** for the cases of the short package: 1 to 9, 13, 17 to 21, 29 and 30, 64 and 32 bit. What is seen is the same as on Windows 11 and in Wine with win32u-narrow-shape. [Results](../windows-measure-quick-2026-12-30/README.md#results-2026-12-30).
