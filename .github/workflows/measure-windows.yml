@@ -25,6 +25,7 @@ on:
       - 'docs/wine-repro/server-last-mousemove/filter-queue.c'
       - 'docs/wine-repro/win32u-ulw-failed/ulw-failed.c'
       - 'docs/wine-repro/common/watchdog.h'
+      - 'docs/wine-repro/winewayland-dialog-owner/child-owner.c'
       - 'docs/wine-repro/windows-measure-quick-2026-12-30/run-measure.bat'
 permissions:
   contents: read
@@ -139,7 +140,8 @@ jobs:
         run: |
           mkdir dist-quick
           for arch in x86_64:64 i686:32; do
-            for program in server-last-mousemove/filter-queue server-last-mousemove/last-move win32u-ulw-failed/ulw-failed winewayland-layered-parts/layered-parts; do
+            for program in server-last-mousemove/filter-queue server-last-mousemove/last-move win32u-ulw-failed/ulw-failed winewayland-layered-parts/layered-parts \
+                           winewayland-dialog-owner/child-owner; do
               ${arch%:*}-w64-mingw32-gcc -O2 -Wall -Werror -o dist-quick/${program#*/}${arch#*:}.exe docs/wine-repro/$program.c -lgdi32
             done
           done

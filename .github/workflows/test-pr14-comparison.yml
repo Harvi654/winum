@@ -38,9 +38,9 @@ jobs:
         # Run 52565937770 built step12. step13: step12, and windows whose owner is never shown are at their place, for AutoCAD's menus, and the last mouse move isn't lost.
         # Run 52641056112 built step13. step14: step13, and the pointer may leave the window while a button is held, for the edge of the model tree in Inventor.
         # Run 52644386657 built step14. step15: step14, and a program gets the same pixel format on Wayland whichever way it asks, for GPU ray tracing in Inventor.
-        # Run 52809237505 built step15. step16: step15 after the review of it, docs/compatibility/review-step15.md. Five patches in a newer version, three new ones, without the
-        # patch for the mouse messages, and with only one of the two for the pixel formats. step16-order: the same with the other one, to compare the ray tracing.
-        variant: [step16, step16-order]
+        # Run 52809237505 built step15. step16: step15 after the review of it, docs/compatibility/review-step15.md. Six patches in a newer version, four new ones, and without
+        # the patch for the mouse messages. Run 52840924944 was stopped, Wine's own tests found a hang in it.
+        variant: [step16]
     runs-on: ubuntu-24.04
     container: archlinux:base-devel
     timeout-minutes: 340
@@ -204,9 +204,8 @@ jobs:
             done
           fi
           if [[ $VARIANT == step16* ]]; then
-            format=opengl32-window-format-10-bit
-            if [[ $VARIANT == step16-order ]]; then format=win32u-deep-formats-last; fi
-            for candidate in win32u-layered-copy-dc win32u-surface-list-order win32u-swapchain-no-format $format; do
+            for candidate in winewayland-owner-root-circle win32u-layered-copy-dc win32u-surface-list-order win32u-swapchain-no-format \
+                             opengl32-window-format-10-bit win32u-deep-formats-last-v2; do
               cp patches/candidates/$candidate/*.patch trial/
               cat patches/candidates/$candidate/series >> trial/series
             done

@@ -18,27 +18,23 @@ The fourteenth independent review (Codex, read only, 8706e3f3) has ten findings,
 | **R119** | windows with a caption are taken too | **Measured** | the same |
 | **R120** | the window below is a toplevel no more | **Source.** The case that was tried was right on step15 too | the same |
 | **R121** | the button stays held after a resize | **Source, not reproduced:** both compositors let the pointer enter again, and that clears it | [winewayland-held-buttons-v2](../../patches/candidates/winewayland-held-buttons-v2/README.md) |
-| **R122** | which of the two patches for the pixel formats is needed | **Open, to be tried in Inventor.** step16 has only the description, step16-order only the order. See below | builds |
+| **R122** | which of the two patches for the pixel formats is needed | **Measured: both.** Each one alone fails lines of the opengl32 test that say what Windows 10 gave, 7 and 4. No run of Inventor is needed for it | both stay, the order as [version 2](../../patches/candidates/win32u-deep-formats-last-v2/README.md) without memory from the heap |
 | **R123** | the tools count points, and lose calls | **Agreed,** both ways were shown with made-up logs | [marker.py](../wine-repro/common/README.md), layer-report.py, place-report.py, 10 tests |
 
 Also done: the numbers of the cursors are compared without a signed overflow, [winewayland-cursor-request-order-v2](../../patches/candidates/winewayland-cursor-request-order-v2/README.md).
 
 ## Found on the way
 
+- **The program hangs with one processor busy if a window is owned by its own child.** **Measured** with Wine's own test of user32, which never ends on step10 and step15 and does on Wine 11.23. It came with our winewayland-nearest-visible-owner. [winewayland-owner-root-circle](../../patches/candidates/winewayland-owner-root-circle/README.md), in step16. No CAD program is known to do it. This is what Wine's own tests are for, and we had put them off since step1.
 - **The program hangs if two threads change the surface of one layered window.** **Measured,** and in Wine 11.23 without our patches as well: a crash with the lock of the list of surfaces held. [win32u-surface-list-order](../../patches/candidates/win32u-surface-list-order/README.md), in step16. No CAD program is known to do it.
 - **The window below goes with its thread, and the small one on it is gone too.** Measured, in winewayland-hidden-owner-v2.
 - **No 24-bit format for a swapchain:** the number after the last one was used. Source, [win32u-swapchain-no-format](../../patches/candidates/win32u-swapchain-no-format/README.md).
 - **The package for Windows 10 didn't end** because our test counted calls of Sleep(1) as milliseconds. [The new one](../wine-repro/windows-measure-quick-2026-12-30/README.md) always ends.
 - dialog-owner.py called its first case wrong if the pointer covered some points of the dialog. The same on step15 and step16, corrected in the test.
 
-## The two builds
+## step16
 
-| | |
-| --- | --- |
-| **step16** | step15 with version 2 of five patches, the three new ones, **without** server-keep-last-mouse-message and **without** win32u-deep-formats-last |
-| **step16-order** | the same, but win32u-deep-formats-last in place of opengl32-window-format-10-bit |
-
-**About R122:** the test that passed on Windows 10 has a line that needs the order: ChoosePixelFormat with 32 bits of color and no alpha is 8/8/8/8 there. With the description alone it is 10/10/10/2. So if GPU ray tracing works on step16, that says what Inventor needs, not that the other patch is wrong. Both reasons have to be weighed then. If the order stays, it gets a version without memory from the heap.
+step15 with version 2 of six patches and four new ones, and **without** server-keep-last-mouse-message.
 
 **What step16 loses:** the last move of the mouse, or a turn of the wheel, can get lost again when a program is just taking the one before, as in Wine 11.23. No problem of a CAD program is known to come from it.
 
@@ -60,9 +56,15 @@ The changed DLLs and the server built here from the same sources as the build. T
 
 present-failed and present-race need a build with a test patch and weren't run. all-stress has no Vulkan.
 
+### Wine's own tests
+
+x86_64, Wayland driver, KWin 5.27.11, llvmpipe, step16 against Wine 11.23 without patches, the same test programs. Failures:
+
+They run now, the numbers follow. `user32_test win` ends: 15 failures, 17 on Wine 11.23.
+
 ## Open
 
-- **Wine's own tests** of user32, win32u, server and opengl32, step16 against 11.23.
+- **Wine's own tests:** the units that aren't in the table, i686, and a second look at what differs.
 - **Windows:** the numbers of the new package, for R114 and R116.
 - R100: whether the last state is right after a storm of changes isn't tested yet.
 - A list of the calls into win32u with a lock of the driver held.
@@ -72,7 +74,7 @@ present-failed and present-race need a build with a test patch and weren't run. 
 
 ## The whole L4, on one build
 
-After R122 is decided, one build without anything for measuring. On exactly that one, with the graphics path, the versions of DXVK and VKD3D, the card, the compositor and the scale written down:
+step16 has nothing in it for measuring. On exactly this build, with the graphics path, the versions of DXVK and VKD3D, the card, the compositor and the scale written down:
 
 1. Inventor with DirectX 12, then DirectX 11: start, new part, sketch, extrude, save, close, open, end, start again.
 2. GPU ray tracing on, drawn to the end, and back.

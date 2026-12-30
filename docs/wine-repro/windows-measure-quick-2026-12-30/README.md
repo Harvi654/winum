@@ -8,6 +8,7 @@ Now each program looks at the clock, and has a second thread that ends it with a
 
 | Program | Question |
 | --- | --- |
+| [child-owner](../winewayland-dialog-owner/README.md) | can a child of a window own the window |
 | [filter-queue](../server-last-mousemove/README.md) | how many mouse moves wait if a program reads only other messages |
 | [last-move](../server-last-mousemove/README.md) | is the last move or a turn of the wheel ever lost |
 | [ulw-failed](../win32u-ulw-failed/README.md) | what is left of a layered window if its new picture can't be used |

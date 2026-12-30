@@ -69,3 +69,15 @@ pr14-core-9 to step5 are older than this test. The hang: [winewayland-window-inf
 | 64, 65, 128 | **ends with the protocol error** after the first case | 5 of 5 (64 and 128 run) |
 
 Weston 13 can't be used with so many: it was busy without an end with 61, both builds.
+
+## child-owner.exe [CASE], 2026-12-30
+
+The owner of a window is a child that lies in the window itself, or in one that it owns. Five cases, with one, two and three windows, a window outside of the circle, and a main window that is hidden and shown. It prints whether the owner was accepted. "INVALID, not finished" is a hang.
+
+| | |
+| --- | --- |
+| step15, case 5, and step16 before the patch, case 1 | **hangs** |
+| [winewayland-owner-root-circle](../../../patches/candidates/winewayland-owner-root-circle/README.md), step16 | all five end |
+| Windows | not measured yet, in [the next package](../windows-measure-quick-2026-12-30/README.md) |
+
+KWin 5.27.11, x86_64. Wine's own `user32_test win` finds it as well.

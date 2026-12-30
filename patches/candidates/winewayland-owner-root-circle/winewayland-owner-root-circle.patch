@@ -1,0 +1,107 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] winewayland: Don't go around in a circle of owners.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted upstream.
+After winewayland-hidden-owner-v2. The first loop came with winewayland-nearest-visible-owner.
+
+The server doesn't let a window own its owner. But the owner of a window can be a child. If it lies in the window itself, or in a
+window that it owns, the toplevels go in a circle all the same. Then get_visible_owner() and update_owned_windows() never ended. The
+first test of win.c in user32 does it. The nearest visible owner could also be the window itself.
+
+Go from owner to owner in one function, and end when a window is met again. get_known_owner() had a limit of 64 for it, it isn't
+needed anymore.
+
+---
+--- a/dlls/winewayland.drv/window.c
++++ b/dlls/winewayland.drv/window.c
+@@ -614,6 +614,25 @@
+ }
+ 
+ /***********************************************************************
++ *		get_next_owner
++ *
++ * Get the toplevel of the owner of a window. Used to go through the owners of
++ * hwnd, start with owner = mark = hwnd and count = 0. The server allows no
++ * circle of owners, but an owner can be a child, and lie in hwnd itself or in a
++ * window that hwnd owns. So the toplevels can go in a circle. The mark moves on
++ * after 1, 2, 4... owners, and is met again then. hwnd is never returned.
++ */
++static HWND get_next_owner(HWND hwnd, HWND owner, HWND *mark, UINT *count)
++{
++    if (!(owner = NtUserGetWindowRelative(owner, GW_OWNER))) return NULL;
++    owner = NtUserGetAncestor(owner, GA_ROOT);
++    if (owner == hwnd || owner == *mark) return NULL;
++    ++*count;
++    if (!(*count & (*count - 1))) *mark = owner;
++    return owner;
++}
++
++/***********************************************************************
+  *		get_visible_owner
+  *
+  * Get the nearest owner that is visible. An owner may be shown only after
+@@ -621,13 +640,11 @@
+  */
+ static HWND get_visible_owner(HWND hwnd)
+ {
+-    HWND owner = hwnd;
++    HWND owner = hwnd, mark = hwnd;
++    UINT count = 0;
+ 
+-    while ((owner = NtUserGetWindowRelative(owner, GW_OWNER)))
+-    {
+-        owner = NtUserGetAncestor(owner, GA_ROOT);
++    while ((owner = get_next_owner(hwnd, owner, &mark, &count)))
+         if (NtUserIsWindowVisible(owner)) break;
+-    }
+ 
+     return owner;
+ }
+@@ -640,19 +657,17 @@
+ static HWND get_known_owner(HWND hwnd)
+ {
+     struct wayland_win_data *data;
+-    HWND owner = hwnd;
+-    int depth = 0;
++    HWND owner = hwnd, mark = hwnd;
++    UINT count = 0;
+ 
+-    /* the limit is for owners that go in a circle */
+-    while (depth++ < 64 && (owner = NtUserGetWindowRelative(owner, GW_OWNER)))
++    while ((owner = get_next_owner(hwnd, owner, &mark, &count)))
+     {
+-        owner = NtUserGetAncestor(owner, GA_ROOT);
+         if (!(data = wayland_win_data_get(owner))) continue;
+         wayland_win_data_release(data);
+-        return owner;
++        break;
+     }
+ 
+-    return NULL;
++    return owner;
+ }
+ 
+ /* The stacking generation. It is raised, with the win_data mutex held and
+@@ -839,16 +854,18 @@
+ static void update_owned_windows(HWND hwnd)
+ {
+     struct wayland_win_data *data;
+-    HWND *list, owner;
+-    UINT i;
++    HWND *list, owner, mark;
++    UINT i, count;
+ 
+     if (!(list = build_hwnd_list())) return;
+ 
+     for (i = 0; list[i] != HWND_BOTTOM; i++)
+     {
+         if (!NtUserIsWindowVisible(list[i])) continue;
+-        for (owner = list[i]; (owner = NtUserGetWindowRelative(owner, GW_OWNER));)
+-            if ((owner = NtUserGetAncestor(owner, GA_ROOT)) == hwnd) break;
++        owner = mark = list[i];
++        count = 0;
++        while ((owner = get_next_owner(list[i], owner, &mark, &count)))
++            if (owner == hwnd) break;
+         if (!owner && (data = wayland_win_data_get(list[i])))
+         {
+             if (data->placed_on == hwnd) owner = hwnd;
