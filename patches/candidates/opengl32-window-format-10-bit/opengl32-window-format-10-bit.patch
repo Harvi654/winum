@@ -1,0 +1,39 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] opengl32: Describe 10-bit RGB window formats without alpha as 32-bit.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted upstream.
+Goes after opengl32-window-format-color-bits.patch.
+
+EGL on Wayland also offers window formats with 10 bits per channel and no alpha, and gives 30 as the size of their pixel. For a program
+that asks for 24 bits of color with 8 bits of alpha, wglChoosePixelFormat() took such a format, as 30 is nearer to 24 than 32 and the
+color counts before the alpha. wglChoosePixelFormatARB() took the one with alpha, and SetPixelFormat() with that one failed on the same
+window. It is what opengl32-window-format-color-bits.patch corrected for 8 bits per channel.
+
+A pixel of such a format has 32 bits, 2 of them unused. Describe it so, as Windows does with 8 bits per channel and no alpha. That
+was measured on Windows 10. A 10-bit window format without alpha was not: the driver there has none. The test of the earlier patch,
+which passes on Windows 10, fails on Wayland without this change and passes with it.
+
+---
+--- a/dlls/opengl32/wgl.c
++++ b/dlls/opengl32/wgl.c
+@@ -1697,15 +1697,16 @@
+     else
+     {
+         /* Windows describes an 8-bit RGB window format without alpha by its
+-         * 32-bit pixel, like the one with alpha; GLX and EGL give 24. Memory
++         * 32-bit pixel, like the one with alpha; GLX and EGL give 24. The
++         * pixel of a 10-bit one has 32 bits too, and they give 30. Memory
+          * DCs keep the size of their bitmap. */
+         for (UINT i = 0; i < args.num_onscreen_formats; i++)
+         {
+             PIXELFORMATDESCRIPTOR *pfd = &args.formats[i].pfd;
+ 
+-            if ((pfd->dwFlags & PFD_DRAW_TO_WINDOW) && pfd->iPixelType == PFD_TYPE_RGBA &&
+-                pfd->cColorBits == 24 && pfd->cRedBits == 8 && pfd->cGreenBits == 8 &&
+-                pfd->cBlueBits == 8 && !pfd->cAlphaBits)
++            if (!(pfd->dwFlags & PFD_DRAW_TO_WINDOW) || pfd->iPixelType != PFD_TYPE_RGBA || pfd->cAlphaBits) continue;
++            if ((pfd->cColorBits == 24 && pfd->cRedBits == 8 && pfd->cGreenBits == 8 && pfd->cBlueBits == 8) ||
++                (pfd->cColorBits == 30 && pfd->cRedBits == 10 && pfd->cGreenBits == 10 && pfd->cBlueBits == 10))
+                 pfd->cColorBits = 32;
+         }
+     }
