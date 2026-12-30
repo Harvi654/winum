@@ -30,8 +30,7 @@ the keys are made by the program.
 - **Cross review** by a second assistant.
 - **L1 on offline Windows 10.** Not run. Development may measure in a separate online clone of Windows 11 (maintainer, 2026-12-29); such
   results are marked as that and do not count as L1.
-- **L0 in CI.** Here only the changed libraries were built, x86_64 and i386. The patches apply to the official source with the series
-  before them, `--fuzz=0`.
+- L0 in CI is done, 2026-12-29, with the other msi candidates: [TRIAL.md](../msi-stubs/TRIAL.md#results).
 - The marker for the page: the result does not change, only the time, so there is no new test to pass on Windows. `l3-only` with that reason
   is the maintainer's decision.
 - **L4:** the time of "Detecting client installations" with SOLIDWORKS installed.

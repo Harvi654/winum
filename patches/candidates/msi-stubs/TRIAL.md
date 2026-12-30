@@ -26,4 +26,46 @@ and `make-trial.sh` checks that. When the candidates go into the series, it repl
 
 ## Results
 
-Written down here with the run and the commit when there are any.
+[Run 52629386909](https://github.com/Harvi654/winum/actions/runs/52629386909), commit `ade9b1d`, 2026-12-29. The artifacts are there until 2027-01-28, for
+signed-in users.
+
+| Variant | Patches | Archive | SHA-256 |
+| --- | --- | --- | --- |
+| `msi` | 109 | `winum-11.23-2-trial-msi-x86_64.tar.xz` | `750864a6e1a04fdbcfc19e20d1299b6f478674b5a0d909b7773d521b68cc5deb` |
+| `msi` | | `winum-11.23-2-trial-msi-source.tar.xz` | `fb0cdc39a80f77bee1c70bd3c9491117493a7546604a43f7b24040f64ea6ba7c` |
+| `msi-ntdll` | 110 | `winum-11.23-2-trial-msi-ntdll-x86_64.tar.xz` | `48ca23809d92ace19559c7d7a928df90212268bd3553a04788b5dd109066c473` |
+| `msi-ntdll` | | `winum-11.23-2-trial-msi-ntdll-source.tar.xz` | `c9085f7d5bd556682f332582a95a20ea8fd31e0da9e7e4ed6e1b32d2a74f6496` |
+
+The digests are those the build job printed. **L0:** both variants build completely from the official source, x86_64 and i386, all patches with `--fuzz=0`.
+
+`check-trial.sh`, the finished builds in a new prefix, x86_64 and i686 the same:
+
+| Program | `msi` | `msi-ntdll` |
+| --- | --- | --- |
+| `msi-stubs/l1.c` | 4460 checks, 0 failures, 0 skipped | the same |
+| `msi-related-products/l1.c` | 1147 checks, 0 failures, 0 skipped | the same |
+| `ntdll-short-names/aliases.c` | 6 failures, as it must be without the patch | 0 failures |
+
+**L2:** msi, ntdll and kernel32, 150 units, the series alone against `msi-ntdll`. No new failure in msi and kernel32, both architectures. One unit is listed as a
+regression, and the job `compare` is red because of it: `ntdll.i386.exception`, `exception.c:11701`, `11755` and `11758`, four times each.
+
+- They check the upper halves of the YMM registers in `GetThreadContext()` for the current thread. The patch for `ntdll` changes only the search for files in
+  folders (`dlls/ntdll/unix/file.c`).
+- The same three failures were there before this patch existed: in vanilla Wine 11.20 as `exception.c:11628`, `11682` and `11685`
+  ([2026-11-08](../../../docs/wine-repro/l2-series-2026-11-08.md)), and in
+  [run 42815100059](../../../docs/wine-repro/l2-all-2-2026-11-10/README.md) they are listed as "fixed". They come and go between runs, see
+  [the page of the XState patch](../../../docs/patches/ntdll-locate-xstate-feature-enabled.md#winum-1123-1-2026-11-30).
+- Run again in pairs on one processor (container, a Xeon with AVX-512, 2026-12-30), 20 times for each side and architecture: i386 0 failures in 20 of 20 on both
+  sides; x86_64 the same three other failures (`exception.c:6158`, `6246`, `6315`) in 20 of 20 on both sides. The three of the run did not come back there on
+  either side, so what makes them appear is still not known.
+
+Two runs before this one gave no result: in 52622931480 the CostFinalize test did not apply behind the candidates, and in 52623451501 GCC 16 refused
+a parameter of the wrong type in the new msi tests. Both were faults of the tests, not of the libraries.
+
+## What these builds cannot show
+
+- **They have no Wayland candidates.** Of winum-11.23-2 itself it is expected that the pages of the SOLIDWORKS Installation Manager stay empty on
+  Wayland; they were drawn with the trial `step3-edge`. "Modify" needs a build that has both. Libraries cannot be put from one build into the other: the Wayland
+  candidates change the protocol between `ntdll` and the server.
+- The SOLIDWORKS installer keeps the build of a prefix in its record and refuses another one for `manager`, for a copy of a prefix too.
+- Inventor can be tested with them as they are.

@@ -59,6 +59,5 @@ The program is [`docs/wine-repro/msi-related-products/`](../../../docs/wine-repr
 ## Open
 
 - **Cross review** by a second assistant.
-- **L0 in CI.** Here only the changed libraries were built, x86_64 and i386. The patches apply to the official source with the series
-  before them, `--fuzz=0`.
+- L0 in CI is done, 2026-12-29, with the other msi candidates: [TRIAL.md](../msi-stubs/TRIAL.md#results).
 - **L4:** CAM and Plastics in the SOLIDWORKS Installation Manager; for Inventor an update that replaces an older product.

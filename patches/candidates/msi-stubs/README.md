@@ -82,6 +82,6 @@ its own, on top of the ones before it.
 ## Open
 
 - **Cross review** of the revised state by a second assistant.
-- **L0 and L2 in CI**: see [TRIAL.md](TRIAL.md).
+- L0 and L2 in CI are done, 2026-12-29: [TRIAL.md](TRIAL.md#results).
 - **L4:** SOLIDWORKS setup with CAM, Plastics, Marketplace, Inspection and Exchange, and an Inventor installation, because `msi.dll` is shared.
 - The text of a custom action of type 19 has no test, it would need a message box.
