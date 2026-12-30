@@ -8,7 +8,7 @@ In plain words: a program can make a circle of windows that own each other, and 
 
 **Measured,** 2026-12-30: `user32_test win` never ends on step10 and step16 before this patch, vanilla Wine 11.23 does. The stack has get_visible_owner() below WAYLAND_WindowPosChanged(). It came with our patch [winewayland-nearest-visible-owner](../winewayland-nearest-visible-owner/README.md), so all combined builds have it.
 
-[child-owner](../../../docs/wine-repro/winewayland-dialog-owner/README.md) shows it with few lines: a window that isn't shown gets its own child as its owner. Windows' answer isn't measured yet, the program is in the next package. Wine accepts it.
+[child-owner](../../../docs/wine-repro/winewayland-dialog-owner/README.md) shows it with few lines: a window that isn't shown gets its own child as its owner. On Windows 11 the program with all five cases doesn't come to an end, which case it is isn't known yet. So this patch doesn't copy Windows, it only keeps Wine from hanging. Wine accepts it.
 
 ## The fix
 

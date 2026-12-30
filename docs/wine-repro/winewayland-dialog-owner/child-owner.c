@@ -3,6 +3,8 @@
  * Whoever goes from a window to its owner, and from there to the toplevel, comes back to the same window then. The
  * first test of user32's win.c does it with a window that is never shown.
  *
+ * Do not run it on Windows: Windows 11 did not come to an end, and the watchdog could not end the program.
+ *
  * child-owner.exe [CASE]       prints what is accepted and ends by itself. "INVALID, not finished" is a hang.
  *
  * AI-assisted (Claude), original code; LGPL-2.1-or-later. */

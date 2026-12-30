@@ -6,9 +6,10 @@ It replaces `run-quick.bat` of layered-parts. That one didn't come to an end on 
 
 Now each program looks at the clock, and has a second thread that ends it with a line that begins with INVALID. Everything together takes at most 20 minutes, on a fast machine about 4.
 
+**The first package, run 52842760438, had child-owner as well, and that one didn't end on Windows 11**, 2026-12-30: still there after about 5 minutes, although its second thread should end it after 30 seconds. It is taken out, see [its page](../winewayland-dialog-owner/README.md).
+
 | Program | Question |
 | --- | --- |
-| [child-owner](../winewayland-dialog-owner/README.md) | can a child of a window own the window |
 | [filter-queue](../server-last-mousemove/README.md) | how many mouse moves wait if a program reads only other messages |
 | [last-move](../server-last-mousemove/README.md) | is the last move or a turn of the wheel ever lost |
 | [ulw-failed](../win32u-ulw-failed/README.md) | what is left of a layered window if its new picture can't be used |

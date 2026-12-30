@@ -5,7 +5,6 @@ cd /d "%~dp0"
 set OUT=result-quick.txt
 ver > %OUT%
 for %%b in (64 32) do (
-  call :run child-owner%%b.exe
   call :run filter-queue%%b.exe
   call :run last-move%%b.exe 200 move
   call :run last-move%%b.exe 200 wheel
