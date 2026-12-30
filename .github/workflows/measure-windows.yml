@@ -22,6 +22,10 @@ on:
       - 'docs/wine-repro/winewayland-layered-parts/run-quick.bat'
       - 'docs/wine-repro/win32u-first-show/first-show.c'
       - 'docs/wine-repro/server-last-mousemove/last-move.c'
+      - 'docs/wine-repro/server-last-mousemove/filter-queue.c'
+      - 'docs/wine-repro/win32u-ulw-failed/ulw-failed.c'
+      - 'docs/wine-repro/common/watchdog.h'
+      - 'docs/wine-repro/windows-measure-quick-2026-12-30/run-measure.bat'
 permissions:
   contents: read
 jobs:
@@ -130,4 +134,19 @@ jobs:
         with:
           name: windows-measure-parts
           path: dist-parts/
+          if-no-files-found: error
+      - name: Build the short package
+        run: |
+          mkdir dist-quick
+          for arch in x86_64:64 i686:32; do
+            for program in server-last-mousemove/filter-queue server-last-mousemove/last-move win32u-ulw-failed/ulw-failed winewayland-layered-parts/layered-parts; do
+              ${arch%:*}-w64-mingw32-gcc -O2 -Wall -Werror -o dist-quick/${program#*/}${arch#*:}.exe docs/wine-repro/$program.c -lgdi32
+            done
+          done
+          cp docs/wine-repro/windows-measure-quick-2026-12-30/{README.md,run-measure.bat} dist-quick/
+          cd dist-quick && sha256sum * > SHA256SUMS && cat SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: windows-measure-quick
+          path: dist-quick/
           if-no-files-found: error

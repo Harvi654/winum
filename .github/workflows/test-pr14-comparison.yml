@@ -38,7 +38,9 @@ jobs:
         # Run 52565937770 built step12. step13: step12, and windows whose owner is never shown are at their place, for AutoCAD's menus, and the last mouse move isn't lost.
         # Run 52641056112 built step13. step14: step13, and the pointer may leave the window while a button is held, for the edge of the model tree in Inventor.
         # Run 52644386657 built step14. step15: step14, and a program gets the same pixel format on Wayland whichever way it asks, for GPU ray tracing in Inventor.
-        variant: [step15]
+        # Run 52809237505 built step15. step16: step15 after the review of it, docs/compatibility/review-step15.md. Five patches in a newer version, three new ones, without the
+        # patch for the mouse messages, and with only one of the two for the pixel formats. step16-order: the same with the other one, to compare the ray tracing.
+        variant: [step16, step16-order]
     runs-on: ubuntu-24.04
     container: archlinux:base-devel
     timeout-minutes: 340
@@ -108,7 +110,7 @@ jobs:
               cat patches/candidates/"$candidate"/series >> trial/series
             done
           fi
-          if [[ $VARIANT == pr14-core-9 || $VARIANT == step3* || $VARIANT == step@([4-9]|1[0-5]*) ]]; then
+          if [[ $VARIANT == pr14-core-9 || $VARIANT == step3* || $VARIANT == step@([4-9]|1[0-6]*) ]]; then
             for candidate in winewayland-client-surface-order winewayland-gl-hidden-swap; do
               cp patches/candidates/"$candidate"/*.patch trial/
               cat patches/candidates/"$candidate"/series >> trial/series
@@ -121,20 +123,20 @@ jobs:
               cat patches/candidates/"$candidate"/series >> trial/series
             done
           fi
-          if [[ $VARIANT == step3-* || $VARIANT == step@([4-9]|1[0-5]*) ]]; then
+          if [[ $VARIANT == step3-* || $VARIANT == step@([4-9]|1[0-6]*) ]]; then
             for candidate in explorer-taskbar-not-hidden uxtheme-composition-active; do
               if [[ $VARIANT == step3-bar && $candidate == uxtheme-composition-active ]]; then continue; fi
               cp patches/candidates/"$candidate"/*.patch trial/
               cat patches/candidates/"$candidate"/series >> trial/series
             done
           fi
-          if [[ $VARIANT == step3-fit || $VARIANT == step3-edge || $VARIANT == step@([4-9]|1[0-5]*) ]]; then
+          if [[ $VARIANT == step3-fit || $VARIANT == step3-edge || $VARIANT == step@([4-9]|1[0-6]*) ]]; then
             cp patches/candidates/winewayland-crop-moves-clients/*.patch trial/
             cat patches/candidates/winewayland-crop-moves-clients/series >> trial/series
           fi
-          if [[ $VARIANT == step3-edge || $VARIANT == step@([4-9]|1[0-5]*) ]]; then
+          if [[ $VARIANT == step3-edge || $VARIANT == step@([4-9]|1[0-6]*) ]]; then
             candidate=win32u-padded-border
-            if [[ $VARIANT == step@([7-9]|1[0-5]*) ]]; then candidate=win32u-padded-border-v2; fi
+            if [[ $VARIANT == step@([7-9]|1[0-6]*) ]]; then candidate=win32u-padded-border-v2; fi
             cp patches/candidates/"$candidate"/*.patch trial/
             cat patches/candidates/"$candidate"/series >> trial/series
           fi
@@ -150,31 +152,33 @@ jobs:
               cat patches/candidates/"$candidate"/series >> trial/series
             done
           fi
-          if [[ $VARIANT == step@([6-9]|1[0-5]*) ]]; then
+          if [[ $VARIANT == step@([6-9]|1[0-6]*) ]]; then
             for candidate in winewayland-window-on-screen-v2 winewayland-client-clip-v2 winewayland-release-after-drag-v2 winewayland-dialog-parent-v2 winewayland-window-info; do
               cp patches/candidates/"$candidate"/*.patch trial/
               cat patches/candidates/"$candidate"/series >> trial/series
             done
           fi
-          if [[ $VARIANT == step@([89]|1[0-5]*) ]]; then
+          if [[ $VARIANT == step@([89]|1[0-6]*) ]]; then
             cp patches/candidates/winewayland-cursor-clip/*.patch trial/
             cat patches/candidates/winewayland-cursor-clip/series >> trial/series
           fi
-          if [[ $VARIANT == step9 || $VARIANT == step1[0-5]* ]]; then
+          if [[ $VARIANT == step9 || $VARIANT == step1[0-6]* ]]; then
             candidates='win32u-layered-first-picture winewayland-buffer-edge winewayland-ack-order'
-            if [[ $VARIANT == step1[0-5]* ]]; then candidates='win32u-layered-first-picture-v2 winewayland-buffer-edge winewayland-ack-order winewayland-cursor-lock'; fi
+            if [[ $VARIANT == step1[0-6]* ]]; then candidates='win32u-layered-first-picture-v2 winewayland-buffer-edge winewayland-ack-order winewayland-cursor-lock'; fi
             for candidate in $candidates; do
               cp patches/candidates/"$candidate"/*.patch trial/
               cat patches/candidates/"$candidate"/series >> trial/series
             done
           fi
-          if [[ $VARIANT == step1[1-5]* ]]; then
+          if [[ $VARIANT == step1[1-6]* ]]; then
             cp patches/candidates/win32u-narrow-shape/*.patch trial/
             cat patches/candidates/win32u-narrow-shape/series >> trial/series
           fi
-          if [[ $VARIANT == step1[2345] ]]; then
-            for candidate in winewayland-ime-lock-order winewayland-relative-motion-surface winewayland-cursor-request-order winewayland-held-buttons \
-                             winewayland-long-owner-chain win32u-layered-source-dc win32u-failed-present; do
+          if [[ $VARIANT == step1[2-6]* ]]; then
+            v2=
+            if [[ $VARIANT == step16* ]]; then v2=-v2; fi
+            for candidate in winewayland-ime-lock-order winewayland-relative-motion-surface winewayland-cursor-request-order$v2 winewayland-held-buttons$v2 \
+                             winewayland-long-owner-chain win32u-layered-source-dc$v2 win32u-failed-present$v2; do
               cp patches/candidates/$candidate/*.patch trial/
               cat patches/candidates/$candidate/series >> trial/series
             done
@@ -185,12 +189,24 @@ jobs:
               cat patches/candidates/$candidate/series >> trial/series
             done
           fi
-          if [[ $VARIANT == step1[45] ]]; then
+          if [[ $VARIANT == step16* ]]; then
+            cp patches/candidates/winewayland-hidden-owner-v2/*.patch trial/
+            cat patches/candidates/winewayland-hidden-owner-v2/series >> trial/series
+          fi
+          if [[ $VARIANT == step1[4-6]* ]]; then
             cp patches/candidates/winewayland-drag-outside/*.patch trial/
             cat patches/candidates/winewayland-drag-outside/series >> trial/series
           fi
           if [[ $VARIANT == step15 ]]; then
             for candidate in opengl32-window-format-10-bit win32u-deep-formats-last; do
+              cp patches/candidates/$candidate/*.patch trial/
+              cat patches/candidates/$candidate/series >> trial/series
+            done
+          fi
+          if [[ $VARIANT == step16* ]]; then
+            format=opengl32-window-format-10-bit
+            if [[ $VARIANT == step16-order ]]; then format=win32u-deep-formats-last; fi
+            for candidate in win32u-layered-copy-dc win32u-surface-list-order win32u-swapchain-no-format $format; do
               cp patches/candidates/$candidate/*.patch trial/
               cat patches/candidates/$candidate/series >> trial/series
             done
