@@ -43,6 +43,7 @@ A21 and A22, pr14-core-7 for Inventor. **One combined build on 11.23 that keeps 
 | step11 | as step3 | as -7 | as step10, with win32u-narrow-shape | the edge of the [model tree](../../patches/candidates/win32u-narrow-shape/README.md) in Inventor. **Right in Inventor, DirectX 11 and 12, 2026-12-29.** step11-trace is the same with more in the log |
 | step12 | as step3 | as -7 | as step11, with seven corrections | [the review of step10](review-step10.md). **Not run in a program yet** |
 | step13 | as step3 | as -7 | as step12, with winewayland-hidden-owner and server-keep-last-mouse-message | the [menus of AutoCAD's status bar](../../patches/candidates/winewayland-hidden-owner/README.md), and the last move of the mouse. **Not run in a program yet** |
+| step14 | as step3 | as -7 | as step13, with winewayland-drag-outside | the [edge of Inventor's model tree](../../patches/candidates/winewayland-drag-outside/README.md) stays with the mouse, and every other drag that leaves its window. **Not run in a program yet** |
 
 **None of them is the combined build.** pr14-core-7 has 3 of the 22 AutoCAD patches, and the released
 winewayland-client-subsurface-zorder v3 is taken out of it, because B02 and B03 change the same functions. AutoCAD is expected

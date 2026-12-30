@@ -2,7 +2,7 @@
 """splitter.py COMMAND... drags the borders of splitter.exe
 
 DISPLAY is the X server that the compositor runs in, WAYLAND_DISPLAY the compositor. The exit code is 1 if a border is wrong,
-3 and INVALID if not each of the seven was dragged.
+3 and INVALID if not each of the eight was dragged.
 AI-assisted (Claude), original code; LGPL-2.1-or-later.
 """
 import subprocess,sys,os,time
@@ -21,5 +21,5 @@ for l in p.stdout:
     for d in range(5,151,5): x('mousemove',a+d,b);time.sleep(.015)
     time.sleep(.15);x('mouseup',1)
 code=p.wait()
-if seen!=list(range(7)) or invalid or not finished or code not in (0,1): print('INVALID: modes',seen,'exit code',code);sys.exit(3)
-print('7 of 7 dragged,','all right' if not code else 'NOT all right');sys.exit(code)
+if seen!=list(range(8)) or invalid or not finished or code not in (0,1): print('INVALID: modes',seen,'exit code',code);sys.exit(3)
+print('8 of 8 dragged,','all right' if not code else 'NOT all right');sys.exit(code)

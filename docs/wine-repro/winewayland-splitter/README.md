@@ -2,7 +2,7 @@
 
 Inventor 2027 on step10, 2026-12-29, DirectX 11 and 12: the edge of the model tree on the left can't be taken with the mouse any more. On step5, step7 and step8 it could, but only its upper 128 points. The reason is a layered window 5 points wide, see [layered-size](../winewayland-layered-size/README.md).
 
-splitter.exe has a border in seven ways: drawn by the main window, a child window, a child window that clips the mouse, a pane with a sizing frame, a child window with a layered picture that is moved, and one next to a static control.
+splitter.exe has a border in eight ways: drawn by the main window, a child window, a child window that clips the mouse, a pane with a sizing frame, a child window with a layered picture that is moved, and one next to a static control.
 
     x86_64-w64-mingw32-gcc -O2 -o splitter.exe splitter.c -lgdi32
     DISPLAY=:50 WAYLAND_DISPLAY=wl-test python3 splitter.py wine splitter.exe
@@ -17,3 +17,13 @@ splitter.exe has a border in seven ways: drawn by the main window, a child windo
 | mode 6 | **wrong:** no message of the mouse at all | right, 300 to 450 |
 
 This is the fault that the maintainer saw in Inventor, without Inventor.
+
+**2026-12-30, on Weston 13 too, and mode 7.** Mode 7 is mode 6 with a slow program that moves the border by what the message says. `far` is how far the border went too far. Asked for is 450:
+
+| | step13, KWin 5.27.11 | step13, Weston 13 | with [winewayland-drag-outside](../../../patches/candidates/winewayland-drag-outside/README.md), both |
+| --- | --- | --- | --- |
+| modes 0 to 5 | right | right | right |
+| mode 6 | right | **360** | 450 |
+| mode 7 | not run | **320,** 2 points a step | 450 |
+
+So one compositor isn't enough for drags: KWin 5.27.11 hides this fault.

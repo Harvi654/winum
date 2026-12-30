@@ -1,10 +1,11 @@
-/* A border between two panes that is dragged with the mouse, in seven ways. AI-assisted (Claude), original code;
+/* A border between two panes that is dragged with the mouse, in eight ways. AI-assisted (Claude), original code;
    LGPL-2.1-or-later. splitter.py moves the mouse, the border goes from 300 to 450. In mode 6
    a layered window 5 wide lies on the border and takes the mouse, as in Inventor: it is made 5x3, gets a picture, is made as
-   high as the pane and gets a second picture. The exit code is 1 if a border is wrong or its messages are. */
+   high as the pane and gets a second picture. Mode 7 is the same, but the program is slow, 40 ms a step, and moves the border
+   by what the message says, relative to the layered window. far: how far the border was from its end on the wrong side. The exit code is 1 if a border is wrong or its messages are. */
 #include <windows.h>
 #include <stdio.h>
-static int X = 300, mode, drag, down, up, moves, curset;
+static int X = 300, mode, drag, down, up, moves, curset, grab, far_x;
 static HWND M, L, D, R, G;
 static void lay(void)
 {
@@ -18,7 +19,7 @@ static void lay(void)
     }
     MoveWindow(L, 0, 0, X - 4, r.bottom, TRUE);
     MoveWindow(R, X + 4, 0, r.right - X - 4, r.bottom, TRUE);
-    if (D && mode == 6)
+    if (D && mode >= 6)
     {
         POINT p = {X - 2, 0};
         ClientToScreen(M, &p);
@@ -81,6 +82,7 @@ static LRESULT CALLBACK proc(HWND h, UINT m, WPARAM w, LPARAM l)
             down++;
             drag = 1;
             SetCapture(h);
+            grab = (short)LOWORD(l);
             if (mode == 2)
             {
                 RECT r;
@@ -104,7 +106,14 @@ static LRESULT CALLBACK proc(HWND h, UINT m, WPARAM w, LPARAM l)
                 moves++;
                 GetCursorPos(&p);
                 ScreenToClient(M, &p);
-                X = p.x;
+                if (mode != 7) X = p.x;
+                else
+                {
+                    if (!((short)LOWORD(l) - grab)) return 0;
+                    X += (short)LOWORD(l) - grab;
+                    Sleep(40);
+                }
+                if (X > far_x) far_x = X;
                 if (G)
                 {
                     POINT q = {X - 4, 0};
@@ -167,10 +176,10 @@ int main(void)
     wc.hCursor = LoadCursorA(0, (char *)IDC_ARROW);
     RegisterClassA(&wc);
     M = CreateWindowA("sp", "m", WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN, 50, 50, 600, 400, 0, 0, 0, 0);
-    for (mode = 0; mode < 7; mode++)
+    for (mode = 0; mode < 8; mode++)
     {
         X = 300;
-        down = up = moves = curset = 0;
+        down = up = moves = curset = far_x = 0;
         D = 0;
         L = CreateWindowExA(0, "sp", "", WS_CHILD | WS_VISIBLE | WS_CLIPSIBLINGS | (mode == 3 ? WS_THICKFRAME : 0), 0,
                             0, 10, 10, M, 0, 0, 0);
@@ -181,7 +190,7 @@ int main(void)
         ShowWindow(M, SW_MAXIMIZE);
         SetForegroundWindow(M);
         lay();
-        if (mode == 6 && !edge())
+        if (mode >= 6 && !edge())
             printf("INVALID no picture\n");
         pump(mode ? 300 : 1500);
         {
@@ -193,8 +202,8 @@ int main(void)
         pump(2200);
         {
             /* in mode 3 the system drags, it takes the button and the cursor */
-            BOOL ok = X > 420 && X < 480 && moves && (mode == 3 || (down == 1 && up == 1 && curset));
-            printf("mode %d: x=%d down=%d up=%d moves=%d cursor=%d%s\n", mode, X, down, up, moves, curset, ok ? "  ok" : "  WRONG");
+            BOOL ok = X > 420 && X < 480 && moves && far_x - X <= 5 && (mode == 3 || (down == 1 && up == 1 && curset));
+            printf("mode %d: x=%d down=%d up=%d moves=%d cursor=%d far=%d%s\n", mode, X, down, up, moves, curset, max(far_x - X, 0), ok ? "  ok" : "  WRONG");
             if (!ok) bad++;
         }
         fflush(stdout);

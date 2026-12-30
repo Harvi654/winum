@@ -5,7 +5,7 @@
 The thirteenth independent review (Codex, read only, e9dad77) has twenty-one findings, R93 to R113. It keeps all eleven patches of step6 to step10, approves win32u-narrow-shape as a candidate for further validation, and approves nothing for patches/series. It recommends step10 as the build to go on with, not yet as the last stable one for Wine 11.23. The answers are of 2026-12-29.
 
 **Measured** = a test shows it. **With help** = a wait or a failure was built into the test build at the place in question, the same in both builds. **Source** = read, not made to happen. **Hypothesis** = neither.
-"Here" is KWin 5.27.11 in Xvfb without a graphics card, x86_64. **step12 and step13 haven't run in a CAD program yet, step11 has.**
+"Here" is KWin 5.27.11 in Xvfb without a graphics card, x86_64. **step12 to step14 haven't run in a CAD program yet, step11 has.**
 
 ## Builds
 
@@ -15,6 +15,7 @@ The thirteenth independent review (Codex, read only, e9dad77) has twenty-one fin
 | **step11-trace** | the same, and it [says why](../../patches/debug/place-and-layer-trace/README.md) a window is placed by the compositor, and what is given to UpdateLayeredWindow(). For measurements only |
 | **step12** | step11 and the seven corrections below |
 | **step13** | step12, with [winewayland-hidden-owner](../../patches/candidates/winewayland-hidden-owner/README.md) for the menus of AutoCAD and [server-keep-last-mouse-message](../../patches/candidates/server-keep-last-mouse-message/README.md) |
+| **step14** | step13 and [winewayland-drag-outside](../../patches/candidates/winewayland-drag-outside/README.md) |
 
 ## Findings in the patches
 
@@ -88,7 +89,9 @@ The tests of Wine (L2 as AGENTS.md has it) weren't run.
 
 ## The edge of the tree follows slowly
 
-Reported before and again for step11, both DirectX versions. In the trace the steps are often 100 to 120 ms apart, with others of 10 to 30 ms in between. A video of step5 had about 10 places a second, too. [drag-report.py](../wine-repro/winewayland-inventor/drag-report.py) read that trace, 2026-12-30: each of the 26 long steps has one silence of 51 to 53 ms on the main thread, while it has the DC of a window. The short steps have none. What waits there isn't known yet **[?]**, timeline-report.py in a new run says it. Our splitter.exe has 43 to 50 steps a second in the container, so a layered narrow window alone isn't slow.
+Reported before and again for step11, both DirectX versions. In the trace the steps are often 100 to 120 ms apart, with others of 10 to 30 ms in between. A video of step5 had about 10 places a second, too. [drag-report.py](../wine-repro/winewayland-inventor/drag-report.py) read that trace, 2026-12-30: each of the 26 long steps has one silence of 51 to 53 ms on the main thread, while it has the DC of a window. The short steps have none. A run with timeline-report.py says that it is computing, not waiting. Whose isn't known **[?]**.
+
+**But that isn't why the edge stays behind.** A video of 2026-12-30 shows that it stops as soon as the mouse does, over 1000 points away, and that all steps of one drag are the same and at most 4 points. The driver kept the pointer inside of the window where the button was pressed, and the edge is 5 wide. Corrected in [winewayland-drag-outside](../../patches/candidates/winewayland-drag-outside/README.md), in step14. Our splitter.exe has 43 to 50 steps a second in the container, so a layered narrow window alone isn't slow.
 
 R110: Inventor gives the size, 5x3 and then 5x872, with each picture. So N3, a picture without a size, has nothing to do with this edge.
 
@@ -112,8 +115,8 @@ For the last 11.23 build, for each program and each of its graphics setups: star
 1. **Done:** Inventor on step11, DirectX 11 and 12. The edge can be taken along its whole length. It still follows slowly, see below.
 2. **Done:** the traces of AutoCAD and Inventor on step11-trace, and Windows 11.
 3. Windows 10, run-quick.bat.
-4. Both programs on step13.
-5. Review of the corrections in step12 and step13, then both programs in full, then the reference for 11.23.
+4. Both programs on step14.
+5. Review of the corrections in step12 to step14, then both programs in full, then the reference for 11.23.
 
 After that: N3, the white flash, the first click in Inventor, NVIDIA and Hyprland with krokosik, tidying up, Wine 12.0, SOLIDWORKS.
 

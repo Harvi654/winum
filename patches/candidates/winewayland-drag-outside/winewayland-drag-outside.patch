@@ -1,0 +1,71 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] winewayland: Don't keep the pointer inside of the window while a button is held.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted upstream.
+After the series of step13.
+
+The driver brought each position of the pointer into the window that has it, as rounding can put it slightly outside. But while a
+button is held, the compositor goes on to tell the position relative to the window where it was pressed, wherever the pointer is. The
+program then saw the pointer stop at the edge of that window. With a window 5 points wide, as the edge of Inventor's model tree, each
+step of a drag was at most 4 points, however far the mouse went.
+
+Bring it inside only while no button is held. The server keeps it on the screen and in the clip rectangle, as before.
+
+---
+diff -urN a/dlls/winewayland.drv/wayland_pointer.c b/dlls/winewayland.drv/wayland_pointer.c
+--- a/dlls/winewayland.drv/wayland_pointer.c
++++ b/dlls/winewayland.drv/wayland_pointer.c
+@@ -122,7 +122,7 @@
+     return hwnd;
+ }
+ 
+-static POINT map_pointer_to_screen(struct wayland_surface *surface, wl_fixed_t sx, wl_fixed_t sy)
++static POINT map_pointer_to_screen(struct wayland_surface *surface, wl_fixed_t sx, wl_fixed_t sy, BOOL held)
+ {
+     POINT screen = { wl_fixed_to_double(sx), wl_fixed_to_double(sy) };
+     RECT *window_rect;
+@@ -132,6 +132,9 @@
+     screen = map_point_from_surface(surface, screen);
+     screen.x += window_rect->left + wayland_surface_content_origin(surface).x;
+     screen.y += window_rect->top + wayland_surface_content_origin(surface).y;
++    /* While a button is held the compositor tells the position relative to
++     * the window where it was pressed, wherever the pointer is. */
++    if (held) return screen;
+     /* Sometimes, due to rounding, we may end up with pointer coordinates
+      * slightly outside the target window, so bring them within bounds. */
+     if (screen.x >= window_rect->right) screen.x = window_rect->right - 1;
+@@ -163,7 +166,7 @@
+ 
+     if (!ret || !(data = wayland_win_data_get(hwnd))) return FALSE;
+     if ((ret = data->wayland_surface && wayland_surface_has_free_position(data->wayland_surface)))
+-        *screen = map_pointer_to_screen(data->wayland_surface, sx, sy);
++        *screen = map_pointer_to_screen(data->wayland_surface, sx, sy, FALSE);
+     wayland_win_data_release(data);
+     return ret;
+ }
+@@ -198,7 +201,7 @@
+ static void pointer_handle_motion_internal(wl_fixed_t sx, wl_fixed_t sy, BOOL can_move)
+ {
+     INPUT input = {0};
+-    BOOL check_on_screen;
++    BOOL check_on_screen, held;
+     HWND hwnd;
+     POINT screen;
+     struct wayland_surface *surface;
+@@ -208,6 +211,7 @@
+     hwnd = process_wayland.pointer.focused_hwnd;
+     process_wayland.pointer.surface_x = sx;
+     process_wayland.pointer.surface_y = sy;
++    held = !!process_wayland.pointer.buttons;
+     pthread_mutex_unlock(&process_wayland.pointer.mutex);
+ 
+     if (!hwnd || !(data = wayland_win_data_get(hwnd))) return;
+@@ -217,7 +221,7 @@
+         return;
+     }
+ 
+-    screen = map_pointer_to_screen(surface, sx, sy);
++    screen = map_pointer_to_screen(surface, sx, sy, held);
+ 
+     check_on_screen = can_move && wayland_surface_has_free_position(surface);
+     wayland_win_data_release(data);
