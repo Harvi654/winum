@@ -20,7 +20,7 @@ Expected: each of the two programs ends with `81 tests executed`, `0 failures` a
 | --- | --- | --- |
 | IDC_ARROW, IDC_HAND, IDC_SIZEWE | 6 characters | 32x32 |
 | IDC_IBEAM | 6 characters | 32x64 |
-| with a number, shared and not | the full path of the program | 32x64 |
+| with a number, shared and not | 125 characters (x86_64), 123 (i686) | 32x64 |
 | with a name | 45 characters | 32x64 |
 | with a name, 252x252 in color | 45 characters | 252x252 |
 | CreateCursor() | empty | 32x64 |
