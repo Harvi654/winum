@@ -1,0 +1,177 @@
+
+Microsoft Windows [Version 10.0.19045.6466]
+###  1:44:42.01 filter-queue64.exe 
+no reading                   1 moves:     1 waiting, last     0, backwards 0, 54 us
+no reading                 100 moves:     1 waiting, last    99, backwards 0, 2331827 us
+no reading                1000 moves:     1 waiting, last   999, backwards 0, 6764 us
+other window                 1 moves:     1 waiting, last     0, backwards 0, 86 us
+other window               100 moves:     1 waiting, last    99, backwards 0, 2500257 us
+other window              1000 moves:     1 waiting, last   999, backwards 0, 8774 us
+WM_NCMOUSEMOVE               1 moves:     1 waiting, last     0, backwards 0, 51 us
+WM_NCMOUSEMOVE             100 moves:     1 waiting, last    99, backwards 0, 2500362 us
+WM_NCMOUSEMOVE            1000 moves:     1 waiting, last   999, backwards 0, 7767 us
+keys                         1 moves:     1 waiting, last     0, backwards 0, 89 us
+keys                       100 moves:     1 waiting, last    99, backwards 0, 2500283 us
+keys                      1000 moves:     1 waiting, last   999, backwards 0, 7373 us
+look only                    1 moves:     1 waiting, last     0, backwards 0, 39 us
+look only                  100 moves:     1 waiting, last    99, backwards 0, 2499885 us
+look only                 1000 moves:     1 waiting, last   999, backwards 0, 5706 us
+look, other window           1 moves:     1 waiting, last     0, backwards 0, 61 us
+look, other window         100 moves:     1 waiting, last    99, backwards 0, 2500438 us
+look, other window        1000 moves:     1 waiting, last   999, backwards 0, 8089 us
+other window in a hook       1 moves:     1 waiting, last     0, backwards 0, 70 us
+other window in a hook     100 moves:     1 waiting, last    99, backwards 0, 2500563 us
+other window in a hook    1000 moves:     1 waiting, last   999, backwards 0, 7829 us
+wrong 0, invalid 0  PASSED
+exit 0 
+###  1:45:06.97 ulw-failed64.exe windows 
+ 0 nothing more                     ret 1 error none, at 0,0 100x100: red red - - -
+ 1 a DC that was deleted            ret 0 error 31, at 0,0 100x100: red red - - -
+ 2 a bitmap in place of a DC        ret 0 error 31, at 0,0 100x100: red red - - -
+ 3 the DC of a window that is gone  ret 0 error 31, at 0,0 100x100: red red - - -
+ 4 no source, a size                ret 0 error 31, at 0,0 100x100: red red - - -
+ 5 no source, no size               ret 1 error none, at 20,20 100x100: - red - - -
+ 6 a source of 60x60                ret 1 error none, at 20,20 140x120: - red - - -
+ 7 source from -20,-20              ret 1 error none, at 20,20 140x120: - red - - -
+ 8 source from 500,500              ret 1 error none, at 20,20 140x120: - red - - -
+ 9 a dirty part, same size          ret 1 error none, at 0,0 100x100: red blue - - -
+10 a dirty part, source from 20,0   ret 1 error none, at 0,0 100x100: red blue - - -
+11 a dirty part outside             ret 1 error none, at 0,0 100x100: red red - - -
+12 source with a viewport           ret 1 error none, at 20,20 140x120: - green green blue -
+13 source with a scale of 2         ret 1 error none, at 20,20 140x120: - green green blue -
+14 source with LAYOUT_RTL           ret 1 error none, at 20,20 140x120: - green green blue -
+15 source with alpha 128            ret 1 error none, at 20,20 140x120: - 3ca03c 3ca03c aa3c3c -
+16 a size of 0x0                    ret 0 error 31, at 0,0 100x100: - - - - -
+17 the DC of a window               ret 1 error none, at 20,20 140x120: - f0f0f0 f0f0f0 f0f0f0 -
+18 as 11, and moved                 ret 1 error none, at 20,20 100x100: - red - - -
+19 as 11, and larger                ret 1 error none, at 0,0 140x120: - - - - -
+20 as 11, from the DC of a window   ret 1 error none, at 0,0 100x100: red red - - -
+END 21 cases
+exit 0 
+###  1:45:18.18 cursor-destroyed64.exe 
+CreateCursor
+  in use                               thread has it,   pointer has it,   shown 1, picture of ours 1, of the pointer's 1
+  DestroyCursor returns 0, error deadbeef
+  destroyed                            thread has it,   pointer has it,   shown 1, picture of ours 0, of the pointer's 0
+  the mouse moved, SetCursor again     thread has it,   pointer has it,   shown 1, picture of ours 0, of the pointer's 0
+  the window hidden and shown          thread has it,   pointer has it,   shown 1, picture of ours 0, of the pointer's 0
+  the arrow set                        thread has other, pointer has other, shown 1, picture of ours 0, of the pointer's 1
+  DestroyCursor once more returns 0, error 57a
+  after that                           thread has other, pointer has other, shown 1, picture of ours 0, of the pointer's 1
+CreateIconIndirect
+  in use                               thread has it,   pointer has it,   shown 1, picture of ours 1, of the pointer's 1
+  DestroyCursor returns 0, error deadbeef
+  destroyed                            thread has it,   pointer has it,   shown 1, picture of ours 0, of the pointer's 0
+  the mouse moved, SetCursor again     thread has it,   pointer has it,   shown 1, picture of ours 0, of the pointer's 0
+  the window hidden and shown          thread has other, pointer has other, shown 1, picture of ours 0, of the pointer's 1
+  the arrow set                        thread has other, pointer has other, shown 1, picture of ours 0, of the pointer's 1
+  DestroyCursor once more returns 0, error 57a
+  after that                           thread has other, pointer has other, shown 1, picture of ours 0, of the pointer's 1
+destroyed by another thread
+  in use                               thread has it,   pointer has it,   shown 1, picture of ours 1, of the pointer's 1
+  DestroyCursor returns 0, error deadbeef
+  destroyed                            thread has it,   pointer has it,   shown 1, picture of ours 0, of the pointer's 0
+  the mouse moved, SetCursor again     thread has it,   pointer has it,   shown 1, picture of ours 0, of the pointer's 0
+  the window hidden and shown          thread has it,   pointer has it,   shown 1, picture of ours 0, of the pointer's 0
+  the arrow set                        thread has other, pointer has other, shown 1, picture of ours 0, of the pointer's 1
+  DestroyCursor once more returns 0, error 57a
+  after that                           thread has other, pointer has other, shown 1, picture of ours 0, of the pointer's 1
+not in use when it is destroyed
+  in use                               thread has it,   pointer has it,   shown 1, picture of ours 1, of the pointer's 1
+  DestroyCursor returns 1, error deadbeef
+  destroyed                            thread has other, pointer has other, shown 1, picture of ours 0, of the pointer's 1
+  the mouse moved, SetCursor again     thread has other, pointer has other, shown 1, picture of ours 0, of the pointer's 1
+  the window hidden and shown          thread has other, pointer has other, shown 1, picture of ours 0, of the pointer's 1
+  the arrow set                        thread has other, pointer has other, shown 1, picture of ours 0, of the pointer's 1
+  DestroyCursor once more returns 0, error 57a
+  after that                           thread has other, pointer has other, shown 1, picture of ours 0, of the pointer's 1
+END
+exit 0 
+###  1:45:23.58 filter-queue32.exe 
+no reading                   1 moves:     1 waiting, last     0, backwards 0, 54 us
+no reading                 100 moves:     1 waiting, last    99, backwards 0, 2500517 us
+no reading                1000 moves:     1 waiting, last   999, backwards 0, 6154 us
+other window                 1 moves:     1 waiting, last     0, backwards 0, 104 us
+other window               100 moves:     1 waiting, last    99, backwards 0, 2499349 us
+other window              1000 moves:     1 waiting, last   999, backwards 0, 8256 us
+WM_NCMOUSEMOVE               1 moves:     1 waiting, last     0, backwards 0, 91 us
+WM_NCMOUSEMOVE             100 moves:     1 waiting, last    99, backwards 0, 2500128 us
+WM_NCMOUSEMOVE            1000 moves:     1 waiting, last   999, backwards 0, 6553 us
+keys                         1 moves:     1 waiting, last     0, backwards 0, 50 us
+keys                       100 moves:     1 waiting, last    99, backwards 0, 2499961 us
+keys                      1000 moves:     1 waiting, last   999, backwards 0, 6857 us
+look only                    1 moves:     1 waiting, last     0, backwards 0, 83 us
+look only                  100 moves:     1 waiting, last    99, backwards 0, 2500058 us
+look only                 1000 moves:     1 waiting, last   999, backwards 0, 6815 us
+look, other window           1 moves:     1 waiting, last     0, backwards 0, 102 us
+look, other window         100 moves:     1 waiting, last    99, backwards 0, 2500697 us
+look, other window        1000 moves:     1 waiting, last   999, backwards 0, 8101 us
+other window in a hook       1 moves:     1 waiting, last     0, backwards 0, 57 us
+other window in a hook     100 moves:     1 waiting, last    99, backwards 0, 2500248 us
+other window in a hook    1000 moves:     1 waiting, last   999, backwards 0, 6477 us
+wrong 0, invalid 0  PASSED
+exit 0 
+###  1:45:48.74 ulw-failed32.exe windows 
+ 0 nothing more                     ret 1 error none, at 0,0 100x100: red red - - -
+ 1 a DC that was deleted            ret 0 error 31, at 0,0 100x100: red red - - -
+ 2 a bitmap in place of a DC        ret 0 error 31, at 0,0 100x100: red red - - -
+ 3 the DC of a window that is gone  ret 0 error 31, at 0,0 100x100: red red - - -
+ 4 no source, a size                ret 0 error 31, at 0,0 100x100: red red - - -
+ 5 no source, no size               ret 1 error none, at 20,20 100x100: - red - - -
+ 6 a source of 60x60                ret 1 error none, at 20,20 140x120: - red - - -
+ 7 source from -20,-20              ret 1 error none, at 20,20 140x120: - red - - -
+ 8 source from 500,500              ret 1 error none, at 20,20 140x120: - red - - -
+ 9 a dirty part, same size          ret 1 error none, at 0,0 100x100: red blue - - -
+10 a dirty part, source from 20,0   ret 1 error none, at 0,0 100x100: red blue - - -
+11 a dirty part outside             ret 1 error none, at 0,0 100x100: red red - - -
+12 source with a viewport           ret 1 error none, at 20,20 140x120: - green green blue -
+13 source with a scale of 2         ret 1 error none, at 20,20 140x120: - green green blue -
+14 source with LAYOUT_RTL           ret 1 error none, at 20,20 140x120: - green green blue -
+15 source with alpha 128            ret 1 error none, at 20,20 140x120: - 3ca03c 3ca03c aa3c3c -
+16 a size of 0x0                    ret 0 error 31, at 0,0 100x100: - - - - -
+17 the DC of a window               ret 1 error none, at 20,20 140x120: - f0f0f0 f0f0f0 f0f0f0 -
+18 as 11, and moved                 ret 1 error none, at 20,20 100x100: - red - - -
+19 as 11, and larger                ret 1 error none, at 0,0 140x120: - - - - -
+20 as 11, from the DC of a window   ret 1 error none, at 0,0 100x100: red red - - -
+END 21 cases
+exit 0 
+###  1:45:59.95 cursor-destroyed32.exe 
+CreateCursor
+  in use                               thread has it,   pointer has it,   shown 1, picture of ours 1, of the pointer's 1
+  DestroyCursor returns 0, error deadbeef
+  destroyed                            thread has it,   pointer has it,   shown 1, picture of ours 0, of the pointer's 0
+  the mouse moved, SetCursor again     thread has it,   pointer has it,   shown 1, picture of ours 0, of the pointer's 0
+  the window hidden and shown          thread has it,   pointer has it,   shown 1, picture of ours 0, of the pointer's 0
+  the arrow set                        thread has other, pointer has other, shown 1, picture of ours 0, of the pointer's 1
+  DestroyCursor once more returns 0, error 57a
+  after that                           thread has other, pointer has other, shown 1, picture of ours 0, of the pointer's 1
+CreateIconIndirect
+  in use                               thread has it,   pointer has it,   shown 1, picture of ours 1, of the pointer's 1
+  DestroyCursor returns 0, error deadbeef
+  destroyed                            thread has it,   pointer has it,   shown 1, picture of ours 0, of the pointer's 0
+  the mouse moved, SetCursor again     thread has it,   pointer has it,   shown 1, picture of ours 0, of the pointer's 0
+  the window hidden and shown          thread has it,   pointer has it,   shown 1, picture of ours 0, of the pointer's 0
+  the arrow set                        thread has other, pointer has other, shown 1, picture of ours 0, of the pointer's 1
+  DestroyCursor once more returns 0, error 57a
+  after that                           thread has other, pointer has other, shown 1, picture of ours 0, of the pointer's 1
+destroyed by another thread
+  in use                               thread has it,   pointer has it,   shown 1, picture of ours 1, of the pointer's 1
+  DestroyCursor returns 0, error deadbeef
+  destroyed                            thread has it,   pointer has it,   shown 1, picture of ours 0, of the pointer's 0
+  the mouse moved, SetCursor again     thread has it,   pointer has it,   shown 1, picture of ours 0, of the pointer's 0
+  the window hidden and shown          thread has other, pointer has other, shown 1, picture of ours 0, of the pointer's 1
+  the arrow set                        thread has other, pointer has other, shown 1, picture of ours 0, of the pointer's 1
+  DestroyCursor once more returns 0, error 57a
+  after that                           thread has other, pointer has other, shown 1, picture of ours 0, of the pointer's 1
+not in use when it is destroyed
+  in use                               thread has it,   pointer has it,   shown 1, picture of ours 1, of the pointer's 1
+  DestroyCursor returns 1, error deadbeef
+  destroyed                            thread has other, pointer has other, shown 1, picture of ours 0, of the pointer's 1
+  the mouse moved, SetCursor again     thread has other, pointer has other, shown 1, picture of ours 0, of the pointer's 1
+  the window hidden and shown          thread has other, pointer has other, shown 1, picture of ours 0, of the pointer's 1
+  the arrow set                        thread has other, pointer has other, shown 1, picture of ours 0, of the pointer's 1
+  DestroyCursor once more returns 0, error 57a
+  after that                           thread has other, pointer has other, shown 1, picture of ours 0, of the pointer's 1
+END
+exit 0 
+END 

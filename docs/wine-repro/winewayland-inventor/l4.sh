@@ -37,6 +37,7 @@
 #          step15     step14, and the same pixel format whichever way a program asks, for GPU ray tracing in Inventor
 #          step16     step15 after its review: the queue of mouse messages can't grow anymore, and nine other corrections
 #          step17     step16, and no hang when a layered window has nothing to draw. step16 stays the reference
+#          step18     step17, and the mouse stays visible when its cursor is destroyed
 #          acad       the reference of AutoCAD, 9b6b87c
 #          acad-edit  the same with the two patches for EDIT, 8190ece
 # DRIVER   x11 | wayland

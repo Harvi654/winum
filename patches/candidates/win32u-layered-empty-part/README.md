@@ -19,7 +19,7 @@ An empty part is recognized before the surface is locked. The source isn't looke
 | Level | |
 | --- | --- |
 | L0 | applies on step16 with --fuzz=0, win32u builds here. The build is step17 |
-| L1 | [ulw-failed](../../../docs/wine-repro/win32u-ulw-failed/README.md) case 11 on Windows 10 and 11: TRUE, nothing changes. Wine 11.23 and step16 return FALSE, this returns TRUE. Cases 18 to 20 are new and weren't run on Windows |
+| L1 | [ulw-failed](../../../docs/wine-repro/win32u-ulw-failed/README.md) case 11 on Windows 10 and 11: TRUE, nothing changes. Wine 11.23 and step16 return FALSE, this returns TRUE. Cases 18 to 20, moved, larger, and from the DC of a window, are the same as on Windows too, [2026-12-31](../../../docs/wine-repro/windows-measure-small-2026-12-31/README.md#results) |
 | L2 | user32 win and msg: the same number of failures as step16, 15 (KWin) and 21 (Weston), x86_64 |
 | L3 | [lock-stress](../../../docs/wine-repro/winewayland-lock-stress/README.md) `empty`: 55102 rounds in Weston (x86_64) and 40056 in KWin (i686) without a hang. `source` as before. ulw-failed: only the results of 11 and 18 to 20 differ from step16 |
 | L4 | not run. No CAD program is known to do this |
@@ -28,4 +28,4 @@ An empty part is recognized before the surface is locked. The source isn't looke
 
 ## Open
 
-- What Windows does with a new place or size and nothing to draw, cases 18 and 19.
+Nothing known. Until 2026-12-31: what Windows does in the cases 18 to 20. It is the same.

@@ -1,6 +1,6 @@
 # A mouse message that a thread has already, version 2
 
-Status: **trial, in no build**. Waits for filter-queue on Windows, for the tests of Wine and for review. Replaces [server-keep-last-mouse-message](../server-keep-last-mouse-message/README.md), answers R114. See the [review of step15](../../../docs/compatibility/review-step15.md).
+Status: **trial, in no build**. Waits for the tests of Wine and for review. Replaces [server-keep-last-mouse-message](../server-keep-last-mouse-message/README.md), answers R114. See the [review of step15](../../../docs/compatibility/review-step15.md).
 
 In plain words: the last place of the mouse isn't lost, and the queue doesn't grow. Version 1 let it grow, and it was in step13, step14 and step15.
 
@@ -23,12 +23,12 @@ The server counts for each message how often it was given to a thread and not re
 | Level | |
 | --- | --- |
 | L0 | builds here on step16 |
-| L1 | no Wine test yet. **last-move: Windows 10 lost 0 of 400 moves, Windows 11 0 of 2400.** Of the wheel Windows loses some too: Windows 10 44 of 400, Windows 11 28 of 2400. filter-queue isn't valid yet, it read too early, but never more than 1 move was waiting |
+| L1 | no Wine test yet. **last-move: Windows 10 lost 0 of 400 moves, Windows 11 0 of 2400.** Of the wheel Windows loses some too: Windows 10 44 of 400, Windows 11 28 of 2400. **filter-queue: 21 of 21 right on Windows 10 and 11, 2026-12-31,** one move waits, the last one |
 | L2 | not run |
 | L3 | filter-queue: 7 ways to read, 1, 100 and 1000 moves, all right, x86_64 and i686. last-move: 0 of 2000 moves and 0 of 2000 turns lost |
 | L4 | not run |
 
-<!-- winum-test: l3-only: until filter-queue was valid on Windows, then a test in user32 -->
+<!-- winum-test: l3-only: filter-queue passes on Windows, a test in user32 has to be written -->
 
 ## Open
 

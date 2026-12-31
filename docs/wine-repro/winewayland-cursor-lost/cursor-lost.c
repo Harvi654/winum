@@ -22,7 +22,7 @@ static HWND other;
 static HCURSOR own;
 static LRESULT CALLBACK proc( HWND hwnd, UINT msg, WPARAM wp, LPARAM lp )
 {
-    if (msg == WM_SETCURSOR && own && LOWORD(lp) == HTCLIENT) { SetCursor( own ); return TRUE; }
+    if (msg == WM_SETCURSOR && own && hwnd != other && LOWORD(lp) == HTCLIENT) { SetCursor( own ); return TRUE; }
     return DefWindowProcA( hwnd, msg, wp, lp );
 }
 int main( void )
@@ -54,6 +54,16 @@ int main( void )
     look( "destroyed, hidden and shown" );
     own = 0;
     look( "the arrow again" );
+    own = CreateCursor( 0, 0, 0, 32, 32, and, xor );
+    look( "a cursor of its own again" );
+    other = CreateWindowExA( 0, "cursor-lost", "other", WS_OVERLAPPEDWINDOW | WS_VISIBLE, 0, 0, 900, 700, window, 0, 0, 0 );
+    ShowWindow( other, SW_MAXIMIZE );
+    look( "another window with an arrow above" );
+    DestroyCursor( own );
+    DestroyWindow( other );
+    look( "the cursor below destroyed, closed" );
+    own = 0;
+    look( "the arrow at the end" );
     printf( "END\n" );
     return 0;
 }

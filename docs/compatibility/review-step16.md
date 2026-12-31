@@ -51,9 +51,13 @@ step16 and win32u-layered-empty-part, nothing else: the source differs in one fu
 
 Besides the test of R124: ulw-failed as step16 but for the corrected result, ulw-threads 9960 calls without a failure, all-stress 20 s without a hang, layered-parts 54 cases, the same line for line as step16, user32 win and msg with as many failures as step16.
 
+## step18, and Windows
+
+step17 and [winewayland-destroyed-cursor](../../patches/candidates/winewayland-destroyed-cursor/README.md), for the mouse that is sometimes not seen in Inventor. [Windows 10 and 11](../wine-repro/windows-measure-small-2026-12-31/README.md#results) were measured on 2026-12-31: a cursor in use that is destroyed stays in use. The same package closes two open points: filter-queue is valid now and right (R114), and the new cases of ulw-failed are as with the correction for R124.
+
 ## Order
 
 1. NVIDIA and Hyprland with step16, [the guide](testing-nvidia-hyprland.md). If card and compositor are both different, a difference can't be put down to one of them: one run with only one of the two different is worth a lot, AMD with Hyprland or NVIDIA with KDE.
 2. Meanwhile R125, R126 and R128 as tests. A patch only for what a test shows.
-3. Windows, [one small package](../wine-repro/windows-measure-small-2026-12-31/README.md): the cursor that is destroyed, the cases 18 to 20 of ulw-failed, filter-queue again.
+3. ~~Windows~~, done, see above. step18 in Inventor.
 4. Consolidation on 11.23, Wine 12.0, SOLIDWORKS.

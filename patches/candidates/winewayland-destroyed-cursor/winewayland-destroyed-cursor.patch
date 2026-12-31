@@ -1,0 +1,100 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] winewayland: Keep the image of a cursor that is destroyed while it is in use.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted upstream.
+
+On Windows 10 and 11 a cursor that is destroyed while the pointer has it stays the cursor of the thread and of the pointer, and
+GetCursorInfo() says that it is shown, until another one is set. GetIconInfo() fails for it. Wine has the same results. But when the pointer
+enters a surface, the driver reads the image of the cursor again. That fails, and the pointer wasn't seen until the program had set
+another cursor.
+
+Keep the image or the shape that the pointer has then.
+
+---
+--- a/dlls/winewayland.drv/wayland_pointer.c
++++ b/dlls/winewayland.drv/wayland_pointer.c
+@@ -868,17 +868,18 @@ static enum wp_cursor_shape_device_v1_sh
+     return shape;
+ }
+ 
+-static void cursor_image_init(struct cursor_image *image, HCURSOR hcursor, double scale)
++/* Returns FALSE if the cursor doesn't exist anymore. */
++static BOOL cursor_image_init(struct cursor_image *image, HCURSOR hcursor, double scale)
+ {
+     ICONINFOEXW info = {0};
+ 
+     memset(image, 0, sizeof(*image));
+-    if (!hcursor) return;
++    if (!hcursor) return TRUE;
+ 
+     if (!get_icon_info(hcursor, &info))
+     {
+-        ERR("Failed to get icon info for cursor=%p\n", hcursor);
+-        return;
++        WARN("Failed to get icon info for cursor=%p\n", hcursor);
++        return FALSE;
+     }
+ 
+     if (process_wayland.wp_cursor_shape_manager_v1)
+@@ -888,6 +889,7 @@ static void cursor_image_init(struct cur
+ 
+     if (info.hbmColor) NtGdiDeleteObjectApp(info.hbmColor);
+     if (info.hbmMask) NtGdiDeleteObjectApp(info.hbmMask);
++    return TRUE;
+ }
+ 
+ static BOOL wayland_pointer_set_cursor_shape(enum wp_cursor_shape_device_v1_shape shape)
+@@ -930,7 +932,7 @@ static void wayland_set_cursor(HWND hwnd
+     struct wayland_win_data *data;
+     struct cursor_image image = {0};
+     double scale;
+-    BOOL reapply_clip = FALSE;
++    BOOL reapply_clip = FALSE, keep_image = FALSE;
+     LONG serial;
+ 
+     if ((data = wayland_win_data_get(hwnd)))
+@@ -955,16 +957,24 @@ static void wayland_set_cursor(HWND hwnd
+     }
+ 
+     if (wayland_pointer_get_focused_hwnd() != hwnd) return;
+-    if (use_hcursor) cursor_image_init(&image, hcursor, scale);
++    /* A cursor that is destroyed while it is in use stays the cursor, and it is still shown. Its image can't be
++     * read anymore, so keep the one that the pointer has. */
++    if (use_hcursor && !cursor_image_init(&image, hcursor, scale))
++    {
++        use_hcursor = FALSE;
++        keep_image = TRUE;
++    }
+ 
+     pthread_mutex_lock(&pointer->mutex);
+     /* a later request may have been faster with its image */
+     if (pointer->focused_hwnd == hwnd && (LONG)((ULONG)serial - (ULONG)pointer->cursor_serial) > 0)
+     {
+         pointer->cursor_serial = serial;
+-        if ((!use_hcursor && pointer->wp_cursor_shape_device_v1) ||
++        if (keep_image) image.shape = pointer->cursor.shape;
++        if ((!use_hcursor && !keep_image && pointer->wp_cursor_shape_device_v1) ||
+             (image.shape && wayland_pointer_set_cursor_shape(image.shape)))
+         {
++            if (image.shape) pointer->cursor.shape = image.shape;
+             wayland_pointer_clear_cursor_surface();
+         }
+         else
+@@ -972,6 +982,7 @@ static void wayland_set_cursor(HWND hwnd
+             if (use_hcursor)
+             {
+                 if (pointer->cursor.shm_buffer) wayland_shm_buffer_unref(pointer->cursor.shm_buffer);
++                pointer->cursor.shape = 0;
+                 pointer->cursor.shm_buffer = image.shm_buffer;
+                 pointer->cursor.hotspot_x = image.hotspot_x;
+                 pointer->cursor.hotspot_y = image.hotspot_y;
+--- a/dlls/winewayland.drv/waylanddrv.h
++++ b/dlls/winewayland.drv/waylanddrv.h
+@@ -105,6 +105,7 @@ struct wayland_cursor
+     struct wl_surface *wl_surface;
+     struct wp_viewport *wp_viewport;
+     int hotspot_x, hotspot_y;
++    enum wp_cursor_shape_device_v1_shape shape; /* 0 if the image is in shm_buffer, or if there is none */
+ };
+ 
+ struct wayland_pointer
