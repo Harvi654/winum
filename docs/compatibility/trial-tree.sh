@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # trial-tree.sh OUTPUT [VARIANT]
 # Writes a winum tree whose patches/series is the one of a trial build, to build it from source, for example with Nix:
-#   --override-input winum path:OUTPUT
+#   --override-input winum path:OUTPUT --override-input winum-install path:OUTPUT
 # The patches are put together by the step of test-pr14-comparison.yml that the build uses, so both have the same. It fetches pull request 14 from
 # GitHub. Run it in a clone of winum. AI-assisted (Claude), original code; LGPL-2.1-or-later.
 set -euo pipefail

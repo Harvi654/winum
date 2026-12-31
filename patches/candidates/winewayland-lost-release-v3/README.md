@@ -18,9 +18,9 @@ In plain words: a button is let go for the programs when the mouse comes into th
 | --- | --- | --- | --- |
 | KWin 5.27.11 | at the release | never told | leave and enter with the same serial, the release is told later |
 | Weston 13 | at the release | never told | no leave |
-| sway 1.12 | at the release, **with the next serial** | never told | not measured |
-| labwc 0.20.3 | at once, with the next serial | **never told** | not measured |
-| labwc 0.7.1 | at once, with the next serial | told later | not measured |
+| sway 1.12 | at the release, **with the next serial** | never told | not measured: splitter clicked beside the border there |
+| labwc 0.20.3 | at once, with the next serial | **never told** | no leave |
+| labwc 0.7.1 | at once, with the next serial | told later | no leave |
 
 - **Version 1** released at every enter. In KWin that ends a drag that goes from a layered window to the one below, [splitter](../../../docs/wine-repro/winewayland-splitter/README.md) modes 6 and 7. step20 and step21 have this fault, step19 doesn't.
 - **Version 2** believed the serials alone. In sway and in labwc 0.20 the button would stay down. No package with it was given to anybody.
@@ -40,7 +40,7 @@ In plain words: a button is let go for the programs when the mouse comes into th
 | L0 | applies on step19 with --fuzz=0, the driver builds here without a warning. The build is step23 |
 | L1 | nothing to measure: on Windows the release always comes |
 | L2 | the driver has no tests. user32 input: the same number of failures as step21 (Weston, x86_64) |
-| L3 | x86_64. [release-lost](../../../docs/wine-repro/winewayland-release-lost/README.md), counted over all processes: 12 of 13 right in KWin and Weston, one release for each press and none too early. labwc 0.7.1: one release for each press in 12 of 13, too early in 10. [drag-release](../../../docs/wine-repro/winewayland-drag-release/README.md) over a window of another process: 4 of 4 in KWin, Weston and labwc. splitter 8 of 8 (KWin x86_64 and i686, Weston). edge-drag 8 of 8, on-screen 9 of 9, cursor-clip 24 of 24, owner-circle 5 of 5 (KWin), dialog-owner 13 of 13 (Weston), drag-out as before, all-stress 25 s without a hang |
+| L3 | [release-lost](../../../docs/wine-repro/winewayland-release-lost/README.md), counted over all processes: 12 of 13 right in KWin and Weston, one release for each press and none too early. labwc 0.7.1: one release for each press in 12 of 13, too early in 10. The same as i686. The rest x86_64. [drag-release](../../../docs/wine-repro/winewayland-drag-release/README.md) over a window of another process: 4 of 4 in KWin, Weston and labwc. splitter 8 of 8 (KWin x86_64 and i686, Weston). edge-drag 8 of 8, on-screen 9 of 9, cursor-clip 24 of 24, owner-circle 5 of 5 (KWin), dialog-owner 13 of 13 (Weston), drag-out as before, all-stress 25 s without a hang |
 | L4 | version 1: Inventor and AutoCAD with step20, the mouse was always seen. **This version: not run** |
 
 <!-- winum-test: l3-only: Windows always tells the release; the compositor that doesn't has no counterpart there -->

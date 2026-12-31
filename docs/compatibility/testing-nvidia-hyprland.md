@@ -22,7 +22,11 @@ Needs `gh` signed in to GitHub, the [Inventor project](https://github.com/Harvi6
 
     bash docs/compatibility/trial-tree.sh ~/winum-step23
 
-Give it to the flake of the Inventor project as its Wine, `--override-input winum path:$HOME/winum-step23`. The tree was checked, a build with Nix wasn't tried **[?]**. Its version still says 11.23-2. Use a copy of the prefix.
+Give it to the flake of the Inventor project as **both** of its Wines:
+
+    --override-input winum path:$HOME/winum-step23 --override-input winum-install path:$HOME/winum-step23
+
+`winum` alone is refused as long as the flake names winum-11.22-3, because step23 is 11.23 and `prefixCompatibility` compares the release. With `winum-install` the layers are built again, and **Inventor is installed again, which takes hours.** If your layers are made with winum-11.23-2 already, `winum` alone is enough: no patch of step23 changes what is in a prefix. The tree was checked, a build with Nix wasn't tried **[?]**. Its version still says 11.23-2. Use a copy of the prefix.
 
 ## To be written down once
 
