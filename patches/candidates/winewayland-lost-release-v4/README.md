@@ -29,7 +29,7 @@ In plain words: a button is let go for the programs when the mouse comes into th
 
 ## What is still not right
 
-- **sway and labwc: the button is let go too early** if the enter comes while the finger is down. Nothing in the events tells it apart from the case where the release never comes, and a button that stays down is worse. A drag that begins in a window that is destroyed at once ends there. This is a deviation from Windows, **the maintainer has to accept it.** KWin and Weston don't have it.
+- **sway and labwc: the button is let go too early** if the enter comes while the finger is down. Nothing in the events tells it apart from the case where the release never comes, and a button that stays down is worse. A drag that begins in a window that is destroyed at once ends there. This is a deviation from Windows, **accepted by the maintainer on 2026-12-31.** KWin and Weston don't have it.
 - If there is no window of Wine below, nobody tells the programs anything. The button stays down until the pointer comes into one.
 - If a program is ended while a button is pressed in it, and the compositor doesn't tell another one, the button stays down until the next click.
 - **KWin 6 and Hyprland aren't measured.** Version 1 was right in Inventor on KWin 6.8.4.
