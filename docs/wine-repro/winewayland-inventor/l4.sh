@@ -313,7 +313,7 @@ if [[ $trace == home ]]; then arguments+=' --enable-logging --log-file=C:\l4-web
         wine reg add 'HKCU\Software\Wine\AppDefaults\msedgewebview2.exe\X11 Driver' /v EmulateModeset /t REG_SZ /d n /f
     fi
     # Part of the trial that acad and acad-edit were made in.
-    if [[ $build == step3-edge || $build == step[4-9] || $build == step1[0-9]* ]]; then
+    if [[ $build == step3-edge || $build == step[4-9] || $build == step[1-9][0-9]* ]]; then
         # This build has the width of the frame of Windows itself.
         wine reg delete 'HKCU\Control Panel\Desktop\WindowMetrics' /v BorderWidth /f 2>/dev/null || true
         wine reg delete 'HKCU\Control Panel\Desktop\WindowMetrics' /v PaddedBorderWidth /f 2>/dev/null || true
