@@ -1,6 +1,6 @@
 # The names of a cursor of another process
 
-Status: **trial**, waits for the measurement on Windows, for review and for L4. Not in patches/series, in step19. Applies after [win32u-cursor-foreign-process](../../../docs/patches/win32u-cursor-foreign-process.md).
+Status: **trial**, waits for a test in user32, for review and for L4. Not in patches/series, in step19. Applies after [win32u-cursor-foreign-process](../../../docs/patches/win32u-cursor-foreign-process.md).
 
 In plain words: over the Home page of Inventor the mouse is a white arrow, over the rest of the program it is the black one of the desktop. It should be the same arrow.
 
@@ -21,15 +21,14 @@ The names of the module and of the resource are published with the image.
 | Level | |
 | --- | --- |
 | L0 | applies on step18 with --fuzz=0, win32u builds here. The build is step19 |
-| L1 | **to be run:** [cursor-names](../../../docs/wine-repro/windows-measure-cursor-names-2026-12-31/README.md). Until then it is an assumption that Windows returns the names |
+| L1 | **measured on Windows 10 and 11, 2026-12-31:** another process gets the same names as the own one, 24 of 24 cases on each ([cursor-names](../../../docs/wine-repro/windows-measure-cursor-names-2026-12-31/README.md#results)). Wine with the patch too. A Wine test has to be written |
 | L2 | user32 cursoricon, x86_64: no failure, before and after |
 | L3 | cursor-foreign: 25 looks in labwc 0.7.1 (x86_64) and in KWin 5.27.11 (i686). KWin 5.27 has no shapes, so it can't show the difference |
 | L4 | not run |
 
-<!-- winum-test: l3-only: until cursor-names was run on Windows, then a test in user32 -->
+<!-- winum-test: l3-only: cursor-names was run on Windows, a test in user32 has to be written -->
 
 ## Open
 
-- If Windows returns no names for another process, the driver has to get them in another way.
 - That the mouse sometimes isn't seen in Inventor is another question. This patch isn't meant to change it.
 - A cursor that a program made itself, or copied, has no name and stays an image.

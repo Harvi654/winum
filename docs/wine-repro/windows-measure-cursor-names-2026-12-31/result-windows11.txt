@@ -1,0 +1,91 @@
+
+Microsoft Windows [Version 10.0.26300.10251]
+### cursor-names64 
+IDC_ARROW
+    own process: icon 0, hotspot 0,0, mask 1, color 1, id 32512, module "U", resource ""
+    other process: icon 0, hotspot 0,0, mask 1, color 1, id 32512, module "U", resource ""
+    LoadCursor in the other process returns the same handle
+IDC_IBEAM
+    own process: icon 0, hotspot 8,9, mask 1, color 0, id 32513, module "U", resource ""
+    other process: icon 0, hotspot 8,9, mask 1, color 0, id 32513, module "U", resource ""
+    LoadCursor in the other process returns the same handle
+IDC_WAIT
+    own process: icon 0, hotspot 16,16, mask 1, color 1, id 0, module "", resource ""
+    other process: icon 0, hotspot 16,16, mask 1, color 1, id 0, module "", resource ""
+    LoadCursor in the other process returns the same handle
+IDC_HAND
+    own process: icon 0, hotspot 6,0, mask 1, color 1, id 32649, module "U", resource ""
+    other process: icon 0, hotspot 6,0, mask 1, color 1, id 32649, module "U", resource ""
+    LoadCursor in the other process returns the same handle
+IDC_APPSTARTING
+    own process: icon 0, hotspot 0,8, mask 1, color 1, id 0, module "", resource ""
+    other process: icon 0, hotspot 0,8, mask 1, color 1, id 0, module "", resource ""
+    LoadCursor in the other process returns the same handle
+IDC_SIZEWE
+    own process: icon 0, hotspot 11,4, mask 1, color 1, id 32644, module "U", resource ""
+    other process: icon 0, hotspot 11,4, mask 1, color 1, id 32644, module "U", resource ""
+    LoadCursor in the other process returns the same handle
+the first cursor of ole32.dll, id 1, shared
+    own process: icon 0, hotspot 15,15, mask 1, color 0, id 1, module "C", resource ""
+    other process: icon 0, hotspot 15,15, mask 1, color 0, id 1, module "C", resource ""
+the same, not shared
+    own process: icon 0, hotspot 24,24, mask 1, color 0, id 1, module "C", resource ""
+    other process: icon 0, hotspot 24,24, mask 1, color 0, id 1, module "C", resource ""
+the first cursor of comctl32.dll, id 102, shared
+    own process: icon 0, hotspot 15,16, mask 1, color 0, id 102, module "C", resource ""
+    other process: icon 0, hotspot 15,16, mask 1, color 0, id 102, module "C", resource ""
+the same, not shared
+    own process: icon 0, hotspot 15,16, mask 1, color 0, id 102, module "C", resource ""
+    other process: icon 0, hotspot 15,16, mask 1, color 0, id 102, module "C", resource ""
+CreateCursor
+    own process: icon 0, hotspot 7,13, mask 1, color 0, id 0, module "", resource ""
+    other process: icon 0, hotspot 7,13, mask 1, color 0, id 0, module "", resource ""
+CopyCursor of IDC_ARROW
+    own process: icon 0, hotspot 0,0, mask 1, color 1, id 0, module "", resource ""
+    other process: icon 0, hotspot 0,0, mask 1, color 1, id 0, module "", resource ""
+END
+### cursor-names32 
+IDC_ARROW
+    own process: icon 0, hotspot 0,0, mask 1, color 1, id 32512, module "USER32", resource ""
+    other process: icon 0, hotspot 0,0, mask 1, color 1, id 32512, module "USER32", resource ""
+    LoadCursor in the other process returns the same handle
+IDC_IBEAM
+    own process: icon 0, hotspot 8,9, mask 1, color 0, id 32513, module "USER32", resource ""
+    other process: icon 0, hotspot 8,9, mask 1, color 0, id 32513, module "USER32", resource ""
+    LoadCursor in the other process returns the same handle
+IDC_WAIT
+    own process: icon 0, hotspot 16,16, mask 1, color 1, id 0, module "", resource ""
+    other process: icon 0, hotspot 16,16, mask 1, color 1, id 0, module "", resource ""
+    LoadCursor in the other process returns the same handle
+IDC_HAND
+    own process: icon 0, hotspot 6,0, mask 1, color 1, id 32649, module "USER32", resource ""
+    other process: icon 0, hotspot 6,0, mask 1, color 1, id 32649, module "USER32", resource ""
+    LoadCursor in the other process returns the same handle
+IDC_APPSTARTING
+    own process: icon 0, hotspot 0,8, mask 1, color 1, id 0, module "", resource ""
+    other process: icon 0, hotspot 0,8, mask 1, color 1, id 0, module "", resource ""
+    LoadCursor in the other process returns the same handle
+IDC_SIZEWE
+    own process: icon 0, hotspot 11,4, mask 1, color 1, id 32644, module "USER32", resource ""
+    other process: icon 0, hotspot 11,4, mask 1, color 1, id 32644, module "USER32", resource ""
+    LoadCursor in the other process returns the same handle
+the first cursor of ole32.dll, id 1, shared
+    own process: icon 0, hotspot 15,15, mask 1, color 0, id 1, module "ole32.dll" with a path, resource ""
+    other process: icon 0, hotspot 15,15, mask 1, color 0, id 1, module "ole32.dll" with a path, resource ""
+the same, not shared
+    own process: icon 0, hotspot 24,24, mask 1, color 0, id 1, module "ole32.dll" with a path, resource ""
+    other process: icon 0, hotspot 24,24, mask 1, color 0, id 1, module "ole32.dll" with a path, resource ""
+the first cursor of comctl32.dll, id 102, shared
+    own process: icon 0, hotspot 15,16, mask 1, color 0, id 102, module "comctl32.dll" with a path, resource ""
+    other process: icon 0, hotspot 15,16, mask 1, color 0, id 102, module "comctl32.dll" with a path, resource ""
+the same, not shared
+    own process: icon 0, hotspot 15,16, mask 1, color 0, id 102, module "comctl32.dll" with a path, resource ""
+    other process: icon 0, hotspot 15,16, mask 1, color 0, id 102, module "comctl32.dll" with a path, resource ""
+CreateCursor
+    own process: icon 0, hotspot 7,13, mask 1, color 0, id 0, module "", resource ""
+    other process: icon 0, hotspot 7,13, mask 1, color 0, id 0, module "", resource ""
+CopyCursor of IDC_ARROW
+    own process: icon 0, hotspot 0,0, mask 1, color 1, id 0, module "", resource ""
+    other process: icon 0, hotspot 0,0, mask 1, color 1, id 0, module "", resource ""
+END
+END OF ALL 

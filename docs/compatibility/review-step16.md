@@ -55,7 +55,7 @@ Besides the test of R124: ulw-failed as step16 but for the corrected result, ulw
 
 step17 and [winewayland-destroyed-cursor](../../patches/candidates/winewayland-destroyed-cursor/README.md), for the mouse that is sometimes not seen in Inventor. [Windows 10 and 11](../wine-repro/windows-measure-small-2026-12-31/README.md#results) were measured on 2026-12-31: a cursor in use that is destroyed stays in use. The same package closes two open points: filter-queue is valid now and right (R114), and the new cases of ulw-failed are as with the correction for R124.
 
-**Inventor with step18, 2026-12-31:** the mouse wasn't seen once, so the cause isn't found yet. The maintainer also reported that the arrow over the Home page is another one than over the program, since the patch for foreign cursors. That is **explained and reproduced**, [win32u-foreign-cursor-names](../../patches/candidates/win32u-foreign-cursor-names/README.md), in step19. Its measurement on Windows is to be run.
+**Inventor with step18, 2026-12-31:** the mouse wasn't seen once, so the cause isn't found yet. The maintainer also reported that the arrow over the Home page is another one than over the program, since the patch for foreign cursors. That is **explained and reproduced**, [win32u-foreign-cursor-names](../../patches/candidates/win32u-foreign-cursor-names/README.md), in step19. [Windows 10 and 11](../wine-repro/windows-measure-cursor-names-2026-12-31/README.md#results) return the names to another process too, measured on the same day.
 
 ## Order
 
