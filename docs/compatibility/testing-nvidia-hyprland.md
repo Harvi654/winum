@@ -2,7 +2,7 @@
 
 [Guide](README.md) · [What of pull request 14 is in it](pr14-used.md) · [Review of step21, and step24](review-step21.md) · [Results on KDE and AMD](baseline.md)
 
-step24 is the newest build. step20, which differs from it in three small corrections, is right in Inventor 2027 and AutoCAD 2027 on KDE Plasma with an AMD card at 100 %. NVIDIA, Hyprland, and other scales were never run with any of them. It contains eleven patches of pull request 14 as they are, and another presenter. This is what is asked of somebody who has such a machine. It is a trial build, not a release.
+step24 is the newest build. It is right in Inventor 2027 (DirectX 12) and AutoCAD 2027 on KDE Plasma with an AMD card at 100 %. Known and corrected for the next build: the menu of the right mouse button in Inventor [flies in](../../patches/candidates/winewayland-initial-state/README.md). NVIDIA, Hyprland, and other scales were never run with any of them. It contains eleven patches of pull request 14 as they are, and another presenter. This is what is asked of somebody who has such a machine. It is a trial build, not a release.
 
 ## Start it
 

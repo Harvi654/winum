@@ -46,6 +46,22 @@ The numbers of step8 contain a few pictures of small sizes too, only white pixel
 
 The Windows 10 machine stopped with a blue screen at the first run and restarted; the second run was complete. Cause unknown, the stop code wasn't written down **[?]**.
 
+## The first config, 2026-12-31
+
+For [winewayland-initial-state](../../../patches/candidates/winewayland-initial-state/README.md): is a window of the size of the screen fullscreen from its first picture, or is it shown as a normal one before? [first-config.py](first-config.py) reads it from WAYLAND_DEBUG=1: the size in the first config that Wine confirms is 0,0 for a normal window. 25 windows in each run, x86_64, the compositor nested in Xvfb.
+
+| Compositor, order of the calls | step24, first shown as a normal window | with the patch |
+| --- | --- | --- |
+| KWin 5.27.11, update | 0 and 0 | 0 |
+| KWin, show | 11 and 7 | 0 and 0 |
+| KWin, grow | 17 and 12 | 0 and 0 |
+| KWin, keep | not run | 0 |
+| Weston 13, show | 11 | 0 |
+| labwc 0.7.1, grow | 4 | 4, it sends a config without a state first |
+
+    WAYLAND_DEBUG=1 wine layered-white.exe grow 25 100 2> log
+    python3 first-config.py log
+
 ## Repeat
 
     x86_64-w64-mingw32-gcc -O2 -o layered-steps64.exe layered-steps.c -lgdi32

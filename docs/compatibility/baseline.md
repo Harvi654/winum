@@ -74,6 +74,8 @@ DirectX 12, then the same as in the runs before.
 | Inventor | **step16** | 2026-12-31 | **all right**, copy of the prefix with Vault and ray tracing, three runs of 410, 214 and 42 s, DirectX 12 and 11, exit code 0. Dragging and Vault right, nothing worse than step15. Left: the pointer is sometimes not seen after the first document has loaded, until a click. With DirectX 11 ray tracing starts and draws nothing. In the second run 456 of 457 images came back to the host and 86 of 87 were opened, no warning |
 | Inventor | **step16** | 2026-12-31 | **all right**, the copy with Nastran, 786 s, exit code 0, 149 of 149 images back. The graphics driver wasn't written down |
 | AutoCAD | **step16** | 2026-12-31 | **all right**, two runs of 288 and 89 s, exit code 0 and then 96, not explained: windows, the scale and the other menus at their place. 1076 of 1076 and 732 of 732 images back. In the first run 10053 lines d3d12_command_allocator_Release of vkd3d-proton |
+| Inventor | **step24** | 2026-12-31 | **all right**, copy of the prefix with Vault and ray tracing, two runs of 399 and 120 s, DirectX 12, exit code 0. 1148 of 1148 and 187 of 187 images back. The pointer was never away for longer than 0.2 s, and no button was seen to stay down. Left, small: the menu of the right mouse button [flies in from the lower right](../../patches/candidates/winewayland-initial-state/README.md) |
+| AutoCAD | **step24** | 2026-12-31 | **all right**, 176 s, 617 of 617 images back. Exit code **96** again, not explained. 1112 lines d3d12_command_allocator_Release of vkd3d-proton |
 
 Both programs on step16: a file can be saved, closed and opened again, the maintainer, 2026-12-31.
 

@@ -38,7 +38,7 @@ step22 and step23 had versions 2 and 3 of the first one. Runs in the current swa
 
 ## Order
 
-1. Inventor and AutoCAD with step24. The longer cursor test on Windows is done.
+1. Done, 2026-12-31: Inventor and AutoCAD are right with step24, and the longer cursor test on Windows passed. New and small: [the menu that flies in](../../patches/candidates/winewayland-initial-state/README.md), corrected here, for the next build.
 2. NVIDIA and Hyprland with step24, [the guide](testing-nvidia-hyprland.md). step16 only to compare, if something is wrong. What of pull request 14 is in it is [counted here](pr14-used.md).
 3. Consolidation on 11.23: win32u-layered-empty-part goes into win32u-layered-source-dc, winewayland-undrawn-below into winewayland-hidden-owner. R127 and R129.
 4. The regression above, capture-lost, Wine 12.0, SOLIDWORKS.

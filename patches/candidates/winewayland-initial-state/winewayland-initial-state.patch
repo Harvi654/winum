@@ -1,0 +1,52 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] winewayland: Ask for a maximized or fullscreen state before the first commit.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted upstream.
+
+A window of the size of the screen became a toplevel, was committed, and only then asked for the fullscreen state. The compositor could answer
+the commit first, with the config of a normal window. It was shown as one, placed by the compositor, and became fullscreen a moment later. KWin
+animates that change: the menu of the right mouse button in Inventor, a transparent window of the size of the screen, flew in from the lower
+right.
+
+Get the state of the window before it gets its role, and ask for it before the first commit, so the first config has it already. The later
+request stays, for a window that changes its state. The compositor may still send another first config: labwc 0.7.1 does.
+
+---
+--- a/dlls/winewayland.drv/wayland_surface.c
++++ b/dlls/winewayland.drv/wayland_surface.c
+@@ -490,6 +490,14 @@
+     wayland_surface_init_fractional_scale(surface,
+         process_wayland.wp_fractional_scale_manager_v1 ? wayland_surface_initial_scale() : 1.0);
+ 
++    /* Ask for the state before the first commit. The compositor answers that
++     * one with the first config, and would show the window as a normal one,
++     * in another place, before it becomes maximized or fullscreen. */
++    if (surface->window.state & WAYLAND_SURFACE_CONFIG_STATE_MAXIMIZED)
++        xdg_toplevel_set_maximized(surface->xdg_toplevel);
++    if (surface->window.state & WAYLAND_SURFACE_CONFIG_STATE_FULLSCREEN)
++        xdg_toplevel_set_fullscreen(surface->xdg_toplevel, NULL);
++
+     wl_surface_commit(surface->wl_surface);
+     wl_display_flush(process_wayland.wl_display);
+ 
+--- a/dlls/winewayland.drv/window.c
++++ b/dlls/winewayland.drv/window.c
+@@ -457,6 +457,9 @@
+                              info->layered_attribs &&
+                              has_no_opacity(info->layered_alpha, info->layered_flags);
+ 
++    /* The toplevel role asks for the state of the window */
++    wayland_win_data_get_config(data, info->style, &surface->window);
++
+     /* If the window is a visible toplevel make it a wayland
+      * xdg_toplevel. Otherwise keep it role-less to avoid polluting the
+      * compositor with empty xdg_toplevels. */
+@@ -473,8 +476,6 @@
+         break;
+     }
+ 
+-    wayland_win_data_get_config(data, info->style, &surface->window);
+-
+     /* The role gave the surface its scale. Contents that come later check it again. */
+     wayland_win_data_update_input_region(data, surface);
+ 
