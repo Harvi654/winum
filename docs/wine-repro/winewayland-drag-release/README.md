@@ -31,6 +31,6 @@ The caption: down after the release with step4, up with the patch and in Wine's 
 | step23, winewayland-lost-release-v3 | 4 of 4 | 4 of 4 | 4 of 4 |
 | step24, winewayland-lost-release-v4 | 4 of 4 | 4 of 4 | 4 of 4 |
 
-step24 is the same in all three as i686. **In current compositors,** [test-lost-release.yml](../../../.github/workflows/test-lost-release.yml): sway 1.12 has 1 of 4 with step21 and 4 of 4 with step23. labwc 0.20.3 has 2 of 4 with step21 and **0 of 4 with step23**: it tells nobody of the release, and the button stays down. A driver that ignores the release after an enter does the same in labwc 0.7.1, and with version 4 it has 4 of 4. Without `other` it is 4 of 4 in KWin and Weston. In labwc only one of these drags happens, with step21 too.
+step24 is the same in all three as i686. **In current compositors,** [test-lost-release.yml](../../../.github/workflows/test-lost-release.yml): sway 1.12 has 1 of 4 with step21 and 4 of 4 with step23. labwc 0.20.3 has 2 of 4 with step21 and **0 of 4 with step23**: it tells nobody of the release, and the button stays down. A driver that ignores the release after an enter does the same in labwc 0.7.1, and with version 4 it has 4 of 4. **With step24 sway 1.12 and labwc 0.20.3 have 4 of 4,** run 53033732733. Without `other` it is 4 of 4 in KWin and Weston. In labwc only one of these drags happens, with step21 too.
 
 **step6, 2026-12-28:** 4 of 4. The test says INVALID now if the drag itself didn't happen.
