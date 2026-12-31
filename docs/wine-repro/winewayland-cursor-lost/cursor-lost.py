@@ -12,7 +12,7 @@ n=0
 def state():
     log.flush(); s=open(log.name,errors='replace').read()
     last=None
-    for m in re.finditer(r'wl_pointer@\d+\.(enter|leave|set_cursor)\(([^)]*)\)|cursor_shape_device_v1@\d+\.(set_shape)\(([^)]*)\)',s):
+    for m in re.finditer(r'wl_pointer[@#]\d+\.(enter|leave|set_cursor)\(([^)]*)\)|cursor_shape_device_v1[@#]\d+\.(set_shape)\(([^)]*)\)',s):
         if m[1]=='enter': last='enter, nothing set'
         elif m[1]=='leave': last='left'
         elif m[1]=='set_cursor': last='HIDDEN' if 'nil' in m[2] else 'visible'

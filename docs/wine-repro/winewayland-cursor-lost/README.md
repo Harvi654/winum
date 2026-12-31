@@ -36,3 +36,5 @@ cursor-foreign.c has a window of a second process in its own, as Inventor has th
 - A new surface has no cursor. When the pointer comes into it, the compositor is told to show nothing until the program has read its messages, here for less than half a second. Whether a program that loads something makes that long is **open**.
 
 In Inventor with step18 the maintainer saw the problem once. `L4_TRACE=cursor` for l4.sh records it, cursor-report.py says when the pointer wasn't seen and what came before.
+
+The scripts read the log of libwayland 1.22 (`[1234567.890] wl_pointer@19`) and of 1.26 (`[15:25:01.123456] wl_pointer#19`), both tried here. With one that they don't know cursor-report.py says INVALID and what the log has.
