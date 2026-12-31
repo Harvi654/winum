@@ -38,3 +38,10 @@ cursor-foreign.c has a window of a second process in its own, as Inventor has th
 In Inventor with step18 the maintainer saw the problem once. `L4_TRACE=cursor` for l4.sh records it, cursor-report.py says when the pointer wasn't seen and what came before.
 
 The scripts read the log of libwayland 1.22 (`[1234567.890] wl_pointer@19`) and of 1.26 (`[15:25:01.123456] wl_pointer#19`), both tried here. With one that they don't know cursor-report.py says INVALID and what the log has.
+
+## Inventor, 2026-12-31, step19
+
+The first record that could be read: the compositor was told to show nothing 27 times and the pointer was away 18 times, the longest for 5.6 s and 3129 moves. **In that time no program set a cursor, and the driver had been asked for none before.** So the driver does here what the programs say. What isn't known:
+
+- Which program set it to none, Inventor or the browser with Home. The report names it now, also from the log that there is already.
+- Why nobody set another one while the mouse moved. **[?]** A window that holds the mouse gets the moves and no WM_SETCURSOR, and in Wine a hidden window goes on holding it ([capture-lost.c](capture-lost.c), to be [measured on Windows](../windows-measure-capture-2026-12-31/README.md)). **[?]** Or Inventor doesn't read its messages while it loads. The record has the first from now on (trace+hook).

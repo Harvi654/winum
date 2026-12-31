@@ -341,7 +341,7 @@ export WINEDEBUG='err+all,fixme-all,+pid,trace+loaddll,trace+d3dkmt,warn+d3dkmt'
 if [[ $trace == home ]]; then WINEDEBUG+=',+timestamp,trace+wgl,warn+wgl,trace+process,warn+waylanddrv,warn+d3d'; fi
 if [[ $trace == frame ]]; then WINEDEBUG+=",fixme+appbar,$program:+relay"; fi
 if [[ $trace == windows ]]; then WINEDEBUG+=',+timestamp,trace+waylanddrv,trace+cursor'; fi
-if [[ $trace == cursor ]]; then WINEDEBUG+=',+timestamp,trace+cursor,warn+cursor'; export WAYLAND_DEBUG=1; fi
+if [[ $trace == cursor ]]; then WINEDEBUG+=',+timestamp,trace+cursor,warn+cursor,trace+hook'; export WAYLAND_DEBUG=1; fi
 if [[ $trace == layers ]]; then WINEDEBUG+=",+timestamp,$program:trace+win"; fi
 timeline=()
 if [[ $trace == time ]]; then

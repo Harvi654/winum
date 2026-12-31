@@ -30,6 +30,8 @@ on:
       - 'docs/wine-repro/windows-measure-small-2026-12-31/run-measure.bat'
       - 'docs/wine-repro/winewayland-cursor-lost/cursor-names.c'
       - 'docs/wine-repro/windows-measure-cursor-names-2026-12-31/run-measure.bat'
+      - 'docs/wine-repro/winewayland-cursor-lost/capture-lost.c'
+      - 'docs/wine-repro/windows-measure-capture-2026-12-31/run-measure.bat'
 permissions:
   contents: read
 jobs:
@@ -181,4 +183,17 @@ jobs:
         with:
           name: windows-measure-cursor-names
           path: dist-names/
+          if-no-files-found: error
+      - name: Build the package for who holds the mouse
+        run: |
+          mkdir dist-capture
+          for arch in x86_64:64 i686:32; do
+            ${arch%:*}-w64-mingw32-gcc -O2 -Wall -Werror -o dist-capture/capture-lost${arch#*:}.exe docs/wine-repro/winewayland-cursor-lost/capture-lost.c -lgdi32
+          done
+          cp docs/wine-repro/windows-measure-capture-2026-12-31/{README.md,run-measure.bat} dist-capture/
+          cd dist-capture && sha256sum * > SHA256SUMS && cat SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: windows-measure-capture
+          path: dist-capture/
           if-no-files-found: error
