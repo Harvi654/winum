@@ -26,7 +26,7 @@ Wine 11.23 has the same order, so it is neither from pull request 14 nor from us
 
 Get the state before the role is given, and ask for it before the first commit. The request that came later stays.
 
-**The state is asked for twice then** (R149). Measured with [state-changes](../../../docs/wine-repro/winewayland-initial-state/README.md): the second request gives no further config in KWin and Weston, and 15 ways to change the state end as they did without the patch.
+**The state is asked for twice then** (R149). Measured with [state-changes](../../../docs/wine-repro/winewayland-initial-state/README.md): a maximized window gets as many configs as without the patch in KWin and Weston, and 15 ways to change the state end as they did. For a fullscreen window KWin can answer the second request with the same config once more. That is no more than it sent before, when the first one was that of a normal window. The text of the patch says "no further config", which is a little too much.
 
 ## Validation
 
@@ -39,6 +39,20 @@ Get the state before the role is given, and ask for it before the first commit. 
 | L4 | not run |
 
 <!-- winum-test: l3-only: the Wayland driver has no counterpart on Windows -->
+
+## A test of Wine that fails more often with it
+
+user32 input, KWin 5.27.11, 2026-12-31, line 3221 "Unexpected cursor movement", 17 times or not at all in a run:
+
+| Wine 11.23 | step24 | step24 with only this patch | the consolidated series |
+| --- | --- | --- | --- |
+| 3 of 4 runs | 7 of 19 | 9 of 9 | 19 of 19 |
+
+**The runs without the failure are the wrong ones.** An earlier test shows a window that fills the screen. In a run without the failure KWin first took it for a normal window and put its corner in the middle, so the pointer, that is at 640,400, was reported at **1,1**. With the state from the start it is reported at 640,400.
+
+The test then moves the mouse by 10, and Wine moves the real pointer with it. In the right runs that pointer stays in the middle of the screen, where KWin also puts the small windows of the later test. They get the pointer, at a place that isn't the one the test asked for: a program can't place a window in Wayland. In the wrong runs the pointer has moved to somewhere else and enters none of them.
+
+Read from the protocol of four runs, two of step24 and two with the patch. One of the four was without the failure.
 
 ## Open
 

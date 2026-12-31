@@ -20,7 +20,7 @@ x86_64, no panel. The cases that are **wrong**, of 15:
 | | labwc | not run | not run | 2, 5 |
 
 - **Case 4,** maximized and then normal: a fault of step24 in KWin, corrected by [winewayland-maximized-size-limits](../../../patches/candidates/winewayland-maximized-size-limits/README.md). **Case 14** is the same without a sizing border, and Wine 11.23 has it too.
-- **The state is asked for twice** with [winewayland-initial-state-v2](../../../patches/candidates/winewayland-initial-state-v2/README.md). It gives no further config: a maximized window has 2 with and without the patch in KWin and Weston.
+- **The state is asked for twice** with [winewayland-initial-state-v2](../../../patches/candidates/winewayland-initial-state-v2/README.md). A maximized window has 2 configs with and without the patch in KWin and Weston. A fullscreen one can get the same config twice in KWin, where one of a normal window came before.
 - Hidden and shown again, with another owner or not, maximized or a layered window of the size of the screen: right in all three.
 
 ## Open

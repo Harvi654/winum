@@ -15,7 +15,7 @@ Answers to the independent review (Codex) of step24, 2026-12-31. Its decision: *
 | **R146** | "the same serial or the next one" isn't in the protocol | **Agreed.** It stays, and is called a heuristic, with the case where it is wrong | the page of the patch |
 | **R147** | the names of cursors can use up the room of the images | **Measured, it was so:** 237 of 243 images, now 243. Publishing again without names isn't enough, as earlier names have used the room already. The server counts them apart | [win32u-foreign-cursor-names-v4](../../patches/candidates/win32u-foreign-cursor-names-v4/README.md) |
 | **R148** | the largest cursor gets no names | **Measured, it was so** for 252x252. It has them now | the same patch. Its [test for Windows](../wine-repro/windows-l1-cursor-names3-2026-12-31/README.md) is built and **not run yet** |
-| **R149** | the state is asked for twice; minimized, hidden, another owner | **Measured,** 15 ways to change it: no further config, and no way got worse. The text says now that the cause in Inventor is an assumption | [winewayland-initial-state-v2](../../patches/candidates/winewayland-initial-state-v2/README.md), [state-changes](../wine-repro/winewayland-initial-state/README.md) |
+| **R149** | the state is asked for twice; minimized, hidden, another owner | **Measured,** 15 ways to change it: none got worse, and there are not more configs than before. The text says now that the cause in Inventor is an assumption | [winewayland-initial-state-v2](../../patches/candidates/winewayland-initial-state-v2/README.md), [state-changes](../wine-repro/winewayland-initial-state/README.md) |
 | **R127** | limits of 32 and 64 | **Measured, both are wrong at exactly that number.** With 64 hidden owners a dialog lost its window. With 32 popups in each other the next window wasn't seen | [winewayland-no-walk-limits](../../patches/candidates/winewayland-no-walk-limits/README.md), with the table that was asked for |
 | **R129** | results of GDI calls | **Measured:** with one or two free handles a layered window loses its picture. The copy needs none now | [win32u-layered-copy-memory](../../patches/candidates/win32u-layered-copy-memory/README.md) |
 
@@ -37,6 +37,8 @@ Answers to the independent review (Codex) of step24, 2026-12-31. Its decision: *
 | splitter, cursor-clip 24 cases, all-stress, KWin | all right, ends with 0 |
 | layered-parts 54 cases, layered-steps 15 pictures | the same as without the last patch |
 | user32 win, three rounds | the same 15 failures. One round had 3 more, see [the patch](../../patches/candidates/win32u-layered-copy-memory/README.md) |
+| user32 msg, dce, cursoricon, KWin | no new failure, one round |
+| user32 input, KWin | **17 failures of one line come in each run,** in step24 in 7 of 19, in Wine 11.23 in 3 of 4. [Explained](../../patches/candidates/winewayland-initial-state-v2/README.md#a-test-of-wine-that-fails-more-often-with-it): in the other runs a window was at a wrong place |
 | present-race, present-two and the tests of Wine for the other changed DLLs | **not run again** with this source |
 
 ## Order

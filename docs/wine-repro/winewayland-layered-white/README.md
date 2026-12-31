@@ -36,7 +36,7 @@ The numbers of step8 contain a few pictures of small sizes too, only white pixel
 - **layered-steps**, step8 against the three patches: 14 of 15 steps have the same picture. Step 6 differs, a larger window of which only a part is passed: white before, transparent now.
   Steps 12 to 15 were added because the first version of the patch was wrong there, it showed the picture of the step before.
 - **The line and the flash were not seen on the screen here.** KWin 5.27 with its animation slowed down and drawing with llvmpipe shows neither, with step8 either. That KWin 6 makes the line out of the white row is concluded, not measured **[?]**.
-- In KWin the first two windows after the start were sometimes placed in the middle of the screen, 639,399, instead of 0,0. With step8 and with the patches, at random. Open.
+- In KWin the first two windows after the start were sometimes placed in the middle of the screen, 639,399, instead of 0,0. With step8 and with the patches, at random. **Explained** on 2026-12-31: KWin took them for normal windows, see [winewayland-initial-state-v2](../../../patches/candidates/winewayland-initial-state-v2/README.md#a-test-of-wine-that-fails-more-often-with-it).
 
 **Windows 10 (19045) and 11 (26300), 2026-12-28**, layered-part.exe, x86_64 and i686, the same on all four: [result-windows10.txt](result-windows10.txt), [result-windows11.txt](result-windows11.txt).
 
