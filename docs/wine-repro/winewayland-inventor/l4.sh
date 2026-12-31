@@ -129,6 +129,8 @@ case $build in
         expect='trial-variant: step15' ;;
     step16) run=52842760377 revision=69db2fa003668a1301adf8277d9b54c5842f08a8 workflow=test-pr14-comparison.yml artifact=step16
         expect='trial-variant: step16' ;;
+    step19) run=52882521397 revision=b00b6604a14892985350c822cb5b6097fc4d69d8 workflow=test-pr14-comparison.yml artifact=step19
+        expect='trial-variant: step19' ;;
     step18) run=52874295747 revision=5544dbc98928df3565ad791a6f021e2b294971bd workflow=test-pr14-comparison.yml artifact=step18
         expect='trial-variant: step18' ;;
     step17) run=52871316396 revision=836db554efffe20a23a0944f07f356aa72f2f351 workflow=test-pr14-comparison.yml artifact=step17
