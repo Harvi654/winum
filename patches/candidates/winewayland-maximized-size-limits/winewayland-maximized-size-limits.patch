@@ -1,0 +1,32 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] winewayland: Don't give a maximized window a fixed size.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted upstream.
+
+A window that isn't resizeable gets its size as the smallest and the largest one. win32u also says that of a window with a sizing border
+whose rectangle covers the monitor. That is every maximized window if no panel takes a part of the screen. KWin doesn't let a window with a
+fixed size leave the maximized state: it answers the request with the maximized state, and the window became maximized again when the program
+had restored it. The limits are taken back before the request, but they count from the next commit on.
+
+In Wine 11.23 a window with a sizing border escaped that because its maximized rectangle was too small by the padded border, so it didn't
+cover the monitor after the second config. With the right one it is always so. A maximized window without a sizing border has the fault in
+Wine 11.23 too.
+
+The compositor decides on the size of a maximized window, so it needs no limits. They are set again with the first commit after it.
+
+---
+--- a/dlls/winewayland.drv/wayland_surface.c
++++ b/dlls/winewayland.drv/wayland_surface.c
+@@ -859,7 +859,11 @@
+         xdg_surface_set_window_geometry(surface->xdg_surface,
+                                         rect.left, rect.top,
+                                         width, height);
+-        if (surface->window.resizeable)
++        /* A maximized window that covers the screen isn't resizeable for win32u,
++         * but its size is the one of the compositor. KWin doesn't let a window
++         * with a fixed size leave the maximized state. */
++        if (surface->window.resizeable ||
++            (surface->current.state & WAYLAND_SURFACE_CONFIG_STATE_MAXIMIZED))
+         {
+             xdg_toplevel_set_min_size(surface->xdg_toplevel, 0, 0);
+             xdg_toplevel_set_max_size(surface->xdg_toplevel, 0, 0);

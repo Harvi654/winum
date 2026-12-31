@@ -1,6 +1,6 @@
 # A fullscreen window is one from its first picture
 
-Status: **trial**, waits for review, a build and L4. Not in patches/series, not in step24. Applies on step24.
+Status: **replaced by [version 2](../winewayland-initial-state-v2/README.md)**, the same code with a text that says what is measured and what isn't.
 
 In plain words: Wine showed the desktop a window and told it afterwards that it fills the screen. Sometimes the desktop was faster and put the window somewhere first. Then it moved it to its place, with an animation. Now Wine says it at once.
 

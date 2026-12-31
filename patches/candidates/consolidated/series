@@ -77,3 +77,5 @@ candidate win32u-deep-formats-last-v2/win32u-deep-formats-last-v2.patch
 candidate winewayland-destroyed-cursor/winewayland-destroyed-cursor.patch
 candidate win32u-foreign-cursor-names-v4/win32u-foreign-cursor-names-v4.patch
 candidate winewayland-lost-release-v5/winewayland-lost-release-v5.patch
+candidate winewayland-initial-state-v2/winewayland-initial-state-v2.patch
+candidate winewayland-maximized-size-limits/winewayland-maximized-size-limits.patch
