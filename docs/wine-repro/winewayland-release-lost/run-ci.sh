@@ -38,7 +38,12 @@ for cases in '0 6' '7 12'; do
 done
 if (( bad )); then
     echo '--- why not'
-    env -u DISPLAY WAYLAND_DEBUG=1 WINEDEBUG=err+all,+waylanddrv timeout 20 wine "$work/release-lost.exe" 0 0 < /dev/null 2>&1 | grep -avi 'wl_shm\|wl_registry\|output' | cut -c1-160 | head -60
+    # A Wine that runs already may have started without the driver
+    wineserver -k; wineserver -w
+    ps -eo stat,args | grep -E 'kwin|labwc|sway|weston' | grep -v grep | cut -c1-120
+    ls -l "$work/run"
+    timeout 10 wayland-info 2>&1 | grep -E '^interface|rror|ailed' | cut -c1-90 | head -70
+    env -u DISPLAY WAYLAND_DEBUG=1 WINEDEBUG=err+all,+waylanddrv timeout 20 wine "$work/release-lost.exe" 0 0 < /dev/null 2>&1 | grep -avi 'wl_shm\|wl_registry@[0-9]*.global\|output' | cut -c1-160 | head -60
     tail -25 "$work/compositor"
 fi
 timeout 60 python3 "$here/../winewayland-splitter/splitter.py" env WAYLAND_DEBUG=1 wine "$work/splitter.exe" 2> "$work/splitter-log" | tr -d '\r'
