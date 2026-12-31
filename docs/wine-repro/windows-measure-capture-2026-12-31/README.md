@@ -6,6 +6,16 @@ Takes about a minute, needs no network. Run `run-measure.bat` in the offline VM,
 
 ## Results
 
-Windows: not run. The package is `windows-measure-capture` of run 52983655956.
+Run 52983655956, offline VMs, 2026-12-31. [Windows 10](result-windows10.txt) (10.0.19045.6466) and [Windows 11](result-windows11.txt) (10.0.26300.10251) came to their end. On Windows 11 the 64-bit and the 32-bit run have the same lines. On Windows 10 three of the 24 cases were late: the child hadn't answered the button after 60 ms, or never got it (case 9 of the 32-bit run, **not valid**). The cases where the button arrived agree with Windows 11.
 
-Wine 11.23 (vanilla and step19 the same, winewayland in Weston, x86_64, 2026-12-31): the child keeps the mouse when it is hidden, by itself or by its parent, and also when the parent is disabled, hidden or opens a dialog. The cursor stays none until the button is released. When the child is destroyed, disabled or its process ends, the mouse is free.
+Wine 11.23: vanilla and step19 the same, winewayland in Weston, x86_64.
+
+| Case | Windows | Wine |
+| --- | --- | --- |
+| 1, 2, 7, 8, 10, 11: the child is hidden, gets a hidden parent, is covered, or a dialog opens | **the child keeps the mouse** until the button is released, the cursor stays none | the same |
+| 3: the child is destroyed | the mouse is free, a move and WM_SETCURSOR come by themselves | the same |
+| 4, 5: its process ends, it is disabled | the mouse is free, **a move and WM_SETCURSOR come by themselves**, so there is an arrow at once | the mouse is free, the arrow comes with the next real move |
+| 6: the parent is disabled | the child keeps the mouse; after the button is released, the parent gets WM_SETCURSOR and there is an arrow | the parent gets no WM_SETCURSOR, the cursor stays none |
+| 9: the top-level parent is hidden and shown again | **the mouse is free** | **the child keeps it** |
+
+So a hidden child that keeps the mouse is right. In case 9 the program also lost the foreground, so it isn't known yet if it is the hiding or the foreground that frees the mouse **[?]**.

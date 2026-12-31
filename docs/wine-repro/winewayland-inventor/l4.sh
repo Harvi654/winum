@@ -387,5 +387,5 @@ count() { grep -acE "$1" "$log" || true; }
     grep -aoE ':err:[^: ]+:[^ ]+' "$log" | sort | uniq -c | sort -rn | sed -n 1,8p || true
 } | tee "$logs/summary.txt"
 if [[ $trace == frame ]]; then python3 "$here/../winewayland-window-edges/frame-report.py" "$log" | tee "$logs/frame-report.txt" | cut -c1-1500; fi
-if [[ $trace == cursor ]]; then python3 "$here/../winewayland-cursor-lost/cursor-report.py" "$log" | tee "$logs/cursor-report.txt" || true; fi
+if [[ $trace == cursor ]]; then python3 "$here/../winewayland-cursor-lost/cursor-report.py" "$log" | tee "$logs/cursor-report.txt" || true; python3 "$here/../winewayland-cursor-lost/hold-report.py" "$log" | tee "$logs/hold-report.txt" || true; fi
 echo "logs=$logs"

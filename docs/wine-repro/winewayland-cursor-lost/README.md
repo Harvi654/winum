@@ -43,5 +43,6 @@ The scripts read the log of libwayland 1.22 (`[1234567.890] wl_pointer@19`) and 
 
 The first record that could be read: the compositor was told to show nothing 27 times and the pointer was away 18 times, the longest for 5.6 s and 3129 moves. **In that time no program set a cursor, and the driver had been asked for none before.** So the driver does here what the programs say. What isn't known:
 
-- Which program set it to none, Inventor or the browser with Home. The report names it now, also from the log that there is already.
-- Why nobody set another one while the mouse moved. **[?]** A window that holds the mouse gets the moves and no WM_SETCURSOR, and in Wine a hidden window goes on holding it ([capture-lost.c](capture-lost.c), to be [measured on Windows](../windows-measure-capture-2026-12-31/README.md)). **[?]** Or Inventor doesn't read its messages while it loads. The record has the first from now on (trace+hook).
+- It is **Inventor** itself, not the browser with Home: it sets the waiting cursor and none by turns, and none is the last one.
+- Second record (step19, DirectX 12, KDE Plasma 6.8.4, radv, the maintainer): **a window of Inventor holds the mouse all the time that the pointer isn't seen**, for 19 s and longer, over several windows. A window that holds the mouse gets the moves and nobody gets WM_SETCURSOR, so no cursor is set. A click ended it.
+- Not known: why the window doesn't let the mouse go earlier. **[?]** Wine doesn't take it away in a case where Windows does ([measured](../windows-measure-capture-2026-12-31/README.md): case 9), or the release of a button never came to Inventor. [hold-report.py](hold-report.py) shows what happened around it.

@@ -1,0 +1,151 @@
+
+Microsoft Windows [Version 10.0.19045.6466]
+### capture-lost64 
+0 nothing happens
+    pressed                  mouse held by nobody       cursor other  moves 0, WM_SETCURSOR 0
+    it has happened          mouse held by the child    cursor none   moves 0, WM_SETCURSOR 0
+    moved                    mouse held by the child    cursor none   moves 0, WM_SETCURSOR 0
+    released and moved       mouse held by nobody       cursor none   moves 0, WM_SETCURSOR 0
+    at the end               mouse held by nobody       cursor none   moves 0, WM_SETCURSOR 0
+1 the child hides itself
+    pressed                  mouse held by the child    cursor none   moves 0, WM_SETCURSOR 0
+    it has happened          mouse held by the child    cursor none   moves 0, WM_SETCURSOR 0
+    moved                    mouse held by the child    cursor none   moves 0, WM_SETCURSOR 0
+    released and moved       mouse held by nobody       cursor arrow  moves 3, WM_SETCURSOR 3
+    at the end               mouse held by nobody       cursor arrow  moves 2, WM_SETCURSOR 2
+2 the parent hides the child
+    pressed                  mouse held by the child    cursor none   moves 0, WM_SETCURSOR 0
+    it has happened          mouse held by the child    cursor none   moves 0, WM_SETCURSOR 0
+    moved                    mouse held by the child    cursor none   moves 0, WM_SETCURSOR 0
+    released and moved       mouse held by nobody       cursor arrow  moves 3, WM_SETCURSOR 3
+    at the end               mouse held by nobody       cursor arrow  moves 2, WM_SETCURSOR 2
+3 the child is destroyed
+    pressed                  mouse held by the child    cursor none   moves 0, WM_SETCURSOR 0
+    it has happened          mouse held by nobody       cursor arrow  moves 1, WM_SETCURSOR 1
+    moved                    mouse held by nobody       cursor arrow  moves 2, WM_SETCURSOR 2
+    released and moved       mouse held by nobody       cursor arrow  moves 2, WM_SETCURSOR 3
+    at the end               mouse held by nobody       cursor arrow  moves 2, WM_SETCURSOR 2
+4 its process ends
+    pressed                  mouse held by the child    cursor none   moves 0, WM_SETCURSOR 0
+    it has happened          mouse held by nobody       cursor arrow  moves 1, WM_SETCURSOR 1
+    moved                    mouse held by nobody       cursor arrow  moves 2, WM_SETCURSOR 2
+    released and moved       mouse held by nobody       cursor arrow  moves 2, WM_SETCURSOR 3
+    at the end               mouse held by nobody       cursor arrow  moves 2, WM_SETCURSOR 2
+5 the child is disabled
+    pressed                  mouse held by the child    cursor none   moves 0, WM_SETCURSOR 0
+    it has happened          mouse held by nobody       cursor arrow  moves 1, WM_SETCURSOR 1
+    moved                    mouse held by nobody       cursor arrow  moves 2, WM_SETCURSOR 2
+    released and moved       mouse held by nobody       cursor arrow  moves 2, WM_SETCURSOR 3
+    at the end               mouse held by nobody       cursor arrow  moves 2, WM_SETCURSOR 2
+6 the parent is disabled
+    pressed                  mouse held by the child    cursor none   moves 0, WM_SETCURSOR 0
+    it has happened          mouse held by the child    cursor none   moves 0, WM_SETCURSOR 0
+    moved                    mouse held by the child    cursor none   moves 0, WM_SETCURSOR 0
+    released and moved       mouse held by nobody       cursor arrow  moves 0, WM_SETCURSOR 3
+    at the end               mouse held by nobody       cursor arrow  moves 0, WM_SETCURSOR 0
+7 the parent opens a dialog
+    pressed                  mouse held by the child    cursor none   moves 0, WM_SETCURSOR 0
+    it has happened          mouse held by the child    cursor none   moves 0, WM_SETCURSOR 0
+    moved                    mouse held by the child    cursor none   moves 0, WM_SETCURSOR 0
+    released and moved       mouse held by nobody       cursor arrow  moves 2, WM_SETCURSOR 2
+    at the end               mouse held by nobody       cursor arrow  moves 0, WM_SETCURSOR 0
+8 a dialog, and the parent is disabled
+    pressed                  mouse held by the child    cursor none   moves 0, WM_SETCURSOR 0
+    it has happened          mouse held by the child    cursor none   moves 0, WM_SETCURSOR 0
+    moved                    mouse held by the child    cursor none   moves 0, WM_SETCURSOR 0
+    released and moved       mouse held by nobody       cursor arrow  moves 2, WM_SETCURSOR 2
+    at the end               mouse held by nobody       cursor arrow  moves 0, WM_SETCURSOR 0
+9 the parent is hidden and shown
+    pressed                  mouse held by the child    cursor none   moves 0, WM_SETCURSOR 0
+    it has happened          mouse held by nobody       cursor arrow  moves 0, WM_SETCURSOR 0
+    moved                    mouse held by nobody       cursor arrow  moves 0, WM_SETCURSOR 0
+    released and moved       mouse held by nobody       cursor arrow  moves 0, WM_SETCURSOR 0
+    at the end               mouse held by nobody       cursor arrow  moves 0, WM_SETCURSOR 0
+10 the child gets another parent, hidden
+    pressed                  mouse held by the child    cursor none   moves 0, WM_SETCURSOR 0
+    it has happened          mouse held by the child    cursor none   moves 0, WM_SETCURSOR 0
+    moved                    mouse held by the child    cursor none   moves 0, WM_SETCURSOR 0
+    released and moved       mouse held by nobody       cursor arrow  moves 3, WM_SETCURSOR 3
+    at the end               mouse held by nobody       cursor arrow  moves 2, WM_SETCURSOR 2
+11 a sibling is put above the child
+    pressed                  mouse held by the child    cursor none   moves 0, WM_SETCURSOR 0
+    it has happened          mouse held by the child    cursor none   moves 0, WM_SETCURSOR 0
+    moved                    mouse held by the child    cursor none   moves 0, WM_SETCURSOR 0
+    released and moved       mouse held by nobody       cursor arrow  moves 3, WM_SETCURSOR 6
+    at the end               mouse held by nobody       cursor arrow  moves 2, WM_SETCURSOR 4
+END
+### capture-lost32 
+0 nothing happens
+    pressed                  mouse held by the child    cursor none   moves 0, WM_SETCURSOR 0
+    it has happened          mouse held by the child    cursor none   moves 0, WM_SETCURSOR 0
+    moved                    mouse held by the child    cursor none   moves 0, WM_SETCURSOR 0
+    released and moved       mouse held by nobody       cursor none   moves 0, WM_SETCURSOR 0
+    at the end               mouse held by nobody       cursor none   moves 0, WM_SETCURSOR 0
+1 the child hides itself
+    pressed                  mouse held by the child    cursor none   moves 0, WM_SETCURSOR 0
+    it has happened          mouse held by the child    cursor none   moves 0, WM_SETCURSOR 0
+    moved                    mouse held by the child    cursor none   moves 0, WM_SETCURSOR 0
+    released and moved       mouse held by nobody       cursor arrow  moves 3, WM_SETCURSOR 3
+    at the end               mouse held by nobody       cursor arrow  moves 2, WM_SETCURSOR 2
+2 the parent hides the child
+    pressed                  mouse held by the child    cursor none   moves 0, WM_SETCURSOR 0
+    it has happened          mouse held by the child    cursor none   moves 0, WM_SETCURSOR 0
+    moved                    mouse held by the child    cursor none   moves 0, WM_SETCURSOR 0
+    released and moved       mouse held by nobody       cursor arrow  moves 3, WM_SETCURSOR 3
+    at the end               mouse held by nobody       cursor arrow  moves 2, WM_SETCURSOR 2
+3 the child is destroyed
+    pressed                  mouse held by the child    cursor none   moves 0, WM_SETCURSOR 0
+    it has happened          mouse held by nobody       cursor arrow  moves 1, WM_SETCURSOR 1
+    moved                    mouse held by nobody       cursor arrow  moves 2, WM_SETCURSOR 2
+    released and moved       mouse held by nobody       cursor arrow  moves 2, WM_SETCURSOR 3
+    at the end               mouse held by nobody       cursor arrow  moves 2, WM_SETCURSOR 2
+4 its process ends
+    pressed                  mouse held by the child    cursor none   moves 0, WM_SETCURSOR 0
+    it has happened          mouse held by nobody       cursor arrow  moves 1, WM_SETCURSOR 1
+    moved                    mouse held by nobody       cursor arrow  moves 2, WM_SETCURSOR 2
+    released and moved       mouse held by nobody       cursor arrow  moves 2, WM_SETCURSOR 3
+    at the end               mouse held by nobody       cursor arrow  moves 2, WM_SETCURSOR 2
+5 the child is disabled
+    pressed                  mouse held by the child    cursor none   moves 0, WM_SETCURSOR 0
+    it has happened          mouse held by nobody       cursor arrow  moves 1, WM_SETCURSOR 1
+    moved                    mouse held by nobody       cursor arrow  moves 2, WM_SETCURSOR 2
+    released and moved       mouse held by nobody       cursor arrow  moves 2, WM_SETCURSOR 3
+    at the end               mouse held by nobody       cursor arrow  moves 2, WM_SETCURSOR 2
+6 the parent is disabled
+    pressed                  mouse held by the child    cursor none   moves 0, WM_SETCURSOR 0
+    it has happened          mouse held by the child    cursor none   moves 0, WM_SETCURSOR 0
+    moved                    mouse held by the child    cursor none   moves 0, WM_SETCURSOR 0
+    released and moved       mouse held by nobody       cursor arrow  moves 0, WM_SETCURSOR 3
+    at the end               mouse held by nobody       cursor arrow  moves 0, WM_SETCURSOR 0
+7 the parent opens a dialog
+    pressed                  mouse held by the child    cursor none   moves 0, WM_SETCURSOR 0
+    it has happened          mouse held by the child    cursor none   moves 0, WM_SETCURSOR 0
+    moved                    mouse held by the child    cursor none   moves 0, WM_SETCURSOR 0
+    released and moved       mouse held by nobody       cursor arrow  moves 3, WM_SETCURSOR 3
+    at the end               mouse held by nobody       cursor arrow  moves 0, WM_SETCURSOR 0
+8 a dialog, and the parent is disabled
+    pressed                  mouse held by the child    cursor none   moves 0, WM_SETCURSOR 0
+    it has happened          mouse held by the child    cursor none   moves 0, WM_SETCURSOR 0
+    moved                    mouse held by the child    cursor none   moves 0, WM_SETCURSOR 0
+    released and moved       mouse held by nobody       cursor arrow  moves 3, WM_SETCURSOR 3
+    at the end               mouse held by nobody       cursor arrow  moves 0, WM_SETCURSOR 0
+9 the parent is hidden and shown
+    pressed                  mouse held by nobody       cursor other  moves 0, WM_SETCURSOR 0
+    it has happened          mouse held by nobody       cursor other  moves 0, WM_SETCURSOR 0
+    moved                    mouse held by nobody       cursor other  moves 0, WM_SETCURSOR 0
+    released and moved       mouse held by nobody       cursor other  moves 0, WM_SETCURSOR 0
+    at the end               mouse held by nobody       cursor other  moves 0, WM_SETCURSOR 0
+10 the child gets another parent, hidden
+    pressed                  mouse held by the child    cursor none   moves 0, WM_SETCURSOR 0
+    it has happened          mouse held by the child    cursor none   moves 0, WM_SETCURSOR 0
+    moved                    mouse held by the child    cursor none   moves 0, WM_SETCURSOR 0
+    released and moved       mouse held by nobody       cursor other  moves 3, WM_SETCURSOR 3
+    at the end               mouse held by nobody       cursor other  moves 2, WM_SETCURSOR 2
+11 a sibling is put above the child
+    pressed                  mouse held by nobody       cursor other  moves 0, WM_SETCURSOR 0
+    it has happened          mouse held by the child    cursor none   moves 0, WM_SETCURSOR 0
+    moved                    mouse held by the child    cursor none   moves 0, WM_SETCURSOR 0
+    released and moved       mouse held by nobody       cursor other  moves 3, WM_SETCURSOR 6
+    at the end               mouse held by nobody       cursor other  moves 2, WM_SETCURSOR 4
+END
+END OF ALL 
