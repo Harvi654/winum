@@ -1,0 +1,62 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] winewayland: Go through all owners of a window.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted upstream.
+
+Two walks ended after a fixed number of steps, to be safe from a circle. With more windows in a row the toplevel at the end wasn't found:
+
+- 64 owners that aren't shown, in wayland_win_data_get_parent(): the compositor wasn't told on which window a dialog belongs.
+- 32 popups that lie on each other, in get_toplevel_below(): a window with a hidden owner placed on the last one became a subsurface of that
+  owner, and wasn't seen at all.
+
+The owners in the win data were read at different times, so they can go in a circle. Find it with a mark that moves on after 1, 2, 4... steps,
+as get_next_owner() does. The subsurfaces make no circle: wayland_win_data_break_owner_circle() has looked at each link with the same lock held
+before it was made. That walk needs no limit.
+
+---
+--- a/dlls/winewayland.drv/window.c
++++ b/dlls/winewayland.drv/window.c
+@@ -160,16 +160,21 @@
+  */
+ static struct wayland_surface *wayland_win_data_get_parent(struct wayland_win_data *data)
+ {
++    struct wayland_win_data *mark = data;
+     struct wayland_surface *surface;
+     struct rb_entry *entry;
+-    int depth = 0;
++    UINT count = 0;
+ 
+-    /* the limit is for owners that go in a circle */
+-    while (data->owner && depth++ < 64 && (entry = rb_get(&win_data_rb, data->owner)))
++    /* The owners were read at different times and can go in a circle. The mark
++     * moves on after 1, 2, 4... of them, and is met again then. */
++    while (data->owner && (entry = rb_get(&win_data_rb, data->owner)))
+     {
+         data = RB_ENTRY_VALUE(entry, struct wayland_win_data, entry);
++        if (data == mark) break;
+         surface = data->wayland_surface;
+         if (surface && wayland_surface_is_toplevel(surface) && surface->content_width) return surface;
++        count++;
++        if (!(count & (count - 1))) mark = data;
+     }
+     return NULL;
+ }
+@@ -891,15 +896,15 @@
+     struct wayland_surface *surface;
+     struct wayland_win_data *data;
+     unsigned int owner_id = 0;
+-    int depth;
+ 
+-    for (depth = 0; window && window != hwnd && depth < 32; depth++)
++    /* This ends, as wayland_win_data_break_owner_circle() leaves no circle. */
++    while (window && window != hwnd)
+     {
+         if (!(data = wayland_win_data_get(window))) return NULL;
+         surface = data->wayland_surface;
+         wayland_win_data_release(data);
+ 
+-        if (!surface || (depth && surface->id != owner_id)) return NULL;
++        if (!surface || (owner_id && surface->id != owner_id)) return NULL;
+         if (surface->role == WAYLAND_SURFACE_ROLE_TOPLEVEL) return surface->xdg_surface ? window : NULL;
+         if (surface->role != WAYLAND_SURFACE_ROLE_SUBSURFACE) return NULL;
+         window = surface->owner_hwnd;

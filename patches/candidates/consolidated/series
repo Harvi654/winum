@@ -79,3 +79,4 @@ candidate win32u-foreign-cursor-names-v4/win32u-foreign-cursor-names-v4.patch
 candidate winewayland-lost-release-v5/winewayland-lost-release-v5.patch
 candidate winewayland-initial-state-v2/winewayland-initial-state-v2.patch
 candidate winewayland-maximized-size-limits/winewayland-maximized-size-limits.patch
+candidate winewayland-no-walk-limits/winewayland-no-walk-limits.patch
