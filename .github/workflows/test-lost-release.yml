@@ -1,0 +1,39 @@
+name: Lost release in current compositors
+# Runs release-lost and drag-release with a trial build that exists already, in the compositors that Arch has now. The build machine of the
+# assistant has KWin 5.27, Weston 13 and labwc 0.7. The step says which build, the first number is the run that made it.
+on:
+  push:
+    branches: ['topic/compatibility-guide']
+    paths:
+      - '.github/workflows/test-lost-release.yml'
+      - 'docs/wine-repro/winewayland-release-lost/run-ci.sh'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  measure:
+    strategy:
+      fail-fast: false
+      matrix:
+        compositor: [kwin, weston, labwc, sway]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    container:
+      image: archlinux:latest
+    env:
+      BUILD_RUN: '53003404831'
+      BUILD_NAME: step21
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Dependencies (official Arch repositories)
+        run: |
+          pacman-key --init
+          pacman -Syu --noconfirm --needed git python python-pillow python-numpy imagemagick github-cli unzip xz mingw-w64-gcc xorg-server-xvfb xorg-xwininfo xdotool dbus \
+            gnutls fontconfig freetype2 ttf-dejavu libx11 libxext libxkbcommon wayland mesa libglvnd vulkan-icd-loader vulkan-swrast "${{ matrix.compositor }}"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Measure
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          gh run download "$BUILD_RUN" -R "$GITHUB_REPOSITORY" -n "$BUILD_NAME" -D build
+          (cd build && sha256sum -c winum-*.tar.xz.sha256 && tar -xf winum-*-x86_64.tar.xz && grep trial-variant winum-*/BUILDINFO)
+          bash docs/wine-repro/winewayland-release-lost/run-ci.sh "${{ matrix.compositor }}" "$PWD"/build/winum-*-x86_64
