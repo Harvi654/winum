@@ -83,4 +83,5 @@ Three windows own each other in a circle, by way of a child of each, and other t
 
 - **The walk ends.** Without a pause the first thread isn't in SetWindowPos(), it is in PeekMessage(), which doesn't return: each change of an owner posts WM_WINE_UPDATEWINDOWSTATE to a visible window, and the message is handled inside of PeekMessage(). About 20000 changes a second come in faster than they are handled.
 - Vanilla Wine posts nothing when the owner is changed. The message is from our patches for owners, at least since step10.
-- No program is known that changes owners like that. **Open, nothing is changed for it.** One message for each window at a time would be enough.
+- No program is known that changes owners like that. **Open.** One message for each window at a time would be enough.
+- **Tried, 2026-12-31, not a patch yet:** a mark at the window that a message is on its way, set when the owner changes and taken away before the update. Weston, x86_64, no pause, 8 s: 2022 moves with one thread, the longest 24 ms, and 577 with three, 12 ms. Without the mark no move, Wine 11.23 makes 13601 and 8044. Still to do: a post that fails, the messages of the driver, the last state, a window that is destroyed in between.
