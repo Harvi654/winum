@@ -48,6 +48,7 @@ A21 and A22, pr14-core-7 for Inventor. **One combined build on 11.23 that keeps 
 | step16 | as step3 | as -7 | as step15, with version 2 of six patches and four new ones, without server-keep-last-mouse-message | [the review of step15](review-step15.md), and a hang that Wine's own test found |
 | step17 | as step3 | as -7 | as step16, with win32u-layered-empty-part | a hang that [the review of step16](review-step16.md) found. **step16 stays the reference** |
 | step18 | as step3 | as -7 | as step17, with winewayland-destroyed-cursor | the [invisible mouse](../../patches/candidates/winewayland-destroyed-cursor/README.md) in Inventor after the first document has loaded. To be run |
+| step19 | as step3 | as -7 | as step18, with win32u-foreign-cursor-names | the [white and the black arrow](../../patches/candidates/win32u-foreign-cursor-names/README.md) in Inventor. To be run |
 
 **None of them is the combined build.** pr14-core-7 has 3 of the 22 AutoCAD patches, and the released
 winewayland-client-subsurface-zorder v3 is taken out of it, because B02 and B03 change the same functions. AutoCAD is expected

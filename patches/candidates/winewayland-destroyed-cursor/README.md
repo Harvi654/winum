@@ -22,7 +22,7 @@ If the image can't be read, the pointer keeps the image or the shape that it has
 | L1 | Windows 10 and 11, 64 and 32 bit: a cursor in use that is destroyed stays the cursor of the thread and of the pointer, and CURSORINFO says that it is shown. GetIconInfo() fails for it. win32u does the same, so only the driver is changed. **What the eye sees on Windows then wasn't recorded** |
 | L2 | none, the driver has no tests |
 | L3 | cursor-lost: no pointer at 3 of 26 looks before, one at all 26 now. KWin 5.27.11 (images, x86_64 and i686) and labwc 0.7.1 (shapes, x86_64). cursor-order: an old cursor in 0 of 127 checks. cursor-clip 24 of 24, edge-drag 8 of 8, splitter 8 of 8, all-stress 20 s without a hang |
-| L4 | not run |
+| L4 | Inventor, step18, 2026-12-31: **the problem was seen once more.** So this isn't the only cause, or not the cause |
 
 <!-- winum-test: l3-only: what a compositor shows has no counterpart on Windows; the state of the cursor is measured with cursor-destroyed -->
 

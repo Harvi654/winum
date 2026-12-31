@@ -38,6 +38,7 @@
 #          step16     step15 after its review: the queue of mouse messages can't grow anymore, and nine other corrections
 #          step17     step16, and no hang when a layered window has nothing to draw. step16 stays the reference
 #          step18     step17, and the mouse stays visible when its cursor is destroyed
+#          step19     step18, and the mouse looks the same over the Home page as over the program
 #          acad       the reference of AutoCAD, 9b6b87c
 #          acad-edit  the same with the two patches for EDIT, 8190ece
 # DRIVER   x11 | wayland
@@ -60,7 +61,7 @@
 # (~/inventor-on-linux), L4_DIRECTORY (~/winum-l4, for another disk).
 # L4_TRACE=home also records what home-report.py needs, L4_TRACE=windows what
 # window-report.py and place-report.py need, L4_TRACE=layers what layer-report.py needs, L4_TRACE=frame what the program asks for its frame,
-# and prints it. Not for timing. L4_TRACE=time records what
+# and prints it. L4_TRACE=cursor records when the pointer isn't seen, and prints it. Not for timing. L4_TRACE=time records what
 # timeline-report.py needs, with little effect on the speed; it needs gcc. L4_EGL=N keeps the setting that the
 # project makes for X11, to see the empty Home page again.
 set -euo pipefail
@@ -338,6 +339,7 @@ export WINEDEBUG='err+all,fixme-all,+pid,trace+loaddll,trace+d3dkmt,warn+d3dkmt'
 if [[ $trace == home ]]; then WINEDEBUG+=',+timestamp,trace+wgl,warn+wgl,trace+process,warn+waylanddrv,warn+d3d'; fi
 if [[ $trace == frame ]]; then WINEDEBUG+=",fixme+appbar,$program:+relay"; fi
 if [[ $trace == windows ]]; then WINEDEBUG+=',+timestamp,trace+waylanddrv,trace+cursor'; fi
+if [[ $trace == cursor ]]; then WINEDEBUG+=',+timestamp,trace+cursor,warn+cursor'; export WAYLAND_DEBUG=1; fi
 if [[ $trace == layers ]]; then WINEDEBUG+=",+timestamp,$program:trace+win"; fi
 timeline=()
 if [[ $trace == time ]]; then
@@ -383,4 +385,5 @@ count() { grep -acE "$1" "$log" || true; }
     grep -aoE ':err:[^: ]+:[^ ]+' "$log" | sort | uniq -c | sort -rn | sed -n 1,8p || true
 } | tee "$logs/summary.txt"
 if [[ $trace == frame ]]; then python3 "$here/../winewayland-window-edges/frame-report.py" "$log" | tee "$logs/frame-report.txt" | cut -c1-1500; fi
+if [[ $trace == cursor ]]; then python3 "$here/../winewayland-cursor-lost/cursor-report.py" "$log" | tee "$logs/cursor-report.txt" || true; fi
 echo "logs=$logs"

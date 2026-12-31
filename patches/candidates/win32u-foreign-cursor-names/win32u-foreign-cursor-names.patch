@@ -1,0 +1,193 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] win32u: Return the names of a cursor of another process.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted upstream.
+
+GetIconInfoEx() for a cursor of another process returned its image, but no module and no resource. The Wayland driver needs them to know
+that a cursor is the arrow of the system. Without them it drew Wine's own arrow over the window of another process, and the arrow of the
+desktop everywhere else.
+
+Publish both names with the image. What Windows returns is to be measured with cursor-names.
+
+---
+--- a/dlls/win32u/cursoricon.c
++++ b/dlls/win32u/cursoricon.c
+@@ -250,12 +250,14 @@ BOOL WINAPI NtUserDestroyCursor( HCURSOR
+ }
+ 
+ /* Bitmap data for a static cursor, independent of the owner's GDI handles.
+- * The bitmap rows use the word-aligned, top-down GetBitmapBits layout. */
++ * The bitmap rows use the word-aligned, top-down GetBitmapBits layout.
++ * The names of the module and of the resource follow them, as they are in the object. */
+ struct cursor_data
+ {
+     UINT x, y;
+     UINT mask_width, mask_height;
+     UINT color_width, color_height, color_bpp;
++    UINT module_size, resname_size, resource_id;
+     BYTE bits[];
+ };
+ 
+@@ -271,11 +273,13 @@ static UINT cursor_bitmap_size( UINT wid
+     }
+ }
+ 
+-static void publish_cursor_data( HCURSOR cursor, const struct cursoricon_frame *frame )
++static void publish_cursor_data( HCURSOR cursor, const struct cursoricon_object *obj )
+ {
++    const struct cursoricon_frame *frame = &obj->frame;
+     BITMAP mask, color = {0};
+     struct cursor_data *data;
+-    UINT mask_size, color_size = 0, size;
++    UINT mask_size, color_size = 0, module_size = obj->module.Length, resname_size = 0, size;
++    BYTE *names;
+ 
+     if (!NtGdiExtGetObjectW( frame->mask, sizeof(mask), &mask ) ||
+         mask.bmPlanes != 1 || mask.bmBitsPixel != 1 ||
+@@ -284,7 +288,10 @@ static void publish_cursor_data( HCURSOR
+         (!NtGdiExtGetObjectW( frame->color, sizeof(color), &color ) || color.bmPlanes != 1 ||
+          !(color_size = cursor_bitmap_size( color.bmWidth, color.bmHeight, color.bmBitsPixel )))) return;
+ 
+-    size = sizeof(*data) + mask_size + color_size;
++    if (module_size && !IS_INTRESOURCE( obj->resname )) resname_size = lstrlenW( obj->resname ) * sizeof(WCHAR);
++    if (module_size > 0xffff || resname_size > 0xffff) module_size = resname_size = 0;
++
++    size = sizeof(*data) + mask_size + color_size + module_size + resname_size;
+     if (size > MAX_CURSOR_DATA_SIZE || !(data = calloc( 1, size ))) return;
+     data->x = frame->hotspot.x;
+     data->y = frame->hotspot.y;
+@@ -293,6 +300,12 @@ static void publish_cursor_data( HCURSOR
+     data->color_width = color.bmWidth;
+     data->color_height = color.bmHeight;
+     data->color_bpp = color.bmBitsPixel;
++    data->module_size = module_size;
++    data->resname_size = resname_size;
++    if (module_size && !resname_size) data->resource_id = LOWORD(obj->resname);
++    names = data->bits + mask_size + color_size;
++    if (module_size) memcpy( names, obj->module.Buffer, module_size );
++    if (resname_size) memcpy( names + module_size, obj->resname, resname_size );
+ 
+     if (NtGdiGetBitmapBits( frame->mask, mask_size, data->bits ) == mask_size &&
+         (!color_size || NtGdiGetBitmapBits( frame->color, color_size, data->bits + mask_size ) == color_size))
+@@ -408,7 +421,7 @@ BOOL WINAPI NtUserSetCursorIconData( HCU
+         }
+     }
+ 
+-    if (!obj->is_icon && !obj->is_ani) publish_cursor_data( cursor, &obj->frame );
++    if (!obj->is_icon && !obj->is_ani) publish_cursor_data( cursor, obj );
+     release_user_handle_ptr( obj );
+     return TRUE;
+ }
+@@ -539,11 +552,31 @@ static HBITMAP copy_bitmap( HBITMAP bitm
+     return new_bitmap;
+ }
+ 
+-static BOOL get_foreign_cursor_info( HCURSOR cursor, ICONINFO *info )
++/* The lengths are returned in characters, not in bytes. */
++static void return_icon_names( const void *src_module, UINT module_size, const void *src_resname, UINT resname_size,
++                               WORD id, UNICODE_STRING *module, UNICODE_STRING *res_name )
++{
++    if (module)
++    {
++        UINT size = min( module->MaximumLength, module_size );
++        if (size) memcpy( module->Buffer, src_module, size );
++        module->Length = size / sizeof(WCHAR);
++    }
++    if (res_name)
++    {
++        UINT size = min( res_name->MaximumLength, resname_size );
++        if (!resname_size) res_name->Buffer = MAKEINTRESOURCEW( id );
++        else if (size) memcpy( res_name->Buffer, src_resname, size );
++        res_name->Length = size / sizeof(WCHAR);
++    }
++}
++
++static BOOL get_foreign_cursor_info( HCURSOR cursor, ICONINFO *info, UNICODE_STRING *module, UNICODE_STRING *res_name )
+ {
+     struct cursor_data *data = NULL;
+     UINT mask_size, color_size = 0, size = 0, capacity;
+     ICONINFO result = {0};
++    const BYTE *names;
+     NTSTATUS status;
+ 
+     do
+@@ -568,7 +601,8 @@ static BOOL get_foreign_cursor_info( HCU
+ 
+     if (data->color_bpp &&
+         !(color_size = cursor_bitmap_size( data->color_width, data->color_height, data->color_bpp ))) goto done;
+-    if (sizeof(*data) + mask_size + color_size != size) goto done;
++    if (data->module_size > 0xffff || data->resname_size > 0xffff) goto done;
++    if (sizeof(*data) + mask_size + color_size + data->module_size + data->resname_size != size) goto done;
+ 
+     if (!(result.hbmMask = NtGdiCreateBitmap( data->mask_width, data->mask_height, 1, 1, data->bits ))) goto done;
+     if (color_size &&
+@@ -582,6 +616,9 @@ static BOOL get_foreign_cursor_info( HCU
+     result.xHotspot = data->x;
+     result.yHotspot = data->y;
+     *info = result;
++    names = data->bits + mask_size + color_size;
++    return_icon_names( names, data->module_size, names + data->module_size, data->resname_size,
++                       data->resource_id, module, res_name );
+ 
+ done:
+     free( data );
+@@ -598,16 +635,8 @@ BOOL WINAPI NtUserGetIconInfo( HICON ico
+     BOOL ret = TRUE;
+ 
+     obj = get_user_handle_ptr( icon, NTUSER_OBJ_ICON );
+-    if (obj == OBJ_OTHER_PROCESS && get_foreign_cursor_info( icon, info ))
+-    {
+-        if (module) module->Length = 0;
+-        if (res_name)
+-        {
+-            res_name->Length = 0;
+-            res_name->Buffer = NULL;
+-        }
++    if (obj == OBJ_OTHER_PROCESS && get_foreign_cursor_info( icon, info, module, res_name ))
+         return TRUE;
+-    }
+     if (!obj || obj == OBJ_OTHER_PROCESS)
+     {
+         if (obj == OBJ_OTHER_PROCESS) WARN( "icon handle %p from other process\n", icon );
+@@ -635,36 +664,12 @@ BOOL WINAPI NtUserGetIconInfo( HICON ico
+     }
+     else if (obj->module.Length)
+     {
+-        if (module)
+-        {
+-            size_t size = min( module->MaximumLength, obj->module.Length );
+-            if (size) memcpy( module->Buffer, obj->module.Buffer, size );
+-            module->Length = size / sizeof(WCHAR); /* length in chars, not bytes */
+-        }
+-        if (res_name)
+-        {
+-            if (IS_INTRESOURCE( obj->resname ))
+-            {
+-                res_name->Buffer = obj->resname;
+-                res_name->Length = 0;
+-            }
+-            else
+-            {
+-                size_t size = min( res_name->MaximumLength, lstrlenW( obj->resname) * sizeof(WCHAR) );
+-                if (size) memcpy( res_name->Buffer, obj->resname, size );
+-                res_name->Length = size / sizeof(WCHAR); /* length in chars, not bytes */
+-            }
+-        }
+-    }
+-    else
+-    {
+-        if (module) module->Length = 0;
+-        if (res_name)
+-        {
+-            res_name->Length = 0;
+-            res_name->Buffer = NULL;
+-        }
++        BOOL is_id = IS_INTRESOURCE( obj->resname );
++        return_icon_names( obj->module.Buffer, obj->module.Length, obj->resname,
++                           is_id ? 0 : lstrlenW( obj->resname ) * sizeof(WCHAR),
++                           is_id ? LOWORD(obj->resname) : 0, module, res_name );
+     }
++    else return_icon_names( NULL, 0, NULL, 0, 0, module, res_name );
+     release_user_handle_ptr( frame_obj );
+     release_user_handle_ptr( obj );
+     return ret;

@@ -26,3 +26,13 @@ With the patch the pointer is seen in all cases, in KWin and in labwc 0.7.1. lab
 Asks what is left of a cursor after DestroyCursor(), in use and not in use. step16 and Wine's own code, 2026-12-31: for a cursor in use DestroyCursor() returns FALSE, **and the cursor is gone all the same.** The thread and the pointer still have its handle, and its picture can't be read anymore. If another thread destroys it, the call returns TRUE. 
 
 **Windows 10 and 11 the same, 2026-12-31:** it stays the cursor of the pointer and is "shown" ([results](../windows-measure-small-2026-12-31/README.md#results)). So the picture must not vanish: [winewayland-destroyed-cursor](../../../patches/candidates/winewayland-destroyed-cursor/README.md), in step18.
+
+## A window of another process, 2026-12-31
+
+cursor-foreign.c has a window of a second process in its own, as Inventor has the Home page. `cursor-lost.py LOG wine cursor-foreign.exe` looks at the pointer 25 times: the arrow, the hand, a cursor of its own and none, then the window is hidden, destroyed, or its process ends, with and without a dialog above.
+
+- The arrow of the other process is drawn by Wine and not by the compositor. That is the white arrow in Inventor. See [win32u-foreign-cursor-names](../../../patches/candidates/win32u-foreign-cursor-names/README.md).
+- **The invisible mouse didn't come here,** neither with step17 nor with step18. If the other process had no cursor and ends, there is none until the mouse is moved.
+- A new surface has no cursor. When the pointer comes into it, the compositor is told to show nothing until the program has read its messages, here for less than half a second. Whether a program that loads something makes that long is **open**.
+
+In Inventor with step18 the maintainer saw the problem once. `L4_TRACE=cursor` for l4.sh records it, cursor-report.py says when the pointer wasn't seen and what came before.
