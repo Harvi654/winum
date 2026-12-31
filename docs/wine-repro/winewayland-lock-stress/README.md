@@ -34,6 +34,25 @@ Threads change the transparency of a window all the time while the first one mov
 
 So the endless asking exists: the limit was reached 833 to 1055 times in 12 s. But the window stands still with the limit too. Why isn't known **[?]**; the threads may simply take the lock from each other. The limit helps nothing that was measured, so it isn't in step12.
 
+## after-storm.exe, R100
+
+    DISPLAY=:N WAYLAND_DISPLAY=wl-test python3 after-storm.py wine after-storm.exe [ROUNDS]
+
+Three threads move, resize, cut, hide and show one window for a second, about 1100 changes. Then they end, all messages are handled, and one last change gives the window a known place and size. The screen has to have exactly that. If it doesn't, the test looks again after two seconds.
+
+2026-12-31, x86_64 and i686 together:
+
+| | KWin 5.27.11 | Weston |
+| --- | --- | --- |
+| Wine 11.23 | **56 of 60** | 10 of 10, with an earlier version of the test |
+| step16 | **91 of 95**, one more couldn't be judged | 24 of 24, and 10 of 10 with the earlier version |
+
+- **In the wrong cases the window isn't on the screen at all,** two seconds later neither. Wine says that it is visible, at the right place and size. The same with and without our patches.
+- Two of these were read with WAYLAND_DEBUG, one from each Wine. Wine had told the compositor everything: a subsurface above its parent, its place, and then an image of the right size, twice, without an error. So the last state isn't lost in Wine, and the asking of R100 isn't the cause in these two.
+- Why it isn't shown is open **[?]**. Only KWin 5.27.11 does it here, so it may be a fault of that version. KWin 6 wasn't tried.
+- In one run of step16 a wrong case showed a part of the window at another place after two seconds, and in the next case the main window wasn't seen. Not explained.
+- Nobody has reported a window that is lost like this in a CAD program.
+
 ## all-stress.exe [SECONDS] [MASK]
 
 Seven threads and the main one at the same time: windows with owners are made and destroyed, owners exchanged, a layered window drawn from a bitmap and from the DC of a window, windows resized and given regions, OpenGL drawn and swapped, icons and titles, monitors, and the caret, IME and cursor in the main thread. A thread that doesn't go on for 10 seconds is told, with STAY set it stays for hang-report.py.

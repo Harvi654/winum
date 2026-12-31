@@ -99,7 +99,11 @@ KDE Plasma, Wayland, AMD RX 9060 XT, build run 52842760377. [Both programs are r
 | Inventor with **DirectX 11**: GPU ray tracing can be started, the panel says GPU, and the view stays black | Seen in the video. The Inventor project found for Inventor 2026 that ray tracing with a DirectX 11 view draws with Direct3D 12 and hands the picture to Direct3D 11, which needs textures shared from 12 to 11. Our DXVK and vkd3d-proton don't have that. That 2027 does the same with DirectX 11 is a **hypothesis** | use DirectX 12. Not a matter of Wayland |
 | Num Lock has to be pressed before numbers can be typed on the keypad, since the first builds with Wayland | **Source:** winewayland gets the state of Num Lock from the compositor and doesn't give it to Wine, there is a FIXME for it in keyboard_handle_modifiers(). winex11 does it. The server takes the keypad for arrows then | put off by the maintainer. Wine's own gap, not from our patches |
 
-**Not covered by the answer:** whether a file was saved, closed and opened again, a second start of AutoCAD, and Nastran on step16.
+A second start of AutoCAD and Nastran are right too.
+
+**Not covered by the answer:** whether a file was saved, closed and opened again.
+
+**Next:** [review request for step16](review-request-step16.md), [NVIDIA and Hyprland](testing-nvidia-hyprland.md).
 
 ## The whole L4, on one build
 

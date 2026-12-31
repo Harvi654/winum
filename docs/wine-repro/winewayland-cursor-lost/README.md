@@ -16,6 +16,6 @@ The maintainer on step16, Inventor 2027, 2026-12-31: after the first part of a s
 
 **Source:** when the pointer enters a surface, winewayland asks for the picture of the last cursor again. If that cursor is gone, it has none, writes "Failed to get icon info" and tells the compositor to show nothing. When the program sets the same handle again, the server sees no change and tells the driver nothing.
 
-- **That this is what happens in Inventor is a hypothesis.** The message is the same, that it comes at the same time as the lost pointer isn't known **[?]**.
+- **That this is what happens in Inventor is a hypothesis.** The logs of the three runs have the message for two cursors, four times each, and here a destroyed cursor gives it again each time the pointer comes in. That it comes at the same time as the lost pointer isn't known **[?]**.
 - **Not measured:** what Windows shows if the cursor in use is destroyed. That comes before any patch. A patch could keep the last picture.
 - It isn't from our patches.
