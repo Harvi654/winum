@@ -12,13 +12,39 @@ x86_64-w64-mingw32-gcc -O2 -Wall -o "$work/drag-release.exe" "$here/../winewayla
 export HOME="$work/home" XDG_CONFIG_HOME="$work/config" XDG_RUNTIME_DIR="$work/run" LIBGL_ALWAYS_SOFTWARE=1 KWIN_COMPOSE=Q DISPLAY=:77
 Xvfb :77 -screen 0 1280x800x24 > /dev/null 2>&1 &
 sleep 2
+# KWin 6 ends by itself in some of these ways here: in the X server with OpenGL, there without it, in a sway that fills the X server
+kwin()
+{
+    local way=$1 options=(--x11-display :77)
+    export KWIN_COMPOSE=O2 QT_FORCE_STDERR_LOGGING=1 QT_LOGGING_RULES='kwin*.debug=true;kwin_effect*=false'
+    [[ $way == x11-gl ]] || KWIN_COMPOSE=Q
+    if [[ $way == in-sway ]]; then
+        printf 'output * mode 1280x800 position 0 0\ndefault_border none\n' > "$work/outer"
+        mkdir -p "$work/outer-run"; chmod 700 "$work/outer-run"
+        XDG_RUNTIME_DIR="$work/outer-run" WLR_BACKENDS=x11 WLR_RENDERER=pixman sway -c "$work/outer" > "$work/outer-log" 2>&1 &
+        sleep 4
+        options=(--wayland-display "$(find "$work/outer-run" -type s -name 'wayland-*' | head -1)")
+    fi
+    dbus-run-session -- kwin_wayland "${options[@]}" --width 1280 --height 800 --no-lockscreen --no-global-shortcuts --socket wayland-test
+    echo "ended with $?"
+}
+if [[ $compositor == kwin ]]; then
+    kwin_wayland --version
+    for way in x11-gl x11-painter in-sway; do
+        kwin $way > "$work/compositor" 2>&1 &
+        sleep 12
+        if ! grep -q '^ended with' "$work/compositor"; then echo "KWin runs: $way"; break; fi
+        echo "KWin doesn't run: $way"; tail -15 "$work/compositor" | cut -c1-200
+        find "$work/run" -maxdepth 1 -name 'wayland-test*' -delete
+    done
+fi
 case $compositor in
-kwin) kwin_wayland --version; dbus-run-session -- kwin_wayland --x11-display :77 --width 1280 --height 800 --no-lockscreen --no-global-shortcuts --socket wayland-test ;;
+kwin) ;;
 weston) weston --version; weston --backend=x11 --width=1280 --height=800 --socket=wayland-test --idle-time=0 ;;
 labwc) labwc --version; WLR_BACKENDS=x11 WLR_RENDERER=pixman labwc ;;
 sway) sway --version; printf 'output * mode 1280x800 position 0 0\ndefault_border none\nfor_window [app_id=".*"] floating enable\n' > "$work/sway"
     WLR_BACKENDS=x11 WLR_RENDERER=pixman sway -c "$work/sway" ;;
-esac > "$work/compositor" 2>&1 &
+esac >> "$work/compositor" 2>&1 &
 socket=
 for _ in $(seq 60); do
     socket="$(find "$work/run" -maxdepth 1 -type s -name 'wayland-*' -printf '%f\n' | head -1)"
