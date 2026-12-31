@@ -19,3 +19,7 @@ The maintainer on step16, Inventor 2027, 2026-12-31: after the first part of a s
 - **That this is what happens in Inventor is a hypothesis.** The logs of the three runs have the message for two cursors, four times each, and here a destroyed cursor gives it again each time the pointer comes in. That it comes at the same time as the lost pointer isn't known **[?]**.
 - **Not measured:** what Windows shows if the cursor in use is destroyed. That comes before any patch. A patch could keep the last picture.
 - It isn't from our patches.
+
+## cursor-destroyed.exe
+
+Asks what is left of a cursor after DestroyCursor(), in use and not in use. step16 and Wine's own code, 2026-12-31: for a cursor in use DestroyCursor() returns FALSE, **and the cursor is gone all the same.** The thread and the pointer still have its handle, and its picture can't be read anymore. If another thread destroys it, the call returns TRUE. Windows: [to be run](../windows-measure-small-2026-12-31/README.md).

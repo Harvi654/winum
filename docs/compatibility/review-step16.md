@@ -49,11 +49,11 @@ Old READMEs of the patches that say "L4: not run" are about the patch alone. Wha
 
 step16 and win32u-layered-empty-part, nothing else: the source differs in one function of dlls/win32u/window.c. It isn't a new reference. Corrections that are proven after step16 are collected there. **NVIDIA and Hyprland are tested with step16,** so that the results can be compared. No CAD program is known to run into R124.
 
-Besides the test of R124: ulw-failed as step16 but for the corrected result, ulw-threads 9960 calls without a failure, all-stress 20 s without a hang, user32 win and msg with as many failures as step16.
+Besides the test of R124: ulw-failed as step16 but for the corrected result, ulw-threads 9960 calls without a failure, all-stress 20 s without a hang, layered-parts 54 cases, the same line for line as step16, user32 win and msg with as many failures as step16.
 
 ## Order
 
 1. NVIDIA and Hyprland with step16, [the guide](testing-nvidia-hyprland.md). If card and compositor are both different, a difference can't be put down to one of them: one run with only one of the two different is worth a lot, AMD with Hyprland or NVIDIA with KDE.
 2. Meanwhile R125, R126 and R128 as tests. A patch only for what a test shows.
-3. Windows: the cursor that is destroyed, the cases 18 to 20 of ulw-failed, filter-queue again.
+3. Windows, [one small package](../wine-repro/windows-measure-small-2026-12-31/README.md): the cursor that is destroyed, the cases 18 to 20 of ulw-failed, filter-queue again.
 4. Consolidation on 11.23, Wine 12.0, SOLIDWORKS.
