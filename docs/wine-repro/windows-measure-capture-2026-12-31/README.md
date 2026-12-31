@@ -6,6 +6,6 @@ Takes about a minute, needs no network. Run `run-measure.bat` in the offline VM,
 
 ## Results
 
-Windows: not run.
+Windows: not run. The package is `windows-measure-capture` of run 52983655956.
 
 Wine 11.23 (vanilla and step19 the same, winewayland in Weston, x86_64, 2026-12-31): the child keeps the mouse when it is hidden, by itself or by its parent, and also when the parent is disabled, hidden or opens a dialog. The cursor stays none until the button is released. When the child is destroyed, disabled or its process ends, the mouse is free.
