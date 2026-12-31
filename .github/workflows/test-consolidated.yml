@@ -1,0 +1,56 @@
+name: Consolidated build
+on:
+  push:
+    branches: ['topic/compatibility-guide']
+    paths:
+      - '.github/workflows/test-consolidated.yml'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    container: archlinux:base-devel
+    timeout-minutes: 340
+    env:
+      # the name of the build, raised by hand with each one: the change of this file starts it
+      BUILD_NAME: step25
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Dependencies (official Arch repositories)
+        run: |
+          pacman-key --init
+          pacman -Syu --noconfirm --needed git python xorg-xwininfo xdotool python-pillow curl xz mingw-w64-gcc xorg-server-xvfb xorg-xauth \
+            alsa-lib libpulse gnutls krb5 dbus fontconfig freetype2 ttf-dejavu \
+            libx11 libxext libxi libxrandr libxrender libxcursor libxcomposite libxinerama libxxf86vm libxkbcommon \
+            wayland wayland-protocols mesa libglvnd vulkan-icd-loader vulkan-headers vulkan-swrast weston kwin \
+            gst-plugins-base-libs sdl2 libcups libgphoto2 sane libpcap v4l-utils pcsclite unixodbc ocl-icd opencl-headers giflib
+          pacman -S --noconfirm --needed wine-mono wine-gecko pcsclite
+          mkdir -p /tmp/vkinc
+          cp -r /usr/include/vulkan /usr/include/vk_video /tmp/vkinc/
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+      - name: Put the series together
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          bash docs/compatibility/consolidated.sh /tmp/tree
+          cp -r /tmp/tree/patches trial
+          sed -i 's|wine_apply_patches "\$SRC" "\$HERE/patches"|wine_apply_patches "$SRC" "$HERE/trial"|' scripts/build-wine.sh
+          grep -F 'wine_apply_patches "$SRC" "$HERE/trial"' scripts/build-wine.sh
+          sed -i "/^commit: /a trial-variant: $BUILD_NAME" scripts/build-wine.sh
+      - name: Build the package
+        run: |
+          export JOBS="$(nproc)"
+          bash scripts/build-wine.sh dist
+          cd dist
+          sha256sum -c winum-11.23-2-x86_64.tar.xz.sha256
+          tar -xOf winum-11.23-2-x86_64.tar.xz winum-11.23-2-x86_64/BUILDINFO > BUILDINFO
+          grep -Fx "trial-variant: $BUILD_NAME" BUILDINFO
+          grep -c '\.patch$' BUILDINFO
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: step25
+          path: dist/
+          if-no-files-found: error
