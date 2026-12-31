@@ -2,7 +2,7 @@
 
 A few seconds, no network, no window, nothing is changed. Run `run-l1.bat` in the offline VM and send `result-l1.txt`.
 
-It is the test of [win32u-foreign-cursor-names-v3](../../../patches/candidates/win32u-foreign-cursor-names-v3/README.md), the lines are taken from the patch by `build-l1.sh`. Artifact `l1-cursor-names2` of "Build Windows measurement package".
+It is the test of [win32u-foreign-cursor-names-v3](../../../patches/candidates/win32u-foreign-cursor-names-v3/README.md), the lines are taken from the patch by `build-l1.sh`. Artifact `l1-cursor-names2` of "Build Windows measurement package", run 53011849763.
 
 New against [the first one](../windows-l1-cursor-names-2026-12-31/README.md), which passed on Windows 10 and 11:
 
