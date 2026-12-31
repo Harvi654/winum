@@ -8,29 +8,31 @@
 
 ## Results, 2026-12-31
 
-x86_64, winewayland-lost-release version 1 (step21) and [version 2](../../../patches/candidates/winewayland-lost-release-v2/README.md) (step22):
+x86_64, [winewayland-lost-release](../../../patches/candidates/winewayland-lost-release-v3/README.md) version 1 (step21) and 3 (step23). "Early" is a button that is let go for the programs while the finger is still down:
 
-| | step19, KWin | v1, KWin and Weston | v1, labwc | v2, all three |
-| --- | --- | --- | --- | --- |
-| 0 the window stays | right | right | right | right |
-| 1 destroyed when pressed | never released | right | right | right |
-| 2 hidden when pressed | right | right | right | right |
-| 3 destroyed by the second press | never released | right | right | right |
-| 4 destroyed, the one below takes the mouse | never released | right | right | right |
-| 5 destroyed, another process below | never released | right | right | right |
-| 6 destroyed, nothing below | never released | never released | never released | **never released** |
-| 7 destroyed by the right button | never released | right | not valid | right |
-| 8 destroyed 200 ms after the press | never released | right | **too early** | right |
-| 9 destroyed, and released at once | never released | right | right | right |
-| 10 destroyed, and the one below it 100 ms later | never released | right | **too early, and twice** | right |
-| 11 another process below, two buttons | never released | right | right | right |
-| 12 destroyed together with the one below it | | | | right |
-
-i686 with version 2: the same for 0 to 12 in all three. Case 7 in labwc isn't always valid when all cases are run in a row, the press before it closes the window; it is when 7 to 12 are run on their own.
+| | step19, KWin | v1 and v3, KWin and Weston | v3, labwc 0.7.1 | v1, sway 1.12 | v1, labwc 0.20.3 |
+| --- | --- | --- | --- | --- | --- |
+| 0 the window stays | right | right | right | right | right |
+| 1 destroyed when pressed | never released | right | early | right | early |
+| 2 hidden when pressed | right | right | early | right | early |
+| 3 destroyed by the second press | never released | right | early | right | early |
+| 4 destroyed, the one below takes the mouse | never released | right | early | right | early |
+| 5 destroyed, another process below | never released | right | early | right | early |
+| 6 destroyed, nothing below | never released | never released | never released | never released | never released |
+| 7 destroyed by the right button | never released | right | early | right | not valid |
+| 8 destroyed 200 ms after the press | never released | right | early | right | early |
+| 9 destroyed, and released at once | never released | right | right | right | right |
+| 10 destroyed, and the one below it 100 ms later | never released | right | early | early | early |
+| 11 another process below, two buttons | never released | right | early | right | early |
+| 12 destroyed together with the one below it | not run | right (v1 not run) | early | early | early |
 
 In case 6 the button is free as soon as the pointer comes into a window of Wine. In case 11 KWin and Weston don't tell anybody of the second button, so the programs see one press and one release.
 
-With a wait of 0.3 s between "which buttons are held" and the answer to the leave, so that another process can be faster: version 2 is the same in KWin and labwc.
+**Every press has one release at most,** in all of them but labwc 0.7.1 with version 1, where case 10 had two.
+
+What the compositors send is different, see the table in version 3. sway and labwc 0.20 were run by [test-lost-release.yml](../../../.github/workflows/test-lost-release.yml) with [run-ci.sh](run-ci.sh) in the current packages of Arch, run 53012477573. KWin 6.8.4 started there, but Wine got no window, so there is **no result for KWin 6.** Weston 16 of Arch has no backend for X11.
+
+Version 2 was right in all but case 6 in KWin, Weston and labwc 0.7.1, because labwc tells of the release there. In labwc 0.20 it would never be released: the enter has the next serial, and no release follows.
 
 ## The first results
 

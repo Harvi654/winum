@@ -27,3 +27,5 @@ This is the fault that the maintainer saw in Inventor, without Inventor.
 | mode 7 | not run | **320,** 2 points a step | 450 |
 
 So one compositor isn't enough for drags: KWin 5.27.11 hides this fault.
+
+**2026-12-31, the other way round.** KWin 5.27.11, x86_64: step19 has all eight right. step20 and step21 have modes 6 and 7 **wrong**, the border stays at 300. winewayland-lost-release released the button when the pointer went from the layered window to the one below. Weston sends no leave there. Right again with [version 3](../../../patches/candidates/winewayland-lost-release-v3/README.md), step23: 8 of 8 in KWin (x86_64 and i686) and Weston.

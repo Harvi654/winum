@@ -1,8 +1,8 @@
-# step16 on NVIDIA and Hyprland
+# step23 on NVIDIA and Hyprland
 
-[Guide](README.md) · [Review of step15, and step16](review-step15.md) · [Results on KDE and AMD](baseline.md)
+[Guide](README.md) · [What of pull request 14 is in it](pr14-used.md) · [Review of step21, and step23](review-step21.md) · [Results on KDE and AMD](baseline.md)
 
-step16 is right in Inventor 2027 and AutoCAD 2027 on KDE Plasma with an AMD card. NVIDIA, Hyprland, and scales other than 100 % were never run with it. It contains the patches of pull request 14, with a different presenter. This is what is asked of somebody who has such a machine. It is a trial build, not a release.
+step23 is the newest build. step20, which differs from it in three small corrections, is right in Inventor 2027 and AutoCAD 2027 on KDE Plasma with an AMD card at 100 %. NVIDIA, Hyprland, and other scales were never run with any of them. It contains eleven patches of pull request 14 as they are, and another presenter. This is what is asked of somebody who has such a machine. It is a trial build, not a release.
 
 ## Start it
 
@@ -14,19 +14,23 @@ Needs `gh` signed in to GitHub, the [Inventor project](https://github.com/Harvi6
     mkdir -p ~/winum-builds
     export L4_PRODUCT=inventor
     export L4_SOURCE_PREFIX=$HOME/.wine-inventor2027
-    bash docs/wine-repro/winewayland-inventor/l4.sh ~/winum-builds step16 wayland gl
+    bash docs/wine-repro/winewayland-inventor/l4.sh ~/winum-builds step23 wayland gl
 
 `L4_DIRECTORY` puts the copies on another disk. AutoCAD: `L4_PRODUCT=autocad` and its own prefix. The script checks the build, starts the program and prints a summary when it is closed.
 
-**NixOS:** the package is an ordinary x86_64 build and wasn't tried there **[?]**. step16 can't be named in `wineCandidates` as it is: it leaves one patch of patches/series out, and takes others from pull request 14. If the package doesn't run, say so, then we give you the assembled series.
+**NixOS:** the package is an ordinary x86_64 build and wasn't tried there **[?]**. step23 can't be named in `wineCandidates`: it leaves one patch of patches/series out, and takes others from pull request 14. This writes a winum tree whose patches/series is the one of step23, 160 patches that apply to Wine 11.23 with --fuzz=0:
+
+    bash docs/compatibility/trial-tree.sh ~/winum-step23
+
+Give it to the flake of the Inventor project as its Wine, `--override-input winum path:$HOME/winum-step23`. The tree was checked, a build with Nix wasn't tried **[?]**. Its version still says 11.23-2. Use a copy of the prefix.
 
 ## To be written down once
 
-Scale of each monitor, one or two graphics cards, graphics driver of Inventor (DirectX 11 or 12). The script prints the build, the desktop, the card and its driver: `runtime=` has to be the same number for everybody with step16. If vulkaninfo isn't installed, write the card and the driver down.
+Scale of each monitor, one or two graphics cards, graphics driver of Inventor (DirectX 11 or 12). The script prints the build, the desktop, the card and its driver: `runtime=` has to be the same number for everybody with the package of step23. If vulkaninfo isn't installed, write the card and the driver down.
 
 If both the card and the compositor are other ones than AMD and KDE, one more run with only one of them different helps a lot, NVIDIA with KDE or AMD with Hyprland. Otherwise nobody can say which of the two makes a difference.
 
-step17 exists too. It has one more correction and **isn't** for this comparison.
+step16 is the reference that everything else is compared with. It is only needed if something is wrong, see the end.
 
 ## What to look at
 
@@ -40,8 +44,9 @@ step17 exists too. It has one more correction and **isn't** for this comparison.
 | 6 | with DirectX 12: GPU ray tracing on, wait, off | |
 | 7 | AutoCAD, if there is one: menus of the status bar, DIM, Delete, Start and a drawing | menus in the middle, a stutter |
 | 8 | hide the window and show it, end the program | it comes back, the program ends |
-| 9 | after the first document has loaded, don't click | the mouse can be seen |
-| 10 | a scale of 1.25 or 1.5, and a second monitor with another one | sizes, blurred, places |
+| 9 | open a part with a **double click** in the Open dialog, then move the mouse without a click | the mouse can be seen, and nothing is dragged or marked. A button could stay pressed here, and how Hyprland tells of the release was never measured |
+| 10 | drag the edge of a window or a panel and let go over another window | one click works at once afterwards |
+| 11 | a scale of 1.25 or 1.5, and a second monitor with another one | sizes, blurred, places |
 
 ## What to send
 
@@ -51,4 +56,6 @@ The summary the script prints, and a sentence for each row. **Not** the whole lo
 
 It prints a short report without names. The full one stays with you.
 
-If something is wrong, the same steps with `control` (winum-11.23-2 without the trial) say whether it is new.
+If something is wrong, the same steps with `step16` say whether it came with the last corrections, and with `control` (winum-11.23-2 without the trial) whether it is new at all.
+
+If the mouse isn't seen in row 9, once more with `export L4_TRACE=cursor`, and send what is printed.

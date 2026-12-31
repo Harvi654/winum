@@ -49,7 +49,7 @@ for line in p.stdout:
             log.flush()
             text = open(log.name, errors='replace').read()
             events = re.findall(r'wl_pointer[@#]\d+\.(enter|leave|button)\(([^)]*)\)|(### \w+)', text[start:])
-            print('    ' + ', '.join(m[2][4:] if m[2] else m[0] + ' ' + m[1].split(',')[0] + ({'0': ' released', '1': ' pressed'}[m[1].split(', ')[-1]] if m[0] == 'button' else '')
+            print('    ' + ', '.join(m[2][4:] if m[2] else m[0] + ' ' + m[1].split(',')[0] + (' (gone)' if 'nil' in m[1] else '') + ({'0': ' released', '1': ' pressed'}[m[1].split(', ')[-1]] if m[0] == 'button' else '')
                                      for m in events), flush=True)
             start = len(text)
         continue

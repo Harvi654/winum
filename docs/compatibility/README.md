@@ -22,7 +22,9 @@ can still hide a regression in another renderer or window arrangement.
 | What has to be reviewed in step16? | [Review request](review-request-step16.md) |
 | What did that review find, and what is step17? | [Review of step16](review-step16.md) |
 | What has to be reviewed in step17 to step21? | [Review request](review-request-step21.md) |
-| How is step16 tested on NVIDIA and Hyprland? | [Guide for testers](testing-nvidia-hyprland.md) |
+| What did that review find, and what is step23? | [Review of step21](review-step21.md) |
+| How much of pull request 14 is in the combined build? | [What is used](pr14-used.md) |
+| How is step23 tested on NVIDIA and Hyprland? | [Guide for testers](testing-nvidia-hyprland.md) |
 | Which candidates were selected, duplicated or blocked? | [Patch inventory](inventory.md) |
 | What changes on Wine 12 and what should we retest? | [External comparison](external-comparison.md) |
 | Is the UI waiting, losing input or doing expensive work? | [Input, text and waits](input.md) |

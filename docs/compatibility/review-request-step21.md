@@ -2,6 +2,8 @@
 
 [Guide](README.md) · [R124 to R131, answers](review-step16.md) · [One build from both sides](consolidation.md)
 
+**Answered on 2026-12-31, see [the answers](review-step21.md).**
+
 For an independent reviewer who did not write the patches. Read only. Nothing is approved for patches/series, and this doesn't ask for it. Findings continue at R132.
 
 Commits: `82cd3525..` up to the commit of this file, on `topic/compatibility-guide`. step16 is unchanged, it is still the reference of 11.23 and what is tested on NVIDIA and Hyprland. **step20** is run 52987111531, commit 2bb58bb0. **step21** is run 53003404831, commit 1d9932bc.

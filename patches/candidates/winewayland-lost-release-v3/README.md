@@ -1,0 +1,46 @@
+# A button whose window was closed by the press, version 3
+
+Status: **trial**, waits for review. Not in patches/series, in step23. Applies after [winewayland-held-buttons-v2](../winewayland-held-buttons-v2/README.md). The problem is described with [version 1](../winewayland-lost-release/README.md): the desktop tells nobody that a button was released if the window where it was pressed is gone, and Inventor waited for it for 20 s.
+
+In plain words: a button is let go for the programs when the mouse comes into the next window, but only if the window where it was pressed is really gone, or if something has happened in between. If both windows are there, the drag goes on.
+
+## The fix
+
+- **When the pointer leaves,** the process writes down which buttons were held, whether the surface is gone, and the serial of the event. Nobody else writes it. The next surface may belong to another process, so it is a property of the desktop window.
+- **When it enters,** the process that gets there takes it away. If the surface is gone, the buttons are released. If it is there, and the enter has the same serial or the next one, they stay held. Otherwise they are released.
+- **A release is only sent for a button that is down.** A compositor may tell another process of the release after a resize.
+
+## Why neither of the first two rules is enough
+
+**Measured,** 2026-12-31. "Gone" is a window that was destroyed or hidden by the press:
+
+| | window gone: the enter comes | and the release | both windows there, button held |
+| --- | --- | --- | --- |
+| KWin 5.27.11 | at the release | never told | leave and enter with the same serial, the release is told later |
+| Weston 13 | at the release | never told | no leave |
+| sway 1.12 | at the release, **with the next serial** | never told | not measured |
+| labwc 0.20.3 | at once, with the next serial | **never told** | not measured |
+| labwc 0.7.1 | at once, with the next serial | told later | not measured |
+
+- **Version 1** released at every enter. In KWin that ends a drag that goes from a layered window to the one below, [splitter](../../../docs/wine-repro/winewayland-splitter/README.md) modes 6 and 7. step20 and step21 have this fault, step19 doesn't.
+- **Version 2** believed the serials alone. In sway and in labwc 0.20 the button would stay down. No package with it was given to anybody.
+
+## What is still not right
+
+- **sway and labwc: the button is let go too early** if the enter comes while the finger is down. Nothing in the events tells it apart from the case where the release never comes, and a button that stays down is worse. A drag that begins in a window that is destroyed at once ends there. This is a deviation from Windows, **the maintainer has to accept it.** KWin and Weston don't have it.
+- If there is no window of Wine below, nobody tells the programs anything. The button stays down until the pointer comes into one.
+- If the pointer enters a window of another process before the first process has seen its leave, the button stays down until the next enter. Not seen, also not with a wait of 0.3 s before the write in version 2.
+- **KWin 6 and Hyprland aren't measured.** Version 1 was right in Inventor on KWin 6.8.4.
+- Two mice on two seats aren't told apart. A window that is destroyed while the compositor moves it wasn't tried.
+
+## Validation
+
+| Level | |
+| --- | --- |
+| L0 | applies on step19 with --fuzz=0, the driver builds here without a warning. The build is step23 |
+| L1 | nothing to measure: on Windows the release always comes |
+| L2 | the driver has no tests. user32 input: the same number of failures as step21 (Weston, x86_64) |
+| L3 | x86_64. [release-lost](../../../docs/wine-repro/winewayland-release-lost/README.md), counted over all processes: 12 of 13 right in KWin and Weston, one release for each press and none too early. labwc 0.7.1: one release for each press in 12 of 13, too early in 10. [drag-release](../../../docs/wine-repro/winewayland-drag-release/README.md) over a window of another process: 4 of 4 in KWin, Weston and labwc. splitter 8 of 8 (KWin x86_64 and i686, Weston). edge-drag 8 of 8, on-screen 9 of 9, cursor-clip 24 of 24, owner-circle 5 of 5 (KWin), dialog-owner 13 of 13 (Weston), drag-out as before, all-stress 25 s without a hang |
+| L4 | version 1: Inventor and AutoCAD with step20, the mouse was always seen. **This version: not run** |
+
+<!-- winum-test: l3-only: Windows always tells the release; the compositor that doesn't has no counterpart there -->

@@ -7,6 +7,7 @@ compositor=$1 wine=$2
 here="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 work="$(mktemp -d)"; mkdir -p "$work"/{run,config,home}; chmod 700 "$work/run"
 x86_64-w64-mingw32-gcc -O2 -Wall -o "$work/release-lost.exe" "$here/release-lost.c" -lgdi32 || exit 2
+x86_64-w64-mingw32-gcc -O2 -Wall -o "$work/splitter.exe" "$here/../winewayland-splitter/splitter.c" -lgdi32 || exit 2
 x86_64-w64-mingw32-gcc -O2 -Wall -o "$work/drag-release.exe" "$here/../winewayland-drag-release/drag-release.c" -lgdi32 || exit 2
 export HOME="$work/home" XDG_CONFIG_HOME="$work/config" XDG_RUNTIME_DIR="$work/run" LIBGL_ALWAYS_SOFTWARE=1 KWIN_COMPOSE=Q DISPLAY=:77
 Xvfb :77 -screen 0 1280x800x24 > /dev/null 2>&1 &
@@ -35,6 +36,14 @@ for cases in '0 6' '7 12'; do
     timeout 100 python3 "$here/release-lost.py" "$work/log" wine "$work/release-lost.exe" $cases | tr -d '\r'
     (( PIPESTATUS[0] < 2 )) || bad=1
 done
+if (( bad )); then
+    echo '--- why not'
+    env -u DISPLAY WAYLAND_DEBUG=1 WINEDEBUG=err+all,+waylanddrv timeout 20 wine "$work/release-lost.exe" 0 0 < /dev/null 2>&1 | grep -avi 'wl_shm\|wl_registry\|output' | cut -c1-160 | head -60
+    tail -25 "$work/compositor"
+fi
+timeout 60 python3 "$here/../winewayland-splitter/splitter.py" env WAYLAND_DEBUG=1 wine "$work/splitter.exe" 2> "$work/splitter-log" | tr -d '\r'
+echo '--- what the compositor sent for the borders'
+grep -aoE 'wl_pointer[@#][0-9]+\.(enter|leave|button)\([^)]*\)' "$work/splitter-log" | sed 's/wl_pointer[@#][0-9]*.//' | tail -20
 timeout 60 python3 "$here/../winewayland-window-edges/edge-drag.py" env WAYLAND_DEBUG=1 wine "$work/drag-release.exe" other 2> "$work/drag-log" | tr -d '\r'
 echo '--- what the compositor sent for the drags'
 grep -aoE 'wl_pointer[@#][0-9]+\.(enter|leave|button)\([^)]*\)|xdg_toplevel[@#][0-9]+\.(resize|move)\([^)]*\)' "$work/drag-log" | cut -d, -f1,4 | head -60

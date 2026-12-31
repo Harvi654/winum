@@ -1,6 +1,6 @@
 # A button whose window was closed by the press, version 2
 
-Status: **trial**, waits for review. Not in patches/series, in step22. Applies after [winewayland-held-buttons-v2](../winewayland-held-buttons-v2/README.md). The problem is described with [version 1](../winewayland-lost-release/README.md): KDE tells nobody that a button was released if the window where it was pressed is gone, and Inventor waited for it for 20 s.
+Status: **replaced by [version 3](../winewayland-lost-release-v3/README.md)** on the same day. In step22, which nobody should use: in sway 1.12 and labwc 0.20 the serials are other ones than here, and the button stays down there. Not in patches/series. Applies after [winewayland-held-buttons-v2](../winewayland-held-buttons-v2/README.md). The problem is described with [version 1](../winewayland-lost-release/README.md): KDE tells nobody that a button was released if the window where it was pressed is gone, and Inventor waited for it for 20 s.
 
 In plain words: the first version said "no button is held" whenever the mouse came into a window. That is right for KDE, but not for every desktop. This one finds out whether the button was really released, and says so once.
 
