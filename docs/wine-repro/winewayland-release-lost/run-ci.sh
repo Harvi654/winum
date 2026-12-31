@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # run-ci.sh COMPOSITOR WINE_DIRECTORY
 # release-lost and drag-release in a compositor that runs in an X server without a screen. For test-lost-release.yml, in a container.
-# In KWin 6 there is no result yet, see the README. The result of a case is printed and doesn't fail the run, a measurement that isn't complete does. AI-assisted (Claude), original code; LGPL-2.1-or-later.
+# KWin 6 has no result yet, see the README. The result of a case is printed and doesn't fail the run, a measurement that isn't complete does. AI-assisted (Claude), original code; LGPL-2.1-or-later.
 set -uo pipefail
 compositor=$1 wine=$2
 here="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
