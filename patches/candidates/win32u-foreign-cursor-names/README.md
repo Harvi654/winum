@@ -1,6 +1,6 @@
 # The names of a cursor of another process
 
-Status: **trial**, waits for a test in user32, for review and for L4. Not in patches/series, in step19. Applies after [win32u-cursor-foreign-process](../../../docs/patches/win32u-cursor-foreign-process.md).
+Status: **trial**, in step19 and step20. Not in patches/series. The test in user32 is in [version 2](../win32u-foreign-cursor-names-v2/README.md), with the same code. Applies after [win32u-cursor-foreign-process](../../../docs/patches/win32u-cursor-foreign-process.md).
 
 In plain words: over the Home page of Inventor the mouse is a white arrow, over the rest of the program it is the black one of the desktop. It should be the same arrow.
 
@@ -21,12 +21,12 @@ The names of the module and of the resource are published with the image.
 | Level | |
 | --- | --- |
 | L0 | applies on step18 with --fuzz=0, win32u builds here. The build is step19 |
-| L1 | **measured on Windows 10 and 11, 2026-12-31:** another process gets the same names as the own one, 24 of 24 cases on each ([cursor-names](../../../docs/wine-repro/windows-measure-cursor-names-2026-12-31/README.md#results)). Wine with the patch too. A Wine test has to be written |
+| L1 | **measured on Windows 10 and 11, 2026-12-31:** another process gets the same names as the own one, 24 of 24 cases on each ([cursor-names](../../../docs/wine-repro/windows-measure-cursor-names-2026-12-31/README.md#results)). Wine with the patch too. The Wine test is in version 2 |
 | L2 | user32 cursoricon, x86_64: no failure, before and after |
 | L3 | cursor-foreign: 25 looks in labwc 0.7.1 (x86_64) and in KWin 5.27.11 (i686). KWin 5.27 has no shapes, so it can't show the difference |
-| L4 | Inventor 2027, step19, KDE Plasma 6.8.4, radv, 2026-12-31: **the arrow is the same everywhere now** (the maintainer). Exit 0, 330 images. DirectX 11 or 12 wasn't noted. AutoCAD not run |
+| L4 | Inventor 2027, step19, KDE Plasma 6.8.4, radv, 2026-12-31: **the arrow is the same everywhere now** (the maintainer). Exit 0, 330 images. DirectX 11 or 12 wasn't noted. AutoCAD 2027 with step20: as before |
 
-<!-- winum-test: l3-only: cursor-names was run on Windows, a test in user32 has to be written -->
+<!-- winum-test: l3-only: cursor-names was run on Windows, the test in user32 is in version 2 -->
 
 ## Open
 

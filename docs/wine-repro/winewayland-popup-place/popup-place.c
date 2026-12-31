@@ -1,10 +1,11 @@
-/* Menus and the small window below them, in twenty-six ways. popup-place.exe [FROM [TO]], letters. AI-assisted (Claude), original code; LGPL-2.1-or-later.
+/* Menus and the small window below them, in thirty ways. popup-place.exe [FROM [TO]], letters, a to z or A to D. AI-assisted (Claude), original code; LGPL-2.1-or-later.
    main covers the screen, popup (green, 100x300) has to be at 1000,440, anchor (red, 20x20) at 1000,740.
    j to o: the anchor is 1x1 with the style that AutoCAD's has, 0x16080000. Windows adds a caption to such a window when it is
    created, so the program must have taken it away afterwards.
    p to t: the anchor has an owner that is never shown, as WPF does it for a window without a taskbar button.
    u to z: the same, and the window below it changes. The number after the letter is how often a window was asked with WM_NCHITTEST
-   about the point next to the corner of the anchor: the program can do anything in it, and nothing here asks for it. */
+   about the point next to the corner of the anchor: the program can do anything in it, and nothing here asks for it.
+   A to D: as q, with another window (a2) between main and the anchor, which covers the point next to its corner. */
 #include <windows.h>
 #include <stdio.h>
 static HWND victim; /* is hidden by the hit test */
@@ -238,6 +239,26 @@ int main(int c, char **v)
             A(H, SW_SHOW);
             ShowWindow(A2, SW_HIDE);
             pump(300);
+            B(T);
+            break;
+        case 'A': /* a layered window that was never drawn */
+            A2 = mk(WS_EX_LAYERED, WS_POPUP, 700, 500, 500, 280, 0, RGB(0, 0, 90), "a2");
+            goto between;
+        case 'B': /* a window with an empty region */
+            A2 = mk(0, WS_POPUP, 700, 500, 500, 280, 0, RGB(0, 0, 90), "a2");
+            SetWindowRgn(A2, CreateRectRgn(0, 0, 0, 0), FALSE);
+            goto between;
+        case 'C': /* a layered window that is fully transparent */
+            A2 = mk(WS_EX_LAYERED, WS_POPUP, 700, 500, 500, 280, 0, RGB(0, 0, 90), "a2");
+            SetLayeredWindowAttributes(A2, 0, 0, LWA_ALPHA);
+            goto between;
+        case 'D': /* an owned window that can be seen */
+            A2 = mk(0, WS_POPUP, 700, 500, 500, 280, M, RGB(0, 0, 90), "a2");
+        between:
+            ShowWindow(A2, SW_SHOWNA);
+            SetWindowPos(A2, HWND_TOP, 0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE | SWP_NOACTIVATE);
+            pump(400);
+            A(H, SW_SHOWNA);
             B(T);
             break;
         case 'z': /* the window below goes with its thread. The anchor has to stay, the place is up to the compositor */

@@ -69,3 +69,18 @@ Three threads move, resize, cut, hide and show one window for a second, about 11
 Seven threads and the main one at the same time: windows with owners are made and destroyed, owners exchanged, a layered window drawn from a bitmap and from the DC of a window, windows resized and given regions, OpenGL drawn and swapped, icons and titles, monitors, and the caret, IME and cursor in the main thread. A thread that doesn't go on for 10 seconds is told, with STAY set it stays for hang-report.py.
 
 2026-12-30, 25 seconds, the mouse moved from outside, KWin 5.27.11 (x86_64) and Weston (i686): step15 and step16 don't hang, no crash in the trace. The main thread makes only 28 to 88 rounds, it is kept busy by the messages of the others. No Vulkan in it, and one graphics card (llvmpipe).
+
+## owner-storm.exe [SECONDS [THREADS [PAUSE]]], R128
+
+Three windows own each other in a circle, by way of a child of each, and other threads change the circle all the time. A small window is owned by one of them and is moved, hidden and shown. Does get_next_owner() always come to its end? 2026-12-31:
+
+| Pause between the changes | Wine 11.23 | step20, step21 |
+| --- | --- | --- |
+| 1 ms, 3 threads | 41785 moves, the longest 4 ms (Weston, x86_64) | 35801 moves, the longest 8 ms (Weston, x86_64, step20), 13965 and 5 ms (KWin, i686, step21) |
+| 1 ms, 8 threads | - | 17005 moves, 8 ms (KWin, i686, step20), 4601 and 8 ms (Weston, x86_64, step21) |
+| none, 1 thread | 2370 moves, 113 ms (Weston) | **no move is made** (Weston) |
+| none, 3 threads | 2542 moves, 266 ms (Weston) | **no move is made** (Weston). step10 and step16 too |
+
+- **The walk ends.** Without a pause the first thread isn't in SetWindowPos(), it is in PeekMessage(), which doesn't return: each change of an owner posts WM_WINE_UPDATEWINDOWSTATE to a visible window, and the message is handled inside of PeekMessage(). About 20000 changes a second come in faster than they are handled.
+- Vanilla Wine posts nothing when the owner is changed. The message is from our patches for owners, at least since step10.
+- No program is known that changes owners like that. **Open, nothing is changed for it.** One message for each window at a time would be enough.

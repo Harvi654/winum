@@ -99,3 +99,24 @@ R118 to R120 of the [review of step15](../../compatibility/review-step15.md). Th
 | **z** | the window below goes with its thread | **the anchor is gone** | stays |
 
 step15 asks once in u to y, step16 never.
+
+## A window between, 2026-12-31
+
+R125 of the [review of step16](../../compatibility/review-step16.md). As q, with another window between main and the anchor that covers the point beside its corner. `popup-place.exe A D`. KWin 5.27.11 and Weston, step20 x86_64, the patch also i686:
+
+| | The window between | step20 | with [winewayland-undrawn-below](../../../patches/candidates/winewayland-undrawn-below/README.md) |
+| --- | --- | --- | --- |
+| **A** | layered, and never drawn | **neither the popup nor the anchor is on the screen** | right |
+| B | has an empty region | right | right |
+| C | layered, fully transparent | right | right |
+| D | can be seen, owned by main | right | right |
+
+Vanilla Wine 11.23 shows neither of the two in any of the four (Weston).
+
+## The window below changes all the time, 2026-12-31
+
+R126. The window below is chosen, the lock is given back, and only then it is used. below-storm.exe hides, shows and destroys the window below in another thread, makes it a part of main and sets it free, while the small window is made, shown and moved. Afterwards the small window has to be at its place.
+
+    python3 popup-place.py wine below-storm.exe [SECONDS [ROUNDS]]
+
+step21, with a wait of 20 ms built into the driver between the two: right in 30 of 30 rounds (Weston x86_64 and i686, KWin i686), without the wait in 9 of 9 (Weston, i686). One more round wasn't valid: an earlier version of the test had just destroyed the small window. No crash, no protocol error that ended the program. **So the fault wasn't found.** After the wait the driver asks for the window again and takes the surface that it has then.

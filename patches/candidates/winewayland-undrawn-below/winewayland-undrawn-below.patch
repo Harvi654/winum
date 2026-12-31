@@ -1,0 +1,32 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] winewayland: Don't look for a parent in a window that was never drawn.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted upstream.
+
+A window whose owner is never shown is put on the toplevel below its corner. The search ended at the first window that covers the point, also
+if that one has no role, as a layered window that was never drawn. Then no parent was found, and neither the window nor what lies on it was
+seen. Nothing is seen of such a window, so pass it over, as one of another process.
+
+---
+--- a/dlls/winewayland.drv/window.c
++++ b/dlls/winewayland.drv/window.c
+@@ -917,7 +917,8 @@ static HWND get_toplevel_below(HWND wind
+  * A hit test would send WM_NCHITTEST, and the application could do anything
+  * with the windows before it returns. So only the rectangles are compared. A
+  * window of another process can't be a parent, and the compositor doesn't tell
+- * whether it is really above, so it is passed over.
++ * whether it is really above, so it is passed over. So is one without a
++ * role, as a layered window that was never drawn: nothing is seen of it.
+  */
+ static HWND get_toplevel_at(HWND hwnd, const RECT *rect)
+ {
+@@ -937,7 +938,8 @@ static HWND get_toplevel_at(HWND hwnd, c
+         wayland_win_data_lock();
+         if ((data = wayland_win_data_get(list[i])))
+         {
+-            found = PtInRect(&data->rects.window, pt);
++            found = data->wayland_surface && data->wayland_surface->role != WAYLAND_SURFACE_ROLE_NONE &&
++                    PtInRect(&data->rects.window, pt);
+             wayland_win_data_release(data);
+         }
+         if (found) toplevel = get_toplevel_below(list[i], hwnd);

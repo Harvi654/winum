@@ -13,10 +13,10 @@ The fifteenth independent review (Codex, read only, 82cd3525, 2026-12-31) has ei
 | | Finding | Answer | State |
 | --- | --- | --- | --- |
 | **R124** | a layered window with nothing to draw touches the DC of the source window with the surface locked, the circle of R94 again | **Measured, it hangs.** `lock-stress.exe empty` stands still on step16 after 5 to 29 rounds, four runs of four, and hang-report.py shows the circle of the two locks | [win32u-layered-empty-part](../../patches/candidates/win32u-layered-empty-part/README.md), 55102 and 40056 rounds without a hang. In step17, not in step16 |
-| **R125** | the search for the window below a menu ends at the first one that covers the point, also if that one can't be a parent | Source, agreed. Not tried yet. The two cases have to be kept apart: no usable window, and one that must not be passed over | cases for popup-place first |
-| **R126** | the window is chosen, the lock is given back, and it may be another kind of window when it is used | Hypothesis. No use of freed memory is seen. A test needs a wait built in between | with R125 |
+| **R125** | the search for the window below a menu ends at the first one that covers the point, also if that one can't be a parent | **Measured** for a layered window that was never drawn: the menu isn't shown at all. The two cases are kept apart: a window without a role is passed over, one that is on the way to be a toplevel isn't | [winewayland-undrawn-below](../../patches/candidates/winewayland-undrawn-below/README.md), in step21 |
+| **R126** | the window is chosen, the lock is given back, and it may be another kind of window when it is used | **Not found.** With a wait of 20 ms built in between, and a window below that changes all the time, the menu was right in 30 of 30 rounds, and nothing crashed | [below-storm](../wine-repro/winewayland-popup-place/README.md#the-window-below-changes-all-the-time-2026-12-31), no patch |
 | **R127** | limits of 32 and 64 in functions that walk along different relations | Source, agreed. With 33 subsurfaces in a row the toplevel isn't found | a table of them, and cases with 31 to 65, at the consolidation |
-| **R128** | get_next_owner() ends if the owners stay as they are. If other threads change them all the time, nothing proves it | Agreed. owner-stress and all-stress change owners from several threads and end, but don't aim at this walk | a test with a circle of three that changes. No old limit of 64 again |
+| **R128** | get_next_owner() ends if the owners stay as they are. If other threads change them all the time, nothing proves it | Agreed. owner-stress and all-stress change owners from several threads and end, but don't aim at this walk. **Measured** with a circle of three that three and eight threads change: it ends. Something else was found: about 20000 changes a second keep PeekMessage() busy with our own messages | [owner-storm](../wine-repro/winewayland-lock-stress/README.md#owner-stormexe-seconds-threads-pause-r128), no patch. The messages stay open |
 | **R129** | copy_layered_surface() doesn't look at the results of its GDI calls | Source, agreed. A part of it is Wine's own | with N3, the lifetime of layered windows |
 | **R130** | after-storm doesn't prove a fault of the compositor | **Agreed, we said too much.** See below | its own open problem, apart from R100 |
 | **R131** | the records of L4 need to be more exact | Agreed, see below | l4.sh is done, the READMEs at the consolidation |
@@ -59,9 +59,13 @@ step17 and [winewayland-destroyed-cursor](../../patches/candidates/winewayland-d
 
 **The cause, 2026-12-31:** a double click closes the dialog while the button is down, and KWin tells nobody of the release. Inventor waited for it for 20 s, held the mouse, and showed no cursor. Reproduced in KWin and Weston, corrected with [winewayland-lost-release](../../patches/candidates/winewayland-lost-release/README.md) in step20. **Inventor with step20: the mouse is always seen, everything right** (the maintainer, DirectX 12, two runs). winewayland-destroyed-cursor corrects something else that was measured, but not this.
 
+## step21
+
+step20 and [winewayland-undrawn-below](../../patches/candidates/winewayland-undrawn-below/README.md). The names of a foreign cursor are in [version 2](../../patches/candidates/win32u-foreign-cursor-names-v2/README.md), the same code with a test in user32, which has to be run on Windows. The next review is about [step17 to step21](review-request-step21.md).
+
 ## Order
 
 1. NVIDIA and Hyprland with step16, [the guide](testing-nvidia-hyprland.md). If card and compositor are both different, a difference can't be put down to one of them: one run with only one of the two different is worth a lot, AMD with Hyprland or NVIDIA with KDE.
-2. Meanwhile R125, R126 and R128 as tests. A patch only for what a test shows.
-3. ~~Windows~~, done, see above. step18 in Inventor.
+2. ~~R125, R126 and R128 as tests~~, done, see above. R127 and R129 at the consolidation.
+3. ~~Windows~~, done, see above. The user32 test for the names of a cursor is still to be run there.
 4. Consolidation on 11.23, Wine 12.0, SOLIDWORKS.
