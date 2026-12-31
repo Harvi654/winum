@@ -19,4 +19,17 @@ x86_64 and i686 are the same. For the three that change the size:
 
 The caption: down after the release with step4, up with the patch and in Wine's own loop. On Wayland a move gives no WM_ENTERSIZEMOVE, on Windows and in Wine's own loop it does.
 
+## A window of another process below, 2026-12-31
+
+`drag-release.exe other` can't grow, so the pointer is over the window of the second process when the button goes up. A hook counts the releases of both. Wanted: one press, one release.
+
+| | KWin 5.27.11 | Weston | labwc 0.7.1 |
+| --- | --- | --- | --- |
+| step18 | 4 of 4 | | |
+| step20 | | | 1 of 4 |
+| step21 | **1 of 4, two releases** | **1 of 4, two releases** | 1 of 4, two and three |
+| step22, winewayland-lost-release-v2 | 4 of 4 | 4 of 4 | 4 of 4 |
+
+step22 is the same in KWin as i686. Without `other` it is 4 of 4 in KWin and Weston. In labwc only one of these drags happens, with step21 too.
+
 **step6, 2026-12-28:** 4 of 4. The test says INVALID now if the drag itself didn't happen.

@@ -27,6 +27,10 @@ Asks what is left of a cursor after DestroyCursor(), in use and not in use. step
 
 **Windows 10 and 11 the same, 2026-12-31:** it stays the cursor of the pointer and is "shown" ([results](../windows-measure-small-2026-12-31/README.md#results)). So the picture must not vanish: [winewayland-destroyed-cursor](../../../patches/candidates/winewayland-destroyed-cursor/README.md), in step18.
 
+## cursor-two.exe, whose picture stays? 2026-12-31
+
+Two windows with cursors that have different hot spots. The one of the left window is destroyed, and the pointer goes there from the right window. KWin and Weston, step16 with our corrections and Wine 11.23 alone (KWin): the picture of the **right** cursor stays, and GetCursorInfo() names the right cursor too, because SetCursor() fails for a destroyed one. The picture and what the system says agree. On Windows the state is measured, the picture isn't.
+
 ## A window of another process, 2026-12-31
 
 cursor-foreign.c has a window of a second process in its own, as Inventor has the Home page. `cursor-lost.py LOG wine cursor-foreign.exe` looks at the pointer 25 times: the arrow, the hand, a cursor of its own and none, then the window is hidden, destroyed, or its process ends, with and without a dialog above.

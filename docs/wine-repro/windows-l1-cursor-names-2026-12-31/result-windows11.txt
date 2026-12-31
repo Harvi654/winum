@@ -1,0 +1,41 @@
+
+Microsoft Windows [Version 10.0.26300.10251]
+### cursor-names-l1-x86_64.exe 
+cursor-names-l1.c:77: IDC_ARROW: id 32512, module 6 characters, resource L""
+14e4:cursoricon: 5 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+cursor-names-l1.c:77: IDC_IBEAM: id 32513, module 6 characters, resource L""
+28c4:cursoricon: 5 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+cursor-names-l1.c:77: IDC_HAND: id 32649, module 6 characters, resource L""
+2880:cursoricon: 5 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+cursor-names-l1.c:77: IDC_SIZEWE: id 32644, module 6 characters, resource L""
+0398:cursoricon: 5 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+cursor-names-l1.c:77: number, shared: id 102, module 125 characters, resource L""
+0444:cursoricon: 5 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+cursor-names-l1.c:77: number: id 102, module 125 characters, resource L""
+0588:cursoricon: 5 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+cursor-names-l1.c:77: name: id 0, module 45 characters, resource L"TESTCURSOR"
+0748:cursoricon: 5 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+cursor-names-l1.c:77: CreateCursor: id 0, module 0 characters, resource L""
+06ec:cursoricon: 5 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+285c:cursoricon: 50 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+exit 0 
+### cursor-names-l1-i686.exe 
+cursor-names-l1.c:77: IDC_ARROW: id 32512, module 6 characters, resource L""
+1e30:cursoricon: 5 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+cursor-names-l1.c:77: IDC_IBEAM: id 32513, module 6 characters, resource L""
+1d74:cursoricon: 5 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+cursor-names-l1.c:77: IDC_HAND: id 32649, module 6 characters, resource L""
+2694:cursoricon: 5 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+cursor-names-l1.c:77: IDC_SIZEWE: id 32644, module 6 characters, resource L""
+0ce0:cursoricon: 5 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+cursor-names-l1.c:77: number, shared: id 102, module 123 characters, resource L""
+2ba0:cursoricon: 5 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+cursor-names-l1.c:77: number: id 102, module 123 characters, resource L""
+2b18:cursoricon: 5 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+cursor-names-l1.c:77: name: id 0, module 45 characters, resource L"TESTCURSOR"
+06d0:cursoricon: 5 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+cursor-names-l1.c:77: CreateCursor: id 0, module 0 characters, resource L""
+2868:cursoricon: 5 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+0b90:cursoricon: 50 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+exit 0 
+END 

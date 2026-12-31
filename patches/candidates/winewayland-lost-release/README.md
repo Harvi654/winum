@@ -1,6 +1,6 @@
 # A button whose window was closed by the press
 
-Status: **trial**, waits for review. Not in patches/series, in step20. Applies after [winewayland-held-buttons-v2](../winewayland-held-buttons-v2/README.md).
+Status: **replaced by [version 2](../winewayland-lost-release-v2/README.md)**. Not in patches/series, in step20 and step21. Applies after [winewayland-held-buttons-v2](../winewayland-held-buttons-v2/README.md).
 
 In plain words: a double click in the Open dialog closes the dialog at the second press, while the button is still down. The dialog is gone when the finger goes up, and KDE then tells nobody that the button was released. Inventor believed for 20 seconds that the button is held. That is why the mouse wasn't seen until the next click.
 
@@ -28,7 +28,7 @@ When the pointer enters a surface, every button that Windows still believes to b
 | L0 | applies on step19 with --fuzz=0, the driver builds here. The build is step20 |
 | L1 | nothing to measure: on Windows the release always comes |
 | L2 | the driver has no tests. user32 input: the same failures with and without it (Weston) |
-| L3 | release-lost, x86_64 and i686, 9 cases each. KWin and Weston: the button stays down in 7 of 9 before, in 1 now, see below. labwc: in 1 before and now, one more case isn't valid there. Never two releases. drag-release 4 of 4 (Weston, KWin), edge-drag 8 of 8 and splitter 8 of 8 (both also i686), on-screen 9 of 9, cursor-clip 8 of 8, dialog-owner 13 of 13, owner-circle 5 of 5, drag-out as before, all-stress 25 s without a hang |
+| L3 | release-lost, x86_64 and i686, 9 cases each. KWin and Weston: the button stays down in 7 of 9 before, in 1 now, see below. labwc: in 1 before and now, one more case isn't valid there. Never two releases was written here, but only one process was counted. With a resize over a window of another process there are two, see version 2. drag-release 4 of 4 (Weston, KWin), edge-drag 8 of 8 and splitter 8 of 8 (both also i686), on-screen 9 of 9, cursor-clip 8 of 8, dialog-owner 13 of 13, owner-circle 5 of 5, drag-out as before, all-stress 25 s without a hang |
 | L4 | Inventor 2027, step20, DirectX 12, KDE Plasma 6.8.4, radv Mesa 26.3.2, 2026-12-31, two runs of 388 and 109 s: **the mouse is always seen, everything right** (the maintainer). Exit 0. Of the 46 and 298 times that a window held the mouse, the longest that were looked at ended with the release of the button. The second record has a surface that went away with the button down, and nothing held the mouse after it. PaddedBorderWidth and BorderWidth weren't reset for these two runs, a mistake of l4.sh that is corrected; BorderWidth was 1, the same width as otherwise. **AutoCAD 2027,** step20, 2026-12-31, 322 s: nothing changed and nothing got worse (the maintainer). Its exit code was 96, as with step16 before |
 
 <!-- winum-test: l3-only: Windows always tells the release; the compositor that doesn't has no counterpart there -->

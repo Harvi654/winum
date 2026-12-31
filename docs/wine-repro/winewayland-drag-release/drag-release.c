@@ -1,6 +1,8 @@
 /* Is the left button released for a program after its window was dragged?
  *
- * drag-release.exe [self]     self: moves the mouse with SendInput(), for Windows. Without: edge-drag.py holds it, for Wayland
+ * drag-release.exe [self | other]     self: moves the mouse with SendInput(), for Windows. Without: edge-drag.py holds it, for Wayland
+ *                                     other: as without, and a window of another process lies below. The window can't grow, so the pointer
+ *                                     is over the other one at the end. Presses and releases are counted with a hook, whoever gets them
  *
  * The window is dragged at its right edge, its left edge, its right lower corner and its caption. For each: what
  * GetAsyncKeyState() and GetKeyState() say at the messages of the drag and 0.4 seconds after the release, and which
@@ -11,7 +13,8 @@
 #include <stdio.h>
 #include <string.h>
 
-static BOOL dragging;
+static BOOL dragging, other;
+static int hook_down, hook_up;
 static int buttonup, nc_buttonup, moves_down, moves_up;
 static char enter[8], during[8], leave[8], returned[8];
 
@@ -27,6 +30,11 @@ static LRESULT CALLBACK proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
 
     switch (msg)
     {
+    case WM_GETMINMAXINFO:
+        if (!other) break;
+        ((MINMAXINFO *)lp)->ptMaxTrackSize.x = 400;
+        ((MINMAXINFO *)lp)->ptMaxTrackSize.y = 300;
+        return 0;
     case WM_ENTERSIZEMOVE: get_state(enter); dragging = TRUE; break;
     case WM_EXITSIZEMOVE: get_state(leave); dragging = FALSE; break;
     case WM_SIZE:
@@ -41,6 +49,13 @@ static LRESULT CALLBACK proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
         return ret;
     }
     return DefWindowProcA(hwnd, msg, wp, lp);
+}
+
+static LRESULT CALLBACK mouse_hook(int code, WPARAM wp, LPARAM lp)
+{
+    if (code == HC_ACTION && wp == WM_LBUTTONDOWN) hook_down++;
+    if (code == HC_ACTION && wp == WM_LBUTTONUP) hook_up++;
+    return CallNextHookEx(0, code, wp, lp);
 }
 
 static POINT start;
@@ -97,9 +112,34 @@ int main(int argc, char **argv)
     WNDCLASSA wc = {CS_HREDRAW | CS_VREDRAW, proc, 0, 0, GetModuleHandleA(NULL), 0, LoadCursorA(0, (const char *)IDC_ARROW), CreateSolidBrush(RGB(0, 0, 200)), 0, "drag-release"};
     BOOL self = argc > 1 && !strcmp(argv[1], "self");
     int i, down = 0, invalid = 0;
+    PROCESS_INFORMATION pi = {0};
     HWND hwnd;
 
+    other = argc > 1 && !strcmp(argv[1], "other");
+    if (argc > 1 && !strcmp(argv[1], "below")) wc.hbrBackground = GetStockObject(WHITE_BRUSH);
     RegisterClassA(&wc);
+    if (argc > 1 && !strcmp(argv[1], "below"))
+    {
+        DWORD start_time = GetTickCount();
+        MSG msg;
+        CreateWindowA("drag-release", "below", WS_OVERLAPPEDWINDOW | WS_VISIBLE | WS_MAXIMIZE, 0, 0, 1000, 700, 0, 0, 0, 0);
+        while (GetTickCount() - start_time < 60000)
+        {
+            while (PeekMessageA(&msg, 0, 0, 0, PM_REMOVE)) DispatchMessageA(&msg);
+            Sleep(5);
+        }
+        return 0;
+    }
+    if (other)
+    {
+        char path[MAX_PATH], command[MAX_PATH + 16];
+        STARTUPINFOA si = {sizeof(si)};
+        GetModuleFileNameA(NULL, path, MAX_PATH);
+        sprintf(command, "\"%s\" below", path);
+        CreateProcessA(NULL, command, NULL, NULL, FALSE, 0, NULL, NULL, &si, &pi);
+        Sleep(2000);
+        SetWindowsHookExA(WH_MOUSE_LL, mouse_hook, wc.hInstance, 0);
+    }
     hwnd = CreateWindowA("drag-release", "drag-release", WS_OVERLAPPEDWINDOW | WS_VISIBLE, 200, 200, 400, 300, 0, 0, 0, 0);
     if (!hwnd) { printf("INVALID no window\n"); return 2; }
     SetForegroundWindow(hwnd);
@@ -114,6 +154,7 @@ int main(int argc, char **argv)
         GetWindowRect(hwnd, &before);
         GetClientRect(hwnd, &client);
         MapWindowPoints(hwnd, 0, (POINT *)&client, 2);
+        hook_down = hook_up = 0;
         buttonup = nc_buttonup = moves_down = moves_up = 0;
         strcpy(enter, "--"); strcpy(during, "--"); strcpy(leave, "--"); strcpy(returned, "--");
         dir_x = dirs[i][0]; dir_y = dirs[i][1];
@@ -129,13 +170,15 @@ int main(int argc, char **argv)
         get_state(last);
         GetWindowRect(hwnd, &after);
         /* WM_SYSCOMMAND shows that the edge was hit, and the size that it was dragged. Without that the button proves nothing. */
-        dragged = returned[0] != '-' && (i == 3 || after.right - after.left > 400 || after.bottom - after.top > 300);
+        dragged = returned[0] != '-' && (i == 3 || other || after.right - after.left > 400 || after.bottom - after.top > 300);
         printf("RESULT %d %s %-13s size %+ld x %+ld, enter %s, during %s, exit %s, WM_SYSCOMMAND returned %s, after %s; WM_LBUTTONUP %d, WM_NCLBUTTONUP %d, WM_MOUSEMOVE with the button %d, without %s\n",
-               i + 1, !dragged ? "invalid" : strcmp(last, "uu") ? "bad" : "good", names[i], after.right - after.left - 400, after.bottom - after.top - 300, enter, during, leave, returned, last, buttonup, nc_buttonup, moves_down, moves_up ? "yes" : "no");
+               i + 1, !dragged || (other && !hook_down) ? "invalid" : strcmp(last, "uu") || hook_up != hook_down ? "bad" : "good", names[i], after.right - after.left - 400, after.bottom - after.top - 300, enter, during, leave, returned, last, buttonup, nc_buttonup, moves_down, moves_up ? "yes" : "no");
+        if (other) printf("the hook saw %d presses and %d releases\n", hook_down, hook_up);
         fflush(stdout);
-        if (!dragged) invalid++;
-        else if (strcmp(last, "uu")) down++;
+        if (!dragged || (other && !hook_down)) invalid++;
+        else if (strcmp(last, "uu") || hook_up != hook_down) down++;
     }
-    printf("4 drags, %d of them didn't happen, the button stays down after %d\n", invalid, down);
+    if (pi.hProcess) TerminateProcess(pi.hProcess, 0);
+    printf("4 drags, %d of them didn't happen, the button stays down or isn't released once after %d\n", invalid, down);
     return invalid ? 2 : !!down;
 }

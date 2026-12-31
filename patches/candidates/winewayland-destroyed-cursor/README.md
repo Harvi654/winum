@@ -26,6 +26,13 @@ If the image can't be read, the pointer keeps the image or the shape that it has
 
 <!-- winum-test: l3-only: what a compositor shows has no counterpart on Windows; the state of the cursor is measured with cursor-destroyed -->
 
+## What is known, after R140
+
+- **Windows, measured:** GetCursorInfo() still has the destroyed cursor, and says that it is shown.
+- **Wine, measured:** the picture stays, and it is the one of the cursor that GetCursorInfo() names, also when the pointer comes from a window with another cursor ([cursor-two](../../../docs/wine-repro/winewayland-cursor-lost/README.md#cursor-twoexe-whose-picture-stays-2026-12-31)).
+- **Windows, not measured:** which picture the eye sees.
+- The picture also stays if it can't be read for another reason, for example without memory. Then it may be the wrong one, instead of none.
+
 ## Open
 
 - If the pointer had no image before, there is nothing to keep, and it stays invisible.

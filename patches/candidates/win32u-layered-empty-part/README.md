@@ -12,7 +12,7 @@ Found by Codex in the source, **measured** here on step16. R94 was a circle of t
 
 ## The fix
 
-An empty part is recognized before the surface is locked. The source isn't looked at anymore, and the call returns TRUE. A new place and size are still taken, as before.
+An empty part is recognized before the surface is locked. Nothing is drawn from the source while the surface is locked, and the call returns TRUE. Its DC is still used before that, to convert the coordinates. A new place and size are still taken, as before.
 
 ## Validation
 

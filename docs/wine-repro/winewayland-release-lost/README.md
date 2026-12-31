@@ -1,24 +1,37 @@
 # Is a button released when its window was closed by the press?
 
-[release-lost.c](release-lost.c) opens a window over another one, and the window goes away while a button is pressed in it: destroyed or hidden, by the first or the second press, with the window below in the same process, in another one, or none. It prints if the button is held, who got the release, and if later moves have the button. [release-lost.py](release-lost.py) moves and presses the mouse and prints what the compositor sent.
+[release-lost.c](release-lost.c) opens a window over another one, and the window goes away while a button is pressed in it. All processes count what their windows get in shared memory. A case is **right** if every press has one release, none comes while the button is still pressed, the button is held for the programs as long as it is pressed, and not afterwards. [release-lost.py](release-lost.py) moves and presses the mouse, prints what the compositor sent, and says NOT COMPLETE if a case is missing or xdotool failed.
 
     x86_64-w64-mingw32-gcc -O2 -Wall -o release-lost.exe release-lost.c -lgdi32
     DISPLAY=:N WAYLAND_DISPLAY=... release-lost.py LOG wine release-lost.exe      in a compositor that runs in the X server :N
+    release-lost.exe 7 12                                                       some of the cases
 
-## Results, 2026-12-31, x86_64
+## Results, 2026-12-31
 
-The button is still held after it was released and the mouse was moved, step19 and with [winewayland-lost-release](../../../patches/candidates/winewayland-lost-release/README.md):
+x86_64, winewayland-lost-release version 1 (step21) and [version 2](../../../patches/candidates/winewayland-lost-release-v2/README.md) (step22):
 
-| | KWin | Weston | labwc |
-| --- | --- | --- | --- |
-| 0 the window stays | no, no | no, no | no, no |
-| 1 destroyed when pressed | **yes**, no | **yes**, no | no, no |
-| 2 hidden when pressed | no, no | no, no | no, no |
-| 3 destroyed by the second press | **yes**, no | **yes**, no | no, no |
-| 4 destroyed, the one below takes the mouse | **yes**, no | **yes**, no | no, no |
-| 5 destroyed, another process below | **yes**, no | **yes**, no | no, no |
-| 6 destroyed, nothing below | **yes**, **yes** | **yes**, **yes** | **yes**, **yes** |
-| 7 destroyed by the right button | **yes**, no | **yes**, no | not valid, the press before it closed the window |
-| 8 destroyed 200 ms after the press | **yes**, no | **yes**, no | no, no |
+| | step19, KWin | v1, KWin and Weston | v1, labwc | v2, all three |
+| --- | --- | --- | --- | --- |
+| 0 the window stays | right | right | right | right |
+| 1 destroyed when pressed | never released | right | right | right |
+| 2 hidden when pressed | right | right | right | right |
+| 3 destroyed by the second press | never released | right | right | right |
+| 4 destroyed, the one below takes the mouse | never released | right | right | right |
+| 5 destroyed, another process below | never released | right | right | right |
+| 6 destroyed, nothing below | never released | never released | never released | **never released** |
+| 7 destroyed by the right button | never released | right | not valid | right |
+| 8 destroyed 200 ms after the press | never released | right | **too early** | right |
+| 9 destroyed, and released at once | never released | right | right | right |
+| 10 destroyed, and the one below it 100 ms later | never released | right | **too early, and twice** | right |
+| 11 another process below, two buttons | never released | right | right | right |
+| 12 destroyed together with the one below it | | | | right |
 
-i686 has the same results with the patch. The window below gets one release, never two. In case 6 the button is free as soon as the pointer comes into a window of Wine.
+i686 with version 2: the same for 0 to 12 in all three. Case 7 in labwc isn't always valid when all cases are run in a row, the press before it closes the window; it is when 7 to 12 are run on their own.
+
+In case 6 the button is free as soon as the pointer comes into a window of Wine. In case 11 KWin and Weston don't tell anybody of the second button, so the programs see one press and one release.
+
+With a wait of 0.3 s between "which buttons are held" and the answer to the leave, so that another process can be faster: version 2 is the same in KWin and labwc.
+
+## The first results
+
+The first version of this test counted only in one process, so its "never two" wasn't shown for case 5. It is in the history of this file.
