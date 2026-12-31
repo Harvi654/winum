@@ -81,3 +81,4 @@ candidate winewayland-initial-state-v2/winewayland-initial-state-v2.patch
 candidate winewayland-maximized-size-limits/winewayland-maximized-size-limits.patch
 candidate winewayland-no-walk-limits/winewayland-no-walk-limits.patch
 candidate win32u-layered-copy-memory/win32u-layered-copy-memory.patch
+candidate win32u-one-state-update/win32u-one-state-update.patch

@@ -41,10 +41,13 @@ Answers to the independent review (Codex) of step24, 2026-12-31. Its decision: *
 | user32 input, KWin | **17 failures of one line come in each run,** in step24 in 7 of 19, in Wine 11.23 in 3 of 4. [Explained](../../patches/candidates/winewayland-initial-state-v2/README.md#a-test-of-wine-that-fails-more-often-with-it): in the other runs a window was at a wrong place |
 | present-race, present-two and the tests of Wine for the other changed DLLs | **not run again** with this source |
 
+## step26
+
+**step26** is step25 and one patch: [win32u-one-state-update](../../patches/candidates/win32u-one-state-update/README.md), for the flood of WM_WINE_UPDATEWINDOWSTATE. A thread that changes an owner without a pause doesn't stop the thread of the window anymore, and the last owner was right in 108 of 108 rounds. It is a build of its own, so that a fault can be told apart. The programs are tested with step26, step25 is for comparison.
+
 ## Order
 
 1. L1 on Windows: the third cursor test.
-2. step25 in Inventor with DirectX 12 and 11, and in AutoCAD **with its graphics driver written down:** save, open, restart, longer work.
+2. step26 in Inventor with DirectX 12 and 11, and in AutoCAD **with its graphics driver written down:** save, open, restart, longer work.
 3. L2 with and without the series. NVIDIA, Hyprland, 1.25 and 1.5.
-4. **Before it is called stable:** the flood of WM_WINE_UPDATEWINDOWSTATE.
-5. Apart: capture-lost, exit code 96 of AutoCAD, two seats. Then a review of the whole series, Wine 12.0, SOLIDWORKS.
+4. Apart: capture-lost, exit code 96 of AutoCAD, two seats. Then a review of the whole series, Wine 12.0, SOLIDWORKS.

@@ -84,4 +84,18 @@ Three windows own each other in a circle, by way of a child of each, and other t
 - **The walk ends.** Without a pause the first thread isn't in SetWindowPos(), it is in PeekMessage(), which doesn't return: each change of an owner posts WM_WINE_UPDATEWINDOWSTATE to a visible window, and the message is handled inside of PeekMessage(). About 20000 changes a second come in faster than they are handled.
 - Vanilla Wine posts nothing when the owner is changed. The message is from our patches for owners, at least since step10.
 - No program is known that changes owners like that. **Open.** One message for each window at a time would be enough.
-- **Tried, 2026-12-31, not a patch yet:** a mark at the window that a message is on its way, set when the owner changes and taken away before the update. Weston, x86_64, no pause, 8 s: 2022 moves with one thread, the longest 24 ms, and 577 with three, 12 ms. Without the mark no move, Wine 11.23 makes 13601 and 8044. Still to do: a post that fails, the messages of the driver, the last state, a window that is destroyed in between.
+- **Corrected on 2026-12-31** by [win32u-one-state-update](../../../patches/candidates/win32u-one-state-update/README.md): a mark at the window that a message is waiting.
+
+## owner-last.exe [ROUNDS [MS]]
+
+A thread changes the owner of a dialog without a pause, stops, and [owner-last.py](owner-last.py) compares the last owner with the last parent that the compositor was told. Messages of the program are counted, and have to come in their order.
+
+    WAYLAND_DEBUG=1 wine owner-last.exe 24 200 2> LOG; ./owner-last.py LOG
+
+| | Rounds | Wrong owner | Messages missing | The longest PeekMessage() |
+| --- | --- | --- | --- | --- |
+| before the patch, KWin and Weston | 48 | 0 | 0 | 36 ms, a round of 0.4 s took up to 1.1 s |
+| with it, KWin and Weston, 200 ms | 48 | 0 | 0 | 10 ms |
+| with it, Weston, 5 ms | 60 | 0 | 0 | 3 ms |
+
+The last column is of the last two rounds of each run.

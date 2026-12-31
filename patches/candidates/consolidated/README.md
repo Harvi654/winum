@@ -28,5 +28,6 @@ Then, one commit for each, after the [review of step24](../../../docs/compatibil
 | [winewayland-maximized-size-limits](../winewayland-maximized-size-limits/README.md), new | a maximized window can be restored by its program in KWin without a panel. A fault of step24, found by the tests for R149 |
 | [winewayland-no-walk-limits](../winewayland-no-walk-limits/README.md), new | no limits of 32 and 64 windows (R127) |
 | [win32u-layered-copy-memory](../win32u-layered-copy-memory/README.md), new | a layered window keeps its picture when there are no GDI handles for the copy (R129) |
+| [win32u-one-state-update](../win32u-one-state-update/README.md), new, **not in step25** | a thread isn't stopped by our own messages |
 
 The older versions stay in their directories, because step1 to step24 are made from them. They go to docs/archive/ when the series is in patches/series.

@@ -1,0 +1,91 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] win32u: Keep one state update message for a window at a time.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted upstream.
+
+update_window_state() posts WM_WINE_UPDATEWINDOWSTATE when another thread calls it. Our patches also post it when the owner of a visible
+window changes. PeekMessage() handles the message itself and goes on with the next one, so it doesn't return as long as they come faster than
+they are handled. A thread that changes an owner without a pause stopped the thread of the window that way.
+
+One message is enough, as the state is read when it is handled. Mark the window while one is waiting. The mark is taken away before the state
+is read, so a change after that posts the next one, and the last state isn't missed. If the message can't be posted there is no mark.
+
+A window of another process has no mark here, it gets each message as before. No limit of time in PeekMessage(): that would leave the update
+undone.
+
+---
+--- a/dlls/win32u/message.c
++++ b/dlls/win32u/message.c
+@@ -2261,6 +2261,8 @@
+         return 0;
+     }
+     case WM_WINE_UPDATEWINDOWSTATE:
++        /* before the state is read, a change from now on needs another message */
++        set_window_state_update_posted( hwnd, FALSE );
+         update_window_state( hwnd );
+         return 0;
+     case WM_WINE_SWAPCHAIN_CREATE:
+@@ -4762,6 +4764,15 @@
+ 
+     if (is_exiting_thread( info.dest_tid )) return TRUE;
+ 
++    if (msg == WM_WINE_UPDATEWINDOWSTATE)
++    {
++        /* PeekMessage() handles these itself, and wouldn't return as long as other threads post them */
++        if (set_window_state_update_posted( hwnd, TRUE )) return TRUE;
++        if (put_message_in_queue( &info, NULL )) return TRUE;
++        set_window_state_update_posted( hwnd, FALSE );
++        return FALSE;
++    }
++
+     return put_message_in_queue( &info, NULL );
+ }
+ 
+--- a/dlls/win32u/ntuser_private.h
++++ b/dlls/win32u/ntuser_private.h
+@@ -82,6 +82,7 @@
+ #define WIN_NEEDS_SHOW_OWNEDPOPUP 0x0020 /* WM_SHOWWINDOW:SC_SHOW must be sent in the next ShowOwnedPopup call */
+ #define WIN_CHILDREN_MOVED        0x0040 /* children may have moved, ignore stored positions */
+ #define WIN_HAS_IME_WIN           0x0080 /* the window has been registered with imm32 */
++#define WIN_STATE_UPDATE_POSTED   0x0100 /* a WM_WINE_UPDATEWINDOWSTATE message is waiting */
+ 
+ #define WND_OTHER_PROCESS ((WND *)1)  /* returned by get_win_ptr on unknown window handles */
+ #define WND_DESKTOP       ((WND *)2)  /* returned by get_win_ptr on the desktop window */
+--- a/dlls/win32u/win32u_private.h
++++ b/dlls/win32u/win32u_private.h
+@@ -353,6 +353,7 @@
+ extern BOOL set_window_pos( WINDOWPOS *winpos, int parent_x, int parent_y );
+ extern UINT set_window_style_bits( HWND hwnd, UINT set_bits, UINT clear_bits );
+ extern void update_window_state( HWND hwnd );
++extern BOOL set_window_state_update_posted( HWND hwnd, BOOL posted );
+ extern HWND window_from_point( HWND hwnd, POINT pt, INT *hittest, BOOL send_nchittest );
+ extern HWND get_shell_window(void);
+ extern HWND get_progman_window(void);
+--- a/dlls/win32u/window.c
++++ b/dlls/win32u/window.c
+@@ -5117,6 +5117,25 @@
+ }
+ 
+ /*******************************************************************
++ *           set_window_state_update_posted
++ *
++ * Set or clear the mark of a window that a WM_WINE_UPDATEWINDOWSTATE message is waiting, and return whether it was set.
++ * One message is enough, the state is read when it is handled. A window of another process has no mark here.
++ */
++BOOL set_window_state_update_posted( HWND hwnd, BOOL posted )
++{
++    WND *win = get_win_ptr( hwnd );
++    BOOL ret;
++
++    if (!win || win == WND_DESKTOP || win == WND_OTHER_PROCESS) return FALSE;
++    ret = !!(win->flags & WIN_STATE_UPDATE_POSTED);
++    if (posted) win->flags |= WIN_STATE_UPDATE_POSTED;
++    else win->flags &= ~WIN_STATE_UPDATE_POSTED;
++    release_win_ptr( win );
++    return ret;
++}
++
++/*******************************************************************
+  *           update_window_state
+  *
+  * Trigger an update of the window's driver state and surface.
