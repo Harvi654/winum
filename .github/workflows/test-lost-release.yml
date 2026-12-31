@@ -22,8 +22,8 @@ jobs:
     container:
       image: archlinux:latest
     env:
-      BUILD_RUN: '53016175227'
-      BUILD_NAME: step23
+      BUILD_RUN: '53026631160'
+      BUILD_NAME: step24
       GH_TOKEN: ${{ github.token }}
     steps:
       - name: Dependencies (official Arch repositories)

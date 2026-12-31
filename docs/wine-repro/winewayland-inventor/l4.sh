@@ -41,6 +41,7 @@
 #          step19     step18, and the mouse looks the same over the Home page as over the program
 #          step20     step19, and a button is released when a double click has closed its window
 #          step21     step20, and a menu over a window that was never drawn is shown
+#          step24     step21, and a drag isn't ended in KWin, and each press has one release. The newest one
 #          acad       the reference of AutoCAD, 9b6b87c
 #          acad-edit  the same with the two patches for EDIT, 8190ece
 # DRIVER   x11 | wayland
@@ -135,6 +136,8 @@ case $build in
         expect='trial-variant: step20' ;;
     step21) run=53003404831 revision=1d9932bccd5ae6dff9d6779588bfc3187e6c4172 workflow=test-pr14-comparison.yml artifact=step21
         expect='trial-variant: step21' ;;
+    step24) run=53026631160 revision=f796d78bf56ddbacdfa6d7fed91cad55f98c98cb workflow=test-pr14-comparison.yml artifact=step24
+        expect='trial-variant: step24' ;;
     step19) run=52882521397 revision=b00b6604a14892985350c822cb5b6097fc4d69d8 workflow=test-pr14-comparison.yml artifact=step19
         expect='trial-variant: step19' ;;
     step18) run=52874295747 revision=5544dbc98928df3565ad791a6f021e2b294971bd workflow=test-pr14-comparison.yml artifact=step18
