@@ -1,12 +1,12 @@
 # What of pull request 14 is in the combined build
 
-[Guide](README.md) · [Every patch and what happens to it](consolidation.md) · [step23 on NVIDIA and Hyprland](testing-nvidia-hyprland.md)
+[Guide](README.md) · [Every patch and what happens to it](consolidation.md) · [step24 on NVIDIA and Hyprland](testing-nvidia-hyprland.md)
 
-[Pull request 14](https://github.com/Harvi654/winum/pull/14) by krokosik at eac71115, compared with **step23**, 2026-12-31. step23 is a trial build. Nothing of it is in patches/series yet, neither his nor ours.
+[Pull request 14](https://github.com/Harvi654/winum/pull/14) by krokosik at eac71115, compared with **step24**, 2026-12-31. step24 is a trial build. Nothing of it is in patches/series yet, neither his nor ours.
 
 **11 of his 13 patches are in it byte for byte.** The build checks their SHA-256. One was taken over as an idea, and one does something that winum 11.23-2 already did in another way.
 
-| Patch by krokosik | In step23 | His lines, and how many are still as he wrote them |
+| Patch by krokosik | In step24 | His lines, and how many are still as he wrote them |
 | --- | --- | --- |
 | winewayland-maximized-work-area | as it is. **It took the place of three of our AutoCAD patches** (A12 to A14) | 195 of 195 |
 | winewayland-initial-toplevel-scale | as it is | 32 of 32 |
@@ -27,7 +27,7 @@ Together 388 lines, 340 of them unchanged. Our released winewayland-client-subsu
 
 Counted with git blame after all 160 patches, without empty lines and lines with only a brace. A patch in the build is not the same as a proven one: his were run by us in Inventor and AutoCAD on KDE and AMD at 100 % only.
 
-## What is ours in step23
+## What is ours in step24
 
 | Patches | What |
 | --- | --- |

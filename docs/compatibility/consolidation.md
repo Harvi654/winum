@@ -52,7 +52,8 @@ A21 and A22, pr14-core-7 for Inventor. **One combined build on 11.23 that keeps 
 | step20 | as step3 | as -7 | as step19, with winewayland-lost-release | the invisible mouse in Inventor: a button that is [never released](../../patches/candidates/winewayland-lost-release/README.md) after a double click has closed a dialog. **Always seen, in Inventor with DirectX 12,** 2026-12-31. AutoCAD as before |
 | step21 | as step3 | as -7 | as step20, with winewayland-undrawn-below, and win32u-foreign-cursor-names-v2 for its first version | a menu over a [window that was never drawn](../../patches/candidates/winewayland-undrawn-below/README.md), R125. The other one has the same code and a test |
 | step22 | as step3 | as -7 | as step21, with winewayland-lost-release-v2 and win32u-foreign-cursor-names-v3 | not for use, see step23 |
-| step23 | as step3 | as -7 | as step22, with winewayland-lost-release-v3 | [the review of step21](review-step21.md): a drag that step20 ended in KWin, a button that was released twice, and the image of a large cursor. To be run in both programs |
+| step23 | as step3 | as -7 | as step22, with winewayland-lost-release-v3 | not for use, see step24 |
+| step24 | as step3 | as -7 | as step22, with winewayland-lost-release-v4 | [the review of step21](review-step21.md): a drag that step20 ended in KWin, a button that was released twice or stayed down, and the image of a large cursor. To be run in both programs |
 
 **None of them is the combined build.** pr14-core-7 has 3 of the 22 AutoCAD patches, and the released
 winewayland-client-subsurface-zorder v3 is taken out of it, because B02 and B03 change the same functions. AutoCAD is expected

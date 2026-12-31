@@ -1,8 +1,8 @@
-# step23 on NVIDIA and Hyprland
+# step24 on NVIDIA and Hyprland
 
-[Guide](README.md) · [What of pull request 14 is in it](pr14-used.md) · [Review of step21, and step23](review-step21.md) · [Results on KDE and AMD](baseline.md)
+[Guide](README.md) · [What of pull request 14 is in it](pr14-used.md) · [Review of step21, and step24](review-step21.md) · [Results on KDE and AMD](baseline.md)
 
-step23 is the newest build. step20, which differs from it in three small corrections, is right in Inventor 2027 and AutoCAD 2027 on KDE Plasma with an AMD card at 100 %. NVIDIA, Hyprland, and other scales were never run with any of them. It contains eleven patches of pull request 14 as they are, and another presenter. This is what is asked of somebody who has such a machine. It is a trial build, not a release.
+step24 is the newest build. step20, which differs from it in three small corrections, is right in Inventor 2027 and AutoCAD 2027 on KDE Plasma with an AMD card at 100 %. NVIDIA, Hyprland, and other scales were never run with any of them. It contains eleven patches of pull request 14 as they are, and another presenter. This is what is asked of somebody who has such a machine. It is a trial build, not a release.
 
 ## Start it
 
@@ -14,23 +14,23 @@ Needs `gh` signed in to GitHub, the [Inventor project](https://github.com/Harvi6
     mkdir -p ~/winum-builds
     export L4_PRODUCT=inventor
     export L4_SOURCE_PREFIX=$HOME/.wine-inventor2027
-    bash docs/wine-repro/winewayland-inventor/l4.sh ~/winum-builds step23 wayland gl
+    bash docs/wine-repro/winewayland-inventor/l4.sh ~/winum-builds step24 wayland gl
 
 `L4_DIRECTORY` puts the copies on another disk. AutoCAD: `L4_PRODUCT=autocad` and its own prefix. The script checks the build, starts the program and prints a summary when it is closed.
 
-**NixOS:** the package is an ordinary x86_64 build and wasn't tried there **[?]**. step23 can't be named in `wineCandidates`: it leaves one patch of patches/series out, and takes others from pull request 14. This writes a winum tree whose patches/series is the one of step23, 160 patches that apply to Wine 11.23 with --fuzz=0:
+**NixOS:** the package is an ordinary x86_64 build and wasn't tried there **[?]**. step24 can't be named in `wineCandidates`: it leaves one patch of patches/series out, and takes others from pull request 14. This writes a winum tree whose patches/series is the one of step24, 160 patches that apply to Wine 11.23 with --fuzz=0:
 
-    bash docs/compatibility/trial-tree.sh ~/winum-step23
+    bash docs/compatibility/trial-tree.sh ~/winum-step24
 
 Give it to the flake of the Inventor project as **both** of its Wines:
 
-    --override-input winum path:$HOME/winum-step23 --override-input winum-install path:$HOME/winum-step23
+    --override-input winum path:$HOME/winum-step24 --override-input winum-install path:$HOME/winum-step24
 
-`winum` alone is refused as long as the flake names winum-11.22-3, because step23 is 11.23 and `prefixCompatibility` compares the release. With `winum-install` the layers are built again, and **Inventor is installed again, which takes hours.** If your layers are made with winum-11.23-2 already, `winum` alone is enough: no patch of step23 changes what is in a prefix. The tree was checked, a build with Nix wasn't tried **[?]**. Its version still says 11.23-2. Use a copy of the prefix.
+`winum` alone is refused as long as the flake names winum-11.22-3, because step24 is 11.23 and `prefixCompatibility` compares the release. With `winum-install` the layers are built again, and **Inventor is installed again, which takes hours.** If your layers are made with winum-11.23-2 already, `winum` alone is enough: no patch of step24 changes what is in a prefix. The tree was checked, a build with Nix wasn't tried **[?]**. Its version still says 11.23-2. Use a copy of the prefix.
 
 ## To be written down once
 
-Scale of each monitor, one or two graphics cards, graphics driver of Inventor (DirectX 11 or 12). The script prints the build, the desktop, the card and its driver: `runtime=` has to be the same number for everybody with the package of step23. If vulkaninfo isn't installed, write the card and the driver down.
+Scale of each monitor, one or two graphics cards, graphics driver of Inventor (DirectX 11 or 12). The script prints the build, the desktop, the card and its driver: `runtime=` has to be the same number for everybody with the package of step24. If vulkaninfo isn't installed, write the card and the driver down.
 
 If both the card and the compositor are other ones than AMD and KDE, one more run with only one of them different helps a lot, NVIDIA with KDE or AMD with Hyprland. Otherwise nobody can say which of the two makes a difference.
 

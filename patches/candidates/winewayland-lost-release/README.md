@@ -1,6 +1,6 @@
 # A button whose window was closed by the press
 
-Status: **replaced by [version 3](../winewayland-lost-release-v3/README.md)**. Not in patches/series, in step20 and step21. Applies after [winewayland-held-buttons-v2](../winewayland-held-buttons-v2/README.md).
+Status: **replaced by [version 4](../winewayland-lost-release-v4/README.md)**. Not in patches/series, in step20 and step21. Applies after [winewayland-held-buttons-v2](../winewayland-held-buttons-v2/README.md).
 
 In plain words: a double click in the Open dialog closes the dialog at the second press, while the button is still down. The dialog is gone when the finger goes up, and KDE then tells nobody that the button was released. Inventor believed for 20 seconds that the button is held. That is why the mouse wasn't seen until the next click.
 

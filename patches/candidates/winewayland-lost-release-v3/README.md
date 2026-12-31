@@ -1,6 +1,6 @@
 # A button whose window was closed by the press, version 3
 
-Status: **trial**, waits for review. Not in patches/series, in step23. Applies after [winewayland-held-buttons-v2](../winewayland-held-buttons-v2/README.md). The problem is described with [version 1](../winewayland-lost-release/README.md): the desktop tells nobody that a button was released if the window where it was pressed is gone, and Inventor waited for it for 20 s.
+Status: **replaced by [version 4](../winewayland-lost-release-v4/README.md)** on the same day. In step23, which nobody should use: in labwc 0.20 the button stays down after a resize over a window of another process. Not in patches/series. Applies after [winewayland-held-buttons-v2](../winewayland-held-buttons-v2/README.md). The problem is described with [version 1](../winewayland-lost-release/README.md): the desktop tells nobody that a button was released if the window where it was pressed is gone, and Inventor waited for it for 20 s.
 
 In plain words: a button is let go for the programs when the mouse comes into the next window, but only if the window where it was pressed is really gone, or if something has happened in between. If both windows are there, the drag goes on.
 
@@ -29,7 +29,7 @@ In plain words: a button is let go for the programs when the mouse comes into th
 
 - **sway and labwc: the button is let go too early** if the enter comes while the finger is down. Nothing in the events tells it apart from the case where the release never comes, and a button that stays down is worse. A drag that begins in a window that is destroyed at once ends there. This is a deviation from Windows, **the maintainer has to accept it.** KWin and Weston don't have it.
 - If there is no window of Wine below, nobody tells the programs anything. The button stays down until the pointer comes into one.
-- If the pointer enters a window of another process before the first process has seen its leave, the button stays down until the next enter. Not seen, also not with a wait of 0.3 s before the write in version 2.
+- If the pointer enters a window of another process before the first process has seen its leave, the button stays down until the next enter. That was seen afterwards, see version 4.
 - **KWin 6 and Hyprland aren't measured.** Version 1 was right in Inventor on KWin 6.8.4.
 - Two mice on two seats aren't told apart. A window that is destroyed while the compositor moves it wasn't tried.
 
