@@ -20,6 +20,7 @@ can still hide a regression in another renderer or window arrangement.
 | What has to be reviewed in step11 to step15? | [Review request](review-request-step15.md) |
 | What did that review find, and what is step16? | [Review of step15](review-step15.md) |
 | What has to be reviewed in step16? | [Review request](review-request-step16.md) |
+| What did that review find, and what is step17? | [Review of step16](review-step16.md) |
 | How is step16 tested on NVIDIA and Hyprland? | [Guide for testers](testing-nvidia-hyprland.md) |
 | Which candidates were selected, duplicated or blocked? | [Patch inventory](inventory.md) |
 | What changes on Wine 12 and what should we retest? | [External comparison](external-comparison.md) |

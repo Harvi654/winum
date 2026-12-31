@@ -36,6 +36,7 @@
 #          step14     step13, and the edge of Inventor's model tree stays with the mouse
 #          step15     step14, and the same pixel format whichever way a program asks, for GPU ray tracing in Inventor
 #          step16     step15 after its review: the queue of mouse messages can't grow anymore, and nine other corrections
+#          step17     step16, and no hang when a layered window has nothing to draw. step16 stays the reference
 #          acad       the reference of AutoCAD, 9b6b87c
 #          acad-edit  the same with the two patches for EDIT, 8190ece
 # DRIVER   x11 | wayland
@@ -339,6 +340,12 @@ if [[ $trace == time ]]; then
     timeline=(env "LD_PRELOAD=$logs/timeline.so" "TIMELINE_PROGRAM=$program" "TIMELINE_DIRECTORY=$logs"
         "TIMELINE_GET_MESSAGE=$(awk '$2 == "get_message" {print $1}' "$here/requests-11.23.txt")")
 fi
+# What the result belongs to. The runtime is a number of all files of the build, so it also says if a kept one was changed.
+runtime=$(cd "$wine_dir/$name" && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -c1-16)
+{
+    echo "runtime=$runtime run=${run:-release} desktop=${XDG_CURRENT_DESKTOP:-?} $( (kwin_wayland --version || hyprctl version | head -1) 2>/dev/null | head -1)"
+    vulkaninfo --summary 2>/dev/null | sed -nE 's/^[[:space:]]*(deviceName|driverName|driverInfo)[[:space:]]*= /\1=/p' | paste -sd' ' || true
+} > "$logs/machine.txt"
 echo "Starting $title: build=$build driver=$driver webview=$webview. Close $title to finish the test."
 start=$(date +%s) rc=0
 "${timeline[@]}" bash "$project/scripts/launch.sh" --product "$product" --year "$year" > "$logs/launcher.txt" 2>&1 || rc=$?
@@ -359,10 +366,11 @@ released() {
 count() { grep -acE "$1" "$log" || true; }
 {
     echo "l4 product=$product${in_place:+ in_place=1} build=$build driver=$driver webview=$webview launcher_exit=$rc seconds=$(($(date +%s) - start))"
+    cat "$logs/machine.txt"
     echo "${product}_exit=$(sed -nE 's/.*(Inventor|acad) exited \(code ([0-9]+)\).*/\2/p' "$logs/launcher.txt" | tail -1)"
     if [[ $product == inventor ]]; then echo "home arguments kept=$(grep -acF -- "$(printf '%s' "$arguments" | sed 's/\\/\\\\/g')" "$prefix/system.reg" || true)"
     echo "egl=$(sed -n '/^\[Software\\\\Wine\\\\AppDefaults\\\\Inventor.exe\\\\X11 Driver\]/,/^$/s/^"UseEGL"="\(.*\)"/\1/p' "$prefix/user.reg")"; fi
-    echo "work_rect=${work_rect:--} border=$(sed -n '/^\[Control Panel\\\\Desktop\\\\WindowMetrics\]/,/^$/s/^"BorderWidth"="\(.*\)"/\1/p' "$prefix/user.reg") dxvk=$(count 'dxvk|DXVK') wined3d=$(count 'wined3d\.dll')"
+    echo "work_rect=${work_rect:--} border=$(sed -n '/^\[Control Panel\\\\Desktop\\\\WindowMetrics\]/,/^$/s/^"BorderWidth"="\(.*\)"/\1/p' "$prefix/user.reg") dxvk=$(count 'dxvk|DXVK') vkd3d=$(count 'loaddll.*d3d12core\.dll') wined3d=$(count 'wined3d\.dll')"
     echo "loaded winewayland=$(count 'winewayland\.drv') winex11=$(count 'winex11\.drv')"
     echo "remote created=$(count 'd3dkmt_swapchain_create Created') opened=$(count 'd3dkmt_swapchain_open Opened') queued=$(count 'd3dkmt_swapchain_queue_present local') $(released)"
     echo "remote warnings=$(count 'warn:d3dkmt:d3dkmt_swapchain') host_exited=$(count 'Remote swapchain host exited') producer_gone=$(count 'Remote swapchain producer is gone')"

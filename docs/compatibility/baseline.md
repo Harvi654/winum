@@ -75,6 +75,8 @@ DirectX 12, then the same as in the runs before.
 | Inventor | **step16** | 2026-12-31 | **all right**, the copy with Nastran, 786 s, exit code 0, 149 of 149 images back. The graphics driver wasn't written down |
 | AutoCAD | **step16** | 2026-12-31 | **all right**, two runs of 288 and 89 s, exit code 0 and then 96, not explained: windows, the scale and the other menus at their place. 1076 of 1076 and 732 of 732 images back. In the first run 10053 lines d3d12_command_allocator_Release of vkd3d-proton |
 
+Both programs on step16: a file can be saved, closed and opened again, the maintainer, 2026-12-31.
+
 What step3 has over pr14-core-7 is the order, the wait with a limit, A04, A15, A16, A20, A21 and A22. Which of them ends the standing still wasn't separated. menu A and the command line are covered windows that draw, so the wait is the first suspect **[?]**.
 
 To be explained: AutoCAD ended with code 96 twice and with 0 once, closing looked normal each time. The first run of step3-frame had 4480 lines with an error, the others 63 to 76. 4413 of them are d3d12_command_allocator_Release of vkd3d-proton.

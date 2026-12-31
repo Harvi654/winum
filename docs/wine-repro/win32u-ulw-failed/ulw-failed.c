@@ -116,10 +116,11 @@ static void delete_source( HDC hdc )
 #define BLUE 0xff0000dc
 
 enum { BASELINE, DELETED, NOT_A_DC, GONE_WINDOW, NO_SOURCE, NO_SOURCE_NO_SIZE, SMALL, NEGATIVE, OUTSIDE, DIRTY, DIRTY_SHIFTED, DIRTY_OUTSIDE, VIEWPORT, SCALED, MIRRORED,
-       HALF_ALPHA, ZERO_SIZE, WINDOW_DC, COUNT };
+       HALF_ALPHA, ZERO_SIZE, WINDOW_DC, OUTSIDE_MOVED, OUTSIDE_LARGER, OUTSIDE_WINDOW_DC, COUNT };
 static const char *names[COUNT] = {"nothing more", "a DC that was deleted", "a bitmap in place of a DC", "the DC of a window that is gone", "no source, a size", "no source, no size",
     "a source of 60x60", "source from -20,-20", "source from 500,500", "a dirty part, same size", "a dirty part, source from 20,0", "a dirty part outside", "source with a viewport",
-    "source with a scale of 2", "source with LAYOUT_RTL", "source with alpha 128", "a size of 0x0", "the DC of a window"};
+    "source with a scale of 2", "source with LAYOUT_RTL", "source with alpha 128", "a size of 0x0", "the DC of a window",
+    "as 11, and moved", "as 11, and larger", "as 11, from the DC of a window"};
 
 static void run( int number )
 {
@@ -160,6 +161,9 @@ static void run( int number )
     case DIRTY_SHIFTED: from.x = 20; /* fall through */
     case DIRTY: use_dirty = TRUE; to = at; size.cx = size.cy = 100; break;
     case DIRTY_OUTSIDE: use_dirty = TRUE; to = at; size.cx = size.cy = 100; SetRect( &dirty, 200, 200, 220, 220 ); break;
+    case OUTSIDE_MOVED: use_dirty = TRUE; size.cx = size.cy = 100; SetRect( &dirty, 200, 200, 220, 220 ); break;
+    case OUTSIDE_LARGER: use_dirty = TRUE; to = at; SetRect( &dirty, 200, 200, 220, 220 ); break;
+    case OUTSIDE_WINDOW_DC: use_dirty = TRUE; to = at; size.cx = size.cy = 100; SetRect( &dirty, 200, 200, 220, 220 ); hdc = GetDC( source ); break;
     case VIEWPORT: SetViewportOrgEx( hdc, 30, 0, NULL ); break;
     case SCALED: SetMapMode( hdc, MM_ANISOTROPIC ); SetWindowExtEx( hdc, 1, 1, NULL ); SetViewportExtEx( hdc, 2, 2, NULL ); break;
     case MIRRORED: SetLayout( hdc, LAYOUT_RTL ); break;
@@ -188,7 +192,7 @@ static void run( int number )
     if (error != 0xdeadbeef) printf( "%lu", error );
     printf( ", at %ld,%ld %ldx%ld:", rect.left - at.x, rect.top - at.y, rect.right - rect.left, rect.bottom - rect.top );
     print_colors();
-    if (number == WINDOW_DC) ReleaseDC( source, hdc );
+    if (number == WINDOW_DC || number == OUTSIDE_WINDOW_DC) ReleaseDC( source, hdc );
     DestroyWindow( layered );
     delete_source( first );
     delete_source( second );

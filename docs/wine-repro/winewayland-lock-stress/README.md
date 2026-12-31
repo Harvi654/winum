@@ -34,6 +34,16 @@ Threads change the transparency of a window all the time while the first one mov
 
 So the endless asking exists: the limit was reached 833 to 1055 times in 12 s. But the window stands still with the limit too. Why isn't known **[?]**; the threads may simply take the lock from each other. The limit helps nothing that was measured, so it isn't in step12.
 
+## lock-stress empty, R124
+
+As `source`, with a part to be drawn that is outside of the layered window. 2026-12-31:
+
+| | |
+| --- | --- |
+| Wine 11.23 | doesn't end (Weston) |
+| step16 | **hangs** after 5 to 29 rounds, four runs of four, x86_64 and i686, KWin and Weston. The user lock against the lock of the surface |
+| with [win32u-layered-empty-part](../../../patches/candidates/win32u-layered-empty-part/README.md) | 55102 rounds (Weston, x86_64), 40056 (KWin, i686) |
+
 ## after-storm.exe, R100
 
     DISPLAY=:N WAYLAND_DISPLAY=wl-test python3 after-storm.py wine after-storm.exe [ROUNDS]
@@ -48,8 +58,9 @@ Three threads move, resize, cut, hide and show one window for a second, about 11
 | step16 | **91 of 95**, one more couldn't be judged | 24 of 24, and 10 of 10 with the earlier version |
 
 - **In the wrong cases the window isn't on the screen at all,** two seconds later neither. Wine says that it is visible, at the right place and size. The same with and without our patches.
-- Two of these were read with WAYLAND_DEBUG, one from each Wine. Wine had told the compositor everything: a subsurface above its parent, its place, and then an image of the right size, twice, without an error. So the last state isn't lost in Wine, and the asking of R100 isn't the cause in these two.
-- Why it isn't shown is open **[?]**. Only KWin 5.27.11 does it here, so it may be a fault of that version. KWin 6 wasn't tried.
+- Two of these were read with WAYLAND_DEBUG, one from each Wine: a subsurface was put above its parent and at its place, and then an image of the right size was committed, twice, without an error. Whether each request belongs to the living objects, and whether the right commit of the parent applies the place, wasn't checked. So this **doesn't** prove that everything was told (R130).
+- Why it isn't shown is open **[?]**. Only KWin 5.27.11 did it here. KWin 6 and Hyprland weren't tried.
+- The last change is one of its own, after the threads have ended. So the test shows whether the window recovers, not whether the last request of the threads arrives.
 - In one run of step16 a wrong case showed a part of the window at another place after two seconds, and in the next case the main window wasn't seen. Not explained.
 - Nobody has reported a window that is lost like this in a CAD program.
 

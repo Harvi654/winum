@@ -23,6 +23,8 @@ A red window of 100x100. One more call puts it 20 to the right and down, makes i
 
 Case 17, the DC of a window, shows gray: the source window has the gray background of the test.
 
+2026-12-31, with [win32u-layered-empty-part](../../../patches/candidates/win32u-layered-empty-part/README.md): 11 is TRUE and nothing changes, as on Windows. New, **not run on Windows yet:** 18, as 11 and moved (TRUE, at the new place, the old picture), 19, as 11 and larger (TRUE, 140x120, nothing is seen), 20, as 11 from the DC of a window (TRUE, nothing changes). step16 does the same in them and returns FALSE.
+
 ## ulw-threads
 
 Several threads call UpdateLayeredWindow() for one window with sizes that need a new surface, and one uses SetWindowPos().

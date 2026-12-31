@@ -83,7 +83,7 @@ x86_64, Wayland driver, KWin 5.27.11, llvmpipe, step16 against Wine 11.23 withou
 - **Wine's own tests:** the units that aren't in the table, i686, and a second look at what differs.
 - **Windows,** 2026-12-30, 10 and 11: R116 is confirmed, a window keeps its place and picture if the source can't be used. R104 is confirmed on Windows 10 too. The last move of the mouse is never lost. For R114 filter-queue has to run again, it read too early. [Results](../wine-repro/windows-measure-quick-2026-12-30/README.md#results-2026-12-30).
 - UpdateLayeredWindow() with a source that is too small, mirrored or has a place outside: Windows keeps the old picture or draws, Wine 11.23 and step16 show nothing. [Table](../wine-repro/win32u-ulw-failed/README.md#windows-10-and-11-2026-12-30), after the stable 11.23.
-- R100: whether the last state is right after a storm of changes isn't tested yet.
+- A window is sometimes missing after a storm of changes, in KWin 5.27.11, with Wine 11.23 too. [R130](review-step16.md#r130-what-the-test-says-and-what-it-doesnt).
 - A list of the calls into win32u with a lock of the driver held.
 - AutoCAD's exit code 96: which process gives it.
 - With ray tracing on, working with the window in Inventor is worse. Only written down.
@@ -101,9 +101,9 @@ KDE Plasma, Wayland, AMD RX 9060 XT, build run 52842760377. [Both programs are r
 
 A second start of AutoCAD and Nastran are right too.
 
-**Not covered by the answer:** whether a file was saved, closed and opened again.
+Saving, closing and opening again is right in both.
 
-**Next:** [review request for step16](review-request-step16.md), [NVIDIA and Hyprland](testing-nvidia-hyprland.md).
+**Next:** [review of step16](review-step16.md), [NVIDIA and Hyprland](testing-nvidia-hyprland.md).
 
 ## The whole L4, on one build
 

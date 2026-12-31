@@ -1,13 +1,15 @@
 /* Things that threads of one program do at the same time in the driver. AI-assisted (Claude), original code; LGPL-2.1-or-later.
  *
- *   lock-stress.exe ime|source|pointer [SECONDS]
+ *   lock-stress.exe ime|source|empty|pointer [SECONDS]
  *
  * ime:    the main thread moves the caret of the window with the keyboard, another one makes a popup a child and back.
  * source: one thread draws a layered window from the DC of another window, that window moves all the time, and the thread of the
  *         layered window changes its region.
+ * empty:  the same as source, with a part to be drawn that is outside of the window, so there is nothing to draw (R124).
  * pointer: a window under the mouse becomes a child and a popup again. The mouse has to be moved from outside. The driver destroys the
  *         surface of the window, and the thread that reads the events may have looked the window up already.
  * Prints the rounds, or "STUCK" and exit code 1 if one of the threads doesn't go on for 5 seconds. */
+#define _WIN32_WINNT 0x0600
 #include <windows.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -107,6 +109,9 @@ int main( int argc, char **argv )
     SIZE size = { 200, 200 };
     POINT zero = { 0, 0 };
     BOOL pointer = argc > 1 && !strcmp( argv[1], "pointer" );
+    BOOL empty = argc > 1 && !strcmp( argv[1], "empty" );
+    RECT outside = { 300, 300, 320, 320 };
+    UPDATELAYEREDWINDOWINFO info = { .cbSize = sizeof(info), .psize = &size, .pptSrc = &zero, .pblend = &blend, .dwFlags = ULW_ALPHA };
     HWND under = 0;
     LONG failed = 0;
     HWND main_window;
@@ -149,7 +154,10 @@ int main( int argc, char **argv )
         else
         {
             hdc = GetDC( source );
-            if (!UpdateLayeredWindow( layered, 0, NULL, &size, hdc, &zero, 0, &blend, ULW_ALPHA )) failed++;
+            info.hdcSrc = hdc;
+            /* the first picture has to be a whole one */
+            info.prcDirty = empty && rounds[0] ? &outside : NULL;
+            if (!UpdateLayeredWindowIndirect( layered, &info )) failed++;
             ReleaseDC( source, hdc );
         }
         pump();

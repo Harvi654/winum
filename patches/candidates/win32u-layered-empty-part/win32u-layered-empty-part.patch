@@ -1,0 +1,70 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] win32u: Don't touch the source of a layered window if there is nothing to draw.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted upstream.
+
+UpdateLayeredWindowIndirect() with a prcDirty outside of the window has nothing to draw. win32u-layered-source-dc-v2 made no copy of the
+DC of a window then, and called NtGdiAlphaBlend() with that DC while the surface was locked. If the source window has changed, that brings
+its visible region up to date and waits for the user lock. Another thread can have that lock and wait for the surface: the program hangs.
+
+Nothing is drawn now. The call succeeds then, as on Windows 10 and 11, where the picture stays as it is.
+
+---
+--- a/dlls/win32u/window.c
++++ b/dlls/win32u/window.c
+@@ -2930,6 +2930,7 @@ BOOL WINAPI NtUserUpdateLayeredWindow( H
+         BLENDFUNCTION src_blend = { AC_SRC_OVER, 0, 255, 0 };
+         RECT rect = new_rects.window, src_rect, bounds;
+         HDC hdc = NULL, hdc_copy = 0;
++        BOOL empty;
+ 
+         OffsetRect( &rect, -rect.left, -rect.top );
+         intersect_rect( &rect, &rect, &surface_rect );
+@@ -2937,30 +2938,35 @@ BOOL WINAPI NtUserUpdateLayeredWindow( H
+         /* draw before the window gets the surface, other threads may flush it from then on */
+         if (!(hdc = NtGdiCreateCompatibleDC( 0 ))) goto done;
+         if (dirty) intersect_rect( &rect, &rect, dirty );
++        empty = IsRectEmpty( &rect );
+         src_rect = rect;
+         if (pts_src) OffsetRect( &src_rect, pts_src->x, pts_src->y );
+         /* Nothing has changed yet. Without a source the window keeps its picture, its place and its size. */
+         if (!NtGdiTransformPoints( hdc_src, (POINT *)&src_rect, (POINT *)&src_rect, 2, NtGdiDPtoLP )) goto failed;
+ 
+         /* Drawing from the DC of a window may take the user lock, and the lock of that window's surface.
+-         * That must not happen with the surface locked. */
+-        if (NtUserWindowFromDC( hdc_src ) && !IsRectEmpty( &rect ) &&
++         * That must not happen with the surface locked, also not if there is nothing to draw. */
++        if (!empty && NtUserWindowFromDC( hdc_src ) &&
+             !(hdc_src = hdc_copy = copy_dc_rect( hdc_src, &src_rect, rect.right - rect.left, rect.bottom - rect.top )))
+             goto failed;
+ 
+         window_surface_lock( surface );
+-        if (!NtGdiSelectBitmap( hdc, surface->color_bitmap ))
++        if (empty) ret = TRUE;
++        else
+         {
+-            window_surface_unlock( surface );
+-            if (hdc_copy) NtGdiDeleteObjectApp( hdc_copy );
+-            goto failed;
++            if (!NtGdiSelectBitmap( hdc, surface->color_bitmap ))
++            {
++                window_surface_unlock( surface );
++                if (hdc_copy) NtGdiDeleteObjectApp( hdc_copy );
++                goto failed;
++            }
++            NtGdiPatBlt( hdc, rect.left, rect.top, rect.right - rect.left, rect.bottom - rect.top, BLACKNESS );
++
++            ret = NtGdiAlphaBlend( hdc, rect.left, rect.top, rect.right - rect.left, rect.bottom - rect.top,
++                                   hdc_src, src_rect.left, src_rect.top, src_rect.right - src_rect.left, src_rect.bottom - src_rect.top,
++                                   *(DWORD *)&src_blend, 0 );
++            if (ret) add_bounds_rect( &surface->bounds, &rect );
+         }
+-        NtGdiPatBlt( hdc, rect.left, rect.top, rect.right - rect.left, rect.bottom - rect.top, BLACKNESS );
+-
+-        ret = NtGdiAlphaBlend( hdc, rect.left, rect.top, rect.right - rect.left, rect.bottom - rect.top,
+-                               hdc_src, src_rect.left, src_rect.top, src_rect.right - src_rect.left, src_rect.bottom - src_rect.top,
+-                               *(DWORD *)&src_blend, 0 );
+-        if (ret) add_bounds_rect( &surface->bounds, &rect );
+ 
+         NtGdiDeleteObjectApp( hdc );
+ 

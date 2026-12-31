@@ -22,7 +22,11 @@ Needs `gh` signed in to GitHub, the [Inventor project](https://github.com/Harvi6
 
 ## To be written down once
 
-Card, version of its driver, compositor and its version, scale of each monitor, one or two graphics cards, graphics driver of Inventor (DirectX 11 or 12), build.
+Scale of each monitor, one or two graphics cards, graphics driver of Inventor (DirectX 11 or 12). The script prints the build, the desktop, the card and its driver: `runtime=` has to be the same number for everybody with step16. If vulkaninfo isn't installed, write the card and the driver down.
+
+If both the card and the compositor are other ones than AMD and KDE, one more run with only one of them different helps a lot, NVIDIA with KDE or AMD with Hyprland. Otherwise nobody can say which of the two makes a difference.
+
+step17 exists too. It has one more correction and **isn't** for this comparison.
 
 ## What to look at
 
@@ -35,7 +39,9 @@ Card, version of its driver, compositor and its version, scale of each monitor, 
 | 5 | save, close, open again, end, start again | |
 | 6 | with DirectX 12: GPU ray tracing on, wait, off | |
 | 7 | AutoCAD, if there is one: menus of the status bar, DIM, Delete, Start and a drawing | menus in the middle, a stutter |
-| 8 | a scale of 1.25 or 1.5, and a second monitor with another one | sizes, blurred, places |
+| 8 | hide the window and show it, end the program | it comes back, the program ends |
+| 9 | after the first document has loaded, don't click | the mouse can be seen |
+| 10 | a scale of 1.25 or 1.5, and a second monitor with another one | sizes, blurred, places |
 
 ## What to send
 
