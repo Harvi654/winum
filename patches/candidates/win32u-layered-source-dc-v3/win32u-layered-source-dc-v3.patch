@@ -1,0 +1,183 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] win32u: Don't draw from the DC of a window with a layered surface locked.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted upstream.
+After win32u-layered-first-picture-v2 and win32u-narrow-shape. Wine 11.23 draws with the surface locked too, read, not run.
+
+UpdateLayeredWindow() locked the surface of the layered window and drew the picture to it. If the source is the DC of a window,
+drawing from it can take the user lock and the lock of that window's surface. A thread that has the user lock and flushes the layered
+window waited for the first one, and the program hung.
+
+Copy the part that is needed to a bitmap first, if the source is the DC of a window. A memory DC, the usual source, is used as before.
+If there is nothing to draw, because prcDirty lies outside of the window, don't touch the source with the surface locked at all. The call
+succeeds then, as on Windows 10 and 11, where the picture stays as it is.
+
+The surface was also let go between the drawing, the new attributes and the moment when the dirty part is put aside. Another
+thread could flush the new picture with the old size and shape then. Do these three with the surface locked once.
+
+v2, 2026-12-30, R116: look at the source before anything is changed. With a source that can't be used the call failed, but the window
+got the new place and size and a transparent picture. Now it stays as it is.
+v3, 2026-12-31, R124: win32u-layered-empty-part is a part of it, for a part that is empty. The code is the same as with the two patches.
+
+---
+--- a/dlls/win32u/dce.c
++++ b/dlls/win32u/dce.c
+@@ -649,13 +649,13 @@
+     window_surface_unlock( surface );
+ }
+ 
+-void window_surface_set_layered( struct window_surface *surface, COLORREF color_key, UINT alpha_bits, UINT alpha_mask )
++/* the caller has locked the surface */
++void window_surface_set_layered_locked( struct window_surface *surface, COLORREF color_key, UINT alpha_bits, UINT alpha_mask )
+ {
+     char color_buf[FIELD_OFFSET( BITMAPINFO, bmiColors[256] )];
+     BITMAPINFO *color_info = (BITMAPINFO *)color_buf;
+     void *color_bits;
+ 
+-    window_surface_lock( surface );
+     if ((color_bits = window_surface_get_color( surface, color_info )))
+     {
+         color_key = get_color_key( color_info, color_key );
+@@ -675,6 +675,12 @@
+             surface->bounds = surface->rect;
+         }
+     }
++}
++
++void window_surface_set_layered( struct window_surface *surface, COLORREF color_key, UINT alpha_bits, UINT alpha_mask )
++{
++    window_surface_lock( surface );
++    window_surface_set_layered_locked( surface, color_key, alpha_bits, alpha_mask );
+     window_surface_unlock( surface );
+ }
+ 
+--- a/dlls/win32u/win32u_private.h
++++ b/dlls/win32u/win32u_private.h
+@@ -61,6 +61,7 @@
+ extern void window_surface_flush( struct window_surface *surface );
+ extern void window_surface_set_clip( struct window_surface *surface, HRGN clip_region );
+ extern void window_surface_set_layered( struct window_surface *surface, COLORREF color_key, UINT alpha_bits, UINT alpha_mask );
++extern void window_surface_set_layered_locked( struct window_surface *surface, COLORREF color_key, UINT alpha_bits, UINT alpha_mask );
+ 
+ /* defwnd.c */
+ extern BOOL adjust_window_rect( RECT *rect, DWORD style, BOOL menu, DWORD ex_style, UINT dpi );
+--- a/dlls/win32u/window.c
++++ b/dlls/win32u/window.c
+@@ -2833,6 +2833,30 @@
+     return ret;
+ }
+ 
++/* Copy a part of a DC to a bitmap. The DC is that of the bitmap then, and the rectangle the one in it. */
++static HDC copy_dc_rect( HDC hdc_src, RECT *rect, int width, int height )
++{
++    BLENDFUNCTION blend = { AC_SRC_OVER, 0, 255, 0 };
++    HBITMAP bitmap;
++    HDC hdc;
++
++    if (!(hdc = NtGdiCreateCompatibleDC( 0 ))) return 0;
++    if ((bitmap = NtGdiCreateBitmap( width, height, 1, 32, NULL )))
++    {
++        if (NtGdiSelectBitmap( hdc, bitmap ) &&
++            NtGdiAlphaBlend( hdc, 0, 0, width, height, hdc_src, rect->left, rect->top, rect->right - rect->left,
++                             rect->bottom - rect->top, *(DWORD *)&blend, 0 ))
++        {
++            NtGdiDeleteObjectApp( bitmap ); /* when the DC is */
++            SetRect( rect, 0, 0, width, height );
++            return hdc;
++        }
++        NtGdiDeleteObjectApp( bitmap );
++    }
++    NtGdiDeleteObjectApp( hdc );
++    return 0;
++}
++
+ /*****************************************************************************
+  *           UpdateLayeredWindow (win32u.@)
+  */
+@@ -2905,43 +2929,55 @@
+     {
+         BLENDFUNCTION src_blend = { AC_SRC_OVER, 0, 255, 0 };
+         RECT rect = new_rects.window, src_rect, bounds;
+-        HDC hdc = NULL;
++        HDC hdc = NULL, hdc_copy = 0;
++        BOOL empty;
+ 
+         OffsetRect( &rect, -rect.left, -rect.top );
+         intersect_rect( &rect, &rect, &surface_rect );
+ 
+         /* draw before the window gets the surface, other threads may flush it from then on */
+-        if (!(hdc = NtGdiCreateCompatibleDC( 0 )))
+-        {
+-            apply_window_pos( hwnd, 0, swp_flags, surface, &new_rects, NULL );
+-            goto done;
+-        }
+-        window_surface_lock( surface );
+-        NtGdiSelectBitmap( hdc, surface->color_bitmap );
+-
++        if (!(hdc = NtGdiCreateCompatibleDC( 0 ))) goto done;
+         if (dirty) intersect_rect( &rect, &rect, dirty );
+-        NtGdiPatBlt( hdc, rect.left, rect.top, rect.right - rect.left, rect.bottom - rect.top, BLACKNESS );
+-
++        empty = IsRectEmpty( &rect );
+         src_rect = rect;
+         if (pts_src) OffsetRect( &src_rect, pts_src->x, pts_src->y );
+-        NtGdiTransformPoints( hdc_src, (POINT *)&src_rect, (POINT *)&src_rect, 2, NtGdiDPtoLP );
++        /* Nothing has changed yet. Without a source the window keeps its picture, its place and its size. */
++        if (!NtGdiTransformPoints( hdc_src, (POINT *)&src_rect, (POINT *)&src_rect, 2, NtGdiDPtoLP )) goto failed;
++
++        /* Drawing from the DC of a window may take the user lock, and the lock of that window's surface.
++         * That must not happen with the surface locked, also not if there is nothing to draw. */
++        if (!empty && NtUserWindowFromDC( hdc_src ) &&
++            !(hdc_src = hdc_copy = copy_dc_rect( hdc_src, &src_rect, rect.right - rect.left, rect.bottom - rect.top )))
++            goto failed;
+ 
+-        ret = NtGdiAlphaBlend( hdc, rect.left, rect.top, rect.right - rect.left, rect.bottom - rect.top,
+-                               hdc_src, src_rect.left, src_rect.top, src_rect.right - src_rect.left, src_rect.bottom - src_rect.top,
+-                               *(DWORD *)&src_blend, 0 );
+-        if (ret) add_bounds_rect( &surface->bounds, &rect );
++        window_surface_lock( surface );
++        if (empty) ret = TRUE;
++        else
++        {
++            if (!NtGdiSelectBitmap( hdc, surface->color_bitmap ))
++            {
++                window_surface_unlock( surface );
++                if (hdc_copy) NtGdiDeleteObjectApp( hdc_copy );
++                goto failed;
++            }
++            NtGdiPatBlt( hdc, rect.left, rect.top, rect.right - rect.left, rect.bottom - rect.top, BLACKNESS );
++
++            ret = NtGdiAlphaBlend( hdc, rect.left, rect.top, rect.right - rect.left, rect.bottom - rect.top,
++                                   hdc_src, src_rect.left, src_rect.top, src_rect.right - src_rect.left, src_rect.bottom - src_rect.top,
++                                   *(DWORD *)&src_blend, 0 );
++            if (ret) add_bounds_rect( &surface->bounds, &rect );
++        }
+ 
+         NtGdiDeleteObjectApp( hdc );
+-        window_surface_unlock( surface );
+ 
+         if (!(flags & ULW_COLORKEY)) key = CLR_INVALID;
+-        window_surface_set_layered( surface, key, -1, 0xff000000 );
++        window_surface_set_layered_locked( surface, key, -1, 0xff000000 );
+ 
+         /* hold the flush back until the driver knows the new size, it would also come with the user lock held */
+-        window_surface_lock( surface );
+         bounds = surface->bounds;
+         reset_bounds( &surface->bounds );
+         window_surface_unlock( surface );
++        if (hdc_copy) NtGdiDeleteObjectApp( hdc_copy );
+ 
+         apply_window_pos( hwnd, 0, swp_flags, surface, &new_rects, NULL );
+ 
+@@ -2951,6 +2987,11 @@
+ 
+         user_driver->pUpdateLayeredWindow( hwnd, source_alpha, flags );
+         window_surface_flush( surface );
++        goto done;
++
++failed:
++        WARN( "window %p, no source or no bitmap to draw to\n", hwnd );
++        NtGdiDeleteObjectApp( hdc );
+     }
+ 
+ done:

@@ -1,5 +1,7 @@
 # A menu over a window that was never drawn
 
+**In the consolidated build this is a part of [winewayland-hidden-owner-v3](../winewayland-hidden-owner-v3/README.md)**, with the same code.
+
 Status: **trial**, waits for review and for L4. Not in patches/series, in step21. Applies after [winewayland-hidden-owner-v2](../winewayland-hidden-owner-v2/README.md). Answers R125 of the [review of step16](../../../docs/compatibility/review-step16.md).
 
 In plain words: some menus don't say on which window they lie, so the driver looks for the one below them. If a window of which nothing can be seen was in between, it stopped there, and the menu wasn't shown at all.

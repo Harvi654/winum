@@ -33,7 +33,8 @@ acquire of a free mutex never waited and does not change.
 | L2 | win32u d3dkmt test, container: 0 failures, both architectures. Neighbouring suites open |
 | L3 | reuse.c, nested.sh (wineserver with AddressSanitizer) and registered.c: no wrong event, no error, nobody overtaken. key.c, close.c, handle.c, measure.c, handoff.c and timeout.c print the same as with v3 and Windows. K1-N4: see [review-v4.md](../../../docs/wine-repro/win32u-keyed-mutex-owner-exit/review-v4.md) |
 | L3 with ntsync | in a virtual machine with Linux 6.17: reuse.c shows no wrong event, both architectures. The new part of the Wine test fails with v3 and passes with v4, x86_64 |
-| L4, L5 | open |
+| L4 | as a part of step24: Inventor 2027 (DirectX 12) and AutoCAD 2027, KDE, AMD, 2026-12-31, both right (the maintainer). The case of this patch wasn't tried on purpose |
+| L5 | open |
 
 ## For the reviewer
 

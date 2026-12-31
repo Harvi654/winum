@@ -1,5 +1,7 @@
 # A window whose owner is never shown, version 2
 
+**In the consolidated build this is a part of [winewayland-hidden-owner-v3](../winewayland-hidden-owner-v3/README.md)**, with the same code.
+
 Status: **trial**, waits for review and for L4. Not in patches/series. In step16. Replaces [winewayland-hidden-owner](../winewayland-hidden-owner/README.md), answers R118, R119 and R120. See the [review of step15](../../../docs/compatibility/review-step15.md).
 
 In plain words: AutoCAD's small menu windows are at their place, as before. Now the program isn't asked anything while Wine looks for the place, and windows with a title aren't touched.

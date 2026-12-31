@@ -1,5 +1,7 @@
 # Nothing to draw into a layered window
 
+**In the consolidated build this is a part of [win32u-layered-source-dc-v3](../win32u-layered-source-dc-v3/README.md)**, with the same code.
+
 Status: **trial**, waits for review and for L4. Not in patches/series, not in step16, in step17. On top of [win32u-layered-source-dc-v2](../win32u-layered-source-dc-v2/README.md). Answers R124 of the [review of step16](../../../docs/compatibility/review-step16.md).
 
 In plain words: a program can say which part of a window it wants to draw. If that part lies outside of the window, there is nothing to do. Wine still looked at the source, at a moment when it must not, and the program could hang.

@@ -1,6 +1,6 @@
 # No old config after a newer one
 
-Status: **trial**, waits for review and for L4. Not in patches/series. In step9.
+Status: **trial**, waits for review. Not in patches/series. In step9.
 
 In plain words: the desktop tells a window its size with numbered messages, and the window confirms them. Wine could confirm number 14 and then number 13. That is forbidden, and a strict desktop closes the whole program for it.
 
@@ -27,7 +27,7 @@ A config that is older than the acknowledged one is dropped.
 | L0 | the changed DLL builds here. The whole build is step9 |
 | L2 | together with win32u-layered-first-picture, see [there](../win32u-layered-first-picture/README.md#validation) |
 | L3 | layered-white.exe in Weston: before the end after 3 to 5 pictures in all runs, with this 800 rounds passed |
-| L4 | not yet |
+| L4 | as a part of step24: Inventor 2027 (DirectX 12) and AutoCAD 2027, KDE, AMD, 2026-12-31, both right (the maintainer). The case of this patch wasn't tried on purpose |
 
 <!-- winum-test: l3-only: the Wayland driver has no counterpart on Windows -->
 

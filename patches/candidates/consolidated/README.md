@@ -1,0 +1,21 @@
+# The consolidated build on Wine 11.23
+
+One series for AutoCAD and Inventor, for the review of the whole. Nothing of it is approved for patches/series.
+
+[series](series) is the list: 89 released patches (one of 90 is left out), 11 of pull request 14 by krokosik as he wrote them, and the candidates. The [guide](../../../docs/compatibility/README.md) leads to everything else.
+
+    bash docs/compatibility/consolidated.sh ~/winum-consolidated
+
+writes a winum tree with this series, for the workflow and for Nix. Until step24 the list was a chain of conditions in a workflow, that stays as it is, so the older builds can be made again.
+
+## What has changed since step24
+
+The first commit changes **no code**: two patches went into those that they correct, and the presenter patch names the author of its idea. 160 patches became 158. The 202 files that the patches touch were compared after both series: identical.
+
+| Before | Now |
+| --- | --- |
+| win32u-layered-source-dc-v2, win32u-layered-empty-part | [win32u-layered-source-dc-v3](../win32u-layered-source-dc-v3/README.md) |
+| winewayland-hidden-owner-v2, winewayland-undrawn-below | [winewayland-hidden-owner-v3](../winewayland-hidden-owner-v3/README.md) |
+| win32u-presenter-on-pr14 | [win32u-swapchain-presenter-v2](../win32u-swapchain-presenter-v2/README.md) |
+
+The older versions stay in their directories, because step1 to step24 are made from them. They go to docs/archive/ when the series is in patches/series.

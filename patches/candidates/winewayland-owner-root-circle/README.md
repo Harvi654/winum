@@ -1,6 +1,6 @@
 # A window that is owned by its own child
 
-Status: **trial**, waits for review and for L4. Not in patches/series. In step16, new. Found with Wine's own test of user32, not in the review. See the [review of step15](../../../docs/compatibility/review-step15.md).
+Status: **trial**, waits for review. Not in patches/series. In step16, new. Found with Wine's own test of user32, not in the review. See the [review of step15](../../../docs/compatibility/review-step15.md).
 
 In plain words: a program can make a circle of windows that own each other, and Wine looked for the end of it forever: the program hung with one processor busy.
 
@@ -21,7 +21,7 @@ One function goes to the next owner. It remembers one window and moves on to a l
 | L0 | the whole series of step16 applies to Wine 11.23 with --fuzz=0, the changed DLLs build here. The build is step16 |
 | L2 | `user32_test win`: see the [review](../../../docs/compatibility/review-step15.md) |
 | L3 | child-owner, 5 cases: all end. Before, case 1 hangs. KWin 5.27.11, x86_64 |
-| L4 | not run |
+| L4 | as a part of step24: Inventor 2027 (DirectX 12) and AutoCAD 2027, KDE, AMD, 2026-12-31, both right (the maintainer). The case of this patch wasn't tried on purpose |
 
 <!-- winum-test: l3-only: the Wayland driver has no counterpart on Windows -->
 

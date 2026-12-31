@@ -1,0 +1,79 @@
+# The consolidated build on Wine 11.23, see README.md. One line for each patch, in the order in which they are applied:
+#   without NAME              a released patch that is left out
+#   released                  all others of patches/series
+#   pr14 NAME SHA256          of pull request 14 by krokosik, as it is there
+#   candidate DIRECTORY/FILE  of patches/candidates
+
+# Pull request 14 changes the same functions, and winewayland-client-surface-order has the order of this one.
+without winewayland-client-subsurface-zorder.patch
+released
+
+pr14 winewayland-gl-other-process 0b699fc19e911cafdd4539258acb6d686fbc9f7fa739fcce56aa7e860b3c25de
+pr14 winewayland-hide-obscured-client 278772c81735515b93085a2be2c17957a40fc593ba573d93c5c0b9ae8dc2ba5c
+pr14 winewayland-current-client-surface 9c9813642ebc681ef3be0cfb6014808b28309b74c60fbc7861e935def63df137
+pr14 winewayland-unmanaged-owned-popup-v2 259ee69db45399cc9ad1fee54384e2adb44dd13b1d22337d043d7003702eee23
+pr14 winewayland-scale-event-deadlock e1685123c23c47c9926f6b8aff77b5241dc8c06533decc4882716a82b2ff909a
+pr14 winewayland-keep-compositor-fullscreen 1ec3e935181204a7b80fd07496f639a3de9f57513563fa3f8d89309ab61888a6
+pr14 winewayland-captioned-not-fullscreen d889eb3a9c71a30d76ff1c7aea25f88267ac58628ffbfa68e73fa1d326f37c7c
+pr14 win32u-ulw-keep-layered-surface acc25dc858848611a787a3af8d8ad35a7572440c3281b75a747fd7f9776a50f0
+pr14 winewayland-maximized-work-area 5e7cd16be0bd3bbac239fdb02ff39a91bf418a46ab4c06ce4517b61e815599d0
+pr14 win32u-remote-swapchain-finish f8f74f8b73078afbc84b5a5aabb9232e739fbfb96298b02992d333476dd1754b
+pr14 winewayland-initial-toplevel-scale 0168c60b5251149a6cdcb099953f4db21a1d98a4650472b817de0d93a73cbe98
+candidate win32u-rgb10-framebuffer/win32u-rgb10-framebuffer.patch
+candidate win32u-swapchain-presenter-v2/win32u-swapchain-presenter-v2.patch
+candidate server-keyed-mutex-handle-owner-v4/server-keyed-mutex-handle-owner.patch
+candidate server-keyed-mutex-64bit-key/server-keyed-mutex-64bit-key.patch
+candidate server-d3dkmt-fence-waiters/server-d3dkmt-fence-waiters.patch
+candidate win32u-swapchain-host-exit-v5/win32u-swapchain-host-exit.patch
+candidate pr14-with-core/win32u-swapchain-orphans-v6-on-pr14.patch
+candidate win32u-remote-gl-hidden-swap/win32u-remote-gl-hidden-swap.patch
+candidate win32u-swapchain-post-failure-v2/win32u-swapchain-post-failure.patch
+candidate win32u-egl-required-driver/win32u-egl-required-driver.patch
+candidate win32u-swapchain-acquire-context/win32u-swapchain-acquire-context.patch
+candidate win32u-gl-resize-keeps-frame-v2/win32u-gl-resize-keeps-frame.patch
+candidate winewayland-nearest-visible-owner-v3/winewayland-nearest-visible-owner.patch
+candidate win32u-gl-foreign-window-v3/win32u-gl-foreign-window.patch
+candidate win32u-swapchain-own-images-v2/win32u-swapchain-own-images.patch
+candidate win32u-d3dkmt-failed-create/win32u-d3dkmt-failed-create.patch
+candidate winewayland-window-shape-input-v2/winewayland-window-shape-input.patch
+candidate winewayland-client-surface-order/winewayland-client-surface-order.patch
+candidate winewayland-gl-hidden-swap/winewayland-gl-hidden-swap.patch
+candidate win32u-palette-broadcast/win32u-palette-broadcast.patch
+candidate winewayland-delete-translation/winewayland-delete-translation.patch
+candidate imm32-direct-delete/imm32-direct-delete.patch
+candidate gdi32-empty-fallback/gdi32-empty-fallback.patch
+candidate comctl32-edit-forced-wrap/comctl32-edit-forced-wrap.patch
+candidate comctl32-edit-rect/comctl32-edit-rect.patch
+candidate explorer-taskbar-not-hidden/explorer-taskbar-not-hidden.patch
+candidate uxtheme-composition-active/uxtheme-composition-active.patch
+candidate winewayland-crop-moves-clients/winewayland-crop-moves-clients.patch
+candidate win32u-padded-border-v2/win32u-padded-border-v2.patch
+candidate winewayland-window-on-screen-v2/winewayland-window-on-screen.patch
+candidate winewayland-client-clip-v2/winewayland-client-clip.patch
+candidate winewayland-release-after-drag-v2/winewayland-release-after-drag.patch
+candidate winewayland-dialog-parent-v2/winewayland-dialog-parent.patch
+candidate winewayland-window-info/winewayland-window-info.patch
+candidate winewayland-cursor-clip/winewayland-cursor-clip.patch
+candidate win32u-layered-first-picture-v2/win32u-layered-first-picture.patch
+candidate winewayland-buffer-edge/winewayland-buffer-edge.patch
+candidate winewayland-ack-order/winewayland-ack-order.patch
+candidate winewayland-cursor-lock/winewayland-cursor-lock.patch
+candidate win32u-narrow-shape/win32u-narrow-shape.patch
+candidate winewayland-ime-lock-order/winewayland-ime-lock-order.patch
+candidate winewayland-relative-motion-surface/winewayland-relative-motion-surface.patch
+candidate winewayland-cursor-request-order-v2/winewayland-cursor-request-order-v2.patch
+candidate winewayland-held-buttons-v2/winewayland-held-buttons-v2.patch
+candidate winewayland-long-owner-chain/winewayland-long-owner-chain.patch
+candidate win32u-layered-source-dc-v3/win32u-layered-source-dc-v3.patch
+candidate win32u-failed-present-v2/win32u-failed-present-v2.patch
+candidate winewayland-hidden-owner-v3/winewayland-hidden-owner-v3.patch
+candidate winewayland-drag-outside/winewayland-drag-outside.patch
+candidate winewayland-owner-root-circle/winewayland-owner-root-circle.patch
+candidate win32u-layered-copy-dc/win32u-layered-copy-dc.patch
+candidate win32u-surface-list-order/win32u-surface-list-order.patch
+candidate win32u-swapchain-no-format/win32u-swapchain-no-format.patch
+candidate opengl32-window-format-10-bit/opengl32-window-format-10-bit.patch
+candidate win32u-deep-formats-last-v2/win32u-deep-formats-last-v2.patch
+candidate winewayland-destroyed-cursor/winewayland-destroyed-cursor.patch
+candidate win32u-foreign-cursor-names-v3/win32u-foreign-cursor-names-v3.patch
+candidate winewayland-lost-release-v4/winewayland-lost-release-v4.patch

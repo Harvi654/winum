@@ -1,5 +1,7 @@
 # The picture of a layered window from the DC of a window, version 2
 
+**In the consolidated build this is a part of [win32u-layered-source-dc-v3](../win32u-layered-source-dc-v3/README.md)**, with the same code.
+
 Status: **trial**, waits for review and for L4. Not in patches/series. In step16. Replaces [win32u-layered-source-dc](../win32u-layered-source-dc/README.md), answers R116. See the [review of step15](../../../docs/compatibility/review-step15.md).
 
 In plain words: if a program gives a picture that can't be used, the window keeps the old one. Before, it was moved and became invisible.

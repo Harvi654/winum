@@ -1,6 +1,6 @@
 # The edge of a window isn't mixed with white
 
-Status: **trial**, waits for review and for L4 in AutoCAD. Not in patches/series. In step9.
+Status: **trial**, waits for review. Not in patches/series. In step9.
 
 In plain words: Wine's pictures are a bit larger than the window, the rest is white and cut off. When the desktop enlarges or shrinks the window, it smooths the edge and a little of the white gets in. That is a white line. Now the rest has the color of the edge.
 
@@ -24,7 +24,7 @@ Before a buffer is attached, repeat the last row and the last column once outsid
 | L0 | the changed DLL builds here. The whole build is step9 |
 | L2 | together with win32u-layered-first-picture, see [there](../win32u-layered-first-picture/README.md#validation) |
 | L3 | [layered-white.exe](../../../docs/wine-repro/winewayland-layered-white/README.md): the row below the window was white in every picture of step8, with this in none of the layered window |
-| L4 | Inventor 2027 on step10, 2026-12-29, DirectX 12, KDE, AMD: **the lines are gone**. So the white row was their cause. AutoCAD not yet |
+| L4 | Inventor 2027 on step10, 2026-12-29, DirectX 12, KDE, AMD: **the lines are gone**. So the white row was their cause. AutoCAD 2027 on step24, 2026-12-31: right |
 
 <!-- winum-test: l3-only: the Wayland driver has no counterpart on Windows -->
 

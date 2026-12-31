@@ -18,7 +18,8 @@ program is known to have failed because of it.
 | L1 | values measured. The Wine test (test_keyed_mutex_key) passed on Windows 10 and 11, both architectures |
 | L2 | win32u d3dkmt test: 0 failures, both architectures, container |
 | L3 | key.c prints exactly the Windows output |
-| L4, L5 | open |
+| L4 | as a part of step24: Inventor 2027 (DirectX 12) and AutoCAD 2027, KDE, AMD, 2026-12-31, both right (the maintainer). The case of this patch wasn't tried on purpose |
+| L5 | open |
 
 d3dkmt_sync_wait also has a 32-bit fence_value. That is not measured and not
 changed here.

@@ -1,6 +1,6 @@
 # The mouse isn't held tighter than on Windows
 
-Status: **trial**, waits for review and for L4. Not in patches/series. In step8. After winewayland-window-info, needs [winewayland-window-shape-input-v2](../winewayland-window-shape-input-v2/README.md).
+Status: **trial**, waits for review. Not in patches/series. In step8. After winewayland-window-info, needs [winewayland-window-shape-input-v2](../winewayland-window-shape-input-v2/README.md).
 
 In plain words: a program can tell Windows to keep the mouse in a rectangle of the screen. A Wayland compositor can keep it only in one window, and there only where that window takes the mouse. Wine asked for that also when the window was smaller
 than the rectangle or had holes. Then the mouse was locked up in the window, or in the few parts of it that are drawn. Now Wine asks only if the window fills the whole rectangle.
@@ -36,7 +36,7 @@ A window with a hole anywhere in the rectangle loses the confinement, too.
 | L1 | the driver has no counterpart on Windows. What the program expects, that the mouse gets everywhere in the rectangle, was measured there with [cursor-clip.exe](../../../docs/wine-repro/winewayland-cursor-clip/README.md): **24 of 24 on Windows 10 and 11**, x86_64 and i686, 2026-12-28 |
 | L2 | on-screen 8 of 8, dialog-owner 13 of 13, edge-drag 8 of 8 (two ways), drag-release 4 of 4, as step6 and step7 |
 | L3 | [cursor-clip.exe](../../../docs/wine-repro/winewayland-cursor-clip/README.md) in KWin 5.27: step7 18 of 24, **with this 24 of 24**, x86_64 and i686. clip-stress.exe without a hang |
-| L4 | not yet |
+| L4 | as a part of step24: Inventor 2027 (DirectX 12) and AutoCAD 2027, KDE, AMD, 2026-12-31, both right (the maintainer). The case of this patch wasn't tried on purpose |
 
 <!-- winum-test: l3-only: the Wayland driver has no counterpart on Windows -->
 

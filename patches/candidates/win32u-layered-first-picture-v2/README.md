@@ -30,7 +30,7 @@ The third point came from two mistakes. The first draft showed the picture of th
 | L1 | what Windows shows was measured with [layered-part.exe](../../../docs/wine-repro/winewayland-layered-white/README.md) on Windows 10 and 11, x86_64 and i686, 2026-12-28: transparent where nothing was drawn, as with the patch. A test in Wine's test suite is **not written yet** |
 | L2 | on-screen 8 of 8, dialog-owner 13 of 13 (both x86_64 and i686), edge-drag 8 of 8 (two ways), drag-release 4 of 4, cursor-clip 24 of 24, dialog-owner stress without an error. The tests of user32 were not run |
 | L3 | [layered-white.exe](../../../docs/wine-repro/winewayland-layered-white/README.md): step8 sends 9 white pictures in 100 rounds, or 183 when the window grows, with this none of 1871 has a wrong pixel. layered-steps.exe: 14 of 15 pictures as before, one was white. [menu-stress.exe](../../../docs/wine-repro/winewayland-cursor-lock/README.md): v1 hangs, v2 doesn't, also without winewayland-cursor-lock |
-| L4 | Inventor 2027 on step10, 2026-12-29, DirectX 12, KDE, AMD: usable for longer work. **A white window still flashes now and then.** AutoCAD not yet |
+| L4 | Inventor 2027 on step10, 2026-12-29, DirectX 12, KDE, AMD: usable for longer work. **A white window still flashes now and then.** AutoCAD 2027 on step24, 2026-12-31: right |
 
 ## Open
 

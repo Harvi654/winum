@@ -1,6 +1,6 @@
 # The text input and a window don't wait for each other
 
-Status: **trial**, waits for review and for L4. Not in patches/series. In step12. Answers R93 of the [review of step10](../../../docs/compatibility/review-step10.md).
+Status: **trial**, waits for review. Not in patches/series. In step12. Answers R93 of the [review of step10](../../../docs/compatibility/review-step10.md).
 
 In plain words: one thread moved the text cursor, another one changed a window. Each held a lock that the other needed, and the program stood still.
 
@@ -21,7 +21,7 @@ The focus is looked at, the text input is let go, the rectangle is calculated wi
 | L0 | the whole series of step12 applies to Wine 11.23 with --fuzz=0, the changed DLL builds here. The build is step12 |
 | L2 | with the other corrections of step12, KWin and Weston in Xvfb: see [the review](../../../docs/compatibility/review-step10.md#nothing-else-broke). The tests of Wine weren't run |
 | L3 | [lock-stress](../../../docs/wine-repro/winewayland-lock-stress/README.md) `ime`: step10 hangs after 186 to 2326 rounds, corrected 101679 rounds and no hang. A focus that changes in between is only read |
-| L4 | not run |
+| L4 | as a part of step24: Inventor 2027 (DirectX 12) and AutoCAD 2027, KDE, AMD, 2026-12-31, both right (the maintainer). The case of this patch wasn't tried on purpose |
 
 <!-- winum-test: l3-only: the Wayland driver has no counterpart on Windows -->
 
