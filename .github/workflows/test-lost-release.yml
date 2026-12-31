@@ -15,7 +15,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        compositor: [kwin, weston, labwc, sway]
+        # Weston 16 of Arch has no backend for X11.
+        compositor: [kwin, labwc, sway]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     container:
@@ -30,6 +31,10 @@ jobs:
           pacman-key --init
           pacman -Syu --noconfirm --needed git python python-pillow python-numpy imagemagick github-cli unzip xz mingw-w64-gcc xorg-server-xvfb xorg-xwininfo xdotool dbus \
             gnutls fontconfig freetype2 ttf-dejavu libx11 libxext libxkbcommon wayland mesa libglvnd vulkan-icd-loader vulkan-swrast "${{ matrix.compositor }}"
+          # They have the right to raise their priority, and a container refuses to start such a program. They work without it.
+          for program in kwin_wayland labwc sway; do
+            if [ -x /usr/bin/$program ]; then setcap -r /usr/bin/$program || true; fi
+          done
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Measure
         run: |
