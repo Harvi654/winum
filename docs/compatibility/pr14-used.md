@@ -41,4 +41,4 @@ Counted with git blame after all 160 patches, without empty lines and lines with
 
 ## Authorship
 
-His patches are added to patches/series by a commit of their own with him as the author, when they are ready for it. The presenter thread names the pull request now. **Its final version has to credit him by his handle,** that is part of the consolidation.
+His patches are added to patches/series by a commit of their own with him as the author, when they are ready for it. The presenter thread is ours, its idea is his: [win32u-swapchain-presenter-v2](../../patches/candidates/win32u-swapchain-presenter-v2/README.md) credits him by his handle since the consolidation.

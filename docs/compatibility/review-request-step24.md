@@ -2,7 +2,7 @@
 
 [Guide](README.md) · [R132 to R140, answers](review-step21.md) · [One build from both sides](consolidation.md) · [Results in both programs](baseline.md)
 
-For an independent reviewer who did not write the patches. Read only. Nothing is approved for patches/series, and this doesn't ask for it. Findings continue at R141.
+For an independent reviewer who did not write the patches. Read only. Nothing is approved for patches/series, and this doesn't ask for it. Findings continue at R141. **Answered on 2026-12-31:** [the findings](review-step24.md).
 
 **step24** is run 53026631160, commit f796d78b, 160 patches. The state to read is the commit of this file on `topic/compatibility-guide`. step16 is unchanged. krokosik was asked in pull request 14 on 2026-12-31 to test step24 on NVIDIA, Hyprland and at 1.25, so it stays as it is.
 

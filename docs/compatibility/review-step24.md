@@ -1,0 +1,48 @@
+# Review of step24, and step25
+
+[Guide](README.md) · [What was asked](review-request-step24.md) · [Review of step21](review-step21.md) · [One build from both sides](consolidation.md) · [The consolidated series](../../patches/candidates/consolidated/README.md)
+
+Answers to the independent review (Codex) of step24, 2026-12-31. Its decision: **the consolidation on 11.23 begins.** The stable release waits. Nothing is approved for patches/series. step16 and step24 stay as they are.
+
+## The findings
+
+| | Finding | Answer | State |
+| --- | --- | --- | --- |
+| **R141** | a late end of a resize takes the mark of the next press | **Measured, it was so:** a press of 1.5 s was over after 0.8 s, 3 of 3 in KWin and Weston. Each press has a mark of its own now | [winewayland-lost-release-v5](../../patches/candidates/winewayland-lost-release-v5/README.md) |
+| **R142** | enter before leave: the new window doesn't know that the button is held | **Found by a model** of the five compositors, not with real windows. The enter and the leave write first and look afterwards | the same patch, [sequences](../wine-repro/winewayland-release-lost/README.md) |
+| **R143, R144** | what if the server refuses the mark, or the release? | The same model: a button stayed down. Now the release is passed on as in vanilla, or the press is kept for the next one who can send it | the same patch |
+| **R145** | two buttons at once | **Measured:** the second button stays down until it goes up, in KWin, Weston and labwc. No change was needed | [drag-release two](../wine-repro/winewayland-drag-release/README.md) |
+| **R146** | "the same serial or the next one" isn't in the protocol | **Agreed.** It stays, and is called a heuristic, with the case where it is wrong | the page of the patch |
+| **R147** | the names of cursors can use up the room of the images | **Measured, it was so:** 237 of 243 images, now 243. Publishing again without names isn't enough, as earlier names have used the room already. The server counts them apart | [win32u-foreign-cursor-names-v4](../../patches/candidates/win32u-foreign-cursor-names-v4/README.md) |
+| **R148** | the largest cursor gets no names | **Measured, it was so** for 252x252. It has them now | the same patch. Its [test for Windows](../wine-repro/windows-l1-cursor-names3-2026-12-31/README.md) is built and **not run yet** |
+| **R149** | the state is asked for twice; minimized, hidden, another owner | **Measured,** 15 ways to change it: no further config, and no way got worse. The text says now that the cause in Inventor is an assumption | [winewayland-initial-state-v2](../../patches/candidates/winewayland-initial-state-v2/README.md), [state-changes](../wine-repro/winewayland-initial-state/README.md) |
+| **R127** | limits of 32 and 64 | **Measured, both are wrong at exactly that number.** With 64 hidden owners a dialog lost its window. With 32 popups in each other the next window wasn't seen | [winewayland-no-walk-limits](../../patches/candidates/winewayland-no-walk-limits/README.md), with the table that was asked for |
+| **R129** | results of GDI calls | **Measured:** with one or two free handles a layered window loses its picture. The copy needs none now | [win32u-layered-copy-memory](../../patches/candidates/win32u-layered-copy-memory/README.md) |
+
+## Found on the way
+
+- **A fault of step24:** in KWin without a panel, a program couldn't restore its maximized window. It worked in Wine 11.23, by an error there. 0 of 9, now 5 of 5: [winewayland-maximized-size-limits](../../patches/candidates/winewayland-maximized-size-limits/README.md). With a panel that takes room nothing was wrong, so neither program showed it.
+- **A maximized window that its program minimizes comes back,** as far as the program knows. KWin and labwc, **Wine 11.23 too.** It is [explained](../wine-repro/winewayland-initial-state/README.md#open) and has no patch.
+- KWin 5.27 inside of Xvfb doesn't show a layered window above one that fills the screen, with Wine 11.23 either. Whether a real desktop does the same isn't known **[?]**.
+
+## step25
+
+**step25** is the first build of the consolidated series: 162 patches, run 53054784266. Until its page says otherwise it is **not tested in a program.** What was tested is the same source, compared file by file, in a build made here.
+
+| Checked with that source, x86_64 if not said | |
+| --- | --- |
+| drag-release `other` KWin, Weston, labwc; `again` KWin; `two` Weston | 4 of 4 each, 3 of 3, 3 of 3 |
+| release-lost, KWin | 12 of 13, number 6 is wrong as in step24 |
+| dialog-owner Weston, on-screen, edge-drag and owner-circle KWin, i686 too | 13, 9, 8, 5: all |
+| splitter, cursor-clip 24 cases, all-stress, KWin | all right, ends with 0 |
+| layered-parts 54 cases, layered-steps 15 pictures | the same as without the last patch |
+| user32 win, three rounds | the same 15 failures. One round had 3 more, see [the patch](../../patches/candidates/win32u-layered-copy-memory/README.md) |
+| present-race, present-two and the tests of Wine for the other changed DLLs | **not run again** with this source |
+
+## Order
+
+1. L1 on Windows: the third cursor test.
+2. step25 in Inventor with DirectX 12 and 11, and in AutoCAD **with its graphics driver written down:** save, open, restart, longer work.
+3. L2 with and without the series. NVIDIA, Hyprland, 1.25 and 1.5.
+4. **Before it is called stable:** the flood of WM_WINE_UPDATEWINDOWSTATE.
+5. Apart: capture-lost, exit code 96 of AutoCAD, two seats. Then a review of the whole series, Wine 12.0, SOLIDWORKS.
