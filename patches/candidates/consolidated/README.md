@@ -18,4 +18,10 @@ The first commit changes **no code**: two patches went into those that they corr
 | winewayland-hidden-owner-v2, winewayland-undrawn-below | [winewayland-hidden-owner-v3](../winewayland-hidden-owner-v3/README.md) |
 | win32u-presenter-on-pr14 | [win32u-swapchain-presenter-v2](../win32u-swapchain-presenter-v2/README.md) |
 
+Then, one commit for each, after the [review of step24](../../../docs/compatibility/review-request-step24.md):
+
+| Patch | What is different |
+| --- | --- |
+| [winewayland-lost-release-v5](../winewayland-lost-release-v5/README.md) for v4 | each press of a button is known by itself, and a refusal of the server doesn't leave it down (R141 to R144) |
+
 The older versions stay in their directories, because step1 to step24 are made from them. They go to docs/archive/ when the series is in patches/series.

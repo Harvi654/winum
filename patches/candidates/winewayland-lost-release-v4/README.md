@@ -1,6 +1,6 @@
 # A button whose window was closed by the press, version 4
 
-Status: **trial**, waits for review. Not in patches/series, in step24. Applies after [winewayland-held-buttons-v2](../winewayland-held-buttons-v2/README.md). The problem is described with [version 1](../winewayland-lost-release/README.md): the desktop tells nobody that a button was released if the window where it was pressed is gone, and Inventor waited for it for 20 s.
+Status: **replaced by [version 5](../winewayland-lost-release-v5/README.md)** after its review, which has the faults that were found. In step24, stays as it is. Applies after [winewayland-held-buttons-v2](../winewayland-held-buttons-v2/README.md). The problem is described with [version 1](../winewayland-lost-release/README.md): the desktop tells nobody that a button was released if the window where it was pressed is gone, and Inventor waited for it for 20 s.
 
 In plain words: a button is let go for the programs when the mouse comes into the next window, but only if the window where it was pressed is really gone, or if something has happened in between. If both windows are there, the drag goes on.
 

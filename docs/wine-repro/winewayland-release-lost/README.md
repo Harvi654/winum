@@ -34,6 +34,31 @@ What the compositors send is different, see the table in version 4. sway and lab
 
 Version 2 was right in all but case 6 in KWin, Weston and labwc 0.7.1, because labwc tells of the release there. In labwc 0.20 it would never be released: the enter has the next serial, and no release follows.
 
+## Every order of the events
+
+[sequences.c](sequences.c) takes the `wayland_pointer.o` of the driver as it is built, and plays the compositor, the server and three processes around it. The events of one action reach the processes in any order, the end of a resize as late as it likes. A real compositor can't be made to do that, and not to let a request to the server fail. [sequences.sh](sequences.sh) builds and runs it, it takes half a minute and needs no display:
+
+    sequences.sh WINE-SOURCE WINE-BUILD DRIVER-SOURCE OUTPUT
+    OUTPUT/sequences kwin 1 7 -v         one order with everything that is sent
+
+Right is: one release for each press, not before the finger goes up, none held after a move into the next window, and a window where a drag arrives knows of it.
+
+**It shows what the driver does with these events, not what a compositor sends.** That was measured with the programs above. What is excused: the early release in labwc, and a drag over surfaces with another serial in between.
+
+2026-12-31, 100 000 orders for each, of 100 000 are wrong:
+
+| | version 4 (step24) | version 5 |
+| --- | --- | --- |
+| KWin | 38 780: a drag isn't known in the window it came to, a press ends with the resize before it | 0 |
+| KWin, a key in between | 17 136 | 0 |
+| KWin, serials over a border | 38 944 | 0 |
+| KWin, NtUserSetProp() fails one time in four | 18 752: the release was told, and the button stays down | 0 |
+| KWin, the button events fail one time in four | 23 245: pressed again without a release | 0 |
+| Weston, sway | 6 321 to 6 447, with failures 24 081 to 33 887 | 0 |
+| labwc, both | 3 331 to 3 358, with failures 24 125 to 34 913 | 0 |
+
+The numbers say how often the orders meet a fault, not how often a user does.
+
 ## The first results
 
 The first version of this test counted only in one process, so its "never two" wasn't shown for case 5. It is in the history of this file.
