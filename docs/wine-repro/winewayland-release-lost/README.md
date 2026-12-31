@@ -30,7 +30,7 @@ In case 6 the button is free as soon as the pointer comes into a window of Wine.
 
 **Every press has one release at most,** in all of them but labwc 0.7.1 with version 1, where case 10 had two.
 
-What the compositors send is different, see the table in version 3. sway and labwc 0.20 were run by [test-lost-release.yml](../../../.github/workflows/test-lost-release.yml) with [run-ci.sh](run-ci.sh) in the current packages of Arch, run 53012477573. KWin 6.8.4 started there, but Wine got no window, so there is **no result for KWin 6.** Weston 16 of Arch has no backend for X11.
+What the compositors send is different, see the table in version 3. sway and labwc 0.20 were run by [test-lost-release.yml](../../../.github/workflows/test-lost-release.yml) with [run-ci.sh](run-ci.sh) in the current packages of Arch, run 53012477573. **No result for KWin 6,** after three runs. In an X server KWin 6.8.4 ends by itself, it wants DRI3 1.2 (run 53017649261). In a sway without a graphics card it runs, but nothing of it reaches the screen and the mouse stays where it was. It would need a mouse from inside, `org_kde_kwin_fake_input` with `kwin_wayland --virtual` **[?]**. Weston 16 of Arch has no backend for X11.
 
 Version 2 was right in all but case 6 in KWin, Weston and labwc 0.7.1, because labwc tells of the release there. In labwc 0.20 it would never be released: the enter has the next serial, and no release follows.
 

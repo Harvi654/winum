@@ -15,15 +15,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Weston 16 of Arch has no backend for X11.
-        compositor: [kwin]
+        # Weston 16 of Arch has no backend for X11, and KWin 6 wants DRI3 or a graphics card, see the README of release-lost.
+        compositor: [labwc, sway]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     container:
       image: archlinux:latest
     env:
-      BUILD_RUN: '53003404831'
-      BUILD_NAME: step21
+      BUILD_RUN: '53016175227'
+      BUILD_NAME: step23
       GH_TOKEN: ${{ github.token }}
     steps:
       - name: Dependencies (official Arch repositories)
