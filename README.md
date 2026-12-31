@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/brand/winum-logo.svg" alt="winum - Fortified Wine for engineering software" width="100%">
+<img src="docs/brand/winum-logo.svg" alt="winum - Fortified Wine for engineering software" width="508">
 
 <br>
 
