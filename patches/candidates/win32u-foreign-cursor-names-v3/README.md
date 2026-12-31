@@ -1,6 +1,6 @@
 # The names of a cursor of another process, version 3
 
-Status: **trial**, waits for review. Not in patches/series, in step22 to step24. Applies after [win32u-cursor-foreign-process](../../../docs/patches/win32u-cursor-foreign-process.md). The problem and the fix are described with [version 1](../win32u-foreign-cursor-names/README.md).
+Status: **replaced by [version 4](../win32u-foreign-cursor-names-v4/README.md)** after its review. In step22 to step24, stays as it is. Applies after [win32u-cursor-foreign-process](../../../docs/patches/win32u-cursor-foreign-process.md). The problem and the fix are described with [version 1](../win32u-foreign-cursor-names/README.md).
 
 ## What is new, after the review of step21
 

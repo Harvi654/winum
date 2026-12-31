@@ -23,5 +23,6 @@ Then, one commit for each, after the [review of step24](../../../docs/compatibil
 | Patch | What is different |
 | --- | --- |
 | [winewayland-lost-release-v5](../winewayland-lost-release-v5/README.md) for v4 | each press of a button is known by itself, and a refusal of the server doesn't leave it down (R141 to R144) |
+| [win32u-foreign-cursor-names-v4](../win32u-foreign-cursor-names-v4/README.md) for v3 | the server counts the names of cursors apart from the images, so they never cost one (R147, R148) |
 
 The older versions stay in their directories, because step1 to step24 are made from them. They go to docs/archive/ when the series is in patches/series.
