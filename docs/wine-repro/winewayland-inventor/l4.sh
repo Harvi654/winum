@@ -39,6 +39,7 @@
 #          step17     step16, and no hang when a layered window has nothing to draw. step16 stays the reference
 #          step18     step17, and the mouse stays visible when its cursor is destroyed
 #          step19     step18, and the mouse looks the same over the Home page as over the program
+#          step20     step19, and a button is released when a double click has closed its window
 #          acad       the reference of AutoCAD, 9b6b87c
 #          acad-edit  the same with the two patches for EDIT, 8190ece
 # DRIVER   x11 | wayland

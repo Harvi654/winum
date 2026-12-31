@@ -1,0 +1,171 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] winewayland: Release a button whose surface was destroyed while it was pressed.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted upstream.
+
+A dialog that a double click closes is destroyed at the second press. KWin and Weston tell nobody that the button was released then. The
+pointer leaves at once, and it enters the surface below after the button is up. For Windows programs the button stayed down until the next
+click: GetAsyncKeyState() said so, moves had MK_LBUTTON, and a window that waited for the release kept the mouse.
+
+No button is held when a surface is entered, so release those that still are for Windows. The surface may belong to another process, so the
+buttons that are held are a property of the desktop window. labwc sends the enter while the button is still pressed and the release after it.
+The button is released at the enter there too, some time too early, and the second release isn't passed on.
+
+---
+--- a/dlls/winewayland.drv/wayland_pointer.c
++++ b/dlls/winewayland.drv/wayland_pointer.c
+@@ -273,12 +273,58 @@
+ }
+ 
+ static void wayland_set_cursor(HWND hwnd, HCURSOR hcursor, BOOL use_hcursor);
++static void init_button_input(INPUT *input, uint32_t button);
++
++static const WCHAR held_buttons_prop[] =
++    {'_','_','w','i','n','e','_','w','a','y','l','a','n','d','_','h','e','l','d','_','b','u','t','t','o','n','s',0};
++
++static uint32_t get_button_bit(uint32_t button)
++{
++    return button - BTN_LEFT < 32 ? 1u << (button - BTN_LEFT) : 0;
++}
++
++/* The buttons that are held are known to all processes. The surface where one
++ * was pressed may be gone, and the pointer may enter one of another process. */
++static void set_held_buttons(uint32_t buttons)
++{
++    HWND desktop = NtUserGetDesktopWindow();
++
++    if (buttons) NtUserSetProp(desktop, held_buttons_prop, ULongToHandle(buttons));
++    else NtUserRemoveProp(desktop, held_buttons_prop);
++}
++
++/***********************************************************************
++ *           release_lost_buttons
++ *
++ * When the surface where a button was pressed is destroyed, some compositors
++ * tell nobody that the button was released. The pointer enters the surface
++ * below then.
++ */
++static void release_lost_buttons(HWND hwnd, uint32_t buttons)
++{
++    uint32_t i;
++
++    for (i = 0; i < 32; i++)
++    {
++        INPUT input = {0};
++
++        if (!(buttons & (1u << i))) continue;
++        init_button_input(&input, BTN_LEFT + i);
++        if (!input.mi.dwFlags) continue;
++
++        TRACE("hwnd=%p button=%#x\n", hwnd, BTN_LEFT + i);
++
++        input.mi.dwFlags <<= 1;
++        NtUserSendHardwareInput(hwnd, SEND_HWMSG_RAWINPUT, &input, 0);
++    }
++}
+ 
+ static void pointer_handle_enter(void *data, struct wl_pointer *wl_pointer,
+                                  uint32_t serial, struct wl_surface *wl_surface,
+                                  wl_fixed_t sx, wl_fixed_t sy)
+ {
+     struct wayland_pointer *pointer = &process_wayland.pointer;
++    uint32_t lost;
+     HWND hwnd;
+ 
+     InterlockedExchange(&process_wayland.input_serial, serial);
+@@ -290,6 +336,8 @@
+ 
+     TRACE("hwnd=%p\n", hwnd);
+ 
++    lost = HandleToULong(NtUserRemoveProp(NtUserGetDesktopWindow(), held_buttons_prop));
++
+     pthread_mutex_lock(&pointer->mutex);
+     pointer->focused_hwnd = hwnd;
+     pointer->off_screen_hwnd = NULL;
+@@ -298,10 +346,14 @@
+      * moved or resized the window. No button is held when the pointer enters. */
+     pointer->button_serial = 0;
+     pointer->buttons = 0;
++    /* wayland_pointer_release_grab() releases this one */
++    if (pointer->grab_button) lost &= ~get_button_bit(pointer->grab_button);
++    pointer->released = lost;
+     pthread_mutex_unlock(&pointer->mutex);
+ 
+     /* before the motion, or it looks like one with the button held */
+     wayland_pointer_release_grab(NULL);
++    release_lost_buttons(hwnd, lost);
+ 
+     /* The cursor is undefined at every enter, so we set it again with
+      * the latest information we have. */
+@@ -363,7 +415,7 @@
+ {
+     struct wayland_pointer *pointer = &process_wayland.pointer;
+     INPUT input = {0};
+-    uint32_t button;
++    uint32_t button, held;
+ 
+     pthread_mutex_lock(&pointer->mutex);
+     if (hwnd && pointer->grab_hwnd != hwnd) button = 0;
+@@ -374,12 +426,14 @@
+         pointer->grab_hwnd = NULL;
+         pointer->grab_button = 0;
+         /* it isn't held anymore, the others still are */
+-        if (button && button - BTN_LEFT < 32) pointer->buttons &= ~(1u << (button - BTN_LEFT));
++        if (button) pointer->buttons &= ~get_button_bit(button);
+         if (button && pointer->button == button) pointer->button_serial = 0;
+     }
++    held = pointer->buttons;
+     pthread_mutex_unlock(&pointer->mutex);
+ 
+     if (!button) return;
++    set_held_buttons(held);
+ 
+     TRACE("hwnd=%p button=%#x\n", hwnd, button);
+ 
+@@ -393,6 +447,8 @@
+                                   uint32_t state)
+ {
+     struct wayland_pointer *pointer = &process_wayland.pointer;
++    uint32_t bit = get_button_bit(button), held;
++    BOOL already_released = FALSE;
+     INPUT input = {0};
+     HWND hwnd;
+ 
+@@ -407,17 +463,23 @@
+     pointer->button_serial = state == WL_POINTER_BUTTON_STATE_PRESSED ?
+                              serial : 0;
+     pointer->button = button;
+-    if (button - BTN_LEFT < 32)
++    if (state == WL_POINTER_BUTTON_STATE_PRESSED) pointer->buttons |= bit;
++    else
+     {
+-        if (state == WL_POINTER_BUTTON_STATE_PRESSED) pointer->buttons |= 1u << (button - BTN_LEFT);
+-        else pointer->buttons &= ~(1u << (button - BTN_LEFT));
++        pointer->buttons &= ~bit;
++        already_released = !!(pointer->released & bit);
+     }
++    pointer->released &= ~bit;
++    held = pointer->buttons;
+     /* the compositor didn't take the button, or it is over */
+     pointer->grab_hwnd = NULL;
+     pointer->grab_button = 0;
+     pthread_mutex_unlock(&pointer->mutex);
+ 
+-    TRACE("hwnd=%p button=%#x state=%u\n", hwnd, button, state);
++    TRACE("hwnd=%p button=%#x state=%u already_released=%d\n", hwnd, button, state, already_released);
++
++    set_held_buttons(held);
++    if (already_released) return;
+ 
+     NtUserSendHardwareInput(hwnd, SEND_HWMSG_RAWINPUT, &input, 0);
+ }
+--- a/dlls/winewayland.drv/waylanddrv.h
++++ b/dlls/winewayland.drv/waylanddrv.h
+@@ -127,6 +127,7 @@
+     uint32_t button_serial;
+     uint32_t button; /* the one of button_serial */
+     uint32_t buttons; /* all that are held, a bit for each from BTN_LEFT on */
++    uint32_t released; /* those that were released at the enter, before the compositor told it */
+     LONG cursor_request; /* number of the last request for a cursor */
+     LONG cursor_serial; /* and of the one that is shown */
+     HWND grab_hwnd; /* window that the compositor moves or resizes */
