@@ -7,6 +7,10 @@
 
 About 25 s. Without `modes` it is safe on Windows, [there is a package](../windows-measure-windows-2027-01-02/README.md). `modes` is only for Wine.
 
+[run-desktop.sh](run-desktop.sh) does it on a real desktop, with a build that l4.sh has fetched and an empty prefix that it removes again. It was only tried in nested KWin yet, **no run on a real Plasma 6 or Hyprland.**
+
+    bash run-desktop.sh WORK_DIRECTORY step31
+
 A `!` is a state that the program didn't want, a `~` one where the compositor has another state than the window.
 
 ## Results, 2027-01-01, x86_64, 38 steps, no driver for graphics

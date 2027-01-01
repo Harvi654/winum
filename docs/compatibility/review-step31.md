@@ -38,7 +38,7 @@ Neither was run on Windows yet, [the package is ready](../wine-repro/windows-mea
 | | | Patches, series | Run |
 | --- | --- | --- | --- |
 | step32 | R169, R170, R171, the layered window | 169, d2300a109aef | 53188858040, commit 20a6e777 |
-| step33 | and the place of the second monitor | 170, 98a03e49bc83 | see [consolidation](consolidation.md#what-the-test-builds-are) |
+| step33 | and the place of the second monitor | 170, 98a03e49bc83 | 53192233612, commit 9589290f |
 
 Here, without a graphics card, step33 against step32: user32 monitor with one monitor the same, sysparams 9 failures less, d3dkmt without a failure, win with no new one. [Two monitors](../../patches/candidates/win32u-one-mode-position/README.md#validation) are another matter, that page has it.
 
