@@ -103,7 +103,7 @@ The maintainer, 2027-01-01, KDE, kwin 6.8.4, Radeon RX 9060 XT, radv, Mesa 26.3.
 ## Before an approval
 
 1. sway: choose a way, see above.
-2. The test of the toolbar on Windows, [the package](../wine-repro/windows-l1-toolbar-2027-01-01/README.md). R154 is done.
+2. ~~The package for Windows~~, done: R154 and [the toolbar](../wine-repro/windows-l1-toolbar-2027-01-01/README.md#results).
 3. NVIDIA, Hyprland, 1.25 and 1.5.
 4. Exit code 96 of AutoCAD: saving and opening again are right. Does it offer a recovery, and do its helpers end? Save, reopen and restart are confirmed for step28.
 5. L5, a week of use.
