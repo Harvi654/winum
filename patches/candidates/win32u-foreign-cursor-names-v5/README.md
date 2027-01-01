@@ -1,6 +1,6 @@
 # The names of a cursor of another process, version 5
 
-Status: **candidate**, waits for review. Its test passed on Windows 10 and 11. In the [consolidated series](../consolidated/README.md) in place of [version 4](../win32u-foreign-cursor-names-v4/README.md). **Only the test is another one,** win32u, ntdll and the server are the same files. So step25 and step26, which were built with version 4, have this code. Not in patches/series.
+Status: **candidate**, waits for review. Its test passed on Windows 10 and 11. **[Version 6](../win32u-foreign-cursor-names-v6/README.md) has the same code and a stricter test.** Until then it was in the [consolidated series](../consolidated/README.md) in place of [version 4](../win32u-foreign-cursor-names-v4/README.md). **Only the test is another one,** win32u, ntdll and the server are the same files. So step25 and step26, which were built with version 4, have this code. Not in patches/series.
 
 ## Why
 

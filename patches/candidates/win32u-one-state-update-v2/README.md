@@ -24,7 +24,7 @@ The thread tries again only if somebody relied on the message meanwhile, so it d
 | L1 | nothing to measure, the message is Wine's own |
 | L2 | not yet with this version. Run 53070043084 compares the series of step26, which has version 1 |
 | L3 | owner-refused 0 of 6 wrong (KWin x86_64 and i686, Weston i686), with the test patch. owner-last: the last owner is right in 60 of 60 rounds (KWin, Weston), no message missing, the longest PeekMessage() 10 ms. dialog-owner 13 of 13, owner-stress (Weston), all-stress (KWin), x86_64 |
-| L4 | not yet. Version 1 was right in Inventor and AutoCAD with step26 |
+| L4 | **right in Inventor (DirectX 12, then 11) and AutoCAD with step28,** KDE, kwin 6.8.4, radv, 2027-01-01 |
 
 <!-- winum-test: l3-only: WM_WINE_UPDATEWINDOWSTATE is an internal message of Wine -->
 

@@ -29,7 +29,7 @@ So with Wayland the formats are always the same. In X11 a layered window gets th
 | L1 | **no test for Windows, and the reason:** what is corrected is a copy between two surfaces inside Wine. Windows has no such surfaces. From outside it can only be seen with all GDI handles of a process taken and a picture of the screen, which Wine's tests don't do. l3-only, the maintainer decides |
 | L2 | not yet with this version. Run 53070043084 compares the series of step26, which has version 1 |
 | L3 | layered-no-handles in Weston: right with 1 to 4 free handles, lost with 0, as version 1. ulw-failed: the same output as step26. layered-parts 54 of 54 (KWin). **A build that always takes the way for other formats:** ulw-failed and layered-parts 1 to 14 the same output; with 1 and 2 free handles it loses the picture, so the other way was really taken. All x86_64 |
-| L4 | not yet. Version 1 was right in Inventor and AutoCAD with step26 |
+| L4 | **right in Inventor (DirectX 12, then 11) and AutoCAD with step28,** KDE, kwin 6.8.4, radv, 2027-01-01 |
 
 <!-- winum-test: l3-only: needs a picture of the screen and all GDI handles of a process -->
 

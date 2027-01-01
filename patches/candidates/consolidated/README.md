@@ -8,7 +8,7 @@ One series for AutoCAD and Inventor, for the review of the whole. Nothing of it 
 
 writes a winum tree with this series, for the workflow and for Nix. Until step24 the list was a chain of conditions in a workflow, that stays as it is, so the older builds can be made again.
 
-[LIST.tsv](LIST.tsv) has each of the 164 patches with its origin, the author line, the area, the earlier patches it is built on, and its SHA-256, to freeze them for the review of the whole. It is written by [series-list.py](../../../docs/compatibility/series-list.py), and is of step28.
+[LIST.tsv](LIST.tsv) has each of the 164 patches with its origin, the author line, the area, the earlier patches it is built on, and its SHA-256, to freeze them for the review of the whole. It is written by [series-list.py](../../../docs/compatibility/series-list.py), and is of step28 with the newer test of win32u-foreign-cursor-names-v6.
 
 ## What has changed since step24
 
@@ -25,7 +25,7 @@ Then, one commit for each, after the [review of step24](../../../docs/compatibil
 | Patch | What is different |
 | --- | --- |
 | [winewayland-lost-release-v5](../winewayland-lost-release-v5/README.md) for v4, **now [v6](../winewayland-lost-release-v6/README.md)** | each press of a button is known by itself, and a refusal of the server doesn't leave it down (R141 to R144). v6: a process that stands still doesn't mix up two presses (R150 to R153) |
-| [win32u-foreign-cursor-names-v5](../win32u-foreign-cursor-names-v5/README.md) for v3 | the server counts the names of cursors apart from the images, so they never cost one (R147, R148). step25 and step26 have v4, the same code with another test |
+| [win32u-foreign-cursor-names-v6](../win32u-foreign-cursor-names-v6/README.md) for v3 | the server counts the names of cursors apart from the images, so they never cost one (R147, R148). step25 and step26 have v4, step27 and step28 v5, the same code with other tests |
 | [winewayland-initial-state-v2](../winewayland-initial-state-v2/README.md), new | a window that fills the screen is one from its first picture (R149) |
 | [winewayland-maximized-size-limits](../winewayland-maximized-size-limits/README.md), new | a maximized window can be restored by its program in KWin without a panel. A fault of step24, found by the tests for R149 |
 | [winewayland-no-walk-limits](../winewayland-no-walk-limits/README.md), new | no limits of 32 and 64 windows (R127) |

@@ -42,6 +42,6 @@ What it costs: two more requests to the server for an enter, a leave and a press
 | L1 | nothing to measure: on Windows the release always comes |
 | L2 | the driver has no tests. user32 input in Weston, x86_64: one failure of line 3221 |
 | L3 | **sequences:** 55 kinds of 20 000 orders, 0 wrong; the 5 with `stall,props` as above. Before the last change, that is the wait only once, the same with 100 000 each. **Real windows,** 2027-01-01: release-lost 12 of 13 in KWin 5.27.11 (x86_64) and Weston 13 (x86_64), the one is "nothing below" as in version 5; drag-release over another process 4 of 4 (KWin, labwc 0.7.1), with the late end 3 of 3 (KWin x86_64, Weston i686); splitter 8 of 8 (KWin x86_64, Weston i686); edge-drag 8 of 8, on-screen 9 of 9 (KWin); all-stress (KWin) without a hang |
-| L4 | not yet. Version 5 was right in Inventor and AutoCAD with step26, kwin 6.8.4 |
+| L4 | **right in Inventor (DirectX 12, then 11) and AutoCAD with step28,** KDE, kwin 6.8.4, radv, 2027-01-01 |
 
 <!-- winum-test: l3-only: Windows always tells the release; the compositor that doesn't has no counterpart there -->

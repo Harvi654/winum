@@ -155,7 +155,7 @@ nr	patch	origin	author line	area	after	files	sha256
 154	opengl32-window-format-10-bit.patch	candidates/opengl32-window-format-10-bit	Harvi654	opengl	66	1	0d56f36bc15be7023cc5d62bbbcce478fa58767df3bca9ebefe0a2b1b773f8c6
 155	win32u-deep-formats-last-v2.patch	candidates/win32u-deep-formats-last-v2	Harvi654	win32u	-	1	35815d486565ba93adbb7d615410ac00efb301a710a7f1a7d10526d02f104ec7
 156	winewayland-destroyed-cursor.patch	candidates/winewayland-destroyed-cursor	Harvi654	winewayland	139 143	2	c11ca1fbdca4c77568c4c041ce0ab100ea5a43d580b31430524a7955d0a48f96
-157	win32u-foreign-cursor-names-v5.patch	candidates/win32u-foreign-cursor-names-v5	Harvi654	server	78 89 103 104	9	d6a9b2be04907397bdf75aa815d0b6eb62bfb41291035c6370d59db85e293fc7
+157	win32u-foreign-cursor-names-v6.patch	candidates/win32u-foreign-cursor-names-v6	Harvi654	server	78 89 103 104	9	05a0f095a55027e3ec126c3dcf370f5af332d35dfda3de7526f801272e6770cd
 158	winewayland-lost-release-v6.patch	candidates/winewayland-lost-release-v6	Harvi654	winewayland	130 132 143 144 149 156	3	f758b8fe1ca34ae8e94b5be239a982223843351d3ddc1bfd2d1f7d8366debffc
 159	winewayland-initial-state-v2.patch	candidates/winewayland-initial-state-v2	Harvi654	winewayland	100 117 134	2	0effdd2cd63f4bd7edb4925830bdac1f26a21bb4298fe5e8850ef8506708bc47
 160	winewayland-maximized-size-limits.patch	candidates/winewayland-maximized-size-limits	Harvi654	winewayland	-	1	53f1035e2a20d071c1fd245203471f646fdeca15dcafd01f8165dea3649421ec
