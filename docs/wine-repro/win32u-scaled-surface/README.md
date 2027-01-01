@@ -19,6 +19,6 @@ Measured here 2027-01-01, each run with a prefix of its own. "Ended" is the acce
 
 labwc doesn't show the fault. Why isn't measured. **[?]** It changes about eight times as many modes in the same time, so it may really change the mode and not need the emulated one.
 
-Windows: [to be run](../windows-measure-toolbar-modes-2027-01-01/README.md).
+**Not to be run on Windows again.** On Windows 10 it came to its end, 765 and 750 changes, but the screen of the VM froze and it had to be restarted. Windows 11 in the VM refused every change, so nothing was measured there. [Details](../windows-measure-toolbar-modes-2027-01-01/README.md#results).
 
 The first version called GdiFlush() and never met the fault, in six runs: in Wine that function does nothing. A thread that waits for messages does flush.

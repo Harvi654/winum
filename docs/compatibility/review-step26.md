@@ -51,7 +51,7 @@ Each new failure was looked at. All but the last are in both architectures:
 | opengl32 opengl, lines 5909, 5929, 5964 | **not a fault:** "Test succeeded inside todo block". Wine does now what Windows does there |
 | user32 msg, ten lines | **not a fault.** Wine sent WM_QUERYNEWPALETTE, the test notes that as something only Wine does. It comes no more, through win32u-palette-broadcast |
 | user32 sysparams, line 843 | **known,** R90: the test gives up by itself if a frame has padding, as on Windows now |
-| **comctl32 toolbar, lines 1550 and 1552, X11** | **a fault of Wine 11.23's toolbar, measured,** that the thin frame had hidden. With the width of a frame that Windows has, the client area is 8 points narrower. Windows 10 and 11 have the same 664 points there and [still keep the button in its row](../wine-repro/windows-l1-names5-toolbar-2027-01-01/README.md#results), Wine doesn't. The rule for other buttons is [to be measured](../wine-repro/comctl32-toolbar-wrap-width/README.md) before it is corrected |
+| **comctl32 toolbar, lines 1550 and 1552, X11** | **a fault of Wine 11.23's toolbar, measured,** that the thin frame had hidden. With the width of a frame that Windows has, the client area is 8 points narrower. Windows 10 and 11 have the same 664 points there and [still keep the button in its row](../wine-repro/windows-l1-names5-toolbar-2027-01-01/README.md#results), Wine doesn't. **[?]** Windows seems to take the width of the parent's window there. [Measured further](../wine-repro/comctl32-toolbar-wrap-width/README.md) before it is corrected |
 | imm32 imm32, x86_64, Wayland: ends with an access violation | **a fault of Wine that comes and goes.** Repeated here in KWin: 2 of 28 runs with Wine's own imm32.dll, 4 of 24 with the one of our series, each time a NULL pointer with the offset 0x98. It is in ime_ui_paint() in Wine's own. Not corrected |
 
 **What couldn't be compared, all Wayland:** user32 input, msg and win ended on both sides because KWin has no mouse there, see step28. dxgi, opengl32 and d3dkmt, see below.
@@ -101,7 +101,7 @@ The maintainer, 2027-01-01, KDE, kwin 6.8.4, Radeon RX 9060 XT, radv, Mesa 26.3.
 ## Before an approval
 
 1. sway: choose a way, see above.
-2. The toolbar: [the second measurement](../wine-repro/windows-measure-toolbar-modes-2027-01-01/README.md), then a correction. R154 is done.
+2. The toolbar: [the third measurement](../wine-repro/windows-measure-toolbar-parent-2027-01-01/README.md), then a correction. R154 is done.
 3. NVIDIA, Hyprland, 1.25 and 1.5.
 4. Exit code 96 of AutoCAD: saving and opening again are right. Does it offer a recovery, and do its helpers end? Save, reopen and restart are confirmed for step28.
 5. L5, a week of use.

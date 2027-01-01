@@ -15,7 +15,7 @@ The last line is `END`.
 
 - **cursor-names-l1: 122 tests, 0 failures, exit 0,** four times. R154 is done.
 - **toolbar-test: 2199 tests, 0 failures, exit 0,** four times. So Wine's test describes Windows of today.
-- **toolbar-wrap:** the window of 680 has a client area of **664,** the width that win32u-padded-border-v2 gives it, and **button 31 is in the second row, from 644 to 667,** 3 points beyond the end. It goes to the third row only below 651. So the fault is in Wine's toolbar, and the thin frame had hidden it. The next step is [the rule for other buttons](../comctl32-toolbar-wrap-width/README.md).
+- **toolbar-wrap:** the window of 680 has a client area of **664,** the width that win32u-padded-border-v2 gives it, and **button 31 is in the second row, from 644 to 667,** 3 points beyond the end. It goes to the third row only below 651, that is with a window narrower than 667. So the difference is in Wine's toolbar, and the thin frame had hidden it. Why is [measured further](../comctl32-toolbar-wrap-width/README.md): the window of the parent seems to count, not the client area.
 - Defender has reported nothing in the hour before.
 
 ## Why the toolbar

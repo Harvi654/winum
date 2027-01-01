@@ -1,32 +1,33 @@
 # When does a button begin a new row?
 
-A toolbar with TBSTYLE_WRAPABLE begins a new row when a button doesn't fit. Wine 11.23 does that as soon as the button would end beyond the toolbar. Windows lets it reach over the end a little.
+A toolbar with TBSTYLE_WRAPABLE begins a new row when a button doesn't fit. Wine's own test of the toolbar fails in lines 1550 and 1552 since windows have the frame of Windows, see [the paired tests](../../compatibility/review-step26.md#l2-the-tests-of-wine), and it passes on Windows 10 and 11.
 
-## What is known
+## The first idea was wrong
 
-[Measured on Windows 10 and 11](../windows-l1-names5-toolbar-2027-01-01/README.md#results), 2027-01-01, common controls 5, x86_64 and i686 all the same, buttons of 23 with images of 16 and a padding of 7:
+[The first measurement](../windows-l1-names5-toolbar-2027-01-01/README.md#results) had a window of 680 with a client area of 664. Windows kept a button in its row that ended at 667. It looked as if a button may reach 16 points over the end, perhaps by the width of its image.
 
-| Button | Its place in the row | Windows keeps it in the row from a width of | Wine 11.23 |
-| --- | --- | --- | --- |
-| 31 | 644 to 667 | 651 | 667 |
-| 32 | 667 to 690 | 674 | 690 |
+`wrap-width.c` measured 31 toolbars with other images, buttons, paddings, separators, hidden buttons, texts and arrows, in parents **without a frame.** [Windows 10 and 11](../windows-measure-toolbar-modes-2027-01-01/README.md#results), 2027-01-01, common controls 5 and 6, x86_64 and i686, all the same: **no button reaches over the end, by no point, and Wine wraps at the same widths** where the buttons have the same size.
 
-So 16 points may be missing. That one measurement fits several rules: the width of the image, the width of the button without its padding, or a fixed 16. **[?]** Which one it is can't be told from it, so nothing is corrected yet.
+## What fits
 
-## wrap-width.c
+16 is also the width of the frame: 680 - 664. If the width of **the window of the parent** counts, all 112 lines with another width of the first measurement come out right, on both Windows. **[?]** That is a conclusion from one kind of parent and one way to add the buttons. Nothing is corrected before it is measured when Windows takes that width and when the one of the toolbar.
 
-31 toolbars with other images, buttons, paddings, separators, hidden buttons, texts and arrows. For each the width goes from 150 down to 30, and a line is a range of widths with the same rows:
+## wrap-parent.c
 
-    CASE v5 bbbbbb bitmap 0 button 0 padding 0 indent 0 style 0: button 23x22, padding 7x6, client 150
-      138 to 150: | 138
-      115 to 137: 4 | 115 23
+Parents without a frame, with one, with a client edge, with a scroll bar, with 30 and 10 points taken away by WM_NCCALCSIZE, and a child window with a border. Toolbars that size themselves and toolbars that don't. The buttons of the first row are counted after each of ten steps: added, TB_AUTOSIZE, one more, WM_SIZE, TB_SETSTYLE, one removed, TB_SETBUTTONSIZE, made narrower, one more, TB_AUTOSIZE.
 
-Here a row ends after button 4 if the width is 115 to 137, and the last buttons of the rows end at 115 and 23. These are values of Wine. The same program runs in Wine afterwards, so the two outputs can be compared line by line.
+    overlapped wrapable 0 created, 12 buttons: client 184, toolbar 184, its client 184 | 6 from 170 7 from 177 8 from 200
 
-Not measured: vertical toolbars, they have rules of their own, see [comctl32-toolbar-setrows](../comctl32-toolbar-setrows/README.md), and some of them don't come back on Windows.
+In Wine 8 buttons of 23, that is 184, need a window of 200, because its client area counts. If the window counts, the line says `8 from 184`.
 
-## Why it matters
+Windows: [to be run](../windows-measure-toolbar-parent-2027-01-01/README.md).
 
-The fault is in Wine 11.23 too. It was hidden in Wine's own test, because the frame of a window was thinner than on Windows: the client area of its window of 680 points had 672 instead of 664. [win32u-padded-border-v2](../../../patches/candidates/win32u-padded-border-v2/README.md) has the width of Windows, so the test sees it now.
+## Other differences that wrap-width.c showed
 
-Windows: [to be run](../windows-measure-toolbar-modes-2027-01-01/README.md).
+Recorded, not corrected, all in Wine 11.23's toolbar. None was reported by a user.
+
+- TBSTYLE_LIST without texts: a button is 43 wide on Windows and 24 in Wine.
+- A separator at the end of a row: TB_GETITEMRECT has it at the left, 0 to 8, on Windows, and behind the last button in Wine.
+- If the toolbar is narrower than one button, Windows doesn't mark the last button with TBSTATE_WRAP, Wine does.
+
+Not measured: vertical toolbars with separators, see [comctl32-toolbar-setrows](../comctl32-toolbar-setrows/README.md), some of them don't come back on Windows.

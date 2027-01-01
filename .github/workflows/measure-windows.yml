@@ -42,9 +42,8 @@ on:
       - 'docs/wine-repro/windows-l1-names5-toolbar-2027-01-01/build-l1.sh'
       - 'docs/wine-repro/windows-l1-names5-toolbar-2027-01-01/toolbar-wrap.c'
       - 'patches/candidates/win32u-foreign-cursor-names-v6/win32u-foreign-cursor-names-v6.patch'
-      - 'docs/wine-repro/comctl32-toolbar-wrap-width/wrap-width.c'
-      - 'docs/wine-repro/win32u-scaled-surface/mode-flush.c'
-      - 'docs/wine-repro/windows-measure-toolbar-modes-2027-01-01/run-measure.bat'
+      - 'docs/wine-repro/comctl32-toolbar-wrap-width/wrap-parent.c'
+      - 'docs/wine-repro/windows-measure-toolbar-parent-2027-01-01/run-measure.bat'
 permissions:
   contents: read
 jobs:
@@ -246,18 +245,18 @@ jobs:
           name: l1-names5-toolbar
           path: dist-l1-names5/
           if-no-files-found: error
-      - name: Build the measurement of the toolbar and of the modes
+      # measure-toolbar-modes isn't built any more: its mode-flush froze the screen of the VM
+      - name: Build the measurement of the toolbar and its parent
         run: |
-          mkdir dist-toolbar-modes
+          mkdir dist-toolbar-parent
           for arch in x86_64 i686; do
-            $arch-w64-mingw32-gcc -O2 -Wall -Werror -static -o dist-toolbar-modes/wrap-width-$arch.exe docs/wine-repro/comctl32-toolbar-wrap-width/wrap-width.c -lcomctl32 -lgdi32
-            $arch-w64-mingw32-gcc -O2 -Wall -Werror -static -o dist-toolbar-modes/mode-flush-$arch.exe docs/wine-repro/win32u-scaled-surface/mode-flush.c -lgdi32
+            $arch-w64-mingw32-gcc -O2 -Wall -Werror -static -o dist-toolbar-parent/wrap-parent-$arch.exe docs/wine-repro/comctl32-toolbar-wrap-width/wrap-parent.c -lcomctl32 -lgdi32
           done
-          cp docs/wine-repro/windows-measure-toolbar-modes-2027-01-01/README.md dist-toolbar-modes/
-          sed 's/$/\r/' docs/wine-repro/windows-measure-toolbar-modes-2027-01-01/run-measure.bat > dist-toolbar-modes/run-measure.bat
-          cd dist-toolbar-modes && sha256sum * > SHA256SUMS && cat SHA256SUMS
+          cp docs/wine-repro/windows-measure-toolbar-parent-2027-01-01/README.md dist-toolbar-parent/
+          sed 's/$/\r/' docs/wine-repro/windows-measure-toolbar-parent-2027-01-01/run-measure.bat > dist-toolbar-parent/run-measure.bat
+          cd dist-toolbar-parent && sha256sum * > SHA256SUMS && cat SHA256SUMS
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: measure-toolbar-modes
-          path: dist-toolbar-modes/
+          name: measure-toolbar-parent
+          path: dist-toolbar-parent/
           if-no-files-found: error
