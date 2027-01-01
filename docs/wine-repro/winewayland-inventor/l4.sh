@@ -412,7 +412,7 @@ count() { grep -acE "$1" "$log" || true; }
     echo "egl=$(sed -n '/^\[Software\\\\Wine\\\\AppDefaults\\\\Inventor.exe\\\\X11 Driver\]/,/^$/s/^"UseEGL"="\(.*\)"/\1/p' "$prefix/user.reg")"; fi
     echo "work_rect=${work_rect:--} border=$(sed -n '/^\[Control Panel\\\\Desktop\\\\WindowMetrics\]/,/^$/s/^"BorderWidth"="\(.*\)"/\1/p' "$prefix/user.reg") dxvk=$(count 'dxvk|DXVK') vkd3d=$(count 'loaddll.*d3d12core\.dll') wined3d=$(count 'wined3d\.dll')"
     python3 "$here/graphics-report.py" "$log" "$program" || true
-    echo "loaded winewayland=$(count 'winewayland\.drv') winex11=$(count 'winex11\.drv')"
+    echo "loaded winewayland=$(count 'trace:loaddll:.*winewayland\.drv') winex11=$(count 'trace:loaddll:.*winex11\.drv')"
     echo "remote created=$(count 'd3dkmt_swapchain_create Created') opened=$(count 'd3dkmt_swapchain_open Opened') queued=$(count 'd3dkmt_swapchain_queue_present local') $(released)"
     echo "remote warnings=$(count 'warn:d3dkmt:d3dkmt_swapchain') host_exited=$(count 'Remote swapchain host exited') producer_gone=$(count 'Remote swapchain producer is gone')"
     echo "errors=$(count ':err:') unhandled=$(count 'Unhandled exception')"

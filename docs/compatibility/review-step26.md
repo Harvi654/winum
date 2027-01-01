@@ -132,16 +132,17 @@ The maintainer, 2027-01-01, the same computer and versions as for step28:
 - No warning of the remote path, no unhandled exception.
 - **AutoCAD never offered its Drawing Recovery** since the crashes at saving are corrected, in any build. The exit code 96 was there from the first tests on, before this series.
 - One line is new in the output, once: `err:module:alloc_tls_slot`. It is in Wine's loader, which the series doesn't change. By the source, Wine couldn't ask a thread for its data while a module was loaded, and went on. **[?]** That the thread was just ending.
-- **What the exit code is, isn't known:** [96 is every code that ends with 60 in hex](../wine-repro/program-exit-code/README.md). `L4_TRACE=exit` records the whole one.
+- **The exit code 96 is 0xF060,** the value of SC_CLOSE, and AutoCAD gives it to ExitProcess() itself. [Measured](../wine-repro/program-exit-code/README.md#autocad) with `L4_TRACE=exit`. It isn't a crash.
+- That run says `winex11=1`. It was a mistake of l4.sh: it counted a line of the relay channel that only names winex11.drv. Corrected, only loaded files are counted now.
 
 ## Before an approval
 
 1. sway: choose a way, see above.
 2. ~~The package for Windows~~, done: R154 and [the toolbar](../wine-repro/windows-l1-toolbar-2027-01-01/README.md#results).
 3. NVIDIA, Hyprland, 1.25 and 1.5.
-4. Exit code 96 of AutoCAD: saving, opening again and starting again are right, and no recovery is offered. Open: [the whole code](../wine-repro/program-exit-code/README.md), and whether its helpers end by themselves. The project's launcher ends what is left when AutoCAD is closed, so nothing stays behind there, but that doesn't answer it.
+4. Exit code 96 of AutoCAD: saving, opening again and starting again are right, and no recovery is offered. [The whole code](../wine-repro/program-exit-code/README.md#autocad) isn't one of a failure. Open: whether its helpers end by themselves. The project's launcher ends what is left when AutoCAD is closed, so nothing stays behind there, but that doesn't answer it.
 5. L5, a week of use.
-6. The review of the whole series, by area.
+6. The review of the whole series, by area: [asked for](review-request-step30.md).
 
 What may come later: the pale rectangle before the menu, long names of cursors, two seats, the other ways to lose the capture, a maximized window that is minimized, DirectComposition, SOLIDWORKS.
 

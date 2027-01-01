@@ -13,6 +13,18 @@ So **96 is every code that ends with 60 in hex.** It can be a small number, or a
 
 To see the whole code, `L4_TRACE=exit` records the calls that end a process, and [exit-report.py](../winewayland-inventor/exit-report.py) prints them: which call, the whole code, the module that the call came from, and how long the process lived after it. With the program above it gives the codes of the source.
 
-**[?]** What AutoCAD's code is, and whether it gives the same one on Windows. To be measured.
+## AutoCAD
+
+Measured by the maintainer with step30, 2027-01-01, 30 s, started and closed:
+
+```
+processes of acad.exe: 1
+  1: ExitProcess code=0x0000f060 (96 for Linux), near ucrtbase.dll, 0.0 s before its last line
+```
+
+- **AutoCAD ends by itself,** by the usual way through the C runtime. Nothing else ends it, and it isn't a crash.
+- **0xF060 is the value of SC_CLOSE,** the command of Windows that closes a window. An NTSTATUS or HRESULT of a failure would have its highest bits set.
+- **[?]** That AutoCAD gives the command it was closed with as its exit code. It would explain why two earlier builds had 0, if it was closed in another way there. Whether Windows gives the same code isn't measured.
+- Saving, opening again and starting again are right, and no recovery is offered. So nothing says that anything is wrong here.
 
 Build: `x86_64-w64-mingw32-gcc -O1 -o exit-code.exe exit-code.c`. Ways: `return`, `exit`, `exitprocess`, `terminate`, `other`. For `other` the file has to be called ex.exe.
