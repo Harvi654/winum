@@ -10,6 +10,8 @@ on:
       - 'docs/wine-repro/winewayland-window-states/window-states.c'
       - 'docs/wine-repro/winewayland-popup-target/popup-target.c'
       - 'docs/wine-repro/windows-measure-windows-2027-01-02/run-measure.bat'
+      - 'docs/wine-repro/win32u-minimized-commands/minimized-commands.c'
+      - 'docs/wine-repro/win32u-minimized-commands/run-measure.bat'
       - 'docs/wine-repro/windows-measure-short-2026-12-28/short.c'
       - 'docs/wine-repro/windows-measure-short-2026-12-28/run-measure.bat'
       - 'docs/wine-repro/windows-measure-short-2026-12-28/build-l1.sh'
@@ -280,6 +282,20 @@ jobs:
         with:
           name: measure-windows
           path: dist-windows/
+          if-no-files-found: error
+      - name: Build the measurement of commands for a minimized window
+        run: |
+          mkdir dist-minimized
+          for arch in x86_64 i686; do
+            $arch-w64-mingw32-gcc -O2 -Wall -Werror -static -o dist-minimized/minimized-commands-$arch.exe docs/wine-repro/win32u-minimized-commands/minimized-commands.c -lgdi32
+          done
+          cp docs/wine-repro/win32u-minimized-commands/README.md dist-minimized/
+          sed 's/$/\r/' docs/wine-repro/win32u-minimized-commands/run-measure.bat > dist-minimized/run-measure.bat
+          cd dist-minimized && sha256sum * > SHA256SUMS && cat SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: measure-minimized
+          path: dist-minimized/
           if-no-files-found: error
       - name: Build the test of comctl32-toolbar-wrap-width
         run: |
