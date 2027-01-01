@@ -47,7 +47,7 @@ Then [mode-flush.c](../../../docs/wine-repro/win32u-scaled-surface/README.md) wa
 
 | Level | |
 | --- | --- |
-| L0 | applies to Wine 11.23 and to the consolidated series, --fuzz=0. Builds here, both architectures. The full build is step29 |
+| L0 | applies to Wine 11.23 and to the consolidated series, --fuzz=0. Builds here, both architectures. The full build is step29, run 53154279194, both architectures |
 | L1 | the surfaces are inside Wine. What a program sees is that it ends, and mode-flush came to its end on Windows 10, x86_64 and i686, with 765 and 750 changes of the mode. Windows 11 in the VM refused the changes. [It isn't to be repeated](../../../docs/wine-repro/windows-measure-toolbar-modes-2027-01-01/README.md#results) |
 | L2 | here, KWin 5.27: dxgi comes to its end in 12 of 12 runs, 6 of them with a driver that prints more. Without it about half of the runs ended early, and Wine 11.23 ended early in 1 of 2, the other one ran out of time. user32 win and msg and win32u d3dkmt: no new failures. In KWin 6: step29 |
 | L3 | mode-flush: without it 10 of 10 runs ended early in KWin and Weston, 4 of them vanilla Wine. With it 7 of 7 are right |

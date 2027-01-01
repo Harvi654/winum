@@ -33,7 +33,7 @@ None of R150 to R153, R156 and R157 was seen in a program.
 
 **step28** is step27 with [winewayland-warp-no-pointer](../../patches/candidates/winewayland-warp-no-pointer/README.md), 164 patches, run 53080480427, both architectures (L0). Right in Inventor and AutoCAD, see below. step26 stays for comparison.
 
-**step29** is step28 with [win32u-scaled-surface-target](../../patches/candidates/win32u-scaled-surface-target/README.md) and the stricter test of [win32u-foreign-cursor-names-v6](../../patches/candidates/win32u-foreign-cursor-names-v6/README.md), 165 patches. Not tested in a program yet.
+**step29** is step28 with [win32u-scaled-surface-target](../../patches/candidates/win32u-scaled-surface-target/README.md) and the stricter test of [win32u-foreign-cursor-names-v6](../../patches/candidates/win32u-foreign-cursor-names-v6/README.md), 165 patches, run 53154279194, both architectures (L0). Not tested in a program yet.
 
 ## L2, the tests of Wine
 

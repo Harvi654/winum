@@ -44,7 +44,8 @@
 #          step24     step21, and a drag isn't ended in KWin, and each press has one release.
 #          step25     the consolidated series: step24 with the corrections of its review
 #          step26     step25, and a program isn't stopped by Wine's own messages
-#          step28     step26 with the corrections of its review, and a program doesn't end without a mouse. The newest one
+#          step28     step26 with the corrections of its review, and a program doesn't end without a mouse
+#          step29     step28, and a program doesn't end when the mode of the screen changes while it draws. The newest one
 #          acad       the reference of AutoCAD, 9b6b87c
 #          acad-edit  the same with the two patches for EDIT, 8190ece
 # DRIVER   x11 | wayland
@@ -143,6 +144,8 @@ case $build in
         expect='trial-variant: step24' ;;
     step25) run=53054784266 revision=61c0b5f864db4d5bb1e385368bd0f9462b977274 workflow=test-consolidated.yml artifact=step25
         expect='trial-variant: step25' ;;
+    step29) run=53154279194 revision=4133e1be8950eb26a91b474084f90150344ad22d workflow=test-consolidated.yml artifact=step29
+        expect='trial-variant: step29' ;;
     step28) run=53080480427 revision=9e0d4bc2a77f08a233dc15499139c557782ca41e workflow=test-consolidated.yml artifact=step28
         expect='trial-variant: step28' ;;
     step26) run=53058590090 revision=6effe8157fe6e9ffe46b0a30f41374ba9c1f031a workflow=test-consolidated.yml artifact=step26
