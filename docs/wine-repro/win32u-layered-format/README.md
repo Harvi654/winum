@@ -7,7 +7,7 @@
     wine reg add 'HKCU\Software\Wine\X11 Driver' /v EmulateModeset /d Y
     DISPLAY=:50 ./layered-format.py wine layered-format.exe
 
-Not for Windows, it changes the mode.
+Not for Windows, it changes the mode. [layered-change.c](layered-change.c) doesn't, see [below](#three-changes-at-once).
 
 ## Results, 2027-01-01, x86_64
 
@@ -36,3 +36,16 @@ Corrected by [win32u-layered-flush-order](../../../patches/candidates/win32u-lay
 | Weston 13, x86_64 / i686 | 4 of 5 / not run | 5 of 5 / 5 of 5 |
 | X11, 24 bits, x86_64 | 5 of 5 | 5 of 5 |
 | `mode`: only the mode changes, the window keeps its size | 5 of 5 (KWin, also Wine 11.23 there) | 5 of 5 (Weston x86_64, KWin i686) |
+
+## Three changes at once
+
+The review of step34 asked for it. [layered-change.c](layered-change.c): a layered window with a picture that has a transparent quarter gets another region, another transparency and another size at once, and draws nothing. In each of the six orders, and then all three are taken back. [layered-change.py](layered-change.py) compares nine points.
+
+    x86_64-w64-mingw32-gcc -O2 -Wall -static -o layered-change.exe layered-change.c -lgdi32
+    DISPLAY=:50 WAYLAND_DISPLAY=wl-test ./layered-change.py wine layered-change.exe
+
+2027-01-01, step35, KWin 5.27.11 x86_64 and Weston 13 i686, the same in both: **7 of 13.** The picture, the region and the size are right in all 13, in every order, and nothing is cut off.
+
+The six others differ in one thing: **the transparency doesn't change.** The program calls UpdateLayeredWindow() with a blend function and without a picture. Wine gives the new value only to the driver (source: NtUserUpdateLayeredWindow(), the branch without hdc_src), and winewayland does nothing with it. The order has no part in it, so it isn't a fault of win32u-layered-flush-order. **What Windows does isn't measured yet,** [the package for it](../windows-l1-minimized-2027-01-02/README.md). Nothing is corrected before that.
+
+Under X11 without a compositing manager there is no transparency, so the test says nothing there.

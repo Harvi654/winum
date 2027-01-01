@@ -23,11 +23,12 @@ Now the callback starts in a queue of its own that only this thread handles. It 
 | L0 | applies in the consolidated series with --fuzz=0, builds here without a warning |
 | L1 | as version 1 |
 | L2 | [all seven changes of step35 together](../../../docs/compatibility/review-step34.md#tests-of-step35) |
-| L3 | 17 of 17 in [config-order](../../../docs/wine-repro/winewayland-config-order/README.md) without a pause and with pauses of 20 and 100 ms. Version 1 without a pause: 14, with 100 ms: 10 |
+| L3 | 17 of 17 in [config-order](../../../docs/wine-repro/winewayland-config-order/README.md) without a pause (5 runs) and with 100 ms (3 runs). With 20 ms 16 or 17, [a gap that stays](../../../docs/wine-repro/winewayland-config-order/README.md#a-gap-that-stays). Version 1 without a pause: 14, with 100 ms: 10 |
 | L4 | waits |
 
 ## Open
 
+- [A gap that stays](../../../docs/wine-repro/winewayland-config-order/README.md#a-gap-that-stays), between the mark and the request. Only seen with a pause made there.
 - After three answers that came too early nothing is marked, and the driver does as Wine 11.23. Not seen.
 - **The mark tells only what is surely old.** A config that was sent after the mark may still be for something else, and not the answer. If the compositor answers later and with the state of the moment of the request, the window is maximized again for a moment. In the end it is a normal one again, **but it keeps the large size,** [case 4](../../../docs/wine-repro/winewayland-config-order/README.md). Nothing in xdg-shell says to which request a config belongs. The size is lost for the reason of [fault d](../../../docs/compatibility/window-state-machine.md#what-isnt-right-and-why). No compositor that we know answers so: KWin, Weston and labwc send the state of now.
 - The rest as with version 1. **Hyprland isn't tested.**

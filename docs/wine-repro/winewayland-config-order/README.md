@@ -24,9 +24,11 @@ Run, 20 seconds, in a prefix that has the Wayland driver set:
 
 ## Results, 2027-01-01, x86_64
 
+step35: five runs without a pause and three with 100 ms, all the same. With 20 ms: [see below](#a-gap-that-stays).
+
 "Wrong" of 17 checks. The expected values are what the program or the user asked for last. Windows has no such answers, so nothing of this can be measured there.
 
-| Case | Wine 11.23 | step34 | step34, pause of 100 ms | step35, pause 0, 20 and 100 ms |
+| Case | Wine 11.23 | step34 | step34, pause of 100 ms | step35, pause 0 and 100 ms |
 | --- | --- | --- | --- | --- |
 | 1 maximized, and the user takes it back | 1 | 0 | **1** | 0 |
 | 2 refused, at once and later | 0 | 0 | **2** | 0 |
@@ -46,5 +48,11 @@ Run, 20 seconds, in a prefix that has the Wayland driver set:
 - The one of case 5, and the check of case 6 that fails: [winewayland-restored-config](../../../patches/candidates/winewayland-restored-config/README.md), found here.
 
 **Case 4 looks better than it is.** It only checks that the window is a normal one in the end. It is, but in two of the three runs it was maximized again for a moment and kept the large size, 1296 in place of 500. The late answer is sent after the compositor has seen the second request, so nothing in the protocol tells that it is an old one. No compositor that we know does that.
+
+### A gap that stays
+
+With a pause of **20 ms** two of four runs of step35 had one check wrong, in case 3: the window was maximized again for a moment, and kept the large size. The library sends the mark to the compositor and holds the request back. If the compositor sends the answer to the request before in exactly these 20 ms, it comes after the mark, and looks like a new one.
+
+Without the library nothing is between the two but a few instructions. Another thread may send the mark in that moment **[?]**, so the gap is very small, but it isn't gone. To send the mark after the request doesn't help: then the right answer may come before it. The state is right in the end, only the size isn't, and that has the reason of [fault d](../../compatibility/window-state-machine.md#what-isnt-right-and-why).
 
 The first version of the program read the state before it waited for the answer, and had many wrong failures. The pause stopped the program at its start, until the library sent what was waiting before it paused.
