@@ -44,8 +44,16 @@ The review of step34 asked for it. [layered-change.c](layered-change.c): a layer
     x86_64-w64-mingw32-gcc -O2 -Wall -static -o layered-change.exe layered-change.c -lgdi32
     DISPLAY=:50 WAYLAND_DISPLAY=wl-test ./layered-change.py wine layered-change.exe
 
-2027-01-01, step35, KWin 5.27.11 x86_64 and Weston 13 i686, the same in both: **7 of 13.** The picture, the region and the size are right in all 13, in every order, and nothing is cut off.
+**Windows 10 (19045.6466) and 11 (26300.10251), x86_64 and i686, 2027-01-01: all nine points right in all 13 cases** ([results](../windows-l1-minimized-2027-01-02/README.md)). So a new transparency without a picture is shown, in every order.
 
-The six others differ in one thing: **the transparency doesn't change.** The program calls UpdateLayeredWindow() with a blend function and without a picture. Wine gives the new value only to the driver (source: NtUserUpdateLayeredWindow(), the branch without hdc_src), and winewayland does nothing with it. The order has no part in it, so it isn't a fault of win32u-layered-flush-order. **What Windows does isn't measured yet,** [the package for it](../windows-l1-minimized-2027-01-02/README.md). Nothing is corrected before that.
+step35, 2027-01-01:
 
-Under X11 without a compositing manager there is no transparency, so the test says nothing there.
+- **The picture, the region and the size** are right in all 13 cases, in KWin 5.27.11 (x86_64) and Weston 13 (i686). Nothing is cut off.
+- **The transparency** can't be seen there: 6 of 13 fail, each time only in that. winewayland gives it to the compositor with wp_alpha_modifier_v1, and KWin 5.27, Weston 13 and our labwc don't have that protocol (their list of globals, with WAYLAND_DEBUG=1).
+- In [order-compositor](../winewayland-config-order/README.md), which has the protocol, Wine sends 128 in the six cases and 255 when it is taken back, and commits it. x86_64 and i686 of step35 the same, and **unchanged Wine 11.23 too.**
+
+So no fault was found and nothing is changed. A first version of this section said that winewayland does nothing with the value. That was wrong: what the compositor can't do was taken for what Wine does.
+
+Not seen yet: the picture itself in a compositor that has the protocol. Without the protocol a constant transparency has no effect, with or without a picture.
+
+Under X11 without a compositing manager there is no transparency either, so the test says nothing there.

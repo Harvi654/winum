@@ -8,8 +8,16 @@ The expected values come from [minimized-commands](../win32u-minimized-commands/
 
 ## Also in it: a measurement
 
-[layered-change](../win32u-layered-format/README.md#three-changes-at-once) with the word "screen". A magenta window with a red, green and blue one in front gets another region, transparency and size. It prints what differs from what we expect. **That isn't known for Windows,** so a difference is a result and no failure.
+[layered-change](../win32u-layered-format/README.md#three-changes-at-once) with the word "screen". A magenta window with a red, green and blue one in front gets another region, transparency and size. It prints what differs from what we expect. It wasn't known for Windows before.
 
 ## Result
 
-Not run yet.
+2027-01-01, in the maintainer's VM, from run 53214138153:
+
+| | Windows 10, 19045.6466 | Windows 11, 26300.10251 |
+| --- | --- | --- |
+| minimized-test x86_64 | 239 tests, 0 failures | 239 tests, 0 failures |
+| minimized-test i686 | 239 tests, 0 failures | 239 tests, 0 failures |
+| layered-change x86_64 and i686 | 13 of 13 as expected | 13 of 13 as expected |
+
+[Windows 10](result-windows10.txt), [Windows 11](result-windows11.txt). **L1 is reached.**

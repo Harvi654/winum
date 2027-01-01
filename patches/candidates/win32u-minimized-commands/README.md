@@ -29,7 +29,7 @@ Only the state and the placement are corrected. The messages differ from Windows
 | Level | |
 | --- | --- |
 | L0 | applies in the consolidated series with --fuzz=0, builds here without a warning |
-| L1 | test_restore_maximized() in dlls/user32/tests/win.c, 24 cases. **Waits for the maintainer,** [the package](../../../docs/wine-repro/windows-l1-minimized-2027-01-02/README.md). Its values are those measured above |
+| L1 | test_restore_maximized() in dlls/user32/tests/win.c, 24 cases. **Passed on Windows 10 and 11, x86_64 and i686,** 239 tests, 0 failures, 2027-01-01 ([results](../../../docs/wine-repro/windows-l1-minimized-2027-01-02/README.md)). Its values are those measured above |
 | L2 | here in KWin and Weston: the new test 239 of 239, Wine 11.23 has 50 failures in it. user32 win and msg: no new failure against step34. **X11:** see [the tests of step35](../../../docs/compatibility/review-step34.md#tests-of-step35) |
 | L3 | [minimized-commands](../../../docs/wine-repro/win32u-minimized-commands/README.md): state and placement as in Windows in **168 of 168** cases |
 | L4 | waits |

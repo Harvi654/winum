@@ -2,7 +2,7 @@
 
 For R175, R176 and R177 of the [review of step34](../../compatibility/review-step34.md). A real compositor answers at once and nearly always in the same order, so these can't be seen there.
 
-- [order-compositor.c](order-compositor.c) is a small Wayland compositor that shows nothing. **The program tells it what to do by the title of its window:** answer late, refuse, send a config now. It prints each request, config and acknowledgement. It never answers set_minimized, which xdg-shell allows.
+- [order-compositor.c](order-compositor.c) is a small Wayland compositor that shows nothing. **The program tells it what to do by the title of its window:** answer late, refuse, send a config now. It prints each request, config and acknowledgement. It never answers set_minimized, which xdg-shell allows. It also says when a window gets another transparency, for [layered-change](../win32u-layered-format/README.md#three-changes-at-once).
 - [config-order.c](config-order.c) is the program, 10 cases with 17 checks.
 - [pause-listener.c](pause-listener.c) makes the moment of R175 as long as one likes: a thread waits after it has made a wl_callback and before that has its listener. Wine isn't changed for it.
 
@@ -13,7 +13,10 @@ Build:
         wayland-scanner server-header $xml $p-server.h
         wayland-scanner private-code $xml $p.c
     done
-    gcc -O1 -Wall -Wno-strict-prototypes -I. -o order-compositor order-compositor.c xdg-shell.c viewporter.c $(pkg-config --libs wayland-server)
+    xml=/usr/share/wayland-protocols/staging/alpha-modifier/alpha-modifier-v1.xml
+    wayland-scanner server-header $xml alpha-modifier-v1-server.h
+    wayland-scanner private-code $xml alpha-modifier-v1.c
+    gcc -O1 -Wall -Wno-strict-prototypes -I. -o order-compositor order-compositor.c xdg-shell.c viewporter.c alpha-modifier-v1.c $(pkg-config --libs wayland-server)
     gcc -O1 -Wall -shared -fPIC -o pause-listener.so pause-listener.c -Wl,--no-as-needed -lwayland-client -ldl
     x86_64-w64-mingw32-gcc -O2 -Wall -Werror -static -o config-order.exe config-order.c -lgdi32
 

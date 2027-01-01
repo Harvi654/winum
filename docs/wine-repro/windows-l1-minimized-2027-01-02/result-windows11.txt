@@ -1,0 +1,43 @@
+
+Microsoft Windows [Version 10.0.26300.10251]
+### minimized-test-x86_64.exe 
+1458:minimized: 239 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+exit 0 
+### minimized-test-i686.exe 
+19b4:minimized: 239 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+exit 0 
+### layered-change-x86_64.exe 
+CASES 13
+CASE 1 drawn once: 0 of 9 points differ
+CASE 2 RTS, region, transparency, size: 0 of 9 points differ
+CASE 3 RTS, and back: 0 of 9 points differ
+CASE 4 RST, region, transparency, size: 0 of 9 points differ
+CASE 5 RST, and back: 0 of 9 points differ
+CASE 6 TRS, region, transparency, size: 0 of 9 points differ
+CASE 7 TRS, and back: 0 of 9 points differ
+CASE 8 TSR, region, transparency, size: 0 of 9 points differ
+CASE 9 TSR, and back: 0 of 9 points differ
+CASE 10 SRT, region, transparency, size: 0 of 9 points differ
+CASE 11 SRT, and back: 0 of 9 points differ
+CASE 12 STR, region, transparency, size: 0 of 9 points differ
+CASE 13 STR, and back: 0 of 9 points differ
+DONE
+exit 0 
+### layered-change-i686.exe 
+CASES 13
+CASE 1 drawn once: 0 of 9 points differ
+CASE 2 RTS, region, transparency, size: 0 of 9 points differ
+CASE 3 RTS, and back: 0 of 9 points differ
+CASE 4 RST, region, transparency, size: 0 of 9 points differ
+CASE 5 RST, and back: 0 of 9 points differ
+CASE 6 TRS, region, transparency, size: 0 of 9 points differ
+CASE 7 TRS, and back: 0 of 9 points differ
+CASE 8 TSR, region, transparency, size: 0 of 9 points differ
+CASE 9 TSR, and back: 0 of 9 points differ
+CASE 10 SRT, region, transparency, size: 0 of 9 points differ
+CASE 11 SRT, and back: 0 of 9 points differ
+CASE 12 STR, region, transparency, size: 0 of 9 points differ
+CASE 13 STR, and back: 0 of 9 points differ
+DONE
+exit 0 
+END 

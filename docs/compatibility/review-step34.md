@@ -51,7 +51,7 @@ Here, x86_64, without a graphics card, with the same code in a local build. Comp
 
 ## Not done
 
-- **The test that puts a change of the region, the transparency and the size together,** for win32u-layered-flush-order, [is written](../wine-repro/win32u-layered-format/README.md#three-changes-at-once). Region and size are right in all six orders. It found that a new transparency **without a picture** has no effect in Wine under Wayland. Windows has to be measured before anything is changed.
+- **The test that puts a change of the region, the transparency and the size together,** for win32u-layered-flush-order, [is written](../wine-repro/win32u-layered-format/README.md#three-changes-at-once). Region and size are right in all six orders, and Wine sends the transparency right. No fault found. The picture with the transparency wasn't seen yet, the compositors here lack the protocol for it.
 - Hyprland, NVIDIA, scales of 125 and 150 %, two real monitors: wait for a tester with such a computer.
 - **Fault d** after Hyprland. **Fault e** is only recorded, Windows has to be measured first.
 - The whole paired run under Wayland, when the series is closed.

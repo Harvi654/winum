@@ -18,11 +18,12 @@
 #include <wayland-server.h>
 #include "xdg-shell-server.h"
 #include "viewporter-server.h"
+#include "alpha-modifier-v1-server.h"
 
 enum { MAXIMIZED = 1, FULLSCREEN = 2, ACTIVATED = 4 };
 enum { WIDTH = 1280, HEIGHT = 800 };
 
-struct surface { struct wl_resource *resource; struct toplevel *toplevel; };
+struct surface { struct wl_resource *resource; struct toplevel *toplevel; unsigned int alpha, committed_alpha; };
 struct toplevel
 {
     struct wl_resource *resource, *xdg_surface;
@@ -213,6 +214,10 @@ static void commit( struct wl_client *client, struct wl_resource *resource )
     struct surface *surface = wl_resource_get_user_data( resource );
     struct toplevel *toplevel = surface->toplevel;
 
+    if (surface->alpha != surface->committed_alpha)
+        printf( "COMPOSITOR surface %u has the transparency %u\n", wl_resource_get_id( resource ), surface->alpha / (UINT32_MAX / 255) );
+    surface->committed_alpha = surface->alpha;
+    fflush( stdout );
     if (!toplevel || !toplevel->xdg_surface) return;
     if (!toplevel->started)
     {
@@ -237,6 +242,7 @@ static const struct wl_region_interface region_functions = {destroy, ignore, ign
 static void create_surface( struct wl_client *client, struct wl_resource *resource, uint32_t id )
 {
     struct surface *surface = calloc( 1, sizeof(*surface) );
+    surface->alpha = surface->committed_alpha = UINT32_MAX;
     surface->resource = wl_resource_create( client, &wl_surface_interface, wl_resource_get_version( resource ), id );
     wl_resource_set_implementation( surface->resource, &surface_functions, surface, surface_gone );
 }
@@ -259,6 +265,18 @@ static void get_viewport( struct wl_client *client, struct wl_resource *resource
     wl_resource_set_implementation( wl_resource_create( client, &wp_viewport_interface, 1, id ), &viewport_functions, NULL, NULL );
 }
 static const struct wp_viewporter_interface viewporter_functions = {destroy, get_viewport};
+static void set_multiplier( struct wl_client *client, struct wl_resource *resource, uint32_t factor )
+{
+    struct surface *surface = wl_resource_get_user_data( resource );
+    surface->alpha = factor;
+}
+static const struct wp_alpha_modifier_surface_v1_interface alpha_surface_functions = {destroy, set_multiplier};
+static void get_alpha_surface( struct wl_client *client, struct wl_resource *resource, uint32_t id, struct wl_resource *surface )
+{
+    wl_resource_set_implementation( wl_resource_create( client, &wp_alpha_modifier_surface_v1_interface, 1, id ), &alpha_surface_functions,
+                                    wl_resource_get_user_data( surface ), NULL );
+}
+static const struct wp_alpha_modifier_v1_interface alpha_functions = {destroy, get_alpha_surface};
 static const struct wl_output_interface output_functions = {destroy};
 
 static void bind( struct wl_client *client, void *data, uint32_t version, uint32_t id )
@@ -268,6 +286,7 @@ static void bind( struct wl_client *client, void *data, uint32_t version, uint32
     const void *functions = interface == &wl_compositor_interface ? (const void *)&compositor_functions :
                             interface == &wl_subcompositor_interface ? (const void *)&subcompositor_functions :
                             interface == &xdg_wm_base_interface ? (const void *)&wm_base_functions :
+                            interface == &wp_alpha_modifier_v1_interface ? (const void *)&alpha_functions :
                             interface == &wl_output_interface ? (const void *)&output_functions : &viewporter_functions;
 
     wl_resource_set_implementation( resource, functions, NULL, NULL );
@@ -290,6 +309,7 @@ int main( int argc, char **argv )
     static const struct { const struct wl_interface *interface; int version; } globals[] =
     {
         {&wl_compositor_interface, 4}, {&wl_subcompositor_interface, 1}, {&xdg_wm_base_interface, 2}, {&wl_output_interface, 4}, {&wp_viewporter_interface, 1},
+        {&wp_alpha_modifier_v1_interface, 1},
     };
     unsigned int i;
 
