@@ -7,6 +7,7 @@
  * "props", NtUserSetProp() can't make a new one now and then; "send", NtUserSendHardwareInput() does; "wrap", the serials begin just before a border; "between",
  * the processes take turns at each request to the server, and not only after a whole event; "stall", the same, and a process may also stand
  * still at such a request while the user goes on. It always gets to the end of a press before the next thing that the user does.
+ * "mutex", the first try to create the mutex is refused. The model has one mutex for all processes.
  *
  * What the compositors do is what was measured with release-lost.exe and drag-release.exe. The events of one thing that the user does reach the
  * processes in any order, but before the next one. The end of a resize is told to the thread of the window, and that may be as late as it likes.
@@ -69,7 +70,13 @@ static void resume( int index )
     swapcontext( &scheduler, &threads[index].context );
     running = -1;
 }
-NTSTATUS WINAPI NtCreateMutant( HANDLE *handle, ACCESS_MASK access, const OBJECT_ATTRIBUTES *attr, BOOLEAN owned ) { *handle = (HANDLE)4; return 0; }
+static int refuse_mutex;    /* so many times */
+NTSTATUS WINAPI NtCreateMutant( HANDLE *handle, ACCESS_MASK access, const OBJECT_ATTRIBUTES *attr, BOOLEAN owned )
+{
+    if (refuse_mutex) { refuse_mutex--; return STATUS_NO_MEMORY; }
+    *handle = (HANDLE)4;
+    return 0;
+}
 NTSTATUS WINAPI NtWaitForSingleObject( HANDLE handle, BOOLEAN alertable, const LARGE_INTEGER *timeout )
 {
     turn();
@@ -98,7 +105,8 @@ static struct { char name[64]; uintptr_t value; } props[64];
 static int down[BUTTONS], physical[BUTTONS];
 static int presses[BUTTONS], pressed_as[BUTTONS];   /* how many there were, and which one the programs know of */
 static int excused[BUTTONS];            /* the press that may end too early, see run() */
-static int twice, again, early;       /* released twice, pressed while it was down, released before the finger went up */
+static int refused_up[BUTTONS];         /* the server refused the release since the last event it took */
+static int twice, again, after_refused, early;       /* released twice, pressed while it was down, released before the finger went up */
 
 static int chance( int one_in ) { return one_in && !(rand() % one_in); }
 static void narrow( char *dst, const WCHAR *src ) { while ((*dst++ = *src++)); }
@@ -138,7 +146,8 @@ HANDLE WINAPI NtUserRemoveProp( HWND hwnd, const WCHAR *str )
 }
 static void button_event( int button, int is_down )
 {
-    if (is_down && down[button]) again++;
+    if (is_down && down[button]) { if (refused_up[button]) after_refused++; else again++; }
+    refused_up[button] = 0;
     if (!is_down && !down[button]) twice++;
     /* the programs may hear late of the end of the press before this one */
     if (!is_down && down[button] && physical[button] && pressed_as[button] == presses[button] && excused[button] != presses[button]) early++;
@@ -153,7 +162,13 @@ ULONG_PTR WINAPI NtUserCallHwndParam( HWND hwnd, DWORD_PTR param, DWORD code )
     flags = params->input->mi.dwFlags;
     if (!(flags & (MOUSEEVENTF_LEFTDOWN | MOUSEEVENTF_LEFTUP | MOUSEEVENTF_RIGHTDOWN | MOUSEEVENTF_RIGHTUP))) return 0;
     turn();
-    if (chance( fail_send )) return 0xc0000022;
+    if (chance( fail_send ))
+    {
+        if (flags & MOUSEEVENTF_LEFTUP) refused_up[0] = 1;
+        if (flags & MOUSEEVENTF_RIGHTUP) refused_up[1] = 1;
+        if (verbose) printf( "      the server refuses what process %d sends, %#x\n", current, (int)flags );
+        return 0xc0000022;
+    }
     if (verbose) printf( "      process %d sends%s%s%s%s\n", current, flags & MOUSEEVENTF_LEFTDOWN ? " LEFTDOWN" : "", flags & MOUSEEVENTF_LEFTUP ? " LEFTUP" : "",
                          flags & MOUSEEVENTF_RIGHTDOWN ? " RIGHTDOWN" : "", flags & MOUSEEVENTF_RIGHTUP ? " RIGHTUP" : "" );
     if (flags & MOUSEEVENTF_LEFTDOWN) button_event( 0, 1 );
@@ -339,13 +354,14 @@ static const char *const faults[] = { "released twice", "released before the fin
                                       "the compositor told of the release, and it is still down", "pressed again without a release", "an older serial took the place of a newer one",
                                       "a refused release isn't made up for when the mouse moves on" };
 static int counts[FAULTS], failing;
+static int pressed_twice;               /* orders with a second press after a refused release. Not a fault, there is nothing better to send */
 
 static void reset( int wrap )
 {
     int i;
     memset( props, 0, sizeof(props) ); memset( queued, 0, sizeof(queued) ); memset( down, 0, sizeof(down) ); memset( physical, 0, sizeof(physical) );
     memset( presses, 0, sizeof(presses) ); memset( excused, 0, sizeof(excused) ); mutex_owner = -1; mutex_count = 0;
-    twice = again = early = backwards = 0; pointed = focus = late_end = -1;
+    memset( refused_up, 0, sizeof(refused_up) ); twice = again = after_refused = early = backwards = 0; pointed = focus = late_end = -1;
     use( 0 );
     for (i = 0; i < PROCESSES; i++)
     {
@@ -426,7 +442,9 @@ static int run( int wrap )
     counts[BACKWARDS] += backwards;
     /* also while the server refuses something */
     counts[TWICE] += twice; counts[EARLY] += early;
-    if (!failing) { counts[STUCK] += down[0] || down[1]; counts[AGAIN] += again; }
+    if (!failing || sending) counts[AGAIN] += again;
+    pressed_twice += !!after_refused;
+    if (!failing) counts[STUCK] += down[0] || down[1];
     else if (sending)
     {
         /* the server takes everything again, and the user doesn't click, only moves the mouse to two windows */
@@ -455,7 +473,8 @@ int main( int argc, char **argv )
     fail_props = with && strstr( with, ",props" ) ? 4 : 0; fail_send = with && strstr( with, ",send" ) ? 4 : 0;
     stall = with && strstr( with, ",stall" ); between = stall || (with && strstr( with, ",between" ));
     failing = fail_props || fail_send;
-    if (with && !keyboard && !wrap && !failing && !between) { printf( "INVALID %s isn't one\n", with ); return 2; }
+    refuse_mutex = with && strstr( with, ",mutex" ) ? 1 : 0;
+    if (with && !keyboard && !wrap && !failing && !between && !refuse_mutex) { printf( "INVALID %s isn't one\n", with ); return 2; }
     verbose = argc > 4;
     wayland_pointer_init( NULL );
     if (!listener) { printf( "INVALID the driver doesn't listen\n" ); return 2; }
@@ -463,6 +482,7 @@ int main( int argc, char **argv )
     printf( "%s %-24s %d orders, %d wrong", bad ? "FAIL" : "PASS", argv[1], count, bad );
     if (bad) printf( ", the first is %d:", example );
     for (i = 0; i < FAULTS; i++) if (counts[i]) printf( " %s %d;", faults[i], counts[i] );
+    if (pressed_twice) printf( " (pressed again after a refused release, %d)", pressed_twice );
     printf( "\n" );
     return !!bad;
 }

@@ -110,3 +110,19 @@ R157 of the review of step26. A thread changes the owner, and its message is ref
 | --- | --- |
 | [win32u-one-state-update](../../../patches/candidates/win32u-one-state-update/README.md), the code of step26, KWin x86_64 and Weston i686 | **6 of 6** |
 | [version 2](../../../patches/candidates/win32u-one-state-update-v2/README.md), KWin x86_64 and i686, Weston i686 | 0 of 6 |
+
+### More than one refusal, 2027-01-01
+
+R159 and R160 of the [review of step30](../../compatibility/review-step30.md). Needs version 3 of the test patch. All with [win32u-one-state-update-v2](../../../patches/candidates/win32u-one-state-update-v2/README.md).
+
+    owner-refused.exe FILE 6 2          two messages in a row are refused
+    owner-refused.exe FILE storm        three threads change the owner without a pause for 3 s, and each message is refused
+
+| | Result |
+| --- | --- |
+| one refusal, KWin x86_64 | 0 of 6 wrong |
+| **two in a row,** KWin x86_64, Weston i686 | **6 of 6 wrong:** the compositor keeps the owner before |
+| storm, KWin x86_64 and i686, Weston x86_64 | no thread hangs, 81 672 to 117 390 calls in 3 s. The longest call takes 0.24, 0.26 and 0.88 s. The change after it arrives |
+| the same without refusals, KWin and Weston x86_64 | 142 278 and 122 055 calls, the longest 0.06 and 0.01 s |
+
+In the storm the test itself reads a file for each message, which is part of the time.

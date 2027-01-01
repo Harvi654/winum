@@ -8,3 +8,4 @@ For [owner-refused](../../../docs/wine-repro/winewayland-lock-stress/README.md).
 | --- | --- |
 | win32u-post-test.patch | win32u-one-state-update, step26 |
 | win32u-post-test-v2.patch | win32u-one-state-update-v2 |
+| win32u-post-test-v3.patch | the same. The file may have a second number: so many messages in a row are refused, -1 for each as long as the file is there |

@@ -25,7 +25,7 @@ candidate server-keyed-mutex-handle-owner-v4/server-keyed-mutex-handle-owner.pat
 candidate server-keyed-mutex-64bit-key/server-keyed-mutex-64bit-key.patch
 candidate server-d3dkmt-fence-waiters/server-d3dkmt-fence-waiters.patch
 candidate win32u-swapchain-host-exit-v5/win32u-swapchain-host-exit.patch
-candidate pr14-with-core/win32u-swapchain-orphans-v6-on-pr14.patch
+candidate win32u-swapchain-orphans-v6-on-pr14/win32u-swapchain-orphans-v6-on-pr14.patch
 candidate win32u-remote-gl-hidden-swap/win32u-remote-gl-hidden-swap.patch
 candidate win32u-swapchain-post-failure-v2/win32u-swapchain-post-failure.patch
 candidate win32u-egl-required-driver/win32u-egl-required-driver.patch
@@ -76,12 +76,13 @@ candidate opengl32-window-format-10-bit/opengl32-window-format-10-bit.patch
 candidate win32u-deep-formats-last-v2/win32u-deep-formats-last-v2.patch
 candidate winewayland-destroyed-cursor/winewayland-destroyed-cursor.patch
 candidate win32u-foreign-cursor-names-v6/win32u-foreign-cursor-names-v6.patch
-candidate winewayland-lost-release-v6/winewayland-lost-release-v6.patch
+candidate winewayland-lost-release-v7/winewayland-lost-release-v7.patch
 candidate winewayland-initial-state-v2/winewayland-initial-state-v2.patch
 candidate winewayland-maximized-size-limits/winewayland-maximized-size-limits.patch
 candidate winewayland-no-walk-limits/winewayland-no-walk-limits.patch
 candidate win32u-layered-copy-memory-v2/win32u-layered-copy-memory-v2.patch
 candidate win32u-one-state-update-v2/win32u-one-state-update-v2.patch
 candidate winewayland-warp-no-pointer/winewayland-warp-no-pointer.patch
-candidate win32u-scaled-surface-target/win32u-scaled-surface-target.patch
-candidate comctl32-toolbar-wrap-width/comctl32-toolbar-wrap-width.patch
+candidate win32u-scaled-surface-target-v2/win32u-scaled-surface-target-v2.patch
+candidate comctl32-toolbar-wrap-width-v2/comctl32-toolbar-wrap-width-v2.patch
+candidate win32u-swapchain-import-failed/win32u-swapchain-import-failed.patch

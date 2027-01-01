@@ -2,6 +2,8 @@
 
 Status: **candidate**, waits for review. In the [consolidated series](../consolidated/README.md) in place of [version 5](../winewayland-lost-release-v5/README.md), which stays as it is in step25 and step26. Not in patches/series. The problem is described with [version 1](../winewayland-lost-release/README.md), how it works with version 5.
 
+**Since step31 [winewayland-lost-release-v7](../winewayland-lost-release-v7/README.md) takes its place.** This version stays as it is.
+
 In plain words: several programs, or parts of one, may see the same click. They write down together whether a button is held. In version 5 one of them could be stopped for a moment between two lines, and go on writing when the others were further already. Now only one writes at a time.
 
 ## What was wrong with version 5

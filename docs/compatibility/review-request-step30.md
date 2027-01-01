@@ -1,5 +1,7 @@
 # Review request: step30, and the whole series
 
+**Answered on 2027-01-01,** see the [review of step30](review-step30.md).
+
 [Guide](README.md) · [The review of step26 and its answers](review-step26.md) · [One build from both sides](consolidation.md)
 
 For an independent reviewer who did not write the patches. Read only. Nothing is approved for patches/series, nothing is asked to be. Findings continue at R158.

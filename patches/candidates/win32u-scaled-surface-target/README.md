@@ -2,6 +2,8 @@
 
 Status: **candidate**, waits for review. In the [consolidated series](../consolidated/README.md) since step29, not in patches/series.
 
+**Since step31 [win32u-scaled-surface-target-v2](../win32u-scaled-surface-target-v2/README.md) takes its place.** This version stays as it is.
+
 In plain words: if the screen has another resolution or scale than the program believes, Wine draws into a picture of the program's size and copies it into a second one of the real size. When the resolution changed, one part of Wine threw the second picture away while another part was still copying into it. The program was closed at once.
 
 ## The problem

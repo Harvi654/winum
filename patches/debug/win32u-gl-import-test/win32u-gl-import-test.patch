@@ -1,0 +1,48 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] win32u: Let the import of a shared image fail.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. TEST ONLY, never in a normal build.
+
+For docs/wine-repro/win32u-gl-import-failed.
+
+--- a/dlls/win32u/opengl.c
++++ b/dlls/win32u/opengl.c
+@@ -1820,6 +1820,29 @@
+     return 0;
+ }
+ 
++/* TEST ONLY: WINUM_IMPORT_TEST names a file. With "producer" in it the imports of a process that has "produce" in its command line fail, with "host"
++ * those of the others. */
++static BOOL import_test(void)
++{
++    const char *name = getenv( "WINUM_IMPORT_TEST" );
++    FILE *file = name ? fopen( name, "r" ) : NULL;
++    char text[16] = "", line[512] = "";
++    BOOL producer = FALSE;
++    size_t i, len;
++
++    if (!file) return FALSE;
++    if (!fgets( text, sizeof(text), file )) text[0] = 0;
++    fclose( file );
++    if ((file = fopen( "/proc/self/cmdline", "r" )))
++    {
++        len = fread( line, 1, sizeof(line) - 1, file );
++        fclose( file );
++        for (i = 0; i < len; i++) if (!line[i]) line[i] = ' ';
++        producer = !!strstr( line, " produce " );
++    }
++    return !strncmp( text, producer ? "producer" : "host", producer ? 8 : 4 );
++}
++
+ static BOOL egldrv_texture_import( GLuint texture, D3DKMT_HANDLE local, SIZE size )
+ {
+     const struct opengl_funcs *funcs = &display_funcs;
+@@ -1830,6 +1853,8 @@
+ 
+     TRACE( "texture %u local %#x size %s\n", texture, local, debugstr_size(&size) );
+ 
++    if (import_test()) return FALSE;
++
+     switch (desc.type)
+     {
+     case FD_DMA_BUF:

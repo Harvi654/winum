@@ -14,7 +14,11 @@ R157 of the [review of step26](../../../docs/compatibility/review-step26.md). Th
 
 A second mark, WIN_STATE_UPDATE_AGAIN: another thread has relied on the message. If the message fails and the mark is there, it is posted again. Without the mark the failure is returned to the caller, as before. Both marks are taken away when the message is handled, before the state is read.
 
-The thread tries again only if somebody relied on the message meanwhile, so it doesn't loop by itself. If the server refuses for good, the last one gets the failure.
+The thread tries again only if somebody relied on the message meanwhile, so it doesn't loop by itself.
+
+**The limit,** R159 of the [review of step30](../../../docs/compatibility/review-step30.md). This page said that the last one gets the failure if the server refuses for good. That isn't generally so. If the second try is refused too, the thread that tried gets the failure, and the other one, which has relied on it, was told that all is well. **Measured:** with two refusals in a row the last owner is wrong in 6 of 6 rounds, until the window is changed again. Left as it is: the server refuses a message only if it has no memory, and in Wine 11.23 each refused message loses its update.
+
+**The loop ends,** R160. It goes on only while the server refuses and other threads keep changing the window. With three such threads and 3 s of refusals the longest call took 0.88 s, and no thread hung, see [owner-refused](../../../docs/wine-repro/winewayland-lock-stress/README.md#more-than-one-refusal-2027-01-01).
 
 ## Validation
 

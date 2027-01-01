@@ -26,6 +26,7 @@ can still hide a regression in another renderer or window arrangement.
 | What has to be reviewed in step24? | [Review request](review-request-step24.md) |
 | What did that review find, and what is step25? | [Review of step24](review-step24.md) |
 | What did the review of step26 find, and what is step27? | [Review of step26](review-step26.md) |
+| What did the review of step30 find, and what is step31? | [Review of step30](review-step30.md) |
 | How much of pull request 14 is in the combined build? | [What is used](pr14-used.md) |
 | How is step24 tested on NVIDIA and Hyprland? | [Guide for testers](testing-nvidia-hyprland.md) |
 | Which candidates were selected, duplicated or blocked? | [Patch inventory](inventory.md) |

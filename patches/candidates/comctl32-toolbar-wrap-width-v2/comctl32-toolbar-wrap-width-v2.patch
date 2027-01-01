@@ -1,0 +1,131 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] comctl32/toolbar: Wrap by the width of the parent's window.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted upstream.
+
+A toolbar with TBSTYLE_WRAPABLE that takes its width from its parent wraps on Windows by the width of the parent's window, with the
+frame, and not by the client area. Measured on Windows 10 and 11 with comctl32 5 and 6, x86_64 and i686, for parents without a frame,
+with one, with a client edge, a scroll bar, a border, and with other margins from WM_NCCALCSIZE, after adding and removing buttons,
+TB_AUTOSIZE, WM_SIZE, TB_SETSTYLE and TB_SETBUTTONSIZE. So the last button of a row can reach over the end of the toolbar by the frame.
+With CCS_NORESIZE or CCS_NOPARENTALIGN the toolbar's own width counts, as it did in Wine.
+
+test_sizes() of the existing tests expects this. It passed in Wine because the frame of a window was thinner than on Windows.
+
+Not for vertical toolbars: Windows gives them another width than Wine does, and with separators they have rules of their own.
+
+v2, 2027-01-01, after review: the test looks at the result of each step. The change of the toolbar is the same.
+
+--- a/dlls/comctl32/toolbar.c
++++ b/dlls/comctl32/toolbar.c
+@@ -1427,4 +1427,5 @@
+     INT x, cx, i, j, width;
+     BOOL bButtonWrap;
++    RECT rect;
+ 
+     /* 	When the toolbar window style is not TBSTYLE_WRAPABLE,	*/
+@@ -1446,4 +1447,8 @@
+     x  = infoPtr->nIndent;
+     width = infoPtr->client_rect.right - infoPtr->client_rect.left;
++    /* A toolbar that takes its width from the parent wraps by the width of the parent's window, with the frame. */
++    if (!(infoPtr->dwStyle & (CCS_NORESIZE | CCS_NOPARENTALIGN | CCS_VERT)) && !(infoPtr->dwExStyle & TBSTYLE_EX_VERTICAL) &&
++        GetWindowRect(GetParent(infoPtr->hwndSelf), &rect))
++        width = rect.right - rect.left;
+ 
+     bButtonWrap = FALSE;
+--- a/dlls/comctl32/tests/toolbar.c
++++ b/dlls/comctl32/tests/toolbar.c
+@@ -3806,4 +3806,82 @@
+ }
+ 
++static int get_first_row_count(HWND toolbar)
++{
++    int i, count = SendMessageA(toolbar, TB_BUTTONCOUNT, 0, 0);
++    RECT first, rect;
++    LRESULT ret;
++
++    ok(count == 12, "%d buttons\n", count);
++    if (count != 12) return -1;
++    ret = SendMessageA(toolbar, TB_GETITEMRECT, 0, (LPARAM)&first);
++    ok(ret, "no rectangle of button 0\n");
++    if (!ret) return -1;
++    for (i = 1; i < count; i++)
++    {
++        ret = SendMessageA(toolbar, TB_GETITEMRECT, i, (LPARAM)&rect);
++        ok(ret, "no rectangle of button %d\n", i);
++        if (!ret) return -1;
++        if (rect.top != first.top) break;
++    }
++    return i;
++}
++
++/* A toolbar that is sized by its parent wraps by the width of the parent's window, others by their own. */
++static void test_wrap_width(void)
++{
++    static const struct { DWORD style, ex_style; } parents[] =
++    {
++        { WS_POPUP }, { WS_OVERLAPPEDWINDOW }, { WS_POPUP, WS_EX_CLIENTEDGE }, { WS_POPUP | WS_VSCROLL },
++    };
++    static const DWORD styles[] = { 0, CCS_NORESIZE, CCS_NORESIZE | CCS_NOPARENTALIGN, CCS_NOPARENTALIGN };
++    static const int widths[] = { 183, 184, 200, 206, 207 };
++    TBBUTTON button = { 0, 10, TBSTATE_ENABLED, BTNS_BUTTON, { 0 }, 0, -1 };
++    unsigned int p, s, w, i;
++
++    for (p = 0; p < ARRAY_SIZE(parents); p++)
++    for (s = 0; s < ARRAY_SIZE(styles); s++)
++    for (w = 0; w < ARRAY_SIZE(widths); w++)
++    {
++        HWND parent, toolbar;
++        int count, width;
++        LRESULT ret;
++        DWORD size;
++        RECT rect;
++
++        winetest_push_context("parent %u, style %#lx, width %d", p, styles[s], widths[w]);
++        parent = CreateWindowExA(parents[p].ex_style, "Toolbar test parent", "", parents[p].style, 0, 0, widths[w], 300,
++                                 NULL, NULL, GetModuleHandleA(NULL), 0);
++        ok(!!parent, "no parent\n");
++        if (!parent) goto next;
++        GetClientRect(parent, &rect);
++        toolbar = CreateWindowExA(0, TOOLBARCLASSNAMEA, NULL, WS_CHILD | WS_VISIBLE | TBSTYLE_WRAPABLE | styles[s],
++                                  0, 0, rect.right - 5, 40, parent, (HMENU)5, GetModuleHandleA(NULL), NULL);
++        ok(!!toolbar, "no toolbar\n");
++        if (!toolbar) goto next;
++        SendMessageA(toolbar, TB_BUTTONSTRUCTSIZE, sizeof(button), 0);
++        for (i = 0; i < 12; i++)
++        {
++            ret = SendMessageA(toolbar, TB_ADDBUTTONSA, 1, (LPARAM)&button);
++            ok(ret, "button %u wasn't added\n", i);
++            if (!ret) goto next;
++        }
++        size = SendMessageA(toolbar, TB_GETBUTTONSIZE, 0, 0);
++        ok(LOWORD(size) == 23, "button width %d\n", LOWORD(size));
++
++        for (i = 0; i < 2; i++)
++        {
++            if (styles[s]) GetClientRect(toolbar, &rect);
++            else GetWindowRect(parent, &rect);
++            width = rect.right - rect.left;
++            if ((count = get_first_row_count(toolbar)) < 0) break;
++            ok(count == width / 23, "%u: %d buttons in the first row, expected %d\n", i, count, width / 23);
++            SendMessageA(toolbar, TB_AUTOSIZE, 0, 0);
++        }
++next:
++        if (parent) DestroyWindow(parent);
++        winetest_pop_context();
++    }
++}
++
+ START_TEST(toolbar)
+ {
+@@ -3865,4 +3943,5 @@
+     test_WM_PAINT(FALSE);
+     test_wrap();
++    test_wrap_width();
+     test_padding_height();
+     test_padding_bitmap_size();
+@@ -3878,4 +3957,5 @@
+     test_WM_PAINT(TRUE);
+     test_wrap();
++    test_wrap_width();
+     test_padding_height();
+     test_padding_bitmap_size();

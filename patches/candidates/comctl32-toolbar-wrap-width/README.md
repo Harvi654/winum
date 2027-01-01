@@ -2,6 +2,8 @@
 
 Status: **candidate**, its test passed on Windows 10 and 11. In the [consolidated series](../consolidated/README.md) since step30, not in patches/series.
 
+**Since step31 [comctl32-toolbar-wrap-width-v2](../comctl32-toolbar-wrap-width-v2/README.md) takes its place.** This version stays as it is.
+
 In plain words: a toolbar with more buttons than fit into one row puts the rest into the next one. Windows looks at how wide the whole window is, with its frame. Wine looked only at the inside, which is narrower, so sometimes a button went to the next row although Windows keeps it.
 
 ## The problem

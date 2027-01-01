@@ -15,7 +15,7 @@ list() {
     for kind in kwin weston sway labwc labwc-told; do for with in "$@"; do echo "$kind$with"; done; done
 }
 jobs=${JOBS:-2}; bad=0
-list "" ,keyboard ,wrap ,props ,send ,between ,between,keyboard ,stall ,stall,keyboard ,stall,send ,stall,wrap |
+list "" ,keyboard ,wrap ,props ,send ,between ,between,keyboard ,stall ,stall,keyboard ,stall,send ,stall,wrap ,mutex,stall ,mutex,stall,send |
     xargs -P "$jobs" -I{} "$4/sequences" {} "$count" || bad=1
 echo "known to fail, see README.md:"
 list ,stall,props | xargs -P "$jobs" -I{} "$4/sequences" {} "$count" || true

@@ -1,0 +1,54 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] TEST ONLY: win32u: Refuse a WM_WINE_UPDATEWINDOWSTATE message when a file says so.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted upstream. Never part of a normal build, see README.md.
+
+For a tree with win32u-one-state-update-v2.
+
+--- a/dlls/win32u/message.c
++++ b/dlls/win32u/message.c
+@@ -25,6 +25,7 @@
+ #endif
+ 
+ #include <assert.h>
++#include <unistd.h>
+ #include "ntstatus.h"
+ #include "winternl.h"
+ #include "ddk/wdm.h"
+@@ -4732,6 +4733,27 @@
+     return process_message( &info, NULL, ansi );
+ }
+ 
++/* TEST ONLY: WINUM_POST_TEST names a file with "MS [COUNT]". The next COUNT WM_WINE_UPDATEWINDOWSTATE messages, 1 if nothing is said, are refused, the first
++ * of them after MS ms. -1: each, as long as the file is there. */
++static BOOL post_test(void)
++{
++    const char *name = getenv( "WINUM_POST_TEST" );
++    FILE *file = name ? fopen( name, "r" ) : NULL;
++    int ms = 0, count = 1;
++
++    if (!file) return FALSE;
++    if (fscanf( file, "%d %d", &ms, &count ) < 1) count = 1;
++    fclose( file );
++    if (count >= 0 && unlink( name )) return FALSE;
++    usleep( ms * 1000 );
++    if (count > 1 && (file = fopen( name, "w" )))
++    {
++        fprintf( file, "0 %d\n", count - 1 );
++        fclose( file );
++    }
++    return TRUE;
++}
++
+ /***********************************************************************
+  *           NtUserPostMessage  (win32u.@)
+  */
+@@ -4770,7 +4792,7 @@
+         if (!need_window_state_update_post( hwnd )) return TRUE;
+         do
+         {
+-            if (put_message_in_queue( &info, NULL )) return TRUE;
++            if (!post_test() && put_message_in_queue( &info, NULL )) return TRUE;
+         } while (window_state_update_post_failed( hwnd ));
+         return FALSE;
+     }

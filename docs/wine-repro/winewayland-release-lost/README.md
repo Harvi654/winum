@@ -89,3 +89,22 @@ The first version of sequences.c ran each event of a process as a whole. Codex a
 ## The first results
 
 The first version of this test counted only in one process, so its "never two" wasn't shown for case 5. It is in the history of this file.
+
+## The mutex is refused once, 2027-01-01
+
+R161 and R162 of the [review of step30](../../compatibility/review-step30.md).
+
+- `mutex`: the server refuses the first try to create the shared mutex. The model has one mutex for all processes, so all go on without it. With real processes each has its own try.
+- A press while the button is down was excused whenever the server refused events. Now it is a fault also then, unless the release before it was refused. Those are counted apart and aren't faults.
+
+20 000 orders for each, KWin:
+
+| | [version 6](../../../patches/candidates/winewayland-lost-release-v6/README.md) | [version 7](../../../patches/candidates/winewayland-lost-release-v7/README.md) |
+| --- | --- | --- |
+| `mutex` | 0 wrong | 0 wrong |
+| `mutex,stall` | **3 623 wrong:** 2 348 released twice, 1 588 older serials over newer ones | 0 wrong |
+| `mutex,stall,send` | **3 530 wrong** | 0 wrong |
+| `send`: pressed again after a refused release | 644 | 644 |
+| `stall,send`: the same | 729 | 729 |
+
+Version 7 has 0 wrong in all 65 kinds, for each of the five compositors. `stall,props` is as before: 176 with KWin, 304 with labwc-told.

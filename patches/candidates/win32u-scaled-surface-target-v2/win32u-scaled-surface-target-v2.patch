@@ -1,0 +1,108 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] win32u: Lock a scaled surface while its target is replaced.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted upstream.
+
+A window is drawn through a surface of its own size if the screen has another scale or an emulated mode, and that surface has the one
+of the driver as its target. When the scale changes, the thread of the window replaced the target and released the old one, while
+another thread could be flushing to it: any thread that waits for messages flushes all windows of the process, and the Wayland driver
+flushes when the compositor configures a window. The process ended with an access violation in the thread that flushed.
+
+window_surface_flush() holds the lock of the surface all the time, so the replacement takes it too. The old target is released after
+that, because the lock isn't needed for it. No other lock is held here.
+
+get_driver_window_surface() read the scale and the target without that lock, and its callers used the target without a reference. Two threads
+can replace the surface of one window: UpdateLayeredWindow() does it in the thread that calls it, a change of the mode in the thread of the
+window. It looks with the lock now, and gives a reference that the caller releases, also in apply_window_pos() while the driver uses it.
+
+v2, 2027-01-01, after review: the second paragraph. In v1 only the replacing was locked.
+
+--- a/dlls/win32u/dce.c
++++ b/dlls/win32u/dce.c
+@@ -230,9 +230,16 @@
+ 
+ static void scaled_surface_set_target( struct scaled_surface *surface, struct window_surface *target, struct ratio scale )
+ {
+-    if (surface->target_surface) window_surface_release( surface->target_surface );
++    struct window_surface *previous;
++
++    /* another thread may be flushing to the previous target */
++    window_surface_lock( &surface->header );
++    previous = surface->target_surface;
+     window_surface_add_ref( (surface->target_surface = target) );
+     surface->scale = scale;
++    window_surface_unlock( &surface->header );
++
++    if (previous) window_surface_release( previous );
+ }
+ 
+ static struct window_surface *scaled_surface_create( HWND hwnd, const RECT *surface_rect, UINT dpi, struct ratio scale,
+@@ -282,11 +289,12 @@
+     RECT monitor_rect;
+ 
+     monitor_rect = get_surface_rect( map_dpi_rect( *surface_rect, dpi * scale.den, scale.num ) );
+-    if ((driver_surface = get_driver_window_surface( *window_surface, scale )))
++    driver_surface = get_driver_window_surface( *window_surface, scale );
++    /* reuse the underlying driver surface only if it also matches the target monitor rect */
++    if (driver_surface && !EqualRect( &driver_surface->rect, &monitor_rect ))
+     {
+-        /* reuse the underlying driver surface only if it also matches the target monitor rect */
+-        if (EqualRect( &driver_surface->rect, &monitor_rect )) window_surface_add_ref( driver_surface );
+-        else window_surface_add_ref( (driver_surface = &dummy_surface) );
++        window_surface_release( driver_surface );
++        window_surface_add_ref( (driver_surface = &dummy_surface) );
+     }
+ 
+     if (!user_driver->pCreateWindowSurface( hwnd, create_layered, &monitor_rect, &driver_surface ))
+@@ -321,12 +329,24 @@
+     window_surface_release( driver_surface );
+ }
+ 
++/* the caller has to release the returned surface */
+ struct window_surface *get_driver_window_surface( struct window_surface *surface, struct ratio scale )
+ {
+-    if (!surface || surface == &dummy_surface) return surface;
+-    if (surface->funcs != &scaled_surface_funcs) return surface;
+-    if (memcmp( &get_scaled_surface( surface )->scale, &scale, sizeof(scale) )) return &dummy_surface;
+-    return get_scaled_surface( surface )->target_surface;
++    struct window_surface *driver_surface = surface;
++
++    if (!surface) return NULL;
++    if (surface->funcs != &scaled_surface_funcs) window_surface_add_ref( surface );
++    else
++    {
++        struct scaled_surface *scaled = get_scaled_surface( surface );
++
++        /* another thread may be replacing the target */
++        window_surface_lock( surface );
++        driver_surface = memcmp( &scaled->scale, &scale, sizeof(scale) ) ? &dummy_surface : scaled->target_surface;
++        window_surface_add_ref( driver_surface );
++        window_surface_unlock( surface );
++    }
++    return driver_surface;
+ }
+ 
+ /* window surface common helpers */
+--- a/dlls/win32u/window.c
++++ b/dlls/win32u/window.c
+@@ -2460,7 +2460,7 @@
+     BOOL ret, is_layered, is_child, need_icons = FALSE;
+     struct window_rects old_rects;
+     RECT extra_rects[3];
+-    struct window_surface *old_surface;
++    struct window_surface *old_surface, *driver_surface;
+     HICON icon, icon_small;
+     ICONINFO ii, ii_small;
+ 
+@@ -2635,8 +2635,9 @@
+         if (!owner_hint) owner_hint = NtUserWindowFromPoint(new_rects->window.left - 1, new_rects->window.top - 1);
+         if (owner_hint) owner_hint = NtUserGetAncestor(owner_hint, GA_ROOT);
+ 
+-        user_driver->pWindowPosChanged( hwnd, insert_after, owner_hint, swp_flags, &monitor_rects,
+-                                        get_driver_window_surface( new_surface, scale ) );
++        driver_surface = get_driver_window_surface( new_surface, scale );
++        user_driver->pWindowPosChanged( hwnd, insert_after, owner_hint, swp_flags, &monitor_rects, driver_surface );
++        if (driver_surface) window_surface_release( driver_surface );
+         invalidate_opengl_swapchains( toplevel, hwnd );
+         update_client_surfaces( toplevel );
+     }

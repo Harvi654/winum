@@ -17,7 +17,7 @@ for f in sys.argv[2:]:
         m=re.match(r'\S*/(win32u|winewayland)\.so\((?:[^)+]*)\+0x([0-9a-f]+)\)\[',l)
         if cur and m:
             n=sym(m[1]+'.so',int(m[2],16)) if '(+' in l else re.search(r'\(([^+)]*)',l)[1]
-            if n in('audit_lock','user_lock','get_user_handle_ptr'): continue
+            if n in('audit_lock','audit_win_data','user_lock','get_user_handle_ptr'): continue
             st.append(n)
         elif cur and '.so' not in l:
             seen.setdefault((cur,' < '.join(st)),0); cur=None
