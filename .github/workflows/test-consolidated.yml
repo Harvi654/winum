@@ -13,7 +13,7 @@ jobs:
     timeout-minutes: 340
     env:
       # the name of the build, raised by hand with each one: the change of this file starts it
-      BUILD_NAME: step27
+      BUILD_NAME: step28
     defaults:
       run:
         shell: bash
@@ -51,6 +51,6 @@ jobs:
           grep -c '\.patch$' BUILDINFO
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: step26
+          name: ${{ env.BUILD_NAME }}
           path: dist/
           if-no-files-found: error

@@ -1,4 +1,4 @@
-# Review of step26, and step27
+# Review of step26, step27 and step28
 
 [Guide](README.md) · [Review of step24](review-step24.md) · [One build from both sides](consolidation.md) · [The consolidated series](../../patches/candidates/consolidated/README.md)
 
@@ -29,12 +29,37 @@ None of R150 to R153, R156 and R157 was seen in a program.
 
 ## step27
 
-**step27** is step26 with the three new versions, 163 patches. **It isn't tested in a program yet.** step26 stays for comparison.
+**step27** is step26 with the three new versions, 163 patches, run 53075771194, both architectures (L0). Its file is called step26 by mistake, what is inside is right. **Not for use, step28 takes its place.**
+
+**step28** is step27 with [winewayland-warp-no-pointer](../../patches/candidates/winewayland-warp-no-pointer/README.md), 164 patches. **It isn't tested in a program yet.** step26 stays for comparison.
+
+## L2, the tests of Wine
+
+Run 53070043084, 2027-01-01, both architectures. Patches/series of Wine 11.23 against the series of **step26,** the same tests on both sides. kwin 6.8.4, Mesa 26.3.3, no GPU.
+
+| | Units | New failures | Fixed | Not comparable |
+| --- | --- | --- | --- | --- |
+| X11: user32, win32u, gdi32, comctl32, imm32, uxtheme, opengl32, dxgi, d3d9, d3d11, ntdll, kernel32 | 282 | 8 | 10 | 0 |
+| Wayland: user32 and a choice of the others | 68 | 3 | 9 | **12** |
+
+Each new failure was looked at. All but the last are in both architectures:
+
+| | What it is |
+| --- | --- |
+| opengl32 opengl, lines 5909, 5929, 5964 | **not a fault:** "Test succeeded inside todo block". Wine does now what Windows does there |
+| user32 msg, ten lines | **not a fault,** the same |
+| user32 sysparams, line 843 | **known,** R90: the test gives up by itself if a frame has padding, as on Windows now |
+| **comctl32 toolbar, lines 1550 and 1552, X11** | **open.** Seen here in KWin too. With the width of a frame that Windows has, the client area is 8 points narrower, and Wine's toolbar wraps one button earlier than the test expects. **[?]** That Windows doesn't wrap there with the same width, so that the fault is in Wine's toolbar and was hidden by the thin frame. To be measured on Windows with the next test |
+| imm32 imm32, x86_64, Wayland: ends with an access violation | **a fault of Wine that comes and goes.** Repeated here in KWin: 2 of 28 runs with Wine's own imm32.dll, 4 of 24 with the one of our series, each time a NULL pointer with the offset 0x98. It is in ime_ui_paint() in Wine's own. Not corrected |
+
+**What can't be compared yet, all Wayland:** user32 input, msg and win ended on both sides. At least input did so since KWin has no mouse there, see step28. dxgi and opengl32 finish with our series and not with the released one. dxgi has one failure then, line 7671: a fullscreen program at 640x480 has the clip rectangle 0,-16 to 640,496. That is the whole screen of 1280x1024 in the units of the smaller mode. **[?]** That Wine 11.23 does the same. d3dkmt ends with exit code 3 on both sides.
+
+The second run has the correction for the mouse on both sides, and only the Wayland units.
 
 ## Before an approval
 
 1. sway: choose a way, see above. The cursor test, R154.
-2. L2 with and without the series.
+2. L2: the second run for Wayland, and the toolbar on Windows, together with R154.
 3. NVIDIA, Hyprland, 1.25 and 1.5.
 4. L4 of step27 in Inventor and AutoCAD, with **save, reopen and restart** confirmed in words. In step26 they weren't asked for. Exit code 96 of AutoCAD: does it change saving, the restored session, or the end of its helpers?
 5. L5, a week of use.

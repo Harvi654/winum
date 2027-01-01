@@ -8,7 +8,7 @@ One series for AutoCAD and Inventor, for the review of the whole. Nothing of it 
 
 writes a winum tree with this series, for the workflow and for Nix. Until step24 the list was a chain of conditions in a workflow, that stays as it is, so the older builds can be made again.
 
-[LIST.tsv](LIST.tsv) has each of the 163 patches with its origin, the author line, the area, the earlier patches it is built on, and its SHA-256, to freeze them for the review of the whole. It is written by [series-list.py](../../../docs/compatibility/series-list.py), and is of step27.
+[LIST.tsv](LIST.tsv) has each of the 164 patches with its origin, the author line, the area, the earlier patches it is built on, and its SHA-256, to freeze them for the review of the whole. It is written by [series-list.py](../../../docs/compatibility/series-list.py), and is of step28.
 
 ## What has changed since step24
 
@@ -31,5 +31,6 @@ Then, one commit for each, after the [review of step24](../../../docs/compatibil
 | [winewayland-no-walk-limits](../winewayland-no-walk-limits/README.md), new | no limits of 32 and 64 windows (R127) |
 | [win32u-layered-copy-memory](../win32u-layered-copy-memory/README.md), new, **now [v2](../win32u-layered-copy-memory-v2/README.md)** for other formats (R156) | a layered window keeps its picture when there are no GDI handles for the copy (R129) |
 | [win32u-one-state-update](../win32u-one-state-update/README.md), new, **not in step25, now [v2](../win32u-one-state-update-v2/README.md)** | a thread isn't stopped by our own messages. v2: a refused message doesn't lose the change of another thread (R157) |
+| [winewayland-warp-no-pointer](../winewayland-warp-no-pointer/README.md), new, **since step28** | a program that moves the mouse doesn't end if there is none. A fault of Wine, found by L2 |
 
 The older versions stay in their directories, because step1 to step24 are made from them. They go to docs/archive/ when the series is in patches/series.

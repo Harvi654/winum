@@ -1,0 +1,24 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] winewayland: Don't warp the pointer if there is none.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted upstream.
+
+If the seat has no mouse, there is no wl_pointer. SetCursorPos() then passed NULL to wp_pointer_warp_v1.warp_pointer, which doesn't allow it.
+libwayland reports an error for the whole connection, and the program ends with exit code 1. The constraints of the pointer look whether
+there is one, only this place didn't. A compositor without wp_pointer_warp_v1 wasn't affected.
+
+The position that the program sets is kept by the server, as before.
+
+--- a/dlls/winewayland.drv/wayland_pointer.c
++++ b/dlls/winewayland.drv/wayland_pointer.c
+@@ -1628,5 +1628,9 @@
+     if (wl_surface && pointer->pending_warp)
+     {
+-        if (process_wayland.wp_pointer_warp_v1)
++        if (!pointer->wl_pointer)
++        {
++            TRACE("There is no mouse to move\n");
++        }
++        else if (process_wayland.wp_pointer_warp_v1)
+         {
+             wp_pointer_warp_v1_warp_pointer(

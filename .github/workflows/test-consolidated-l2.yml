@@ -2,7 +2,9 @@
 # patches/candidates/consolidated/series. Both run the same tests, those of the consolidated series, so a test that came with a
 # candidate fails in "released": that is the fault it describes.
 #   x11-*    the suites under Xvfb with the X11 driver
-#   wayland-* the suites under the Wayland driver in KWin's virtual backend, as distributed by Arch
+#   wayland-* the suites under the Wayland driver in KWin's virtual backend, as distributed by Arch. It has no mouse, and Wine 11.23 then
+#             ends a program that moves it. So both sides have winewayland-warp-no-pointer, or most of user32 can't be compared.
+# The first run, 53070043084, was with all groups. The X11 ones are done, they are left out since then.
 # Publishes nothing. AI-assisted (Claude), original code; LGPL-2.1-or-later.
 name: Compare the consolidated series (L2)
 on:
@@ -18,16 +20,8 @@ jobs:
       fail-fast: false
       matrix:
         variant: [released, consolidated]
-        group: [x11-user, x11-gui, x11-d3d, x11-base, wayland-user, wayland-gui]
+        group: [wayland-user, wayland-gui]
         include:
-          - group: x11-user
-            tests: user32 win32u
-          - group: x11-gui
-            tests: gdi32 comctl32 imm32 uxtheme opengl32
-          - group: x11-d3d
-            tests: dxgi d3d9 d3d11
-          - group: x11-base
-            tests: ntdll kernel32
           - group: wayland-user
             tests: uxtheme
           - group: wayland-gui
@@ -64,7 +58,12 @@ jobs:
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           bash docs/compatibility/consolidated.sh /tmp/tree
           export TESTS_FROM=/tmp/tree/patches
-          if [[ $VARIANT == consolidated ]]; then export PATCH_DIR=/tmp/tree/patches; fi
+          if [[ $VARIANT == consolidated ]]; then export PATCH_DIR=/tmp/tree/patches; else
+            cp -r patches /tmp/released
+            cp patches/candidates/winewayland-warp-no-pointer/winewayland-warp-no-pointer.patch /tmp/released/
+            echo winewayland-warp-no-pointer.patch >> /tmp/released/series
+            export PATCH_DIR=/tmp/released
+          fi
           bash scripts/test-series.sh series out
       - name: Build log on failure
         if: failure()
@@ -119,12 +118,9 @@ jobs:
       - name: Compare
         run: |
           for v in released consolidated; do
-            mkdir -p x11/$v wayland/$v
-            cp results/l2-$v-x11-*/results-series-*.json x11/$v/ || true
+            mkdir -p wayland/$v
             for g in user gui; do cp results/l2-$v-wayland-$g/wayland/results-wayland.json wayland/$v/results-wayland-$g.json || true; done
           done
-          x11=0; python3 scripts/compare-tests.py compare x11/released x11/consolidated > x11.md || x11=$?
           wayland=0; python3 scripts/compare-tests.py compare wayland/released wayland/consolidated --require-complete > wayland.md || wayland=$?
-          { echo '# X11'; cat x11.md; echo '# Wayland'; cat wayland.md; } | tee -a "$GITHUB_STEP_SUMMARY"
-          echo "compare: X11 $x11, Wayland $wayland"
-          [ "$x11" = 0 ] && [ "$wayland" = 0 ]
+          { echo '# Wayland'; cat wayland.md; } | tee -a "$GITHUB_STEP_SUMMARY"
+          exit "$wayland"
