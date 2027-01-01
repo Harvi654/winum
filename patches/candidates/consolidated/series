@@ -84,3 +84,4 @@ candidate win32u-layered-copy-memory-v2/win32u-layered-copy-memory-v2.patch
 candidate win32u-one-state-update-v2/win32u-one-state-update-v2.patch
 candidate winewayland-warp-no-pointer/winewayland-warp-no-pointer.patch
 candidate win32u-scaled-surface-target/win32u-scaled-surface-target.patch
+candidate comctl32-toolbar-wrap-width/comctl32-toolbar-wrap-width.patch

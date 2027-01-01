@@ -1,0 +1,1694 @@
+Microsoft Windows [Version 10.0.19045.6466]
+### wrap-parent-x86_64.exe 5
+popup wrapable 0 created, 12 buttons: client 200, toolbar 200, its client 200 | 7 from 170 8 from 184 9 from 207
+popup wrapable 1 TB_AUTOSIZE: client 200, toolbar 200, its client 200 | 7 from 170 8 from 184 9 from 207
+popup wrapable 2 one more button: client 200, toolbar 200, its client 200 | 7 from 170 8 from 184 9 from 207
+popup wrapable 3 WM_SIZE: client 200, toolbar 200, its client 200 | 7 from 170 8 from 184 9 from 207
+popup wrapable 4 TB_SETSTYLE off, on: client 200, toolbar 200, its client 200 | 7 from 170 8 from 184 9 from 207
+popup wrapable 5 TB_DELETEBUTTON: client 200, toolbar 200, its client 200 | 7 from 170 8 from 184 9 from 207
+popup wrapable 6 TB_SETBUTTONSIZE: client 200, toolbar 200, its client 200 | 7 from 170 8 from 184 9 from 207
+popup wrapable 7 20 narrower: client 200, toolbar 200, its client 200 | 7 from 170 8 from 184 9 from 207
+popup wrapable 8 one more button: client 200, toolbar 200, its client 200 | 7 from 170 8 from 184 9 from 207
+popup wrapable 9 TB_AUTOSIZE: client 200, toolbar 200, its client 200 | 7 from 170 8 from 184 9 from 207
+overlapped wrapable 0 created, 12 buttons: client 184, toolbar 184, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped wrapable 1 TB_AUTOSIZE: client 184, toolbar 184, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped wrapable 2 one more button: client 184, toolbar 184, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped wrapable 3 WM_SIZE: client 184, toolbar 184, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped wrapable 4 TB_SETSTYLE off, on: client 184, toolbar 184, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped wrapable 5 TB_DELETEBUTTON: client 184, toolbar 184, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped wrapable 6 TB_SETBUTTONSIZE: client 184, toolbar 184, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped wrapable 7 20 narrower: client 184, toolbar 184, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped wrapable 8 one more button: client 184, toolbar 184, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped wrapable 9 TB_AUTOSIZE: client 184, toolbar 184, its client 184 | 7 from 170 8 from 184 9 from 207
+clientedge wrapable 0 created, 12 buttons: client 196, toolbar 196, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge wrapable 1 TB_AUTOSIZE: client 196, toolbar 196, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge wrapable 2 one more button: client 196, toolbar 196, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge wrapable 3 WM_SIZE: client 196, toolbar 196, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge wrapable 4 TB_SETSTYLE off, on: client 196, toolbar 196, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge wrapable 5 TB_DELETEBUTTON: client 196, toolbar 196, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge wrapable 6 TB_SETBUTTONSIZE: client 196, toolbar 196, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge wrapable 7 20 narrower: client 196, toolbar 196, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge wrapable 8 one more button: client 196, toolbar 196, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge wrapable 9 TB_AUTOSIZE: client 196, toolbar 196, its client 196 | 7 from 170 8 from 184 9 from 207
+scrollbar wrapable 0 created, 12 buttons: client 183, toolbar 183, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar wrapable 1 TB_AUTOSIZE: client 183, toolbar 183, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar wrapable 2 one more button: client 183, toolbar 183, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar wrapable 3 WM_SIZE: client 183, toolbar 183, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar wrapable 4 TB_SETSTYLE off, on: client 183, toolbar 183, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar wrapable 5 TB_DELETEBUTTON: client 183, toolbar 183, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar wrapable 6 TB_SETBUTTONSIZE: client 183, toolbar 183, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar wrapable 7 20 narrower: client 183, toolbar 183, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar wrapable 8 one more button: client 183, toolbar 183, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar wrapable 9 TB_AUTOSIZE: client 183, toolbar 183, its client 183 | 7 from 170 8 from 184 9 from 207
+margins-30-10 wrapable 0 created, 12 buttons: client 160, toolbar 160, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 wrapable 1 TB_AUTOSIZE: client 160, toolbar 160, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 wrapable 2 one more button: client 160, toolbar 160, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 wrapable 3 WM_SIZE: client 160, toolbar 160, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 wrapable 4 TB_SETSTYLE off, on: client 160, toolbar 160, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 wrapable 5 TB_DELETEBUTTON: client 160, toolbar 160, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 wrapable 6 TB_SETBUTTONSIZE: client 160, toolbar 160, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 wrapable 7 20 narrower: client 160, toolbar 160, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 wrapable 8 one more button: client 160, toolbar 160, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 wrapable 9 TB_AUTOSIZE: client 160, toolbar 160, its client 160 | 7 from 170 8 from 184 9 from 207
+child-border wrapable 0 created, 12 buttons: client 198, toolbar 198, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border wrapable 1 TB_AUTOSIZE: client 198, toolbar 198, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border wrapable 2 one more button: client 198, toolbar 198, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border wrapable 3 WM_SIZE: client 198, toolbar 198, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border wrapable 4 TB_SETSTYLE off, on: client 198, toolbar 198, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border wrapable 5 TB_DELETEBUTTON: client 198, toolbar 198, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border wrapable 6 TB_SETBUTTONSIZE: client 198, toolbar 198, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border wrapable 7 20 narrower: client 198, toolbar 198, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border wrapable 8 one more button: client 198, toolbar 198, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border wrapable 9 TB_AUTOSIZE: client 198, toolbar 198, its client 198 | 7 from 170 8 from 184 9 from 207
+popup wrapable-later 0 created, 12 buttons: client 200, toolbar 200, its client 200 | 7 from 170 8 from 184 9 from 207
+popup wrapable-later 1 TB_AUTOSIZE: client 200, toolbar 200, its client 200 | 7 from 170 8 from 184 9 from 207
+popup wrapable-later 2 one more button: client 200, toolbar 200, its client 200 | 7 from 170 8 from 184 9 from 207
+popup wrapable-later 3 WM_SIZE: client 200, toolbar 200, its client 200 | 7 from 170 8 from 184 9 from 207
+popup wrapable-later 4 TB_SETSTYLE off, on: client 200, toolbar 200, its client 200 | 7 from 170 8 from 184 9 from 207
+popup wrapable-later 5 TB_DELETEBUTTON: client 200, toolbar 200, its client 200 | 7 from 170 8 from 184 9 from 207
+popup wrapable-later 6 TB_SETBUTTONSIZE: client 200, toolbar 200, its client 200 | 7 from 170 8 from 184 9 from 207
+popup wrapable-later 7 20 narrower: client 200, toolbar 200, its client 200 | 7 from 170 8 from 184 9 from 207
+popup wrapable-later 8 one more button: client 200, toolbar 200, its client 200 | 7 from 170 8 from 184 9 from 207
+popup wrapable-later 9 TB_AUTOSIZE: client 200, toolbar 200, its client 200 | 7 from 170 8 from 184 9 from 207
+overlapped wrapable-later 0 created, 12 buttons: client 184, toolbar 184, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped wrapable-later 1 TB_AUTOSIZE: client 184, toolbar 184, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped wrapable-later 2 one more button: client 184, toolbar 184, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped wrapable-later 3 WM_SIZE: client 184, toolbar 184, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped wrapable-later 4 TB_SETSTYLE off, on: client 184, toolbar 184, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped wrapable-later 5 TB_DELETEBUTTON: client 184, toolbar 184, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped wrapable-later 6 TB_SETBUTTONSIZE: client 184, toolbar 184, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped wrapable-later 7 20 narrower: client 184, toolbar 184, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped wrapable-later 8 one more button: client 184, toolbar 184, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped wrapable-later 9 TB_AUTOSIZE: client 184, toolbar 184, its client 184 | 7 from 170 8 from 184 9 from 207
+clientedge wrapable-later 0 created, 12 buttons: client 196, toolbar 196, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge wrapable-later 1 TB_AUTOSIZE: client 196, toolbar 196, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge wrapable-later 2 one more button: client 196, toolbar 196, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge wrapable-later 3 WM_SIZE: client 196, toolbar 196, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge wrapable-later 4 TB_SETSTYLE off, on: client 196, toolbar 196, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge wrapable-later 5 TB_DELETEBUTTON: client 196, toolbar 196, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge wrapable-later 6 TB_SETBUTTONSIZE: client 196, toolbar 196, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge wrapable-later 7 20 narrower: client 196, toolbar 196, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge wrapable-later 8 one more button: client 196, toolbar 196, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge wrapable-later 9 TB_AUTOSIZE: client 196, toolbar 196, its client 196 | 7 from 170 8 from 184 9 from 207
+scrollbar wrapable-later 0 created, 12 buttons: client 183, toolbar 183, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar wrapable-later 1 TB_AUTOSIZE: client 183, toolbar 183, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar wrapable-later 2 one more button: client 183, toolbar 183, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar wrapable-later 3 WM_SIZE: client 183, toolbar 183, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar wrapable-later 4 TB_SETSTYLE off, on: client 183, toolbar 183, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar wrapable-later 5 TB_DELETEBUTTON: client 183, toolbar 183, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar wrapable-later 6 TB_SETBUTTONSIZE: client 183, toolbar 183, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar wrapable-later 7 20 narrower: client 183, toolbar 183, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar wrapable-later 8 one more button: client 183, toolbar 183, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar wrapable-later 9 TB_AUTOSIZE: client 183, toolbar 183, its client 183 | 7 from 170 8 from 184 9 from 207
+margins-30-10 wrapable-later 0 created, 12 buttons: client 160, toolbar 160, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 wrapable-later 1 TB_AUTOSIZE: client 160, toolbar 160, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 wrapable-later 2 one more button: client 160, toolbar 160, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 wrapable-later 3 WM_SIZE: client 160, toolbar 160, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 wrapable-later 4 TB_SETSTYLE off, on: client 160, toolbar 160, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 wrapable-later 5 TB_DELETEBUTTON: client 160, toolbar 160, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 wrapable-later 6 TB_SETBUTTONSIZE: client 160, toolbar 160, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 wrapable-later 7 20 narrower: client 160, toolbar 160, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 wrapable-later 8 one more button: client 160, toolbar 160, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 wrapable-later 9 TB_AUTOSIZE: client 160, toolbar 160, its client 160 | 7 from 170 8 from 184 9 from 207
+child-border wrapable-later 0 created, 12 buttons: client 198, toolbar 198, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border wrapable-later 1 TB_AUTOSIZE: client 198, toolbar 198, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border wrapable-later 2 one more button: client 198, toolbar 198, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border wrapable-later 3 WM_SIZE: client 198, toolbar 198, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border wrapable-later 4 TB_SETSTYLE off, on: client 198, toolbar 198, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border wrapable-later 5 TB_DELETEBUTTON: client 198, toolbar 198, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border wrapable-later 6 TB_SETBUTTONSIZE: client 198, toolbar 198, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border wrapable-later 7 20 narrower: client 198, toolbar 198, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border wrapable-later 8 one more button: client 198, toolbar 198, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border wrapable-later 9 TB_AUTOSIZE: client 198, toolbar 198, its client 198 | 7 from 170 8 from 184 9 from 207
+popup border 0 created, 12 buttons: client 200, toolbar 202, its client 200 | 7 from 170 8 from 184 9 from 207
+popup border 1 TB_AUTOSIZE: client 200, toolbar 202, its client 200 | 7 from 170 8 from 184 9 from 207
+popup border 2 one more button: client 200, toolbar 202, its client 200 | 7 from 170 8 from 184 9 from 207
+popup border 3 WM_SIZE: client 200, toolbar 202, its client 200 | 7 from 170 8 from 184 9 from 207
+popup border 4 TB_SETSTYLE off, on: client 200, toolbar 202, its client 200 | 7 from 170 8 from 184 9 from 207
+popup border 5 TB_DELETEBUTTON: client 200, toolbar 202, its client 200 | 7 from 170 8 from 184 9 from 207
+popup border 6 TB_SETBUTTONSIZE: client 200, toolbar 202, its client 200 | 7 from 170 8 from 184 9 from 207
+popup border 7 20 narrower: client 200, toolbar 202, its client 200 | 7 from 170 8 from 184 9 from 207
+popup border 8 one more button: client 200, toolbar 202, its client 200 | 7 from 170 8 from 184 9 from 207
+popup border 9 TB_AUTOSIZE: client 200, toolbar 202, its client 200 | 7 from 170 8 from 184 9 from 207
+overlapped border 0 created, 12 buttons: client 184, toolbar 186, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped border 1 TB_AUTOSIZE: client 184, toolbar 186, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped border 2 one more button: client 184, toolbar 186, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped border 3 WM_SIZE: client 184, toolbar 186, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped border 4 TB_SETSTYLE off, on: client 184, toolbar 186, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped border 5 TB_DELETEBUTTON: client 184, toolbar 186, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped border 6 TB_SETBUTTONSIZE: client 184, toolbar 186, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped border 7 20 narrower: client 184, toolbar 186, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped border 8 one more button: client 184, toolbar 186, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped border 9 TB_AUTOSIZE: client 184, toolbar 186, its client 184 | 7 from 170 8 from 184 9 from 207
+clientedge border 0 created, 12 buttons: client 196, toolbar 198, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge border 1 TB_AUTOSIZE: client 196, toolbar 198, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge border 2 one more button: client 196, toolbar 198, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge border 3 WM_SIZE: client 196, toolbar 198, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge border 4 TB_SETSTYLE off, on: client 196, toolbar 198, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge border 5 TB_DELETEBUTTON: client 196, toolbar 198, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge border 6 TB_SETBUTTONSIZE: client 196, toolbar 198, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge border 7 20 narrower: client 196, toolbar 198, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge border 8 one more button: client 196, toolbar 198, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge border 9 TB_AUTOSIZE: client 196, toolbar 198, its client 196 | 7 from 170 8 from 184 9 from 207
+scrollbar border 0 created, 12 buttons: client 183, toolbar 185, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar border 1 TB_AUTOSIZE: client 183, toolbar 185, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar border 2 one more button: client 183, toolbar 185, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar border 3 WM_SIZE: client 183, toolbar 185, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar border 4 TB_SETSTYLE off, on: client 183, toolbar 185, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar border 5 TB_DELETEBUTTON: client 183, toolbar 185, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar border 6 TB_SETBUTTONSIZE: client 183, toolbar 185, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar border 7 20 narrower: client 183, toolbar 185, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar border 8 one more button: client 183, toolbar 185, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar border 9 TB_AUTOSIZE: client 183, toolbar 185, its client 183 | 7 from 170 8 from 184 9 from 207
+margins-30-10 border 0 created, 12 buttons: client 160, toolbar 162, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 border 1 TB_AUTOSIZE: client 160, toolbar 162, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 border 2 one more button: client 160, toolbar 162, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 border 3 WM_SIZE: client 160, toolbar 162, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 border 4 TB_SETSTYLE off, on: client 160, toolbar 162, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 border 5 TB_DELETEBUTTON: client 160, toolbar 162, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 border 6 TB_SETBUTTONSIZE: client 160, toolbar 162, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 border 7 20 narrower: client 160, toolbar 162, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 border 8 one more button: client 160, toolbar 162, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 border 9 TB_AUTOSIZE: client 160, toolbar 162, its client 160 | 7 from 170 8 from 184 9 from 207
+child-border border 0 created, 12 buttons: client 198, toolbar 200, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border border 1 TB_AUTOSIZE: client 198, toolbar 200, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border border 2 one more button: client 198, toolbar 200, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border border 3 WM_SIZE: client 198, toolbar 200, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border border 4 TB_SETSTYLE off, on: client 198, toolbar 200, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border border 5 TB_DELETEBUTTON: client 198, toolbar 200, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border border 6 TB_SETBUTTONSIZE: client 198, toolbar 200, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border border 7 20 narrower: client 198, toolbar 200, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border border 8 one more button: client 198, toolbar 200, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border border 9 TB_AUTOSIZE: client 198, toolbar 200, its client 198 | 7 from 170 8 from 184 9 from 207
+popup noresize 0 created, 12 buttons: client 200, toolbar 195, its client 195 | 7 from 170 8 from 189 9 from 212
+popup noresize 1 TB_AUTOSIZE: client 200, toolbar 195, its client 195 | 7 from 170 8 from 189 9 from 212
+popup noresize 2 one more button: client 200, toolbar 195, its client 195 | 7 from 170 8 from 189 9 from 212
+popup noresize 3 WM_SIZE: client 200, toolbar 195, its client 195 | 7 from 170 8 from 189 9 from 212
+popup noresize 4 TB_SETSTYLE off, on: client 200, toolbar 195, its client 195 | 7 from 170 8 from 189 9 from 212
+popup noresize 5 TB_DELETEBUTTON: client 200, toolbar 195, its client 195 | 7 from 170 8 from 189 9 from 212
+popup noresize 6 TB_SETBUTTONSIZE: client 200, toolbar 195, its client 195 | 7 from 170 8 from 189 9 from 212
+popup noresize 7 20 narrower: client 200, toolbar 175, its client 175 | 6 from 170 7 from 186 8 from 209
+popup noresize 8 one more button: client 200, toolbar 175, its client 175 | 6 from 170 7 from 186 8 from 209
+popup noresize 9 TB_AUTOSIZE: client 200, toolbar 175, its client 175 | 6 from 170 7 from 186 8 from 209
+overlapped noresize 0 created, 12 buttons: client 184, toolbar 179, its client 179 | 6 from 170 7 from 182 8 from 205
+overlapped noresize 1 TB_AUTOSIZE: client 184, toolbar 179, its client 179 | 6 from 170 7 from 182 8 from 205
+overlapped noresize 2 one more button: client 184, toolbar 179, its client 179 | 6 from 170 7 from 182 8 from 205
+overlapped noresize 3 WM_SIZE: client 184, toolbar 179, its client 179 | 6 from 170 7 from 182 8 from 205
+overlapped noresize 4 TB_SETSTYLE off, on: client 184, toolbar 179, its client 179 | 6 from 170 7 from 182 8 from 205
+overlapped noresize 5 TB_DELETEBUTTON: client 184, toolbar 179, its client 179 | 6 from 170 7 from 182 8 from 205
+overlapped noresize 6 TB_SETBUTTONSIZE: client 184, toolbar 179, its client 179 | 6 from 170 7 from 182 8 from 205
+overlapped noresize 7 20 narrower: client 184, toolbar 159, its client 159 | 5 from 170 6 from 179 7 from 202
+overlapped noresize 8 one more button: client 184, toolbar 159, its client 159 | 5 from 170 6 from 179 7 from 202
+overlapped noresize 9 TB_AUTOSIZE: client 184, toolbar 159, its client 159 | 5 from 170 6 from 179 7 from 202
+clientedge noresize 0 created, 12 buttons: client 196, toolbar 191, its client 191 | 7 from 170 8 from 193
+clientedge noresize 1 TB_AUTOSIZE: client 196, toolbar 191, its client 191 | 7 from 170 8 from 193
+clientedge noresize 2 one more button: client 196, toolbar 191, its client 191 | 7 from 170 8 from 193
+clientedge noresize 3 WM_SIZE: client 196, toolbar 191, its client 191 | 7 from 170 8 from 193
+clientedge noresize 4 TB_SETSTYLE off, on: client 196, toolbar 191, its client 191 | 7 from 170 8 from 193
+clientedge noresize 5 TB_DELETEBUTTON: client 196, toolbar 191, its client 191 | 7 from 170 8 from 193
+clientedge noresize 6 TB_SETBUTTONSIZE: client 196, toolbar 191, its client 191 | 7 from 170 8 from 193
+clientedge noresize 7 20 narrower: client 196, toolbar 171, its client 171 | 6 from 170 7 from 190 8 from 213
+clientedge noresize 8 one more button: client 196, toolbar 171, its client 171 | 6 from 170 7 from 190 8 from 213
+clientedge noresize 9 TB_AUTOSIZE: client 196, toolbar 171, its client 171 | 6 from 170 7 from 190 8 from 213
+scrollbar noresize 0 created, 12 buttons: client 183, toolbar 178, its client 178 | 6 from 170 7 from 183 8 from 206
+scrollbar noresize 1 TB_AUTOSIZE: client 183, toolbar 178, its client 178 | 6 from 170 7 from 183 8 from 206
+scrollbar noresize 2 one more button: client 183, toolbar 178, its client 178 | 6 from 170 7 from 183 8 from 206
+scrollbar noresize 3 WM_SIZE: client 183, toolbar 178, its client 178 | 6 from 170 7 from 183 8 from 206
+scrollbar noresize 4 TB_SETSTYLE off, on: client 183, toolbar 178, its client 178 | 6 from 170 7 from 183 8 from 206
+scrollbar noresize 5 TB_DELETEBUTTON: client 183, toolbar 178, its client 178 | 6 from 170 7 from 183 8 from 206
+scrollbar noresize 6 TB_SETBUTTONSIZE: client 183, toolbar 178, its client 178 | 6 from 170 7 from 183 8 from 206
+scrollbar noresize 7 20 narrower: client 183, toolbar 158, its client 158 | 5 from 170 6 from 180 7 from 203
+scrollbar noresize 8 one more button: client 183, toolbar 158, its client 158 | 5 from 170 6 from 180 7 from 203
+scrollbar noresize 9 TB_AUTOSIZE: client 183, toolbar 158, its client 158 | 5 from 170 6 from 180 7 from 203
+margins-30-10 noresize 0 created, 12 buttons: client 160, toolbar 155, its client 155 | 5 from 170 6 from 183 7 from 206
+margins-30-10 noresize 1 TB_AUTOSIZE: client 160, toolbar 155, its client 155 | 5 from 170 6 from 183 7 from 206
+margins-30-10 noresize 2 one more button: client 160, toolbar 155, its client 155 | 5 from 170 6 from 183 7 from 206
+margins-30-10 noresize 3 WM_SIZE: client 160, toolbar 155, its client 155 | 5 from 170 6 from 183 7 from 206
+margins-30-10 noresize 4 TB_SETSTYLE off, on: client 160, toolbar 155, its client 155 | 5 from 170 6 from 183 7 from 206
+margins-30-10 noresize 5 TB_DELETEBUTTON: client 160, toolbar 155, its client 155 | 5 from 170 6 from 183 7 from 206
+margins-30-10 noresize 6 TB_SETBUTTONSIZE: client 160, toolbar 155, its client 155 | 5 from 170 6 from 183 7 from 206
+margins-30-10 noresize 7 20 narrower: client 160, toolbar 135, its client 135 | 4 from 170 5 from 180 6 from 203
+margins-30-10 noresize 8 one more button: client 160, toolbar 135, its client 135 | 4 from 170 5 from 180 6 from 203
+margins-30-10 noresize 9 TB_AUTOSIZE: client 160, toolbar 135, its client 135 | 4 from 170 5 from 180 6 from 203
+child-border noresize 0 created, 12 buttons: client 198, toolbar 193, its client 193 | 7 from 170 8 from 191 9 from 214
+child-border noresize 1 TB_AUTOSIZE: client 198, toolbar 193, its client 193 | 7 from 170 8 from 191 9 from 214
+child-border noresize 2 one more button: client 198, toolbar 193, its client 193 | 7 from 170 8 from 191 9 from 214
+child-border noresize 3 WM_SIZE: client 198, toolbar 193, its client 193 | 7 from 170 8 from 191 9 from 214
+child-border noresize 4 TB_SETSTYLE off, on: client 198, toolbar 193, its client 193 | 7 from 170 8 from 191 9 from 214
+child-border noresize 5 TB_DELETEBUTTON: client 198, toolbar 193, its client 193 | 7 from 170 8 from 191 9 from 214
+child-border noresize 6 TB_SETBUTTONSIZE: client 198, toolbar 193, its client 193 | 7 from 170 8 from 191 9 from 214
+child-border noresize 7 20 narrower: client 198, toolbar 173, its client 173 | 6 from 170 7 from 188 8 from 211
+child-border noresize 8 one more button: client 198, toolbar 173, its client 173 | 6 from 170 7 from 188 8 from 211
+child-border noresize 9 TB_AUTOSIZE: client 198, toolbar 173, its client 173 | 6 from 170 7 from 188 8 from 211
+popup noresize-noalign 0 created, 12 buttons: client 200, toolbar 195, its client 195 | 7 from 170 8 from 189 9 from 212
+popup noresize-noalign 1 TB_AUTOSIZE: client 200, toolbar 195, its client 195 | 7 from 170 8 from 189 9 from 212
+popup noresize-noalign 2 one more button: client 200, toolbar 195, its client 195 | 7 from 170 8 from 189 9 from 212
+popup noresize-noalign 3 WM_SIZE: client 200, toolbar 195, its client 195 | 7 from 170 8 from 189 9 from 212
+popup noresize-noalign 4 TB_SETSTYLE off, on: client 200, toolbar 195, its client 195 | 7 from 170 8 from 189 9 from 212
+popup noresize-noalign 5 TB_DELETEBUTTON: client 200, toolbar 195, its client 195 | 7 from 170 8 from 189 9 from 212
+popup noresize-noalign 6 TB_SETBUTTONSIZE: client 200, toolbar 195, its client 195 | 7 from 170 8 from 189 9 from 212
+popup noresize-noalign 7 20 narrower: client 200, toolbar 175, its client 175 | 6 from 170 7 from 186 8 from 209
+popup noresize-noalign 8 one more button: client 200, toolbar 175, its client 175 | 6 from 170 7 from 186 8 from 209
+popup noresize-noalign 9 TB_AUTOSIZE: client 200, toolbar 175, its client 175 | 6 from 170 7 from 186 8 from 209
+overlapped noresize-noalign 0 created, 12 buttons: client 184, toolbar 179, its client 179 | 6 from 170 7 from 182 8 from 205
+overlapped noresize-noalign 1 TB_AUTOSIZE: client 184, toolbar 179, its client 179 | 6 from 170 7 from 182 8 from 205
+overlapped noresize-noalign 2 one more button: client 184, toolbar 179, its client 179 | 6 from 170 7 from 182 8 from 205
+overlapped noresize-noalign 3 WM_SIZE: client 184, toolbar 179, its client 179 | 6 from 170 7 from 182 8 from 205
+overlapped noresize-noalign 4 TB_SETSTYLE off, on: client 184, toolbar 179, its client 179 | 6 from 170 7 from 182 8 from 205
+overlapped noresize-noalign 5 TB_DELETEBUTTON: client 184, toolbar 179, its client 179 | 6 from 170 7 from 182 8 from 205
+overlapped noresize-noalign 6 TB_SETBUTTONSIZE: client 184, toolbar 179, its client 179 | 6 from 170 7 from 182 8 from 205
+overlapped noresize-noalign 7 20 narrower: client 184, toolbar 159, its client 159 | 5 from 170 6 from 179 7 from 202
+overlapped noresize-noalign 8 one more button: client 184, toolbar 159, its client 159 | 5 from 170 6 from 179 7 from 202
+overlapped noresize-noalign 9 TB_AUTOSIZE: client 184, toolbar 159, its client 159 | 5 from 170 6 from 179 7 from 202
+clientedge noresize-noalign 0 created, 12 buttons: client 196, toolbar 191, its client 191 | 7 from 170 8 from 193
+clientedge noresize-noalign 1 TB_AUTOSIZE: client 196, toolbar 191, its client 191 | 7 from 170 8 from 193
+clientedge noresize-noalign 2 one more button: client 196, toolbar 191, its client 191 | 7 from 170 8 from 193
+clientedge noresize-noalign 3 WM_SIZE: client 196, toolbar 191, its client 191 | 7 from 170 8 from 193
+clientedge noresize-noalign 4 TB_SETSTYLE off, on: client 196, toolbar 191, its client 191 | 7 from 170 8 from 193
+clientedge noresize-noalign 5 TB_DELETEBUTTON: client 196, toolbar 191, its client 191 | 7 from 170 8 from 193
+clientedge noresize-noalign 6 TB_SETBUTTONSIZE: client 196, toolbar 191, its client 191 | 7 from 170 8 from 193
+clientedge noresize-noalign 7 20 narrower: client 196, toolbar 171, its client 171 | 6 from 170 7 from 190 8 from 213
+clientedge noresize-noalign 8 one more button: client 196, toolbar 171, its client 171 | 6 from 170 7 from 190 8 from 213
+clientedge noresize-noalign 9 TB_AUTOSIZE: client 196, toolbar 171, its client 171 | 6 from 170 7 from 190 8 from 213
+scrollbar noresize-noalign 0 created, 12 buttons: client 183, toolbar 178, its client 178 | 6 from 170 7 from 183 8 from 206
+scrollbar noresize-noalign 1 TB_AUTOSIZE: client 183, toolbar 178, its client 178 | 6 from 170 7 from 183 8 from 206
+scrollbar noresize-noalign 2 one more button: client 183, toolbar 178, its client 178 | 6 from 170 7 from 183 8 from 206
+scrollbar noresize-noalign 3 WM_SIZE: client 183, toolbar 178, its client 178 | 6 from 170 7 from 183 8 from 206
+scrollbar noresize-noalign 4 TB_SETSTYLE off, on: client 183, toolbar 178, its client 178 | 6 from 170 7 from 183 8 from 206
+scrollbar noresize-noalign 5 TB_DELETEBUTTON: client 183, toolbar 178, its client 178 | 6 from 170 7 from 183 8 from 206
+scrollbar noresize-noalign 6 TB_SETBUTTONSIZE: client 183, toolbar 178, its client 178 | 6 from 170 7 from 183 8 from 206
+scrollbar noresize-noalign 7 20 narrower: client 183, toolbar 158, its client 158 | 5 from 170 6 from 180 7 from 203
+scrollbar noresize-noalign 8 one more button: client 183, toolbar 158, its client 158 | 5 from 170 6 from 180 7 from 203
+scrollbar noresize-noalign 9 TB_AUTOSIZE: client 183, toolbar 158, its client 158 | 5 from 170 6 from 180 7 from 203
+margins-30-10 noresize-noalign 0 created, 12 buttons: client 160, toolbar 155, its client 155 | 5 from 170 6 from 183 7 from 206
+margins-30-10 noresize-noalign 1 TB_AUTOSIZE: client 160, toolbar 155, its client 155 | 5 from 170 6 from 183 7 from 206
+margins-30-10 noresize-noalign 2 one more button: client 160, toolbar 155, its client 155 | 5 from 170 6 from 183 7 from 206
+margins-30-10 noresize-noalign 3 WM_SIZE: client 160, toolbar 155, its client 155 | 5 from 170 6 from 183 7 from 206
+margins-30-10 noresize-noalign 4 TB_SETSTYLE off, on: client 160, toolbar 155, its client 155 | 5 from 170 6 from 183 7 from 206
+margins-30-10 noresize-noalign 5 TB_DELETEBUTTON: client 160, toolbar 155, its client 155 | 5 from 170 6 from 183 7 from 206
+margins-30-10 noresize-noalign 6 TB_SETBUTTONSIZE: client 160, toolbar 155, its client 155 | 5 from 170 6 from 183 7 from 206
+margins-30-10 noresize-noalign 7 20 narrower: client 160, toolbar 135, its client 135 | 4 from 170 5 from 180 6 from 203
+margins-30-10 noresize-noalign 8 one more button: client 160, toolbar 135, its client 135 | 4 from 170 5 from 180 6 from 203
+margins-30-10 noresize-noalign 9 TB_AUTOSIZE: client 160, toolbar 135, its client 135 | 4 from 170 5 from 180 6 from 203
+child-border noresize-noalign 0 created, 12 buttons: client 198, toolbar 193, its client 193 | 7 from 170 8 from 191 9 from 214
+child-border noresize-noalign 1 TB_AUTOSIZE: client 198, toolbar 193, its client 193 | 7 from 170 8 from 191 9 from 214
+child-border noresize-noalign 2 one more button: client 198, toolbar 193, its client 193 | 7 from 170 8 from 191 9 from 214
+child-border noresize-noalign 3 WM_SIZE: client 198, toolbar 193, its client 193 | 7 from 170 8 from 191 9 from 214
+child-border noresize-noalign 4 TB_SETSTYLE off, on: client 198, toolbar 193, its client 193 | 7 from 170 8 from 191 9 from 214
+child-border noresize-noalign 5 TB_DELETEBUTTON: client 198, toolbar 193, its client 193 | 7 from 170 8 from 191 9 from 214
+child-border noresize-noalign 6 TB_SETBUTTONSIZE: client 198, toolbar 193, its client 193 | 7 from 170 8 from 191 9 from 214
+child-border noresize-noalign 7 20 narrower: client 198, toolbar 173, its client 173 | 6 from 170 7 from 188 8 from 211
+child-border noresize-noalign 8 one more button: client 198, toolbar 173, its client 173 | 6 from 170 7 from 188 8 from 211
+child-border noresize-noalign 9 TB_AUTOSIZE: client 198, toolbar 173, its client 173 | 6 from 170 7 from 188 8 from 211
+popup noalign 0 created, 12 buttons: client 200, toolbar 195, its client 195 | 7 from 170 8 from 189 9 from 212
+popup noalign 1 TB_AUTOSIZE: client 200, toolbar 195, its client 195 | 7 from 170 8 from 189 9 from 212
+popup noalign 2 one more button: client 200, toolbar 195, its client 195 | 7 from 170 8 from 189 9 from 212
+popup noalign 3 WM_SIZE: client 200, toolbar 195, its client 195 | 7 from 170 8 from 189 9 from 212
+popup noalign 4 TB_SETSTYLE off, on: client 200, toolbar 195, its client 195 | 7 from 170 8 from 189 9 from 212
+popup noalign 5 TB_DELETEBUTTON: client 200, toolbar 195, its client 195 | 7 from 170 8 from 189 9 from 212
+popup noalign 6 TB_SETBUTTONSIZE: client 200, toolbar 195, its client 195 | 7 from 170 8 from 189 9 from 212
+popup noalign 7 20 narrower: client 200, toolbar 175, its client 175 | 6 from 170 7 from 186 8 from 209
+popup noalign 8 one more button: client 200, toolbar 175, its client 175 | 6 from 170 7 from 186 8 from 209
+popup noalign 9 TB_AUTOSIZE: client 200, toolbar 175, its client 175 | 6 from 170 7 from 186 8 from 209
+overlapped noalign 0 created, 12 buttons: client 184, toolbar 179, its client 179 | 6 from 170 7 from 182 8 from 205
+overlapped noalign 1 TB_AUTOSIZE: client 184, toolbar 179, its client 179 | 6 from 170 7 from 182 8 from 205
+overlapped noalign 2 one more button: client 184, toolbar 179, its client 179 | 6 from 170 7 from 182 8 from 205
+overlapped noalign 3 WM_SIZE: client 184, toolbar 179, its client 179 | 6 from 170 7 from 182 8 from 205
+overlapped noalign 4 TB_SETSTYLE off, on: client 184, toolbar 179, its client 179 | 6 from 170 7 from 182 8 from 205
+overlapped noalign 5 TB_DELETEBUTTON: client 184, toolbar 179, its client 179 | 6 from 170 7 from 182 8 from 205
+overlapped noalign 6 TB_SETBUTTONSIZE: client 184, toolbar 179, its client 179 | 6 from 170 7 from 182 8 from 205
+overlapped noalign 7 20 narrower: client 184, toolbar 159, its client 159 | 5 from 170 6 from 179 7 from 202
+overlapped noalign 8 one more button: client 184, toolbar 159, its client 159 | 5 from 170 6 from 179 7 from 202
+overlapped noalign 9 TB_AUTOSIZE: client 184, toolbar 159, its client 159 | 5 from 170 6 from 179 7 from 202
+clientedge noalign 0 created, 12 buttons: client 196, toolbar 191, its client 191 | 7 from 170 8 from 193
+clientedge noalign 1 TB_AUTOSIZE: client 196, toolbar 191, its client 191 | 7 from 170 8 from 193
+clientedge noalign 2 one more button: client 196, toolbar 191, its client 191 | 7 from 170 8 from 193
+clientedge noalign 3 WM_SIZE: client 196, toolbar 191, its client 191 | 7 from 170 8 from 193
+clientedge noalign 4 TB_SETSTYLE off, on: client 196, toolbar 191, its client 191 | 7 from 170 8 from 193
+clientedge noalign 5 TB_DELETEBUTTON: client 196, toolbar 191, its client 191 | 7 from 170 8 from 193
+clientedge noalign 6 TB_SETBUTTONSIZE: client 196, toolbar 191, its client 191 | 7 from 170 8 from 193
+clientedge noalign 7 20 narrower: client 196, toolbar 171, its client 171 | 6 from 170 7 from 190 8 from 213
+clientedge noalign 8 one more button: client 196, toolbar 171, its client 171 | 6 from 170 7 from 190 8 from 213
+clientedge noalign 9 TB_AUTOSIZE: client 196, toolbar 171, its client 171 | 6 from 170 7 from 190 8 from 213
+scrollbar noalign 0 created, 12 buttons: client 183, toolbar 178, its client 178 | 6 from 170 7 from 183 8 from 206
+scrollbar noalign 1 TB_AUTOSIZE: client 183, toolbar 178, its client 178 | 6 from 170 7 from 183 8 from 206
+scrollbar noalign 2 one more button: client 183, toolbar 178, its client 178 | 6 from 170 7 from 183 8 from 206
+scrollbar noalign 3 WM_SIZE: client 183, toolbar 178, its client 178 | 6 from 170 7 from 183 8 from 206
+scrollbar noalign 4 TB_SETSTYLE off, on: client 183, toolbar 178, its client 178 | 6 from 170 7 from 183 8 from 206
+scrollbar noalign 5 TB_DELETEBUTTON: client 183, toolbar 178, its client 178 | 6 from 170 7 from 183 8 from 206
+scrollbar noalign 6 TB_SETBUTTONSIZE: client 183, toolbar 178, its client 178 | 6 from 170 7 from 183 8 from 206
+scrollbar noalign 7 20 narrower: client 183, toolbar 158, its client 158 | 5 from 170 6 from 180 7 from 203
+scrollbar noalign 8 one more button: client 183, toolbar 158, its client 158 | 5 from 170 6 from 180 7 from 203
+scrollbar noalign 9 TB_AUTOSIZE: client 183, toolbar 158, its client 158 | 5 from 170 6 from 180 7 from 203
+margins-30-10 noalign 0 created, 12 buttons: client 160, toolbar 155, its client 155 | 5 from 170 6 from 183 7 from 206
+margins-30-10 noalign 1 TB_AUTOSIZE: client 160, toolbar 155, its client 155 | 5 from 170 6 from 183 7 from 206
+margins-30-10 noalign 2 one more button: client 160, toolbar 155, its client 155 | 5 from 170 6 from 183 7 from 206
+margins-30-10 noalign 3 WM_SIZE: client 160, toolbar 155, its client 155 | 5 from 170 6 from 183 7 from 206
+margins-30-10 noalign 4 TB_SETSTYLE off, on: client 160, toolbar 155, its client 155 | 5 from 170 6 from 183 7 from 206
+margins-30-10 noalign 5 TB_DELETEBUTTON: client 160, toolbar 155, its client 155 | 5 from 170 6 from 183 7 from 206
+margins-30-10 noalign 6 TB_SETBUTTONSIZE: client 160, toolbar 155, its client 155 | 5 from 170 6 from 183 7 from 206
+margins-30-10 noalign 7 20 narrower: client 160, toolbar 135, its client 135 | 4 from 170 5 from 180 6 from 203
+margins-30-10 noalign 8 one more button: client 160, toolbar 135, its client 135 | 4 from 170 5 from 180 6 from 203
+margins-30-10 noalign 9 TB_AUTOSIZE: client 160, toolbar 135, its client 135 | 4 from 170 5 from 180 6 from 203
+child-border noalign 0 created, 12 buttons: client 198, toolbar 193, its client 193 | 7 from 170 8 from 191 9 from 214
+child-border noalign 1 TB_AUTOSIZE: client 198, toolbar 193, its client 193 | 7 from 170 8 from 191 9 from 214
+child-border noalign 2 one more button: client 198, toolbar 193, its client 193 | 7 from 170 8 from 191 9 from 214
+child-border noalign 3 WM_SIZE: client 198, toolbar 193, its client 193 | 7 from 170 8 from 191 9 from 214
+child-border noalign 4 TB_SETSTYLE off, on: client 198, toolbar 193, its client 193 | 7 from 170 8 from 191 9 from 214
+child-border noalign 5 TB_DELETEBUTTON: client 198, toolbar 193, its client 193 | 7 from 170 8 from 191 9 from 214
+child-border noalign 6 TB_SETBUTTONSIZE: client 198, toolbar 193, its client 193 | 7 from 170 8 from 191 9 from 214
+child-border noalign 7 20 narrower: client 198, toolbar 173, its client 173 | 6 from 170 7 from 188 8 from 211
+child-border noalign 8 one more button: client 198, toolbar 173, its client 173 | 6 from 170 7 from 188 8 from 211
+child-border noalign 9 TB_AUTOSIZE: client 198, toolbar 173, its client 173 | 6 from 170 7 from 188 8 from 211
+popup vertical-style 0 created, 12 buttons: client 200, toolbar 48, its client 48 | 7 from 170 8 from 184 9 from 207
+popup vertical-style 1 TB_AUTOSIZE: client 200, toolbar 48, its client 48 | 7 from 170 8 from 184 9 from 207
+popup vertical-style 2 one more button: client 200, toolbar 48, its client 48 | 7 from 170 8 from 184 9 from 207
+popup vertical-style 3 WM_SIZE: client 200, toolbar 48, its client 48 | 7 from 170 8 from 184 9 from 207
+popup vertical-style 4 TB_SETSTYLE off, on: client 200, toolbar 26, its client 26 | 7 from 170 8 from 184 9 from 207
+popup vertical-style 5 TB_DELETEBUTTON: client 200, toolbar 26, its client 26 | 7 from 170 8 from 184 9 from 207
+popup vertical-style 6 TB_SETBUTTONSIZE: client 200, toolbar 26, its client 26 | 7 from 170 8 from 184 9 from 207
+popup vertical-style 7 20 narrower: client 200, toolbar 64, its client 64 | 7 from 170 8 from 184 9 from 207
+popup vertical-style 8 one more button: client 200, toolbar 64, its client 64 | 7 from 170 8 from 184 9 from 207
+popup vertical-style 9 TB_AUTOSIZE: client 200, toolbar 64, its client 64 | 7 from 170 8 from 184 9 from 207
+overlapped vertical-style 0 created, 12 buttons: client 184, toolbar 48, its client 48 | 7 from 170 8 from 184 9 from 207
+overlapped vertical-style 1 TB_AUTOSIZE: client 184, toolbar 48, its client 48 | 7 from 170 8 from 184 9 from 207
+overlapped vertical-style 2 one more button: client 184, toolbar 48, its client 48 | 7 from 170 8 from 184 9 from 207
+overlapped vertical-style 3 WM_SIZE: client 184, toolbar 48, its client 48 | 7 from 170 8 from 184 9 from 207
+overlapped vertical-style 4 TB_SETSTYLE off, on: client 184, toolbar 26, its client 26 | 7 from 170 8 from 184 9 from 207
+overlapped vertical-style 5 TB_DELETEBUTTON: client 184, toolbar 26, its client 26 | 7 from 170 8 from 184 9 from 207
+overlapped vertical-style 6 TB_SETBUTTONSIZE: client 184, toolbar 26, its client 26 | 7 from 170 8 from 184 9 from 207
+overlapped vertical-style 7 20 narrower: client 184, toolbar 64, its client 64 | 7 from 170 8 from 184 9 from 207
+overlapped vertical-style 8 one more button: client 184, toolbar 64, its client 64 | 7 from 170 8 from 184 9 from 207
+overlapped vertical-style 9 TB_AUTOSIZE: client 184, toolbar 64, its client 64 | 7 from 170 8 from 184 9 from 207
+clientedge vertical-style 0 created, 12 buttons: client 196, toolbar 48, its client 48 | 7 from 170 8 from 184 9 from 207
+clientedge vertical-style 1 TB_AUTOSIZE: client 196, toolbar 48, its client 48 | 7 from 170 8 from 184 9 from 207
+clientedge vertical-style 2 one more button: client 196, toolbar 48, its client 48 | 7 from 170 8 from 184 9 from 207
+clientedge vertical-style 3 WM_SIZE: client 196, toolbar 48, its client 48 | 7 from 170 8 from 184 9 from 207
+clientedge vertical-style 4 TB_SETSTYLE off, on: client 196, toolbar 26, its client 26 | 7 from 170 8 from 184 9 from 207
+clientedge vertical-style 5 TB_DELETEBUTTON: client 196, toolbar 26, its client 26 | 7 from 170 8 from 184 9 from 207
+clientedge vertical-style 6 TB_SETBUTTONSIZE: client 196, toolbar 26, its client 26 | 7 from 170 8 from 184 9 from 207
+clientedge vertical-style 7 20 narrower: client 196, toolbar 64, its client 64 | 7 from 170 8 from 184 9 from 207
+clientedge vertical-style 8 one more button: client 196, toolbar 64, its client 64 | 7 from 170 8 from 184 9 from 207
+clientedge vertical-style 9 TB_AUTOSIZE: client 196, toolbar 64, its client 64 | 7 from 170 8 from 184 9 from 207
+scrollbar vertical-style 0 created, 12 buttons: client 183, toolbar 48, its client 48 | 7 from 170 8 from 184 9 from 207
+scrollbar vertical-style 1 TB_AUTOSIZE: client 183, toolbar 48, its client 48 | 7 from 170 8 from 184 9 from 207
+scrollbar vertical-style 2 one more button: client 183, toolbar 48, its client 48 | 7 from 170 8 from 184 9 from 207
+scrollbar vertical-style 3 WM_SIZE: client 183, toolbar 48, its client 48 | 7 from 170 8 from 184 9 from 207
+scrollbar vertical-style 4 TB_SETSTYLE off, on: client 183, toolbar 26, its client 26 | 7 from 170 8 from 184 9 from 207
+scrollbar vertical-style 5 TB_DELETEBUTTON: client 183, toolbar 26, its client 26 | 7 from 170 8 from 184 9 from 207
+scrollbar vertical-style 6 TB_SETBUTTONSIZE: client 183, toolbar 26, its client 26 | 7 from 170 8 from 184 9 from 207
+scrollbar vertical-style 7 20 narrower: client 183, toolbar 64, its client 64 | 7 from 170 8 from 184 9 from 207
+scrollbar vertical-style 8 one more button: client 183, toolbar 64, its client 64 | 7 from 170 8 from 184 9 from 207
+scrollbar vertical-style 9 TB_AUTOSIZE: client 183, toolbar 64, its client 64 | 7 from 170 8 from 184 9 from 207
+margins-30-10 vertical-style 0 created, 12 buttons: client 160, toolbar 48, its client 48 | 7 from 170 8 from 184 9 from 207
+margins-30-10 vertical-style 1 TB_AUTOSIZE: client 160, toolbar 48, its client 48 | 7 from 170 8 from 184 9 from 207
+margins-30-10 vertical-style 2 one more button: client 160, toolbar 48, its client 48 | 7 from 170 8 from 184 9 from 207
+margins-30-10 vertical-style 3 WM_SIZE: client 160, toolbar 48, its client 48 | 7 from 170 8 from 184 9 from 207
+margins-30-10 vertical-style 4 TB_SETSTYLE off, on: client 160, toolbar 26, its client 26 | 7 from 170 8 from 184 9 from 207
+margins-30-10 vertical-style 5 TB_DELETEBUTTON: client 160, toolbar 26, its client 26 | 7 from 170 8 from 184 9 from 207
+margins-30-10 vertical-style 6 TB_SETBUTTONSIZE: client 160, toolbar 26, its client 26 | 7 from 170 8 from 184 9 from 207
+margins-30-10 vertical-style 7 20 narrower: client 160, toolbar 64, its client 64 | 7 from 170 8 from 184 9 from 207
+margins-30-10 vertical-style 8 one more button: client 160, toolbar 64, its client 64 | 7 from 170 8 from 184 9 from 207
+margins-30-10 vertical-style 9 TB_AUTOSIZE: client 160, toolbar 64, its client 64 | 7 from 170 8 from 184 9 from 207
+child-border vertical-style 0 created, 12 buttons: client 198, toolbar 48, its client 48 | 7 from 170 8 from 184 9 from 207
+child-border vertical-style 1 TB_AUTOSIZE: client 198, toolbar 48, its client 48 | 7 from 170 8 from 184 9 from 207
+child-border vertical-style 2 one more button: client 198, toolbar 48, its client 48 | 7 from 170 8 from 184 9 from 207
+child-border vertical-style 3 WM_SIZE: client 198, toolbar 48, its client 48 | 7 from 170 8 from 184 9 from 207
+child-border vertical-style 4 TB_SETSTYLE off, on: client 198, toolbar 26, its client 26 | 7 from 170 8 from 184 9 from 207
+child-border vertical-style 5 TB_DELETEBUTTON: client 198, toolbar 26, its client 26 | 7 from 170 8 from 184 9 from 207
+child-border vertical-style 6 TB_SETBUTTONSIZE: client 198, toolbar 26, its client 26 | 7 from 170 8 from 184 9 from 207
+child-border vertical-style 7 20 narrower: client 198, toolbar 64, its client 64 | 7 from 170 8 from 184 9 from 207
+child-border vertical-style 8 one more button: client 198, toolbar 64, its client 64 | 7 from 170 8 from 184 9 from 207
+child-border vertical-style 9 TB_AUTOSIZE: client 198, toolbar 64, its client 64 | 7 from 170 8 from 184 9 from 207
+DONE
+exit 0
+### wrap-parent-x86_64.exe 6
+popup wrapable 0 created, 12 buttons: client 200, toolbar 200, its client 200 | 7 from 170 8 from 184 9 from 207
+popup wrapable 1 TB_AUTOSIZE: client 200, toolbar 200, its client 200 | 7 from 170 8 from 184 9 from 207
+popup wrapable 2 one more button: client 200, toolbar 200, its client 200 | 7 from 170 8 from 184 9 from 207
+popup wrapable 3 WM_SIZE: client 200, toolbar 200, its client 200 | 7 from 170 8 from 184 9 from 207
+popup wrapable 4 TB_SETSTYLE off, on: client 200, toolbar 200, its client 200 | 7 from 170 8 from 184 9 from 207
+popup wrapable 5 TB_DELETEBUTTON: client 200, toolbar 200, its client 200 | 7 from 170 8 from 184 9 from 207
+popup wrapable 6 TB_SETBUTTONSIZE: client 200, toolbar 200, its client 200 | 7 from 170 8 from 184 9 from 207
+popup wrapable 7 20 narrower: client 200, toolbar 200, its client 200 | 7 from 170 8 from 184 9 from 207
+popup wrapable 8 one more button: client 200, toolbar 200, its client 200 | 7 from 170 8 from 184 9 from 207
+popup wrapable 9 TB_AUTOSIZE: client 200, toolbar 200, its client 200 | 7 from 170 8 from 184 9 from 207
+overlapped wrapable 0 created, 12 buttons: client 184, toolbar 184, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped wrapable 1 TB_AUTOSIZE: client 184, toolbar 184, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped wrapable 2 one more button: client 184, toolbar 184, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped wrapable 3 WM_SIZE: client 184, toolbar 184, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped wrapable 4 TB_SETSTYLE off, on: client 184, toolbar 184, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped wrapable 5 TB_DELETEBUTTON: client 184, toolbar 184, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped wrapable 6 TB_SETBUTTONSIZE: client 184, toolbar 184, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped wrapable 7 20 narrower: client 184, toolbar 184, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped wrapable 8 one more button: client 184, toolbar 184, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped wrapable 9 TB_AUTOSIZE: client 184, toolbar 184, its client 184 | 7 from 170 8 from 184 9 from 207
+clientedge wrapable 0 created, 12 buttons: client 196, toolbar 196, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge wrapable 1 TB_AUTOSIZE: client 196, toolbar 196, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge wrapable 2 one more button: client 196, toolbar 196, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge wrapable 3 WM_SIZE: client 196, toolbar 196, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge wrapable 4 TB_SETSTYLE off, on: client 196, toolbar 196, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge wrapable 5 TB_DELETEBUTTON: client 196, toolbar 196, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge wrapable 6 TB_SETBUTTONSIZE: client 196, toolbar 196, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge wrapable 7 20 narrower: client 196, toolbar 196, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge wrapable 8 one more button: client 196, toolbar 196, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge wrapable 9 TB_AUTOSIZE: client 196, toolbar 196, its client 196 | 7 from 170 8 from 184 9 from 207
+scrollbar wrapable 0 created, 12 buttons: client 183, toolbar 183, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar wrapable 1 TB_AUTOSIZE: client 183, toolbar 183, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar wrapable 2 one more button: client 183, toolbar 183, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar wrapable 3 WM_SIZE: client 183, toolbar 183, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar wrapable 4 TB_SETSTYLE off, on: client 183, toolbar 183, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar wrapable 5 TB_DELETEBUTTON: client 183, toolbar 183, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar wrapable 6 TB_SETBUTTONSIZE: client 183, toolbar 183, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar wrapable 7 20 narrower: client 183, toolbar 183, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar wrapable 8 one more button: client 183, toolbar 183, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar wrapable 9 TB_AUTOSIZE: client 183, toolbar 183, its client 183 | 7 from 170 8 from 184 9 from 207
+margins-30-10 wrapable 0 created, 12 buttons: client 160, toolbar 160, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 wrapable 1 TB_AUTOSIZE: client 160, toolbar 160, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 wrapable 2 one more button: client 160, toolbar 160, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 wrapable 3 WM_SIZE: client 160, toolbar 160, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 wrapable 4 TB_SETSTYLE off, on: client 160, toolbar 160, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 wrapable 5 TB_DELETEBUTTON: client 160, toolbar 160, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 wrapable 6 TB_SETBUTTONSIZE: client 160, toolbar 160, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 wrapable 7 20 narrower: client 160, toolbar 160, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 wrapable 8 one more button: client 160, toolbar 160, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 wrapable 9 TB_AUTOSIZE: client 160, toolbar 160, its client 160 | 7 from 170 8 from 184 9 from 207
+child-border wrapable 0 created, 12 buttons: client 198, toolbar 198, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border wrapable 1 TB_AUTOSIZE: client 198, toolbar 198, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border wrapable 2 one more button: client 198, toolbar 198, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border wrapable 3 WM_SIZE: client 198, toolbar 198, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border wrapable 4 TB_SETSTYLE off, on: client 198, toolbar 198, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border wrapable 5 TB_DELETEBUTTON: client 198, toolbar 198, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border wrapable 6 TB_SETBUTTONSIZE: client 198, toolbar 198, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border wrapable 7 20 narrower: client 198, toolbar 198, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border wrapable 8 one more button: client 198, toolbar 198, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border wrapable 9 TB_AUTOSIZE: client 198, toolbar 198, its client 198 | 7 from 170 8 from 184 9 from 207
+popup wrapable-later 0 created, 12 buttons: client 200, toolbar 200, its client 200 | 7 from 170 8 from 184 9 from 207
+popup wrapable-later 1 TB_AUTOSIZE: client 200, toolbar 200, its client 200 | 7 from 170 8 from 184 9 from 207
+popup wrapable-later 2 one more button: client 200, toolbar 200, its client 200 | 7 from 170 8 from 184 9 from 207
+popup wrapable-later 3 WM_SIZE: client 200, toolbar 200, its client 200 | 7 from 170 8 from 184 9 from 207
+popup wrapable-later 4 TB_SETSTYLE off, on: client 200, toolbar 200, its client 200 | 7 from 170 8 from 184 9 from 207
+popup wrapable-later 5 TB_DELETEBUTTON: client 200, toolbar 200, its client 200 | 7 from 170 8 from 184 9 from 207
+popup wrapable-later 6 TB_SETBUTTONSIZE: client 200, toolbar 200, its client 200 | 7 from 170 8 from 184 9 from 207
+popup wrapable-later 7 20 narrower: client 200, toolbar 200, its client 200 | 7 from 170 8 from 184 9 from 207
+popup wrapable-later 8 one more button: client 200, toolbar 200, its client 200 | 7 from 170 8 from 184 9 from 207
+popup wrapable-later 9 TB_AUTOSIZE: client 200, toolbar 200, its client 200 | 7 from 170 8 from 184 9 from 207
+overlapped wrapable-later 0 created, 12 buttons: client 184, toolbar 184, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped wrapable-later 1 TB_AUTOSIZE: client 184, toolbar 184, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped wrapable-later 2 one more button: client 184, toolbar 184, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped wrapable-later 3 WM_SIZE: client 184, toolbar 184, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped wrapable-later 4 TB_SETSTYLE off, on: client 184, toolbar 184, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped wrapable-later 5 TB_DELETEBUTTON: client 184, toolbar 184, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped wrapable-later 6 TB_SETBUTTONSIZE: client 184, toolbar 184, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped wrapable-later 7 20 narrower: client 184, toolbar 184, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped wrapable-later 8 one more button: client 184, toolbar 184, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped wrapable-later 9 TB_AUTOSIZE: client 184, toolbar 184, its client 184 | 7 from 170 8 from 184 9 from 207
+clientedge wrapable-later 0 created, 12 buttons: client 196, toolbar 196, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge wrapable-later 1 TB_AUTOSIZE: client 196, toolbar 196, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge wrapable-later 2 one more button: client 196, toolbar 196, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge wrapable-later 3 WM_SIZE: client 196, toolbar 196, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge wrapable-later 4 TB_SETSTYLE off, on: client 196, toolbar 196, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge wrapable-later 5 TB_DELETEBUTTON: client 196, toolbar 196, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge wrapable-later 6 TB_SETBUTTONSIZE: client 196, toolbar 196, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge wrapable-later 7 20 narrower: client 196, toolbar 196, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge wrapable-later 8 one more button: client 196, toolbar 196, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge wrapable-later 9 TB_AUTOSIZE: client 196, toolbar 196, its client 196 | 7 from 170 8 from 184 9 from 207
+scrollbar wrapable-later 0 created, 12 buttons: client 183, toolbar 183, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar wrapable-later 1 TB_AUTOSIZE: client 183, toolbar 183, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar wrapable-later 2 one more button: client 183, toolbar 183, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar wrapable-later 3 WM_SIZE: client 183, toolbar 183, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar wrapable-later 4 TB_SETSTYLE off, on: client 183, toolbar 183, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar wrapable-later 5 TB_DELETEBUTTON: client 183, toolbar 183, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar wrapable-later 6 TB_SETBUTTONSIZE: client 183, toolbar 183, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar wrapable-later 7 20 narrower: client 183, toolbar 183, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar wrapable-later 8 one more button: client 183, toolbar 183, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar wrapable-later 9 TB_AUTOSIZE: client 183, toolbar 183, its client 183 | 7 from 170 8 from 184 9 from 207
+margins-30-10 wrapable-later 0 created, 12 buttons: client 160, toolbar 160, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 wrapable-later 1 TB_AUTOSIZE: client 160, toolbar 160, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 wrapable-later 2 one more button: client 160, toolbar 160, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 wrapable-later 3 WM_SIZE: client 160, toolbar 160, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 wrapable-later 4 TB_SETSTYLE off, on: client 160, toolbar 160, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 wrapable-later 5 TB_DELETEBUTTON: client 160, toolbar 160, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 wrapable-later 6 TB_SETBUTTONSIZE: client 160, toolbar 160, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 wrapable-later 7 20 narrower: client 160, toolbar 160, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 wrapable-later 8 one more button: client 160, toolbar 160, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 wrapable-later 9 TB_AUTOSIZE: client 160, toolbar 160, its client 160 | 7 from 170 8 from 184 9 from 207
+child-border wrapable-later 0 created, 12 buttons: client 198, toolbar 198, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border wrapable-later 1 TB_AUTOSIZE: client 198, toolbar 198, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border wrapable-later 2 one more button: client 198, toolbar 198, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border wrapable-later 3 WM_SIZE: client 198, toolbar 198, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border wrapable-later 4 TB_SETSTYLE off, on: client 198, toolbar 198, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border wrapable-later 5 TB_DELETEBUTTON: client 198, toolbar 198, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border wrapable-later 6 TB_SETBUTTONSIZE: client 198, toolbar 198, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border wrapable-later 7 20 narrower: client 198, toolbar 198, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border wrapable-later 8 one more button: client 198, toolbar 198, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border wrapable-later 9 TB_AUTOSIZE: client 198, toolbar 198, its client 198 | 7 from 170 8 from 184 9 from 207
+popup border 0 created, 12 buttons: client 200, toolbar 202, its client 200 | 7 from 170 8 from 184 9 from 207
+popup border 1 TB_AUTOSIZE: client 200, toolbar 202, its client 200 | 7 from 170 8 from 184 9 from 207
+popup border 2 one more button: client 200, toolbar 202, its client 200 | 7 from 170 8 from 184 9 from 207
+popup border 3 WM_SIZE: client 200, toolbar 202, its client 200 | 7 from 170 8 from 184 9 from 207
+popup border 4 TB_SETSTYLE off, on: client 200, toolbar 202, its client 200 | 7 from 170 8 from 184 9 from 207
+popup border 5 TB_DELETEBUTTON: client 200, toolbar 202, its client 200 | 7 from 170 8 from 184 9 from 207
+popup border 6 TB_SETBUTTONSIZE: client 200, toolbar 202, its client 200 | 7 from 170 8 from 184 9 from 207
+popup border 7 20 narrower: client 200, toolbar 202, its client 200 | 7 from 170 8 from 184 9 from 207
+popup border 8 one more button: client 200, toolbar 202, its client 200 | 7 from 170 8 from 184 9 from 207
+popup border 9 TB_AUTOSIZE: client 200, toolbar 202, its client 200 | 7 from 170 8 from 184 9 from 207
+overlapped border 0 created, 12 buttons: client 184, toolbar 186, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped border 1 TB_AUTOSIZE: client 184, toolbar 186, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped border 2 one more button: client 184, toolbar 186, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped border 3 WM_SIZE: client 184, toolbar 186, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped border 4 TB_SETSTYLE off, on: client 184, toolbar 186, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped border 5 TB_DELETEBUTTON: client 184, toolbar 186, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped border 6 TB_SETBUTTONSIZE: client 184, toolbar 186, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped border 7 20 narrower: client 184, toolbar 186, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped border 8 one more button: client 184, toolbar 186, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped border 9 TB_AUTOSIZE: client 184, toolbar 186, its client 184 | 7 from 170 8 from 184 9 from 207
+clientedge border 0 created, 12 buttons: client 196, toolbar 198, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge border 1 TB_AUTOSIZE: client 196, toolbar 198, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge border 2 one more button: client 196, toolbar 198, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge border 3 WM_SIZE: client 196, toolbar 198, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge border 4 TB_SETSTYLE off, on: client 196, toolbar 198, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge border 5 TB_DELETEBUTTON: client 196, toolbar 198, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge border 6 TB_SETBUTTONSIZE: client 196, toolbar 198, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge border 7 20 narrower: client 196, toolbar 198, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge border 8 one more button: client 196, toolbar 198, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge border 9 TB_AUTOSIZE: client 196, toolbar 198, its client 196 | 7 from 170 8 from 184 9 from 207
+scrollbar border 0 created, 12 buttons: client 183, toolbar 185, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar border 1 TB_AUTOSIZE: client 183, toolbar 185, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar border 2 one more button: client 183, toolbar 185, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar border 3 WM_SIZE: client 183, toolbar 185, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar border 4 TB_SETSTYLE off, on: client 183, toolbar 185, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar border 5 TB_DELETEBUTTON: client 183, toolbar 185, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar border 6 TB_SETBUTTONSIZE: client 183, toolbar 185, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar border 7 20 narrower: client 183, toolbar 185, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar border 8 one more button: client 183, toolbar 185, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar border 9 TB_AUTOSIZE: client 183, toolbar 185, its client 183 | 7 from 170 8 from 184 9 from 207
+margins-30-10 border 0 created, 12 buttons: client 160, toolbar 162, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 border 1 TB_AUTOSIZE: client 160, toolbar 162, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 border 2 one more button: client 160, toolbar 162, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 border 3 WM_SIZE: client 160, toolbar 162, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 border 4 TB_SETSTYLE off, on: client 160, toolbar 162, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 border 5 TB_DELETEBUTTON: client 160, toolbar 162, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 border 6 TB_SETBUTTONSIZE: client 160, toolbar 162, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 border 7 20 narrower: client 160, toolbar 162, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 border 8 one more button: client 160, toolbar 162, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 border 9 TB_AUTOSIZE: client 160, toolbar 162, its client 160 | 7 from 170 8 from 184 9 from 207
+child-border border 0 created, 12 buttons: client 198, toolbar 200, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border border 1 TB_AUTOSIZE: client 198, toolbar 200, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border border 2 one more button: client 198, toolbar 200, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border border 3 WM_SIZE: client 198, toolbar 200, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border border 4 TB_SETSTYLE off, on: client 198, toolbar 200, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border border 5 TB_DELETEBUTTON: client 198, toolbar 200, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border border 6 TB_SETBUTTONSIZE: client 198, toolbar 200, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border border 7 20 narrower: client 198, toolbar 200, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border border 8 one more button: client 198, toolbar 200, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border border 9 TB_AUTOSIZE: client 198, toolbar 200, its client 198 | 7 from 170 8 from 184 9 from 207
+popup noresize 0 created, 12 buttons: client 200, toolbar 195, its client 195 | 7 from 170 8 from 189 9 from 212
+popup noresize 1 TB_AUTOSIZE: client 200, toolbar 195, its client 195 | 7 from 170 8 from 189 9 from 212
+popup noresize 2 one more button: client 200, toolbar 195, its client 195 | 7 from 170 8 from 189 9 from 212
+popup noresize 3 WM_SIZE: client 200, toolbar 195, its client 195 | 7 from 170 8 from 189 9 from 212
+popup noresize 4 TB_SETSTYLE off, on: client 200, toolbar 195, its client 195 | 7 from 170 8 from 189 9 from 212
+popup noresize 5 TB_DELETEBUTTON: client 200, toolbar 195, its client 195 | 7 from 170 8 from 189 9 from 212
+popup noresize 6 TB_SETBUTTONSIZE: client 200, toolbar 195, its client 195 | 7 from 170 8 from 189 9 from 212
+popup noresize 7 20 narrower: client 200, toolbar 175, its client 175 | 6 from 170 7 from 186 8 from 209
+popup noresize 8 one more button: client 200, toolbar 175, its client 175 | 6 from 170 7 from 186 8 from 209
+popup noresize 9 TB_AUTOSIZE: client 200, toolbar 175, its client 175 | 6 from 170 7 from 186 8 from 209
+overlapped noresize 0 created, 12 buttons: client 184, toolbar 179, its client 179 | 6 from 170 7 from 182 8 from 205
+overlapped noresize 1 TB_AUTOSIZE: client 184, toolbar 179, its client 179 | 6 from 170 7 from 182 8 from 205
+overlapped noresize 2 one more button: client 184, toolbar 179, its client 179 | 6 from 170 7 from 182 8 from 205
+overlapped noresize 3 WM_SIZE: client 184, toolbar 179, its client 179 | 6 from 170 7 from 182 8 from 205
+overlapped noresize 4 TB_SETSTYLE off, on: client 184, toolbar 179, its client 179 | 6 from 170 7 from 182 8 from 205
+overlapped noresize 5 TB_DELETEBUTTON: client 184, toolbar 179, its client 179 | 6 from 170 7 from 182 8 from 205
+overlapped noresize 6 TB_SETBUTTONSIZE: client 184, toolbar 179, its client 179 | 6 from 170 7 from 182 8 from 205
+overlapped noresize 7 20 narrower: client 184, toolbar 159, its client 159 | 5 from 170 6 from 179 7 from 202
+overlapped noresize 8 one more button: client 184, toolbar 159, its client 159 | 5 from 170 6 from 179 7 from 202
+overlapped noresize 9 TB_AUTOSIZE: client 184, toolbar 159, its client 159 | 5 from 170 6 from 179 7 from 202
+clientedge noresize 0 created, 12 buttons: client 196, toolbar 191, its client 191 | 7 from 170 8 from 193
+clientedge noresize 1 TB_AUTOSIZE: client 196, toolbar 191, its client 191 | 7 from 170 8 from 193
+clientedge noresize 2 one more button: client 196, toolbar 191, its client 191 | 7 from 170 8 from 193
+clientedge noresize 3 WM_SIZE: client 196, toolbar 191, its client 191 | 7 from 170 8 from 193
+clientedge noresize 4 TB_SETSTYLE off, on: client 196, toolbar 191, its client 191 | 7 from 170 8 from 193
+clientedge noresize 5 TB_DELETEBUTTON: client 196, toolbar 191, its client 191 | 7 from 170 8 from 193
+clientedge noresize 6 TB_SETBUTTONSIZE: client 196, toolbar 191, its client 191 | 7 from 170 8 from 193
+clientedge noresize 7 20 narrower: client 196, toolbar 171, its client 171 | 6 from 170 7 from 190 8 from 213
+clientedge noresize 8 one more button: client 196, toolbar 171, its client 171 | 6 from 170 7 from 190 8 from 213
+clientedge noresize 9 TB_AUTOSIZE: client 196, toolbar 171, its client 171 | 6 from 170 7 from 190 8 from 213
+scrollbar noresize 0 created, 12 buttons: client 183, toolbar 178, its client 178 | 6 from 170 7 from 183 8 from 206
+scrollbar noresize 1 TB_AUTOSIZE: client 183, toolbar 178, its client 178 | 6 from 170 7 from 183 8 from 206
+scrollbar noresize 2 one more button: client 183, toolbar 178, its client 178 | 6 from 170 7 from 183 8 from 206
+scrollbar noresize 3 WM_SIZE: client 183, toolbar 178, its client 178 | 6 from 170 7 from 183 8 from 206
+scrollbar noresize 4 TB_SETSTYLE off, on: client 183, toolbar 178, its client 178 | 6 from 170 7 from 183 8 from 206
+scrollbar noresize 5 TB_DELETEBUTTON: client 183, toolbar 178, its client 178 | 6 from 170 7 from 183 8 from 206
+scrollbar noresize 6 TB_SETBUTTONSIZE: client 183, toolbar 178, its client 178 | 6 from 170 7 from 183 8 from 206
+scrollbar noresize 7 20 narrower: client 183, toolbar 158, its client 158 | 5 from 170 6 from 180 7 from 203
+scrollbar noresize 8 one more button: client 183, toolbar 158, its client 158 | 5 from 170 6 from 180 7 from 203
+scrollbar noresize 9 TB_AUTOSIZE: client 183, toolbar 158, its client 158 | 5 from 170 6 from 180 7 from 203
+margins-30-10 noresize 0 created, 12 buttons: client 160, toolbar 155, its client 155 | 5 from 170 6 from 183 7 from 206
+margins-30-10 noresize 1 TB_AUTOSIZE: client 160, toolbar 155, its client 155 | 5 from 170 6 from 183 7 from 206
+margins-30-10 noresize 2 one more button: client 160, toolbar 155, its client 155 | 5 from 170 6 from 183 7 from 206
+margins-30-10 noresize 3 WM_SIZE: client 160, toolbar 155, its client 155 | 5 from 170 6 from 183 7 from 206
+margins-30-10 noresize 4 TB_SETSTYLE off, on: client 160, toolbar 155, its client 155 | 5 from 170 6 from 183 7 from 206
+margins-30-10 noresize 5 TB_DELETEBUTTON: client 160, toolbar 155, its client 155 | 5 from 170 6 from 183 7 from 206
+margins-30-10 noresize 6 TB_SETBUTTONSIZE: client 160, toolbar 155, its client 155 | 5 from 170 6 from 183 7 from 206
+margins-30-10 noresize 7 20 narrower: client 160, toolbar 135, its client 135 | 4 from 170 5 from 180 6 from 203
+margins-30-10 noresize 8 one more button: client 160, toolbar 135, its client 135 | 4 from 170 5 from 180 6 from 203
+margins-30-10 noresize 9 TB_AUTOSIZE: client 160, toolbar 135, its client 135 | 4 from 170 5 from 180 6 from 203
+child-border noresize 0 created, 12 buttons: client 198, toolbar 193, its client 193 | 7 from 170 8 from 191 9 from 214
+child-border noresize 1 TB_AUTOSIZE: client 198, toolbar 193, its client 193 | 7 from 170 8 from 191 9 from 214
+child-border noresize 2 one more button: client 198, toolbar 193, its client 193 | 7 from 170 8 from 191 9 from 214
+child-border noresize 3 WM_SIZE: client 198, toolbar 193, its client 193 | 7 from 170 8 from 191 9 from 214
+child-border noresize 4 TB_SETSTYLE off, on: client 198, toolbar 193, its client 193 | 7 from 170 8 from 191 9 from 214
+child-border noresize 5 TB_DELETEBUTTON: client 198, toolbar 193, its client 193 | 7 from 170 8 from 191 9 from 214
+child-border noresize 6 TB_SETBUTTONSIZE: client 198, toolbar 193, its client 193 | 7 from 170 8 from 191 9 from 214
+child-border noresize 7 20 narrower: client 198, toolbar 173, its client 173 | 6 from 170 7 from 188 8 from 211
+child-border noresize 8 one more button: client 198, toolbar 173, its client 173 | 6 from 170 7 from 188 8 from 211
+child-border noresize 9 TB_AUTOSIZE: client 198, toolbar 173, its client 173 | 6 from 170 7 from 188 8 from 211
+popup noresize-noalign 0 created, 12 buttons: client 200, toolbar 195, its client 195 | 7 from 170 8 from 189 9 from 212
+popup noresize-noalign 1 TB_AUTOSIZE: client 200, toolbar 195, its client 195 | 7 from 170 8 from 189 9 from 212
+popup noresize-noalign 2 one more button: client 200, toolbar 195, its client 195 | 7 from 170 8 from 189 9 from 212
+popup noresize-noalign 3 WM_SIZE: client 200, toolbar 195, its client 195 | 7 from 170 8 from 189 9 from 212
+popup noresize-noalign 4 TB_SETSTYLE off, on: client 200, toolbar 195, its client 195 | 7 from 170 8 from 189 9 from 212
+popup noresize-noalign 5 TB_DELETEBUTTON: client 200, toolbar 195, its client 195 | 7 from 170 8 from 189 9 from 212
+popup noresize-noalign 6 TB_SETBUTTONSIZE: client 200, toolbar 195, its client 195 | 7 from 170 8 from 189 9 from 212
+popup noresize-noalign 7 20 narrower: client 200, toolbar 175, its client 175 | 6 from 170 7 from 186 8 from 209
+popup noresize-noalign 8 one more button: client 200, toolbar 175, its client 175 | 6 from 170 7 from 186 8 from 209
+popup noresize-noalign 9 TB_AUTOSIZE: client 200, toolbar 175, its client 175 | 6 from 170 7 from 186 8 from 209
+overlapped noresize-noalign 0 created, 12 buttons: client 184, toolbar 179, its client 179 | 6 from 170 7 from 182 8 from 205
+overlapped noresize-noalign 1 TB_AUTOSIZE: client 184, toolbar 179, its client 179 | 6 from 170 7 from 182 8 from 205
+overlapped noresize-noalign 2 one more button: client 184, toolbar 179, its client 179 | 6 from 170 7 from 182 8 from 205
+overlapped noresize-noalign 3 WM_SIZE: client 184, toolbar 179, its client 179 | 6 from 170 7 from 182 8 from 205
+overlapped noresize-noalign 4 TB_SETSTYLE off, on: client 184, toolbar 179, its client 179 | 6 from 170 7 from 182 8 from 205
+overlapped noresize-noalign 5 TB_DELETEBUTTON: client 184, toolbar 179, its client 179 | 6 from 170 7 from 182 8 from 205
+overlapped noresize-noalign 6 TB_SETBUTTONSIZE: client 184, toolbar 179, its client 179 | 6 from 170 7 from 182 8 from 205
+overlapped noresize-noalign 7 20 narrower: client 184, toolbar 159, its client 159 | 5 from 170 6 from 179 7 from 202
+overlapped noresize-noalign 8 one more button: client 184, toolbar 159, its client 159 | 5 from 170 6 from 179 7 from 202
+overlapped noresize-noalign 9 TB_AUTOSIZE: client 184, toolbar 159, its client 159 | 5 from 170 6 from 179 7 from 202
+clientedge noresize-noalign 0 created, 12 buttons: client 196, toolbar 191, its client 191 | 7 from 170 8 from 193
+clientedge noresize-noalign 1 TB_AUTOSIZE: client 196, toolbar 191, its client 191 | 7 from 170 8 from 193
+clientedge noresize-noalign 2 one more button: client 196, toolbar 191, its client 191 | 7 from 170 8 from 193
+clientedge noresize-noalign 3 WM_SIZE: client 196, toolbar 191, its client 191 | 7 from 170 8 from 193
+clientedge noresize-noalign 4 TB_SETSTYLE off, on: client 196, toolbar 191, its client 191 | 7 from 170 8 from 193
+clientedge noresize-noalign 5 TB_DELETEBUTTON: client 196, toolbar 191, its client 191 | 7 from 170 8 from 193
+clientedge noresize-noalign 6 TB_SETBUTTONSIZE: client 196, toolbar 191, its client 191 | 7 from 170 8 from 193
+clientedge noresize-noalign 7 20 narrower: client 196, toolbar 171, its client 171 | 6 from 170 7 from 190 8 from 213
+clientedge noresize-noalign 8 one more button: client 196, toolbar 171, its client 171 | 6 from 170 7 from 190 8 from 213
+clientedge noresize-noalign 9 TB_AUTOSIZE: client 196, toolbar 171, its client 171 | 6 from 170 7 from 190 8 from 213
+scrollbar noresize-noalign 0 created, 12 buttons: client 183, toolbar 178, its client 178 | 6 from 170 7 from 183 8 from 206
+scrollbar noresize-noalign 1 TB_AUTOSIZE: client 183, toolbar 178, its client 178 | 6 from 170 7 from 183 8 from 206
+scrollbar noresize-noalign 2 one more button: client 183, toolbar 178, its client 178 | 6 from 170 7 from 183 8 from 206
+scrollbar noresize-noalign 3 WM_SIZE: client 183, toolbar 178, its client 178 | 6 from 170 7 from 183 8 from 206
+scrollbar noresize-noalign 4 TB_SETSTYLE off, on: client 183, toolbar 178, its client 178 | 6 from 170 7 from 183 8 from 206
+scrollbar noresize-noalign 5 TB_DELETEBUTTON: client 183, toolbar 178, its client 178 | 6 from 170 7 from 183 8 from 206
+scrollbar noresize-noalign 6 TB_SETBUTTONSIZE: client 183, toolbar 178, its client 178 | 6 from 170 7 from 183 8 from 206
+scrollbar noresize-noalign 7 20 narrower: client 183, toolbar 158, its client 158 | 5 from 170 6 from 180 7 from 203
+scrollbar noresize-noalign 8 one more button: client 183, toolbar 158, its client 158 | 5 from 170 6 from 180 7 from 203
+scrollbar noresize-noalign 9 TB_AUTOSIZE: client 183, toolbar 158, its client 158 | 5 from 170 6 from 180 7 from 203
+margins-30-10 noresize-noalign 0 created, 12 buttons: client 160, toolbar 155, its client 155 | 5 from 170 6 from 183 7 from 206
+margins-30-10 noresize-noalign 1 TB_AUTOSIZE: client 160, toolbar 155, its client 155 | 5 from 170 6 from 183 7 from 206
+margins-30-10 noresize-noalign 2 one more button: client 160, toolbar 155, its client 155 | 5 from 170 6 from 183 7 from 206
+margins-30-10 noresize-noalign 3 WM_SIZE: client 160, toolbar 155, its client 155 | 5 from 170 6 from 183 7 from 206
+margins-30-10 noresize-noalign 4 TB_SETSTYLE off, on: client 160, toolbar 155, its client 155 | 5 from 170 6 from 183 7 from 206
+margins-30-10 noresize-noalign 5 TB_DELETEBUTTON: client 160, toolbar 155, its client 155 | 5 from 170 6 from 183 7 from 206
+margins-30-10 noresize-noalign 6 TB_SETBUTTONSIZE: client 160, toolbar 155, its client 155 | 5 from 170 6 from 183 7 from 206
+margins-30-10 noresize-noalign 7 20 narrower: client 160, toolbar 135, its client 135 | 4 from 170 5 from 180 6 from 203
+margins-30-10 noresize-noalign 8 one more button: client 160, toolbar 135, its client 135 | 4 from 170 5 from 180 6 from 203
+margins-30-10 noresize-noalign 9 TB_AUTOSIZE: client 160, toolbar 135, its client 135 | 4 from 170 5 from 180 6 from 203
+child-border noresize-noalign 0 created, 12 buttons: client 198, toolbar 193, its client 193 | 7 from 170 8 from 191 9 from 214
+child-border noresize-noalign 1 TB_AUTOSIZE: client 198, toolbar 193, its client 193 | 7 from 170 8 from 191 9 from 214
+child-border noresize-noalign 2 one more button: client 198, toolbar 193, its client 193 | 7 from 170 8 from 191 9 from 214
+child-border noresize-noalign 3 WM_SIZE: client 198, toolbar 193, its client 193 | 7 from 170 8 from 191 9 from 214
+child-border noresize-noalign 4 TB_SETSTYLE off, on: client 198, toolbar 193, its client 193 | 7 from 170 8 from 191 9 from 214
+child-border noresize-noalign 5 TB_DELETEBUTTON: client 198, toolbar 193, its client 193 | 7 from 170 8 from 191 9 from 214
+child-border noresize-noalign 6 TB_SETBUTTONSIZE: client 198, toolbar 193, its client 193 | 7 from 170 8 from 191 9 from 214
+child-border noresize-noalign 7 20 narrower: client 198, toolbar 173, its client 173 | 6 from 170 7 from 188 8 from 211
+child-border noresize-noalign 8 one more button: client 198, toolbar 173, its client 173 | 6 from 170 7 from 188 8 from 211
+child-border noresize-noalign 9 TB_AUTOSIZE: client 198, toolbar 173, its client 173 | 6 from 170 7 from 188 8 from 211
+popup noalign 0 created, 12 buttons: client 200, toolbar 195, its client 195 | 7 from 170 8 from 189 9 from 212
+popup noalign 1 TB_AUTOSIZE: client 200, toolbar 195, its client 195 | 7 from 170 8 from 189 9 from 212
+popup noalign 2 one more button: client 200, toolbar 195, its client 195 | 7 from 170 8 from 189 9 from 212
+popup noalign 3 WM_SIZE: client 200, toolbar 195, its client 195 | 7 from 170 8 from 189 9 from 212
+popup noalign 4 TB_SETSTYLE off, on: client 200, toolbar 195, its client 195 | 7 from 170 8 from 189 9 from 212
+popup noalign 5 TB_DELETEBUTTON: client 200, toolbar 195, its client 195 | 7 from 170 8 from 189 9 from 212
+popup noalign 6 TB_SETBUTTONSIZE: client 200, toolbar 195, its client 195 | 7 from 170 8 from 189 9 from 212
+popup noalign 7 20 narrower: client 200, toolbar 175, its client 175 | 6 from 170 7 from 186 8 from 209
+popup noalign 8 one more button: client 200, toolbar 175, its client 175 | 6 from 170 7 from 186 8 from 209
+popup noalign 9 TB_AUTOSIZE: client 200, toolbar 175, its client 175 | 6 from 170 7 from 186 8 from 209
+overlapped noalign 0 created, 12 buttons: client 184, toolbar 179, its client 179 | 6 from 170 7 from 182 8 from 205
+overlapped noalign 1 TB_AUTOSIZE: client 184, toolbar 179, its client 179 | 6 from 170 7 from 182 8 from 205
+overlapped noalign 2 one more button: client 184, toolbar 179, its client 179 | 6 from 170 7 from 182 8 from 205
+overlapped noalign 3 WM_SIZE: client 184, toolbar 179, its client 179 | 6 from 170 7 from 182 8 from 205
+overlapped noalign 4 TB_SETSTYLE off, on: client 184, toolbar 179, its client 179 | 6 from 170 7 from 182 8 from 205
+overlapped noalign 5 TB_DELETEBUTTON: client 184, toolbar 179, its client 179 | 6 from 170 7 from 182 8 from 205
+overlapped noalign 6 TB_SETBUTTONSIZE: client 184, toolbar 179, its client 179 | 6 from 170 7 from 182 8 from 205
+overlapped noalign 7 20 narrower: client 184, toolbar 159, its client 159 | 5 from 170 6 from 179 7 from 202
+overlapped noalign 8 one more button: client 184, toolbar 159, its client 159 | 5 from 170 6 from 179 7 from 202
+overlapped noalign 9 TB_AUTOSIZE: client 184, toolbar 159, its client 159 | 5 from 170 6 from 179 7 from 202
+clientedge noalign 0 created, 12 buttons: client 196, toolbar 191, its client 191 | 7 from 170 8 from 193
+clientedge noalign 1 TB_AUTOSIZE: client 196, toolbar 191, its client 191 | 7 from 170 8 from 193
+clientedge noalign 2 one more button: client 196, toolbar 191, its client 191 | 7 from 170 8 from 193
+clientedge noalign 3 WM_SIZE: client 196, toolbar 191, its client 191 | 7 from 170 8 from 193
+clientedge noalign 4 TB_SETSTYLE off, on: client 196, toolbar 191, its client 191 | 7 from 170 8 from 193
+clientedge noalign 5 TB_DELETEBUTTON: client 196, toolbar 191, its client 191 | 7 from 170 8 from 193
+clientedge noalign 6 TB_SETBUTTONSIZE: client 196, toolbar 191, its client 191 | 7 from 170 8 from 193
+clientedge noalign 7 20 narrower: client 196, toolbar 171, its client 171 | 6 from 170 7 from 190 8 from 213
+clientedge noalign 8 one more button: client 196, toolbar 171, its client 171 | 6 from 170 7 from 190 8 from 213
+clientedge noalign 9 TB_AUTOSIZE: client 196, toolbar 171, its client 171 | 6 from 170 7 from 190 8 from 213
+scrollbar noalign 0 created, 12 buttons: client 183, toolbar 178, its client 178 | 6 from 170 7 from 183 8 from 206
+scrollbar noalign 1 TB_AUTOSIZE: client 183, toolbar 178, its client 178 | 6 from 170 7 from 183 8 from 206
+scrollbar noalign 2 one more button: client 183, toolbar 178, its client 178 | 6 from 170 7 from 183 8 from 206
+scrollbar noalign 3 WM_SIZE: client 183, toolbar 178, its client 178 | 6 from 170 7 from 183 8 from 206
+scrollbar noalign 4 TB_SETSTYLE off, on: client 183, toolbar 178, its client 178 | 6 from 170 7 from 183 8 from 206
+scrollbar noalign 5 TB_DELETEBUTTON: client 183, toolbar 178, its client 178 | 6 from 170 7 from 183 8 from 206
+scrollbar noalign 6 TB_SETBUTTONSIZE: client 183, toolbar 178, its client 178 | 6 from 170 7 from 183 8 from 206
+scrollbar noalign 7 20 narrower: client 183, toolbar 158, its client 158 | 5 from 170 6 from 180 7 from 203
+scrollbar noalign 8 one more button: client 183, toolbar 158, its client 158 | 5 from 170 6 from 180 7 from 203
+scrollbar noalign 9 TB_AUTOSIZE: client 183, toolbar 158, its client 158 | 5 from 170 6 from 180 7 from 203
+margins-30-10 noalign 0 created, 12 buttons: client 160, toolbar 155, its client 155 | 5 from 170 6 from 183 7 from 206
+margins-30-10 noalign 1 TB_AUTOSIZE: client 160, toolbar 155, its client 155 | 5 from 170 6 from 183 7 from 206
+margins-30-10 noalign 2 one more button: client 160, toolbar 155, its client 155 | 5 from 170 6 from 183 7 from 206
+margins-30-10 noalign 3 WM_SIZE: client 160, toolbar 155, its client 155 | 5 from 170 6 from 183 7 from 206
+margins-30-10 noalign 4 TB_SETSTYLE off, on: client 160, toolbar 155, its client 155 | 5 from 170 6 from 183 7 from 206
+margins-30-10 noalign 5 TB_DELETEBUTTON: client 160, toolbar 155, its client 155 | 5 from 170 6 from 183 7 from 206
+margins-30-10 noalign 6 TB_SETBUTTONSIZE: client 160, toolbar 155, its client 155 | 5 from 170 6 from 183 7 from 206
+margins-30-10 noalign 7 20 narrower: client 160, toolbar 135, its client 135 | 4 from 170 5 from 180 6 from 203
+margins-30-10 noalign 8 one more button: client 160, toolbar 135, its client 135 | 4 from 170 5 from 180 6 from 203
+margins-30-10 noalign 9 TB_AUTOSIZE: client 160, toolbar 135, its client 135 | 4 from 170 5 from 180 6 from 203
+child-border noalign 0 created, 12 buttons: client 198, toolbar 193, its client 193 | 7 from 170 8 from 191 9 from 214
+child-border noalign 1 TB_AUTOSIZE: client 198, toolbar 193, its client 193 | 7 from 170 8 from 191 9 from 214
+child-border noalign 2 one more button: client 198, toolbar 193, its client 193 | 7 from 170 8 from 191 9 from 214
+child-border noalign 3 WM_SIZE: client 198, toolbar 193, its client 193 | 7 from 170 8 from 191 9 from 214
+child-border noalign 4 TB_SETSTYLE off, on: client 198, toolbar 193, its client 193 | 7 from 170 8 from 191 9 from 214
+child-border noalign 5 TB_DELETEBUTTON: client 198, toolbar 193, its client 193 | 7 from 170 8 from 191 9 from 214
+child-border noalign 6 TB_SETBUTTONSIZE: client 198, toolbar 193, its client 193 | 7 from 170 8 from 191 9 from 214
+child-border noalign 7 20 narrower: client 198, toolbar 173, its client 173 | 6 from 170 7 from 188 8 from 211
+child-border noalign 8 one more button: client 198, toolbar 173, its client 173 | 6 from 170 7 from 188 8 from 211
+child-border noalign 9 TB_AUTOSIZE: client 198, toolbar 173, its client 173 | 6 from 170 7 from 188 8 from 211
+popup vertical-style 0 created, 12 buttons: client 200, toolbar 48, its client 48 | 7 from 170 8 from 184 9 from 207
+popup vertical-style 1 TB_AUTOSIZE: client 200, toolbar 48, its client 48 | 7 from 170 8 from 184 9 from 207
+popup vertical-style 2 one more button: client 200, toolbar 48, its client 48 | 7 from 170 8 from 184 9 from 207
+popup vertical-style 3 WM_SIZE: client 200, toolbar 48, its client 48 | 7 from 170 8 from 184 9 from 207
+popup vertical-style 4 TB_SETSTYLE off, on: client 200, toolbar 26, its client 26 | 7 from 170 8 from 184 9 from 207
+popup vertical-style 5 TB_DELETEBUTTON: client 200, toolbar 26, its client 26 | 7 from 170 8 from 184 9 from 207
+popup vertical-style 6 TB_SETBUTTONSIZE: client 200, toolbar 26, its client 26 | 7 from 170 8 from 184 9 from 207
+popup vertical-style 7 20 narrower: client 200, toolbar 64, its client 64 | 7 from 170 8 from 184 9 from 207
+popup vertical-style 8 one more button: client 200, toolbar 64, its client 64 | 7 from 170 8 from 184 9 from 207
+popup vertical-style 9 TB_AUTOSIZE: client 200, toolbar 64, its client 64 | 7 from 170 8 from 184 9 from 207
+overlapped vertical-style 0 created, 12 buttons: client 184, toolbar 48, its client 48 | 7 from 170 8 from 184 9 from 207
+overlapped vertical-style 1 TB_AUTOSIZE: client 184, toolbar 48, its client 48 | 7 from 170 8 from 184 9 from 207
+overlapped vertical-style 2 one more button: client 184, toolbar 48, its client 48 | 7 from 170 8 from 184 9 from 207
+overlapped vertical-style 3 WM_SIZE: client 184, toolbar 48, its client 48 | 7 from 170 8 from 184 9 from 207
+overlapped vertical-style 4 TB_SETSTYLE off, on: client 184, toolbar 26, its client 26 | 7 from 170 8 from 184 9 from 207
+overlapped vertical-style 5 TB_DELETEBUTTON: client 184, toolbar 26, its client 26 | 7 from 170 8 from 184 9 from 207
+overlapped vertical-style 6 TB_SETBUTTONSIZE: client 184, toolbar 26, its client 26 | 7 from 170 8 from 184 9 from 207
+overlapped vertical-style 7 20 narrower: client 184, toolbar 64, its client 64 | 7 from 170 8 from 184 9 from 207
+overlapped vertical-style 8 one more button: client 184, toolbar 64, its client 64 | 7 from 170 8 from 184 9 from 207
+overlapped vertical-style 9 TB_AUTOSIZE: client 184, toolbar 64, its client 64 | 7 from 170 8 from 184 9 from 207
+clientedge vertical-style 0 created, 12 buttons: client 196, toolbar 48, its client 48 | 7 from 170 8 from 184 9 from 207
+clientedge vertical-style 1 TB_AUTOSIZE: client 196, toolbar 48, its client 48 | 7 from 170 8 from 184 9 from 207
+clientedge vertical-style 2 one more button: client 196, toolbar 48, its client 48 | 7 from 170 8 from 184 9 from 207
+clientedge vertical-style 3 WM_SIZE: client 196, toolbar 48, its client 48 | 7 from 170 8 from 184 9 from 207
+clientedge vertical-style 4 TB_SETSTYLE off, on: client 196, toolbar 26, its client 26 | 7 from 170 8 from 184 9 from 207
+clientedge vertical-style 5 TB_DELETEBUTTON: client 196, toolbar 26, its client 26 | 7 from 170 8 from 184 9 from 207
+clientedge vertical-style 6 TB_SETBUTTONSIZE: client 196, toolbar 26, its client 26 | 7 from 170 8 from 184 9 from 207
+clientedge vertical-style 7 20 narrower: client 196, toolbar 64, its client 64 | 7 from 170 8 from 184 9 from 207
+clientedge vertical-style 8 one more button: client 196, toolbar 64, its client 64 | 7 from 170 8 from 184 9 from 207
+clientedge vertical-style 9 TB_AUTOSIZE: client 196, toolbar 64, its client 64 | 7 from 170 8 from 184 9 from 207
+scrollbar vertical-style 0 created, 12 buttons: client 183, toolbar 48, its client 48 | 7 from 170 8 from 184 9 from 207
+scrollbar vertical-style 1 TB_AUTOSIZE: client 183, toolbar 48, its client 48 | 7 from 170 8 from 184 9 from 207
+scrollbar vertical-style 2 one more button: client 183, toolbar 48, its client 48 | 7 from 170 8 from 184 9 from 207
+scrollbar vertical-style 3 WM_SIZE: client 183, toolbar 48, its client 48 | 7 from 170 8 from 184 9 from 207
+scrollbar vertical-style 4 TB_SETSTYLE off, on: client 183, toolbar 26, its client 26 | 7 from 170 8 from 184 9 from 207
+scrollbar vertical-style 5 TB_DELETEBUTTON: client 183, toolbar 26, its client 26 | 7 from 170 8 from 184 9 from 207
+scrollbar vertical-style 6 TB_SETBUTTONSIZE: client 183, toolbar 26, its client 26 | 7 from 170 8 from 184 9 from 207
+scrollbar vertical-style 7 20 narrower: client 183, toolbar 64, its client 64 | 7 from 170 8 from 184 9 from 207
+scrollbar vertical-style 8 one more button: client 183, toolbar 64, its client 64 | 7 from 170 8 from 184 9 from 207
+scrollbar vertical-style 9 TB_AUTOSIZE: client 183, toolbar 64, its client 64 | 7 from 170 8 from 184 9 from 207
+margins-30-10 vertical-style 0 created, 12 buttons: client 160, toolbar 48, its client 48 | 7 from 170 8 from 184 9 from 207
+margins-30-10 vertical-style 1 TB_AUTOSIZE: client 160, toolbar 48, its client 48 | 7 from 170 8 from 184 9 from 207
+margins-30-10 vertical-style 2 one more button: client 160, toolbar 48, its client 48 | 7 from 170 8 from 184 9 from 207
+margins-30-10 vertical-style 3 WM_SIZE: client 160, toolbar 48, its client 48 | 7 from 170 8 from 184 9 from 207
+margins-30-10 vertical-style 4 TB_SETSTYLE off, on: client 160, toolbar 26, its client 26 | 7 from 170 8 from 184 9 from 207
+margins-30-10 vertical-style 5 TB_DELETEBUTTON: client 160, toolbar 26, its client 26 | 7 from 170 8 from 184 9 from 207
+margins-30-10 vertical-style 6 TB_SETBUTTONSIZE: client 160, toolbar 26, its client 26 | 7 from 170 8 from 184 9 from 207
+margins-30-10 vertical-style 7 20 narrower: client 160, toolbar 64, its client 64 | 7 from 170 8 from 184 9 from 207
+margins-30-10 vertical-style 8 one more button: client 160, toolbar 64, its client 64 | 7 from 170 8 from 184 9 from 207
+margins-30-10 vertical-style 9 TB_AUTOSIZE: client 160, toolbar 64, its client 64 | 7 from 170 8 from 184 9 from 207
+child-border vertical-style 0 created, 12 buttons: client 198, toolbar 48, its client 48 | 7 from 170 8 from 184 9 from 207
+child-border vertical-style 1 TB_AUTOSIZE: client 198, toolbar 48, its client 48 | 7 from 170 8 from 184 9 from 207
+child-border vertical-style 2 one more button: client 198, toolbar 48, its client 48 | 7 from 170 8 from 184 9 from 207
+child-border vertical-style 3 WM_SIZE: client 198, toolbar 48, its client 48 | 7 from 170 8 from 184 9 from 207
+child-border vertical-style 4 TB_SETSTYLE off, on: client 198, toolbar 26, its client 26 | 7 from 170 8 from 184 9 from 207
+child-border vertical-style 5 TB_DELETEBUTTON: client 198, toolbar 26, its client 26 | 7 from 170 8 from 184 9 from 207
+child-border vertical-style 6 TB_SETBUTTONSIZE: client 198, toolbar 26, its client 26 | 7 from 170 8 from 184 9 from 207
+child-border vertical-style 7 20 narrower: client 198, toolbar 64, its client 64 | 7 from 170 8 from 184 9 from 207
+child-border vertical-style 8 one more button: client 198, toolbar 64, its client 64 | 7 from 170 8 from 184 9 from 207
+child-border vertical-style 9 TB_AUTOSIZE: client 198, toolbar 64, its client 64 | 7 from 170 8 from 184 9 from 207
+DONE
+exit 0
+### wrap-parent-i686.exe 5
+popup wrapable 0 created, 12 buttons: client 200, toolbar 200, its client 200 | 7 from 170 8 from 184 9 from 207
+popup wrapable 1 TB_AUTOSIZE: client 200, toolbar 200, its client 200 | 7 from 170 8 from 184 9 from 207
+popup wrapable 2 one more button: client 200, toolbar 200, its client 200 | 7 from 170 8 from 184 9 from 207
+popup wrapable 3 WM_SIZE: client 200, toolbar 200, its client 200 | 7 from 170 8 from 184 9 from 207
+popup wrapable 4 TB_SETSTYLE off, on: client 200, toolbar 200, its client 200 | 7 from 170 8 from 184 9 from 207
+popup wrapable 5 TB_DELETEBUTTON: client 200, toolbar 200, its client 200 | 7 from 170 8 from 184 9 from 207
+popup wrapable 6 TB_SETBUTTONSIZE: client 200, toolbar 200, its client 200 | 7 from 170 8 from 184 9 from 207
+popup wrapable 7 20 narrower: client 200, toolbar 200, its client 200 | 7 from 170 8 from 184 9 from 207
+popup wrapable 8 one more button: client 200, toolbar 200, its client 200 | 7 from 170 8 from 184 9 from 207
+popup wrapable 9 TB_AUTOSIZE: client 200, toolbar 200, its client 200 | 7 from 170 8 from 184 9 from 207
+overlapped wrapable 0 created, 12 buttons: client 184, toolbar 184, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped wrapable 1 TB_AUTOSIZE: client 184, toolbar 184, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped wrapable 2 one more button: client 184, toolbar 184, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped wrapable 3 WM_SIZE: client 184, toolbar 184, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped wrapable 4 TB_SETSTYLE off, on: client 184, toolbar 184, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped wrapable 5 TB_DELETEBUTTON: client 184, toolbar 184, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped wrapable 6 TB_SETBUTTONSIZE: client 184, toolbar 184, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped wrapable 7 20 narrower: client 184, toolbar 184, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped wrapable 8 one more button: client 184, toolbar 184, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped wrapable 9 TB_AUTOSIZE: client 184, toolbar 184, its client 184 | 7 from 170 8 from 184 9 from 207
+clientedge wrapable 0 created, 12 buttons: client 196, toolbar 196, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge wrapable 1 TB_AUTOSIZE: client 196, toolbar 196, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge wrapable 2 one more button: client 196, toolbar 196, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge wrapable 3 WM_SIZE: client 196, toolbar 196, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge wrapable 4 TB_SETSTYLE off, on: client 196, toolbar 196, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge wrapable 5 TB_DELETEBUTTON: client 196, toolbar 196, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge wrapable 6 TB_SETBUTTONSIZE: client 196, toolbar 196, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge wrapable 7 20 narrower: client 196, toolbar 196, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge wrapable 8 one more button: client 196, toolbar 196, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge wrapable 9 TB_AUTOSIZE: client 196, toolbar 196, its client 196 | 7 from 170 8 from 184 9 from 207
+scrollbar wrapable 0 created, 12 buttons: client 183, toolbar 183, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar wrapable 1 TB_AUTOSIZE: client 183, toolbar 183, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar wrapable 2 one more button: client 183, toolbar 183, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar wrapable 3 WM_SIZE: client 183, toolbar 183, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar wrapable 4 TB_SETSTYLE off, on: client 183, toolbar 183, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar wrapable 5 TB_DELETEBUTTON: client 183, toolbar 183, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar wrapable 6 TB_SETBUTTONSIZE: client 183, toolbar 183, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar wrapable 7 20 narrower: client 183, toolbar 183, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar wrapable 8 one more button: client 183, toolbar 183, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar wrapable 9 TB_AUTOSIZE: client 183, toolbar 183, its client 183 | 7 from 170 8 from 184 9 from 207
+margins-30-10 wrapable 0 created, 12 buttons: client 160, toolbar 160, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 wrapable 1 TB_AUTOSIZE: client 160, toolbar 160, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 wrapable 2 one more button: client 160, toolbar 160, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 wrapable 3 WM_SIZE: client 160, toolbar 160, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 wrapable 4 TB_SETSTYLE off, on: client 160, toolbar 160, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 wrapable 5 TB_DELETEBUTTON: client 160, toolbar 160, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 wrapable 6 TB_SETBUTTONSIZE: client 160, toolbar 160, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 wrapable 7 20 narrower: client 160, toolbar 160, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 wrapable 8 one more button: client 160, toolbar 160, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 wrapable 9 TB_AUTOSIZE: client 160, toolbar 160, its client 160 | 7 from 170 8 from 184 9 from 207
+child-border wrapable 0 created, 12 buttons: client 198, toolbar 198, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border wrapable 1 TB_AUTOSIZE: client 198, toolbar 198, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border wrapable 2 one more button: client 198, toolbar 198, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border wrapable 3 WM_SIZE: client 198, toolbar 198, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border wrapable 4 TB_SETSTYLE off, on: client 198, toolbar 198, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border wrapable 5 TB_DELETEBUTTON: client 198, toolbar 198, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border wrapable 6 TB_SETBUTTONSIZE: client 198, toolbar 198, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border wrapable 7 20 narrower: client 198, toolbar 198, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border wrapable 8 one more button: client 198, toolbar 198, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border wrapable 9 TB_AUTOSIZE: client 198, toolbar 198, its client 198 | 7 from 170 8 from 184 9 from 207
+popup wrapable-later 0 created, 12 buttons: client 200, toolbar 200, its client 200 | 7 from 170 8 from 184 9 from 207
+popup wrapable-later 1 TB_AUTOSIZE: client 200, toolbar 200, its client 200 | 7 from 170 8 from 184 9 from 207
+popup wrapable-later 2 one more button: client 200, toolbar 200, its client 200 | 7 from 170 8 from 184 9 from 207
+popup wrapable-later 3 WM_SIZE: client 200, toolbar 200, its client 200 | 7 from 170 8 from 184 9 from 207
+popup wrapable-later 4 TB_SETSTYLE off, on: client 200, toolbar 200, its client 200 | 7 from 170 8 from 184 9 from 207
+popup wrapable-later 5 TB_DELETEBUTTON: client 200, toolbar 200, its client 200 | 7 from 170 8 from 184 9 from 207
+popup wrapable-later 6 TB_SETBUTTONSIZE: client 200, toolbar 200, its client 200 | 7 from 170 8 from 184 9 from 207
+popup wrapable-later 7 20 narrower: client 200, toolbar 200, its client 200 | 7 from 170 8 from 184 9 from 207
+popup wrapable-later 8 one more button: client 200, toolbar 200, its client 200 | 7 from 170 8 from 184 9 from 207
+popup wrapable-later 9 TB_AUTOSIZE: client 200, toolbar 200, its client 200 | 7 from 170 8 from 184 9 from 207
+overlapped wrapable-later 0 created, 12 buttons: client 184, toolbar 184, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped wrapable-later 1 TB_AUTOSIZE: client 184, toolbar 184, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped wrapable-later 2 one more button: client 184, toolbar 184, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped wrapable-later 3 WM_SIZE: client 184, toolbar 184, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped wrapable-later 4 TB_SETSTYLE off, on: client 184, toolbar 184, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped wrapable-later 5 TB_DELETEBUTTON: client 184, toolbar 184, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped wrapable-later 6 TB_SETBUTTONSIZE: client 184, toolbar 184, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped wrapable-later 7 20 narrower: client 184, toolbar 184, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped wrapable-later 8 one more button: client 184, toolbar 184, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped wrapable-later 9 TB_AUTOSIZE: client 184, toolbar 184, its client 184 | 7 from 170 8 from 184 9 from 207
+clientedge wrapable-later 0 created, 12 buttons: client 196, toolbar 196, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge wrapable-later 1 TB_AUTOSIZE: client 196, toolbar 196, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge wrapable-later 2 one more button: client 196, toolbar 196, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge wrapable-later 3 WM_SIZE: client 196, toolbar 196, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge wrapable-later 4 TB_SETSTYLE off, on: client 196, toolbar 196, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge wrapable-later 5 TB_DELETEBUTTON: client 196, toolbar 196, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge wrapable-later 6 TB_SETBUTTONSIZE: client 196, toolbar 196, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge wrapable-later 7 20 narrower: client 196, toolbar 196, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge wrapable-later 8 one more button: client 196, toolbar 196, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge wrapable-later 9 TB_AUTOSIZE: client 196, toolbar 196, its client 196 | 7 from 170 8 from 184 9 from 207
+scrollbar wrapable-later 0 created, 12 buttons: client 183, toolbar 183, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar wrapable-later 1 TB_AUTOSIZE: client 183, toolbar 183, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar wrapable-later 2 one more button: client 183, toolbar 183, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar wrapable-later 3 WM_SIZE: client 183, toolbar 183, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar wrapable-later 4 TB_SETSTYLE off, on: client 183, toolbar 183, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar wrapable-later 5 TB_DELETEBUTTON: client 183, toolbar 183, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar wrapable-later 6 TB_SETBUTTONSIZE: client 183, toolbar 183, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar wrapable-later 7 20 narrower: client 183, toolbar 183, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar wrapable-later 8 one more button: client 183, toolbar 183, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar wrapable-later 9 TB_AUTOSIZE: client 183, toolbar 183, its client 183 | 7 from 170 8 from 184 9 from 207
+margins-30-10 wrapable-later 0 created, 12 buttons: client 160, toolbar 160, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 wrapable-later 1 TB_AUTOSIZE: client 160, toolbar 160, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 wrapable-later 2 one more button: client 160, toolbar 160, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 wrapable-later 3 WM_SIZE: client 160, toolbar 160, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 wrapable-later 4 TB_SETSTYLE off, on: client 160, toolbar 160, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 wrapable-later 5 TB_DELETEBUTTON: client 160, toolbar 160, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 wrapable-later 6 TB_SETBUTTONSIZE: client 160, toolbar 160, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 wrapable-later 7 20 narrower: client 160, toolbar 160, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 wrapable-later 8 one more button: client 160, toolbar 160, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 wrapable-later 9 TB_AUTOSIZE: client 160, toolbar 160, its client 160 | 7 from 170 8 from 184 9 from 207
+child-border wrapable-later 0 created, 12 buttons: client 198, toolbar 198, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border wrapable-later 1 TB_AUTOSIZE: client 198, toolbar 198, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border wrapable-later 2 one more button: client 198, toolbar 198, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border wrapable-later 3 WM_SIZE: client 198, toolbar 198, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border wrapable-later 4 TB_SETSTYLE off, on: client 198, toolbar 198, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border wrapable-later 5 TB_DELETEBUTTON: client 198, toolbar 198, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border wrapable-later 6 TB_SETBUTTONSIZE: client 198, toolbar 198, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border wrapable-later 7 20 narrower: client 198, toolbar 198, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border wrapable-later 8 one more button: client 198, toolbar 198, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border wrapable-later 9 TB_AUTOSIZE: client 198, toolbar 198, its client 198 | 7 from 170 8 from 184 9 from 207
+popup border 0 created, 12 buttons: client 200, toolbar 202, its client 200 | 7 from 170 8 from 184 9 from 207
+popup border 1 TB_AUTOSIZE: client 200, toolbar 202, its client 200 | 7 from 170 8 from 184 9 from 207
+popup border 2 one more button: client 200, toolbar 202, its client 200 | 7 from 170 8 from 184 9 from 207
+popup border 3 WM_SIZE: client 200, toolbar 202, its client 200 | 7 from 170 8 from 184 9 from 207
+popup border 4 TB_SETSTYLE off, on: client 200, toolbar 202, its client 200 | 7 from 170 8 from 184 9 from 207
+popup border 5 TB_DELETEBUTTON: client 200, toolbar 202, its client 200 | 7 from 170 8 from 184 9 from 207
+popup border 6 TB_SETBUTTONSIZE: client 200, toolbar 202, its client 200 | 7 from 170 8 from 184 9 from 207
+popup border 7 20 narrower: client 200, toolbar 202, its client 200 | 7 from 170 8 from 184 9 from 207
+popup border 8 one more button: client 200, toolbar 202, its client 200 | 7 from 170 8 from 184 9 from 207
+popup border 9 TB_AUTOSIZE: client 200, toolbar 202, its client 200 | 7 from 170 8 from 184 9 from 207
+overlapped border 0 created, 12 buttons: client 184, toolbar 186, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped border 1 TB_AUTOSIZE: client 184, toolbar 186, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped border 2 one more button: client 184, toolbar 186, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped border 3 WM_SIZE: client 184, toolbar 186, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped border 4 TB_SETSTYLE off, on: client 184, toolbar 186, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped border 5 TB_DELETEBUTTON: client 184, toolbar 186, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped border 6 TB_SETBUTTONSIZE: client 184, toolbar 186, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped border 7 20 narrower: client 184, toolbar 186, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped border 8 one more button: client 184, toolbar 186, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped border 9 TB_AUTOSIZE: client 184, toolbar 186, its client 184 | 7 from 170 8 from 184 9 from 207
+clientedge border 0 created, 12 buttons: client 196, toolbar 198, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge border 1 TB_AUTOSIZE: client 196, toolbar 198, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge border 2 one more button: client 196, toolbar 198, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge border 3 WM_SIZE: client 196, toolbar 198, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge border 4 TB_SETSTYLE off, on: client 196, toolbar 198, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge border 5 TB_DELETEBUTTON: client 196, toolbar 198, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge border 6 TB_SETBUTTONSIZE: client 196, toolbar 198, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge border 7 20 narrower: client 196, toolbar 198, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge border 8 one more button: client 196, toolbar 198, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge border 9 TB_AUTOSIZE: client 196, toolbar 198, its client 196 | 7 from 170 8 from 184 9 from 207
+scrollbar border 0 created, 12 buttons: client 183, toolbar 185, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar border 1 TB_AUTOSIZE: client 183, toolbar 185, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar border 2 one more button: client 183, toolbar 185, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar border 3 WM_SIZE: client 183, toolbar 185, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar border 4 TB_SETSTYLE off, on: client 183, toolbar 185, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar border 5 TB_DELETEBUTTON: client 183, toolbar 185, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar border 6 TB_SETBUTTONSIZE: client 183, toolbar 185, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar border 7 20 narrower: client 183, toolbar 185, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar border 8 one more button: client 183, toolbar 185, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar border 9 TB_AUTOSIZE: client 183, toolbar 185, its client 183 | 7 from 170 8 from 184 9 from 207
+margins-30-10 border 0 created, 12 buttons: client 160, toolbar 162, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 border 1 TB_AUTOSIZE: client 160, toolbar 162, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 border 2 one more button: client 160, toolbar 162, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 border 3 WM_SIZE: client 160, toolbar 162, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 border 4 TB_SETSTYLE off, on: client 160, toolbar 162, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 border 5 TB_DELETEBUTTON: client 160, toolbar 162, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 border 6 TB_SETBUTTONSIZE: client 160, toolbar 162, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 border 7 20 narrower: client 160, toolbar 162, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 border 8 one more button: client 160, toolbar 162, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 border 9 TB_AUTOSIZE: client 160, toolbar 162, its client 160 | 7 from 170 8 from 184 9 from 207
+child-border border 0 created, 12 buttons: client 198, toolbar 200, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border border 1 TB_AUTOSIZE: client 198, toolbar 200, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border border 2 one more button: client 198, toolbar 200, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border border 3 WM_SIZE: client 198, toolbar 200, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border border 4 TB_SETSTYLE off, on: client 198, toolbar 200, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border border 5 TB_DELETEBUTTON: client 198, toolbar 200, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border border 6 TB_SETBUTTONSIZE: client 198, toolbar 200, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border border 7 20 narrower: client 198, toolbar 200, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border border 8 one more button: client 198, toolbar 200, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border border 9 TB_AUTOSIZE: client 198, toolbar 200, its client 198 | 7 from 170 8 from 184 9 from 207
+popup noresize 0 created, 12 buttons: client 200, toolbar 195, its client 195 | 7 from 170 8 from 189 9 from 212
+popup noresize 1 TB_AUTOSIZE: client 200, toolbar 195, its client 195 | 7 from 170 8 from 189 9 from 212
+popup noresize 2 one more button: client 200, toolbar 195, its client 195 | 7 from 170 8 from 189 9 from 212
+popup noresize 3 WM_SIZE: client 200, toolbar 195, its client 195 | 7 from 170 8 from 189 9 from 212
+popup noresize 4 TB_SETSTYLE off, on: client 200, toolbar 195, its client 195 | 7 from 170 8 from 189 9 from 212
+popup noresize 5 TB_DELETEBUTTON: client 200, toolbar 195, its client 195 | 7 from 170 8 from 189 9 from 212
+popup noresize 6 TB_SETBUTTONSIZE: client 200, toolbar 195, its client 195 | 7 from 170 8 from 189 9 from 212
+popup noresize 7 20 narrower: client 200, toolbar 175, its client 175 | 6 from 170 7 from 186 8 from 209
+popup noresize 8 one more button: client 200, toolbar 175, its client 175 | 6 from 170 7 from 186 8 from 209
+popup noresize 9 TB_AUTOSIZE: client 200, toolbar 175, its client 175 | 6 from 170 7 from 186 8 from 209
+overlapped noresize 0 created, 12 buttons: client 184, toolbar 179, its client 179 | 6 from 170 7 from 182 8 from 205
+overlapped noresize 1 TB_AUTOSIZE: client 184, toolbar 179, its client 179 | 6 from 170 7 from 182 8 from 205
+overlapped noresize 2 one more button: client 184, toolbar 179, its client 179 | 6 from 170 7 from 182 8 from 205
+overlapped noresize 3 WM_SIZE: client 184, toolbar 179, its client 179 | 6 from 170 7 from 182 8 from 205
+overlapped noresize 4 TB_SETSTYLE off, on: client 184, toolbar 179, its client 179 | 6 from 170 7 from 182 8 from 205
+overlapped noresize 5 TB_DELETEBUTTON: client 184, toolbar 179, its client 179 | 6 from 170 7 from 182 8 from 205
+overlapped noresize 6 TB_SETBUTTONSIZE: client 184, toolbar 179, its client 179 | 6 from 170 7 from 182 8 from 205
+overlapped noresize 7 20 narrower: client 184, toolbar 159, its client 159 | 5 from 170 6 from 179 7 from 202
+overlapped noresize 8 one more button: client 184, toolbar 159, its client 159 | 5 from 170 6 from 179 7 from 202
+overlapped noresize 9 TB_AUTOSIZE: client 184, toolbar 159, its client 159 | 5 from 170 6 from 179 7 from 202
+clientedge noresize 0 created, 12 buttons: client 196, toolbar 191, its client 191 | 7 from 170 8 from 193
+clientedge noresize 1 TB_AUTOSIZE: client 196, toolbar 191, its client 191 | 7 from 170 8 from 193
+clientedge noresize 2 one more button: client 196, toolbar 191, its client 191 | 7 from 170 8 from 193
+clientedge noresize 3 WM_SIZE: client 196, toolbar 191, its client 191 | 7 from 170 8 from 193
+clientedge noresize 4 TB_SETSTYLE off, on: client 196, toolbar 191, its client 191 | 7 from 170 8 from 193
+clientedge noresize 5 TB_DELETEBUTTON: client 196, toolbar 191, its client 191 | 7 from 170 8 from 193
+clientedge noresize 6 TB_SETBUTTONSIZE: client 196, toolbar 191, its client 191 | 7 from 170 8 from 193
+clientedge noresize 7 20 narrower: client 196, toolbar 171, its client 171 | 6 from 170 7 from 190 8 from 213
+clientedge noresize 8 one more button: client 196, toolbar 171, its client 171 | 6 from 170 7 from 190 8 from 213
+clientedge noresize 9 TB_AUTOSIZE: client 196, toolbar 171, its client 171 | 6 from 170 7 from 190 8 from 213
+scrollbar noresize 0 created, 12 buttons: client 183, toolbar 178, its client 178 | 6 from 170 7 from 183 8 from 206
+scrollbar noresize 1 TB_AUTOSIZE: client 183, toolbar 178, its client 178 | 6 from 170 7 from 183 8 from 206
+scrollbar noresize 2 one more button: client 183, toolbar 178, its client 178 | 6 from 170 7 from 183 8 from 206
+scrollbar noresize 3 WM_SIZE: client 183, toolbar 178, its client 178 | 6 from 170 7 from 183 8 from 206
+scrollbar noresize 4 TB_SETSTYLE off, on: client 183, toolbar 178, its client 178 | 6 from 170 7 from 183 8 from 206
+scrollbar noresize 5 TB_DELETEBUTTON: client 183, toolbar 178, its client 178 | 6 from 170 7 from 183 8 from 206
+scrollbar noresize 6 TB_SETBUTTONSIZE: client 183, toolbar 178, its client 178 | 6 from 170 7 from 183 8 from 206
+scrollbar noresize 7 20 narrower: client 183, toolbar 158, its client 158 | 5 from 170 6 from 180 7 from 203
+scrollbar noresize 8 one more button: client 183, toolbar 158, its client 158 | 5 from 170 6 from 180 7 from 203
+scrollbar noresize 9 TB_AUTOSIZE: client 183, toolbar 158, its client 158 | 5 from 170 6 from 180 7 from 203
+margins-30-10 noresize 0 created, 12 buttons: client 160, toolbar 155, its client 155 | 5 from 170 6 from 183 7 from 206
+margins-30-10 noresize 1 TB_AUTOSIZE: client 160, toolbar 155, its client 155 | 5 from 170 6 from 183 7 from 206
+margins-30-10 noresize 2 one more button: client 160, toolbar 155, its client 155 | 5 from 170 6 from 183 7 from 206
+margins-30-10 noresize 3 WM_SIZE: client 160, toolbar 155, its client 155 | 5 from 170 6 from 183 7 from 206
+margins-30-10 noresize 4 TB_SETSTYLE off, on: client 160, toolbar 155, its client 155 | 5 from 170 6 from 183 7 from 206
+margins-30-10 noresize 5 TB_DELETEBUTTON: client 160, toolbar 155, its client 155 | 5 from 170 6 from 183 7 from 206
+margins-30-10 noresize 6 TB_SETBUTTONSIZE: client 160, toolbar 155, its client 155 | 5 from 170 6 from 183 7 from 206
+margins-30-10 noresize 7 20 narrower: client 160, toolbar 135, its client 135 | 4 from 170 5 from 180 6 from 203
+margins-30-10 noresize 8 one more button: client 160, toolbar 135, its client 135 | 4 from 170 5 from 180 6 from 203
+margins-30-10 noresize 9 TB_AUTOSIZE: client 160, toolbar 135, its client 135 | 4 from 170 5 from 180 6 from 203
+child-border noresize 0 created, 12 buttons: client 198, toolbar 193, its client 193 | 7 from 170 8 from 191 9 from 214
+child-border noresize 1 TB_AUTOSIZE: client 198, toolbar 193, its client 193 | 7 from 170 8 from 191 9 from 214
+child-border noresize 2 one more button: client 198, toolbar 193, its client 193 | 7 from 170 8 from 191 9 from 214
+child-border noresize 3 WM_SIZE: client 198, toolbar 193, its client 193 | 7 from 170 8 from 191 9 from 214
+child-border noresize 4 TB_SETSTYLE off, on: client 198, toolbar 193, its client 193 | 7 from 170 8 from 191 9 from 214
+child-border noresize 5 TB_DELETEBUTTON: client 198, toolbar 193, its client 193 | 7 from 170 8 from 191 9 from 214
+child-border noresize 6 TB_SETBUTTONSIZE: client 198, toolbar 193, its client 193 | 7 from 170 8 from 191 9 from 214
+child-border noresize 7 20 narrower: client 198, toolbar 173, its client 173 | 6 from 170 7 from 188 8 from 211
+child-border noresize 8 one more button: client 198, toolbar 173, its client 173 | 6 from 170 7 from 188 8 from 211
+child-border noresize 9 TB_AUTOSIZE: client 198, toolbar 173, its client 173 | 6 from 170 7 from 188 8 from 211
+popup noresize-noalign 0 created, 12 buttons: client 200, toolbar 195, its client 195 | 7 from 170 8 from 189 9 from 212
+popup noresize-noalign 1 TB_AUTOSIZE: client 200, toolbar 195, its client 195 | 7 from 170 8 from 189 9 from 212
+popup noresize-noalign 2 one more button: client 200, toolbar 195, its client 195 | 7 from 170 8 from 189 9 from 212
+popup noresize-noalign 3 WM_SIZE: client 200, toolbar 195, its client 195 | 7 from 170 8 from 189 9 from 212
+popup noresize-noalign 4 TB_SETSTYLE off, on: client 200, toolbar 195, its client 195 | 7 from 170 8 from 189 9 from 212
+popup noresize-noalign 5 TB_DELETEBUTTON: client 200, toolbar 195, its client 195 | 7 from 170 8 from 189 9 from 212
+popup noresize-noalign 6 TB_SETBUTTONSIZE: client 200, toolbar 195, its client 195 | 7 from 170 8 from 189 9 from 212
+popup noresize-noalign 7 20 narrower: client 200, toolbar 175, its client 175 | 6 from 170 7 from 186 8 from 209
+popup noresize-noalign 8 one more button: client 200, toolbar 175, its client 175 | 6 from 170 7 from 186 8 from 209
+popup noresize-noalign 9 TB_AUTOSIZE: client 200, toolbar 175, its client 175 | 6 from 170 7 from 186 8 from 209
+overlapped noresize-noalign 0 created, 12 buttons: client 184, toolbar 179, its client 179 | 6 from 170 7 from 182 8 from 205
+overlapped noresize-noalign 1 TB_AUTOSIZE: client 184, toolbar 179, its client 179 | 6 from 170 7 from 182 8 from 205
+overlapped noresize-noalign 2 one more button: client 184, toolbar 179, its client 179 | 6 from 170 7 from 182 8 from 205
+overlapped noresize-noalign 3 WM_SIZE: client 184, toolbar 179, its client 179 | 6 from 170 7 from 182 8 from 205
+overlapped noresize-noalign 4 TB_SETSTYLE off, on: client 184, toolbar 179, its client 179 | 6 from 170 7 from 182 8 from 205
+overlapped noresize-noalign 5 TB_DELETEBUTTON: client 184, toolbar 179, its client 179 | 6 from 170 7 from 182 8 from 205
+overlapped noresize-noalign 6 TB_SETBUTTONSIZE: client 184, toolbar 179, its client 179 | 6 from 170 7 from 182 8 from 205
+overlapped noresize-noalign 7 20 narrower: client 184, toolbar 159, its client 159 | 5 from 170 6 from 179 7 from 202
+overlapped noresize-noalign 8 one more button: client 184, toolbar 159, its client 159 | 5 from 170 6 from 179 7 from 202
+overlapped noresize-noalign 9 TB_AUTOSIZE: client 184, toolbar 159, its client 159 | 5 from 170 6 from 179 7 from 202
+clientedge noresize-noalign 0 created, 12 buttons: client 196, toolbar 191, its client 191 | 7 from 170 8 from 193
+clientedge noresize-noalign 1 TB_AUTOSIZE: client 196, toolbar 191, its client 191 | 7 from 170 8 from 193
+clientedge noresize-noalign 2 one more button: client 196, toolbar 191, its client 191 | 7 from 170 8 from 193
+clientedge noresize-noalign 3 WM_SIZE: client 196, toolbar 191, its client 191 | 7 from 170 8 from 193
+clientedge noresize-noalign 4 TB_SETSTYLE off, on: client 196, toolbar 191, its client 191 | 7 from 170 8 from 193
+clientedge noresize-noalign 5 TB_DELETEBUTTON: client 196, toolbar 191, its client 191 | 7 from 170 8 from 193
+clientedge noresize-noalign 6 TB_SETBUTTONSIZE: client 196, toolbar 191, its client 191 | 7 from 170 8 from 193
+clientedge noresize-noalign 7 20 narrower: client 196, toolbar 171, its client 171 | 6 from 170 7 from 190 8 from 213
+clientedge noresize-noalign 8 one more button: client 196, toolbar 171, its client 171 | 6 from 170 7 from 190 8 from 213
+clientedge noresize-noalign 9 TB_AUTOSIZE: client 196, toolbar 171, its client 171 | 6 from 170 7 from 190 8 from 213
+scrollbar noresize-noalign 0 created, 12 buttons: client 183, toolbar 178, its client 178 | 6 from 170 7 from 183 8 from 206
+scrollbar noresize-noalign 1 TB_AUTOSIZE: client 183, toolbar 178, its client 178 | 6 from 170 7 from 183 8 from 206
+scrollbar noresize-noalign 2 one more button: client 183, toolbar 178, its client 178 | 6 from 170 7 from 183 8 from 206
+scrollbar noresize-noalign 3 WM_SIZE: client 183, toolbar 178, its client 178 | 6 from 170 7 from 183 8 from 206
+scrollbar noresize-noalign 4 TB_SETSTYLE off, on: client 183, toolbar 178, its client 178 | 6 from 170 7 from 183 8 from 206
+scrollbar noresize-noalign 5 TB_DELETEBUTTON: client 183, toolbar 178, its client 178 | 6 from 170 7 from 183 8 from 206
+scrollbar noresize-noalign 6 TB_SETBUTTONSIZE: client 183, toolbar 178, its client 178 | 6 from 170 7 from 183 8 from 206
+scrollbar noresize-noalign 7 20 narrower: client 183, toolbar 158, its client 158 | 5 from 170 6 from 180 7 from 203
+scrollbar noresize-noalign 8 one more button: client 183, toolbar 158, its client 158 | 5 from 170 6 from 180 7 from 203
+scrollbar noresize-noalign 9 TB_AUTOSIZE: client 183, toolbar 158, its client 158 | 5 from 170 6 from 180 7 from 203
+margins-30-10 noresize-noalign 0 created, 12 buttons: client 160, toolbar 155, its client 155 | 5 from 170 6 from 183 7 from 206
+margins-30-10 noresize-noalign 1 TB_AUTOSIZE: client 160, toolbar 155, its client 155 | 5 from 170 6 from 183 7 from 206
+margins-30-10 noresize-noalign 2 one more button: client 160, toolbar 155, its client 155 | 5 from 170 6 from 183 7 from 206
+margins-30-10 noresize-noalign 3 WM_SIZE: client 160, toolbar 155, its client 155 | 5 from 170 6 from 183 7 from 206
+margins-30-10 noresize-noalign 4 TB_SETSTYLE off, on: client 160, toolbar 155, its client 155 | 5 from 170 6 from 183 7 from 206
+margins-30-10 noresize-noalign 5 TB_DELETEBUTTON: client 160, toolbar 155, its client 155 | 5 from 170 6 from 183 7 from 206
+margins-30-10 noresize-noalign 6 TB_SETBUTTONSIZE: client 160, toolbar 155, its client 155 | 5 from 170 6 from 183 7 from 206
+margins-30-10 noresize-noalign 7 20 narrower: client 160, toolbar 135, its client 135 | 4 from 170 5 from 180 6 from 203
+margins-30-10 noresize-noalign 8 one more button: client 160, toolbar 135, its client 135 | 4 from 170 5 from 180 6 from 203
+margins-30-10 noresize-noalign 9 TB_AUTOSIZE: client 160, toolbar 135, its client 135 | 4 from 170 5 from 180 6 from 203
+child-border noresize-noalign 0 created, 12 buttons: client 198, toolbar 193, its client 193 | 7 from 170 8 from 191 9 from 214
+child-border noresize-noalign 1 TB_AUTOSIZE: client 198, toolbar 193, its client 193 | 7 from 170 8 from 191 9 from 214
+child-border noresize-noalign 2 one more button: client 198, toolbar 193, its client 193 | 7 from 170 8 from 191 9 from 214
+child-border noresize-noalign 3 WM_SIZE: client 198, toolbar 193, its client 193 | 7 from 170 8 from 191 9 from 214
+child-border noresize-noalign 4 TB_SETSTYLE off, on: client 198, toolbar 193, its client 193 | 7 from 170 8 from 191 9 from 214
+child-border noresize-noalign 5 TB_DELETEBUTTON: client 198, toolbar 193, its client 193 | 7 from 170 8 from 191 9 from 214
+child-border noresize-noalign 6 TB_SETBUTTONSIZE: client 198, toolbar 193, its client 193 | 7 from 170 8 from 191 9 from 214
+child-border noresize-noalign 7 20 narrower: client 198, toolbar 173, its client 173 | 6 from 170 7 from 188 8 from 211
+child-border noresize-noalign 8 one more button: client 198, toolbar 173, its client 173 | 6 from 170 7 from 188 8 from 211
+child-border noresize-noalign 9 TB_AUTOSIZE: client 198, toolbar 173, its client 173 | 6 from 170 7 from 188 8 from 211
+popup noalign 0 created, 12 buttons: client 200, toolbar 195, its client 195 | 7 from 170 8 from 189 9 from 212
+popup noalign 1 TB_AUTOSIZE: client 200, toolbar 195, its client 195 | 7 from 170 8 from 189 9 from 212
+popup noalign 2 one more button: client 200, toolbar 195, its client 195 | 7 from 170 8 from 189 9 from 212
+popup noalign 3 WM_SIZE: client 200, toolbar 195, its client 195 | 7 from 170 8 from 189 9 from 212
+popup noalign 4 TB_SETSTYLE off, on: client 200, toolbar 195, its client 195 | 7 from 170 8 from 189 9 from 212
+popup noalign 5 TB_DELETEBUTTON: client 200, toolbar 195, its client 195 | 7 from 170 8 from 189 9 from 212
+popup noalign 6 TB_SETBUTTONSIZE: client 200, toolbar 195, its client 195 | 7 from 170 8 from 189 9 from 212
+popup noalign 7 20 narrower: client 200, toolbar 175, its client 175 | 6 from 170 7 from 186 8 from 209
+popup noalign 8 one more button: client 200, toolbar 175, its client 175 | 6 from 170 7 from 186 8 from 209
+popup noalign 9 TB_AUTOSIZE: client 200, toolbar 175, its client 175 | 6 from 170 7 from 186 8 from 209
+overlapped noalign 0 created, 12 buttons: client 184, toolbar 179, its client 179 | 6 from 170 7 from 182 8 from 205
+overlapped noalign 1 TB_AUTOSIZE: client 184, toolbar 179, its client 179 | 6 from 170 7 from 182 8 from 205
+overlapped noalign 2 one more button: client 184, toolbar 179, its client 179 | 6 from 170 7 from 182 8 from 205
+overlapped noalign 3 WM_SIZE: client 184, toolbar 179, its client 179 | 6 from 170 7 from 182 8 from 205
+overlapped noalign 4 TB_SETSTYLE off, on: client 184, toolbar 179, its client 179 | 6 from 170 7 from 182 8 from 205
+overlapped noalign 5 TB_DELETEBUTTON: client 184, toolbar 179, its client 179 | 6 from 170 7 from 182 8 from 205
+overlapped noalign 6 TB_SETBUTTONSIZE: client 184, toolbar 179, its client 179 | 6 from 170 7 from 182 8 from 205
+overlapped noalign 7 20 narrower: client 184, toolbar 159, its client 159 | 5 from 170 6 from 179 7 from 202
+overlapped noalign 8 one more button: client 184, toolbar 159, its client 159 | 5 from 170 6 from 179 7 from 202
+overlapped noalign 9 TB_AUTOSIZE: client 184, toolbar 159, its client 159 | 5 from 170 6 from 179 7 from 202
+clientedge noalign 0 created, 12 buttons: client 196, toolbar 191, its client 191 | 7 from 170 8 from 193
+clientedge noalign 1 TB_AUTOSIZE: client 196, toolbar 191, its client 191 | 7 from 170 8 from 193
+clientedge noalign 2 one more button: client 196, toolbar 191, its client 191 | 7 from 170 8 from 193
+clientedge noalign 3 WM_SIZE: client 196, toolbar 191, its client 191 | 7 from 170 8 from 193
+clientedge noalign 4 TB_SETSTYLE off, on: client 196, toolbar 191, its client 191 | 7 from 170 8 from 193
+clientedge noalign 5 TB_DELETEBUTTON: client 196, toolbar 191, its client 191 | 7 from 170 8 from 193
+clientedge noalign 6 TB_SETBUTTONSIZE: client 196, toolbar 191, its client 191 | 7 from 170 8 from 193
+clientedge noalign 7 20 narrower: client 196, toolbar 171, its client 171 | 6 from 170 7 from 190 8 from 213
+clientedge noalign 8 one more button: client 196, toolbar 171, its client 171 | 6 from 170 7 from 190 8 from 213
+clientedge noalign 9 TB_AUTOSIZE: client 196, toolbar 171, its client 171 | 6 from 170 7 from 190 8 from 213
+scrollbar noalign 0 created, 12 buttons: client 183, toolbar 178, its client 178 | 6 from 170 7 from 183 8 from 206
+scrollbar noalign 1 TB_AUTOSIZE: client 183, toolbar 178, its client 178 | 6 from 170 7 from 183 8 from 206
+scrollbar noalign 2 one more button: client 183, toolbar 178, its client 178 | 6 from 170 7 from 183 8 from 206
+scrollbar noalign 3 WM_SIZE: client 183, toolbar 178, its client 178 | 6 from 170 7 from 183 8 from 206
+scrollbar noalign 4 TB_SETSTYLE off, on: client 183, toolbar 178, its client 178 | 6 from 170 7 from 183 8 from 206
+scrollbar noalign 5 TB_DELETEBUTTON: client 183, toolbar 178, its client 178 | 6 from 170 7 from 183 8 from 206
+scrollbar noalign 6 TB_SETBUTTONSIZE: client 183, toolbar 178, its client 178 | 6 from 170 7 from 183 8 from 206
+scrollbar noalign 7 20 narrower: client 183, toolbar 158, its client 158 | 5 from 170 6 from 180 7 from 203
+scrollbar noalign 8 one more button: client 183, toolbar 158, its client 158 | 5 from 170 6 from 180 7 from 203
+scrollbar noalign 9 TB_AUTOSIZE: client 183, toolbar 158, its client 158 | 5 from 170 6 from 180 7 from 203
+margins-30-10 noalign 0 created, 12 buttons: client 160, toolbar 155, its client 155 | 5 from 170 6 from 183 7 from 206
+margins-30-10 noalign 1 TB_AUTOSIZE: client 160, toolbar 155, its client 155 | 5 from 170 6 from 183 7 from 206
+margins-30-10 noalign 2 one more button: client 160, toolbar 155, its client 155 | 5 from 170 6 from 183 7 from 206
+margins-30-10 noalign 3 WM_SIZE: client 160, toolbar 155, its client 155 | 5 from 170 6 from 183 7 from 206
+margins-30-10 noalign 4 TB_SETSTYLE off, on: client 160, toolbar 155, its client 155 | 5 from 170 6 from 183 7 from 206
+margins-30-10 noalign 5 TB_DELETEBUTTON: client 160, toolbar 155, its client 155 | 5 from 170 6 from 183 7 from 206
+margins-30-10 noalign 6 TB_SETBUTTONSIZE: client 160, toolbar 155, its client 155 | 5 from 170 6 from 183 7 from 206
+margins-30-10 noalign 7 20 narrower: client 160, toolbar 135, its client 135 | 4 from 170 5 from 180 6 from 203
+margins-30-10 noalign 8 one more button: client 160, toolbar 135, its client 135 | 4 from 170 5 from 180 6 from 203
+margins-30-10 noalign 9 TB_AUTOSIZE: client 160, toolbar 135, its client 135 | 4 from 170 5 from 180 6 from 203
+child-border noalign 0 created, 12 buttons: client 198, toolbar 193, its client 193 | 7 from 170 8 from 191 9 from 214
+child-border noalign 1 TB_AUTOSIZE: client 198, toolbar 193, its client 193 | 7 from 170 8 from 191 9 from 214
+child-border noalign 2 one more button: client 198, toolbar 193, its client 193 | 7 from 170 8 from 191 9 from 214
+child-border noalign 3 WM_SIZE: client 198, toolbar 193, its client 193 | 7 from 170 8 from 191 9 from 214
+child-border noalign 4 TB_SETSTYLE off, on: client 198, toolbar 193, its client 193 | 7 from 170 8 from 191 9 from 214
+child-border noalign 5 TB_DELETEBUTTON: client 198, toolbar 193, its client 193 | 7 from 170 8 from 191 9 from 214
+child-border noalign 6 TB_SETBUTTONSIZE: client 198, toolbar 193, its client 193 | 7 from 170 8 from 191 9 from 214
+child-border noalign 7 20 narrower: client 198, toolbar 173, its client 173 | 6 from 170 7 from 188 8 from 211
+child-border noalign 8 one more button: client 198, toolbar 173, its client 173 | 6 from 170 7 from 188 8 from 211
+child-border noalign 9 TB_AUTOSIZE: client 198, toolbar 173, its client 173 | 6 from 170 7 from 188 8 from 211
+popup vertical-style 0 created, 12 buttons: client 200, toolbar 48, its client 48 | 7 from 170 8 from 184 9 from 207
+popup vertical-style 1 TB_AUTOSIZE: client 200, toolbar 48, its client 48 | 7 from 170 8 from 184 9 from 207
+popup vertical-style 2 one more button: client 200, toolbar 48, its client 48 | 7 from 170 8 from 184 9 from 207
+popup vertical-style 3 WM_SIZE: client 200, toolbar 48, its client 48 | 7 from 170 8 from 184 9 from 207
+popup vertical-style 4 TB_SETSTYLE off, on: client 200, toolbar 26, its client 26 | 7 from 170 8 from 184 9 from 207
+popup vertical-style 5 TB_DELETEBUTTON: client 200, toolbar 26, its client 26 | 7 from 170 8 from 184 9 from 207
+popup vertical-style 6 TB_SETBUTTONSIZE: client 200, toolbar 26, its client 26 | 7 from 170 8 from 184 9 from 207
+popup vertical-style 7 20 narrower: client 200, toolbar 64, its client 64 | 7 from 170 8 from 184 9 from 207
+popup vertical-style 8 one more button: client 200, toolbar 64, its client 64 | 7 from 170 8 from 184 9 from 207
+popup vertical-style 9 TB_AUTOSIZE: client 200, toolbar 64, its client 64 | 7 from 170 8 from 184 9 from 207
+overlapped vertical-style 0 created, 12 buttons: client 184, toolbar 48, its client 48 | 7 from 170 8 from 184 9 from 207
+overlapped vertical-style 1 TB_AUTOSIZE: client 184, toolbar 48, its client 48 | 7 from 170 8 from 184 9 from 207
+overlapped vertical-style 2 one more button: client 184, toolbar 48, its client 48 | 7 from 170 8 from 184 9 from 207
+overlapped vertical-style 3 WM_SIZE: client 184, toolbar 48, its client 48 | 7 from 170 8 from 184 9 from 207
+overlapped vertical-style 4 TB_SETSTYLE off, on: client 184, toolbar 26, its client 26 | 7 from 170 8 from 184 9 from 207
+overlapped vertical-style 5 TB_DELETEBUTTON: client 184, toolbar 26, its client 26 | 7 from 170 8 from 184 9 from 207
+overlapped vertical-style 6 TB_SETBUTTONSIZE: client 184, toolbar 26, its client 26 | 7 from 170 8 from 184 9 from 207
+overlapped vertical-style 7 20 narrower: client 184, toolbar 64, its client 64 | 7 from 170 8 from 184 9 from 207
+overlapped vertical-style 8 one more button: client 184, toolbar 64, its client 64 | 7 from 170 8 from 184 9 from 207
+overlapped vertical-style 9 TB_AUTOSIZE: client 184, toolbar 64, its client 64 | 7 from 170 8 from 184 9 from 207
+clientedge vertical-style 0 created, 12 buttons: client 196, toolbar 48, its client 48 | 7 from 170 8 from 184 9 from 207
+clientedge vertical-style 1 TB_AUTOSIZE: client 196, toolbar 48, its client 48 | 7 from 170 8 from 184 9 from 207
+clientedge vertical-style 2 one more button: client 196, toolbar 48, its client 48 | 7 from 170 8 from 184 9 from 207
+clientedge vertical-style 3 WM_SIZE: client 196, toolbar 48, its client 48 | 7 from 170 8 from 184 9 from 207
+clientedge vertical-style 4 TB_SETSTYLE off, on: client 196, toolbar 26, its client 26 | 7 from 170 8 from 184 9 from 207
+clientedge vertical-style 5 TB_DELETEBUTTON: client 196, toolbar 26, its client 26 | 7 from 170 8 from 184 9 from 207
+clientedge vertical-style 6 TB_SETBUTTONSIZE: client 196, toolbar 26, its client 26 | 7 from 170 8 from 184 9 from 207
+clientedge vertical-style 7 20 narrower: client 196, toolbar 64, its client 64 | 7 from 170 8 from 184 9 from 207
+clientedge vertical-style 8 one more button: client 196, toolbar 64, its client 64 | 7 from 170 8 from 184 9 from 207
+clientedge vertical-style 9 TB_AUTOSIZE: client 196, toolbar 64, its client 64 | 7 from 170 8 from 184 9 from 207
+scrollbar vertical-style 0 created, 12 buttons: client 183, toolbar 48, its client 48 | 7 from 170 8 from 184 9 from 207
+scrollbar vertical-style 1 TB_AUTOSIZE: client 183, toolbar 48, its client 48 | 7 from 170 8 from 184 9 from 207
+scrollbar vertical-style 2 one more button: client 183, toolbar 48, its client 48 | 7 from 170 8 from 184 9 from 207
+scrollbar vertical-style 3 WM_SIZE: client 183, toolbar 48, its client 48 | 7 from 170 8 from 184 9 from 207
+scrollbar vertical-style 4 TB_SETSTYLE off, on: client 183, toolbar 26, its client 26 | 7 from 170 8 from 184 9 from 207
+scrollbar vertical-style 5 TB_DELETEBUTTON: client 183, toolbar 26, its client 26 | 7 from 170 8 from 184 9 from 207
+scrollbar vertical-style 6 TB_SETBUTTONSIZE: client 183, toolbar 26, its client 26 | 7 from 170 8 from 184 9 from 207
+scrollbar vertical-style 7 20 narrower: client 183, toolbar 64, its client 64 | 7 from 170 8 from 184 9 from 207
+scrollbar vertical-style 8 one more button: client 183, toolbar 64, its client 64 | 7 from 170 8 from 184 9 from 207
+scrollbar vertical-style 9 TB_AUTOSIZE: client 183, toolbar 64, its client 64 | 7 from 170 8 from 184 9 from 207
+margins-30-10 vertical-style 0 created, 12 buttons: client 160, toolbar 48, its client 48 | 7 from 170 8 from 184 9 from 207
+margins-30-10 vertical-style 1 TB_AUTOSIZE: client 160, toolbar 48, its client 48 | 7 from 170 8 from 184 9 from 207
+margins-30-10 vertical-style 2 one more button: client 160, toolbar 48, its client 48 | 7 from 170 8 from 184 9 from 207
+margins-30-10 vertical-style 3 WM_SIZE: client 160, toolbar 48, its client 48 | 7 from 170 8 from 184 9 from 207
+margins-30-10 vertical-style 4 TB_SETSTYLE off, on: client 160, toolbar 26, its client 26 | 7 from 170 8 from 184 9 from 207
+margins-30-10 vertical-style 5 TB_DELETEBUTTON: client 160, toolbar 26, its client 26 | 7 from 170 8 from 184 9 from 207
+margins-30-10 vertical-style 6 TB_SETBUTTONSIZE: client 160, toolbar 26, its client 26 | 7 from 170 8 from 184 9 from 207
+margins-30-10 vertical-style 7 20 narrower: client 160, toolbar 64, its client 64 | 7 from 170 8 from 184 9 from 207
+margins-30-10 vertical-style 8 one more button: client 160, toolbar 64, its client 64 | 7 from 170 8 from 184 9 from 207
+margins-30-10 vertical-style 9 TB_AUTOSIZE: client 160, toolbar 64, its client 64 | 7 from 170 8 from 184 9 from 207
+child-border vertical-style 0 created, 12 buttons: client 198, toolbar 48, its client 48 | 7 from 170 8 from 184 9 from 207
+child-border vertical-style 1 TB_AUTOSIZE: client 198, toolbar 48, its client 48 | 7 from 170 8 from 184 9 from 207
+child-border vertical-style 2 one more button: client 198, toolbar 48, its client 48 | 7 from 170 8 from 184 9 from 207
+child-border vertical-style 3 WM_SIZE: client 198, toolbar 48, its client 48 | 7 from 170 8 from 184 9 from 207
+child-border vertical-style 4 TB_SETSTYLE off, on: client 198, toolbar 26, its client 26 | 7 from 170 8 from 184 9 from 207
+child-border vertical-style 5 TB_DELETEBUTTON: client 198, toolbar 26, its client 26 | 7 from 170 8 from 184 9 from 207
+child-border vertical-style 6 TB_SETBUTTONSIZE: client 198, toolbar 26, its client 26 | 7 from 170 8 from 184 9 from 207
+child-border vertical-style 7 20 narrower: client 198, toolbar 64, its client 64 | 7 from 170 8 from 184 9 from 207
+child-border vertical-style 8 one more button: client 198, toolbar 64, its client 64 | 7 from 170 8 from 184 9 from 207
+child-border vertical-style 9 TB_AUTOSIZE: client 198, toolbar 64, its client 64 | 7 from 170 8 from 184 9 from 207
+DONE
+exit 0
+### wrap-parent-i686.exe 6
+popup wrapable 0 created, 12 buttons: client 200, toolbar 200, its client 200 | 7 from 170 8 from 184 9 from 207
+popup wrapable 1 TB_AUTOSIZE: client 200, toolbar 200, its client 200 | 7 from 170 8 from 184 9 from 207
+popup wrapable 2 one more button: client 200, toolbar 200, its client 200 | 7 from 170 8 from 184 9 from 207
+popup wrapable 3 WM_SIZE: client 200, toolbar 200, its client 200 | 7 from 170 8 from 184 9 from 207
+popup wrapable 4 TB_SETSTYLE off, on: client 200, toolbar 200, its client 200 | 7 from 170 8 from 184 9 from 207
+popup wrapable 5 TB_DELETEBUTTON: client 200, toolbar 200, its client 200 | 7 from 170 8 from 184 9 from 207
+popup wrapable 6 TB_SETBUTTONSIZE: client 200, toolbar 200, its client 200 | 7 from 170 8 from 184 9 from 207
+popup wrapable 7 20 narrower: client 200, toolbar 200, its client 200 | 7 from 170 8 from 184 9 from 207
+popup wrapable 8 one more button: client 200, toolbar 200, its client 200 | 7 from 170 8 from 184 9 from 207
+popup wrapable 9 TB_AUTOSIZE: client 200, toolbar 200, its client 200 | 7 from 170 8 from 184 9 from 207
+overlapped wrapable 0 created, 12 buttons: client 184, toolbar 184, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped wrapable 1 TB_AUTOSIZE: client 184, toolbar 184, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped wrapable 2 one more button: client 184, toolbar 184, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped wrapable 3 WM_SIZE: client 184, toolbar 184, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped wrapable 4 TB_SETSTYLE off, on: client 184, toolbar 184, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped wrapable 5 TB_DELETEBUTTON: client 184, toolbar 184, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped wrapable 6 TB_SETBUTTONSIZE: client 184, toolbar 184, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped wrapable 7 20 narrower: client 184, toolbar 184, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped wrapable 8 one more button: client 184, toolbar 184, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped wrapable 9 TB_AUTOSIZE: client 184, toolbar 184, its client 184 | 7 from 170 8 from 184 9 from 207
+clientedge wrapable 0 created, 12 buttons: client 196, toolbar 196, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge wrapable 1 TB_AUTOSIZE: client 196, toolbar 196, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge wrapable 2 one more button: client 196, toolbar 196, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge wrapable 3 WM_SIZE: client 196, toolbar 196, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge wrapable 4 TB_SETSTYLE off, on: client 196, toolbar 196, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge wrapable 5 TB_DELETEBUTTON: client 196, toolbar 196, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge wrapable 6 TB_SETBUTTONSIZE: client 196, toolbar 196, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge wrapable 7 20 narrower: client 196, toolbar 196, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge wrapable 8 one more button: client 196, toolbar 196, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge wrapable 9 TB_AUTOSIZE: client 196, toolbar 196, its client 196 | 7 from 170 8 from 184 9 from 207
+scrollbar wrapable 0 created, 12 buttons: client 183, toolbar 183, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar wrapable 1 TB_AUTOSIZE: client 183, toolbar 183, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar wrapable 2 one more button: client 183, toolbar 183, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar wrapable 3 WM_SIZE: client 183, toolbar 183, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar wrapable 4 TB_SETSTYLE off, on: client 183, toolbar 183, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar wrapable 5 TB_DELETEBUTTON: client 183, toolbar 183, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar wrapable 6 TB_SETBUTTONSIZE: client 183, toolbar 183, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar wrapable 7 20 narrower: client 183, toolbar 183, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar wrapable 8 one more button: client 183, toolbar 183, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar wrapable 9 TB_AUTOSIZE: client 183, toolbar 183, its client 183 | 7 from 170 8 from 184 9 from 207
+margins-30-10 wrapable 0 created, 12 buttons: client 160, toolbar 160, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 wrapable 1 TB_AUTOSIZE: client 160, toolbar 160, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 wrapable 2 one more button: client 160, toolbar 160, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 wrapable 3 WM_SIZE: client 160, toolbar 160, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 wrapable 4 TB_SETSTYLE off, on: client 160, toolbar 160, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 wrapable 5 TB_DELETEBUTTON: client 160, toolbar 160, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 wrapable 6 TB_SETBUTTONSIZE: client 160, toolbar 160, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 wrapable 7 20 narrower: client 160, toolbar 160, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 wrapable 8 one more button: client 160, toolbar 160, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 wrapable 9 TB_AUTOSIZE: client 160, toolbar 160, its client 160 | 7 from 170 8 from 184 9 from 207
+child-border wrapable 0 created, 12 buttons: client 198, toolbar 198, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border wrapable 1 TB_AUTOSIZE: client 198, toolbar 198, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border wrapable 2 one more button: client 198, toolbar 198, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border wrapable 3 WM_SIZE: client 198, toolbar 198, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border wrapable 4 TB_SETSTYLE off, on: client 198, toolbar 198, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border wrapable 5 TB_DELETEBUTTON: client 198, toolbar 198, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border wrapable 6 TB_SETBUTTONSIZE: client 198, toolbar 198, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border wrapable 7 20 narrower: client 198, toolbar 198, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border wrapable 8 one more button: client 198, toolbar 198, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border wrapable 9 TB_AUTOSIZE: client 198, toolbar 198, its client 198 | 7 from 170 8 from 184 9 from 207
+popup wrapable-later 0 created, 12 buttons: client 200, toolbar 200, its client 200 | 7 from 170 8 from 184 9 from 207
+popup wrapable-later 1 TB_AUTOSIZE: client 200, toolbar 200, its client 200 | 7 from 170 8 from 184 9 from 207
+popup wrapable-later 2 one more button: client 200, toolbar 200, its client 200 | 7 from 170 8 from 184 9 from 207
+popup wrapable-later 3 WM_SIZE: client 200, toolbar 200, its client 200 | 7 from 170 8 from 184 9 from 207
+popup wrapable-later 4 TB_SETSTYLE off, on: client 200, toolbar 200, its client 200 | 7 from 170 8 from 184 9 from 207
+popup wrapable-later 5 TB_DELETEBUTTON: client 200, toolbar 200, its client 200 | 7 from 170 8 from 184 9 from 207
+popup wrapable-later 6 TB_SETBUTTONSIZE: client 200, toolbar 200, its client 200 | 7 from 170 8 from 184 9 from 207
+popup wrapable-later 7 20 narrower: client 200, toolbar 200, its client 200 | 7 from 170 8 from 184 9 from 207
+popup wrapable-later 8 one more button: client 200, toolbar 200, its client 200 | 7 from 170 8 from 184 9 from 207
+popup wrapable-later 9 TB_AUTOSIZE: client 200, toolbar 200, its client 200 | 7 from 170 8 from 184 9 from 207
+overlapped wrapable-later 0 created, 12 buttons: client 184, toolbar 184, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped wrapable-later 1 TB_AUTOSIZE: client 184, toolbar 184, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped wrapable-later 2 one more button: client 184, toolbar 184, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped wrapable-later 3 WM_SIZE: client 184, toolbar 184, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped wrapable-later 4 TB_SETSTYLE off, on: client 184, toolbar 184, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped wrapable-later 5 TB_DELETEBUTTON: client 184, toolbar 184, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped wrapable-later 6 TB_SETBUTTONSIZE: client 184, toolbar 184, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped wrapable-later 7 20 narrower: client 184, toolbar 184, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped wrapable-later 8 one more button: client 184, toolbar 184, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped wrapable-later 9 TB_AUTOSIZE: client 184, toolbar 184, its client 184 | 7 from 170 8 from 184 9 from 207
+clientedge wrapable-later 0 created, 12 buttons: client 196, toolbar 196, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge wrapable-later 1 TB_AUTOSIZE: client 196, toolbar 196, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge wrapable-later 2 one more button: client 196, toolbar 196, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge wrapable-later 3 WM_SIZE: client 196, toolbar 196, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge wrapable-later 4 TB_SETSTYLE off, on: client 196, toolbar 196, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge wrapable-later 5 TB_DELETEBUTTON: client 196, toolbar 196, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge wrapable-later 6 TB_SETBUTTONSIZE: client 196, toolbar 196, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge wrapable-later 7 20 narrower: client 196, toolbar 196, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge wrapable-later 8 one more button: client 196, toolbar 196, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge wrapable-later 9 TB_AUTOSIZE: client 196, toolbar 196, its client 196 | 7 from 170 8 from 184 9 from 207
+scrollbar wrapable-later 0 created, 12 buttons: client 183, toolbar 183, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar wrapable-later 1 TB_AUTOSIZE: client 183, toolbar 183, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar wrapable-later 2 one more button: client 183, toolbar 183, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar wrapable-later 3 WM_SIZE: client 183, toolbar 183, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar wrapable-later 4 TB_SETSTYLE off, on: client 183, toolbar 183, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar wrapable-later 5 TB_DELETEBUTTON: client 183, toolbar 183, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar wrapable-later 6 TB_SETBUTTONSIZE: client 183, toolbar 183, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar wrapable-later 7 20 narrower: client 183, toolbar 183, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar wrapable-later 8 one more button: client 183, toolbar 183, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar wrapable-later 9 TB_AUTOSIZE: client 183, toolbar 183, its client 183 | 7 from 170 8 from 184 9 from 207
+margins-30-10 wrapable-later 0 created, 12 buttons: client 160, toolbar 160, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 wrapable-later 1 TB_AUTOSIZE: client 160, toolbar 160, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 wrapable-later 2 one more button: client 160, toolbar 160, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 wrapable-later 3 WM_SIZE: client 160, toolbar 160, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 wrapable-later 4 TB_SETSTYLE off, on: client 160, toolbar 160, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 wrapable-later 5 TB_DELETEBUTTON: client 160, toolbar 160, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 wrapable-later 6 TB_SETBUTTONSIZE: client 160, toolbar 160, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 wrapable-later 7 20 narrower: client 160, toolbar 160, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 wrapable-later 8 one more button: client 160, toolbar 160, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 wrapable-later 9 TB_AUTOSIZE: client 160, toolbar 160, its client 160 | 7 from 170 8 from 184 9 from 207
+child-border wrapable-later 0 created, 12 buttons: client 198, toolbar 198, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border wrapable-later 1 TB_AUTOSIZE: client 198, toolbar 198, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border wrapable-later 2 one more button: client 198, toolbar 198, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border wrapable-later 3 WM_SIZE: client 198, toolbar 198, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border wrapable-later 4 TB_SETSTYLE off, on: client 198, toolbar 198, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border wrapable-later 5 TB_DELETEBUTTON: client 198, toolbar 198, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border wrapable-later 6 TB_SETBUTTONSIZE: client 198, toolbar 198, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border wrapable-later 7 20 narrower: client 198, toolbar 198, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border wrapable-later 8 one more button: client 198, toolbar 198, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border wrapable-later 9 TB_AUTOSIZE: client 198, toolbar 198, its client 198 | 7 from 170 8 from 184 9 from 207
+popup border 0 created, 12 buttons: client 200, toolbar 202, its client 200 | 7 from 170 8 from 184 9 from 207
+popup border 1 TB_AUTOSIZE: client 200, toolbar 202, its client 200 | 7 from 170 8 from 184 9 from 207
+popup border 2 one more button: client 200, toolbar 202, its client 200 | 7 from 170 8 from 184 9 from 207
+popup border 3 WM_SIZE: client 200, toolbar 202, its client 200 | 7 from 170 8 from 184 9 from 207
+popup border 4 TB_SETSTYLE off, on: client 200, toolbar 202, its client 200 | 7 from 170 8 from 184 9 from 207
+popup border 5 TB_DELETEBUTTON: client 200, toolbar 202, its client 200 | 7 from 170 8 from 184 9 from 207
+popup border 6 TB_SETBUTTONSIZE: client 200, toolbar 202, its client 200 | 7 from 170 8 from 184 9 from 207
+popup border 7 20 narrower: client 200, toolbar 202, its client 200 | 7 from 170 8 from 184 9 from 207
+popup border 8 one more button: client 200, toolbar 202, its client 200 | 7 from 170 8 from 184 9 from 207
+popup border 9 TB_AUTOSIZE: client 200, toolbar 202, its client 200 | 7 from 170 8 from 184 9 from 207
+overlapped border 0 created, 12 buttons: client 184, toolbar 186, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped border 1 TB_AUTOSIZE: client 184, toolbar 186, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped border 2 one more button: client 184, toolbar 186, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped border 3 WM_SIZE: client 184, toolbar 186, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped border 4 TB_SETSTYLE off, on: client 184, toolbar 186, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped border 5 TB_DELETEBUTTON: client 184, toolbar 186, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped border 6 TB_SETBUTTONSIZE: client 184, toolbar 186, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped border 7 20 narrower: client 184, toolbar 186, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped border 8 one more button: client 184, toolbar 186, its client 184 | 7 from 170 8 from 184 9 from 207
+overlapped border 9 TB_AUTOSIZE: client 184, toolbar 186, its client 184 | 7 from 170 8 from 184 9 from 207
+clientedge border 0 created, 12 buttons: client 196, toolbar 198, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge border 1 TB_AUTOSIZE: client 196, toolbar 198, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge border 2 one more button: client 196, toolbar 198, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge border 3 WM_SIZE: client 196, toolbar 198, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge border 4 TB_SETSTYLE off, on: client 196, toolbar 198, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge border 5 TB_DELETEBUTTON: client 196, toolbar 198, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge border 6 TB_SETBUTTONSIZE: client 196, toolbar 198, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge border 7 20 narrower: client 196, toolbar 198, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge border 8 one more button: client 196, toolbar 198, its client 196 | 7 from 170 8 from 184 9 from 207
+clientedge border 9 TB_AUTOSIZE: client 196, toolbar 198, its client 196 | 7 from 170 8 from 184 9 from 207
+scrollbar border 0 created, 12 buttons: client 183, toolbar 185, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar border 1 TB_AUTOSIZE: client 183, toolbar 185, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar border 2 one more button: client 183, toolbar 185, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar border 3 WM_SIZE: client 183, toolbar 185, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar border 4 TB_SETSTYLE off, on: client 183, toolbar 185, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar border 5 TB_DELETEBUTTON: client 183, toolbar 185, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar border 6 TB_SETBUTTONSIZE: client 183, toolbar 185, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar border 7 20 narrower: client 183, toolbar 185, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar border 8 one more button: client 183, toolbar 185, its client 183 | 7 from 170 8 from 184 9 from 207
+scrollbar border 9 TB_AUTOSIZE: client 183, toolbar 185, its client 183 | 7 from 170 8 from 184 9 from 207
+margins-30-10 border 0 created, 12 buttons: client 160, toolbar 162, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 border 1 TB_AUTOSIZE: client 160, toolbar 162, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 border 2 one more button: client 160, toolbar 162, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 border 3 WM_SIZE: client 160, toolbar 162, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 border 4 TB_SETSTYLE off, on: client 160, toolbar 162, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 border 5 TB_DELETEBUTTON: client 160, toolbar 162, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 border 6 TB_SETBUTTONSIZE: client 160, toolbar 162, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 border 7 20 narrower: client 160, toolbar 162, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 border 8 one more button: client 160, toolbar 162, its client 160 | 7 from 170 8 from 184 9 from 207
+margins-30-10 border 9 TB_AUTOSIZE: client 160, toolbar 162, its client 160 | 7 from 170 8 from 184 9 from 207
+child-border border 0 created, 12 buttons: client 198, toolbar 200, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border border 1 TB_AUTOSIZE: client 198, toolbar 200, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border border 2 one more button: client 198, toolbar 200, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border border 3 WM_SIZE: client 198, toolbar 200, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border border 4 TB_SETSTYLE off, on: client 198, toolbar 200, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border border 5 TB_DELETEBUTTON: client 198, toolbar 200, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border border 6 TB_SETBUTTONSIZE: client 198, toolbar 200, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border border 7 20 narrower: client 198, toolbar 200, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border border 8 one more button: client 198, toolbar 200, its client 198 | 7 from 170 8 from 184 9 from 207
+child-border border 9 TB_AUTOSIZE: client 198, toolbar 200, its client 198 | 7 from 170 8 from 184 9 from 207
+popup noresize 0 created, 12 buttons: client 200, toolbar 195, its client 195 | 7 from 170 8 from 189 9 from 212
+popup noresize 1 TB_AUTOSIZE: client 200, toolbar 195, its client 195 | 7 from 170 8 from 189 9 from 212
+popup noresize 2 one more button: client 200, toolbar 195, its client 195 | 7 from 170 8 from 189 9 from 212
+popup noresize 3 WM_SIZE: client 200, toolbar 195, its client 195 | 7 from 170 8 from 189 9 from 212
+popup noresize 4 TB_SETSTYLE off, on: client 200, toolbar 195, its client 195 | 7 from 170 8 from 189 9 from 212
+popup noresize 5 TB_DELETEBUTTON: client 200, toolbar 195, its client 195 | 7 from 170 8 from 189 9 from 212
+popup noresize 6 TB_SETBUTTONSIZE: client 200, toolbar 195, its client 195 | 7 from 170 8 from 189 9 from 212
+popup noresize 7 20 narrower: client 200, toolbar 175, its client 175 | 6 from 170 7 from 186 8 from 209
+popup noresize 8 one more button: client 200, toolbar 175, its client 175 | 6 from 170 7 from 186 8 from 209
+popup noresize 9 TB_AUTOSIZE: client 200, toolbar 175, its client 175 | 6 from 170 7 from 186 8 from 209
+overlapped noresize 0 created, 12 buttons: client 184, toolbar 179, its client 179 | 6 from 170 7 from 182 8 from 205
+overlapped noresize 1 TB_AUTOSIZE: client 184, toolbar 179, its client 179 | 6 from 170 7 from 182 8 from 205
+overlapped noresize 2 one more button: client 184, toolbar 179, its client 179 | 6 from 170 7 from 182 8 from 205
+overlapped noresize 3 WM_SIZE: client 184, toolbar 179, its client 179 | 6 from 170 7 from 182 8 from 205
+overlapped noresize 4 TB_SETSTYLE off, on: client 184, toolbar 179, its client 179 | 6 from 170 7 from 182 8 from 205
+overlapped noresize 5 TB_DELETEBUTTON: client 184, toolbar 179, its client 179 | 6 from 170 7 from 182 8 from 205
+overlapped noresize 6 TB_SETBUTTONSIZE: client 184, toolbar 179, its client 179 | 6 from 170 7 from 182 8 from 205
+overlapped noresize 7 20 narrower: client 184, toolbar 159, its client 159 | 5 from 170 6 from 179 7 from 202
+overlapped noresize 8 one more button: client 184, toolbar 159, its client 159 | 5 from 170 6 from 179 7 from 202
+overlapped noresize 9 TB_AUTOSIZE: client 184, toolbar 159, its client 159 | 5 from 170 6 from 179 7 from 202
+clientedge noresize 0 created, 12 buttons: client 196, toolbar 191, its client 191 | 7 from 170 8 from 193
+clientedge noresize 1 TB_AUTOSIZE: client 196, toolbar 191, its client 191 | 7 from 170 8 from 193
+clientedge noresize 2 one more button: client 196, toolbar 191, its client 191 | 7 from 170 8 from 193
+clientedge noresize 3 WM_SIZE: client 196, toolbar 191, its client 191 | 7 from 170 8 from 193
+clientedge noresize 4 TB_SETSTYLE off, on: client 196, toolbar 191, its client 191 | 7 from 170 8 from 193
+clientedge noresize 5 TB_DELETEBUTTON: client 196, toolbar 191, its client 191 | 7 from 170 8 from 193
+clientedge noresize 6 TB_SETBUTTONSIZE: client 196, toolbar 191, its client 191 | 7 from 170 8 from 193
+clientedge noresize 7 20 narrower: client 196, toolbar 171, its client 171 | 6 from 170 7 from 190 8 from 213
+clientedge noresize 8 one more button: client 196, toolbar 171, its client 171 | 6 from 170 7 from 190 8 from 213
+clientedge noresize 9 TB_AUTOSIZE: client 196, toolbar 171, its client 171 | 6 from 170 7 from 190 8 from 213
+scrollbar noresize 0 created, 12 buttons: client 183, toolbar 178, its client 178 | 6 from 170 7 from 183 8 from 206
+scrollbar noresize 1 TB_AUTOSIZE: client 183, toolbar 178, its client 178 | 6 from 170 7 from 183 8 from 206
+scrollbar noresize 2 one more button: client 183, toolbar 178, its client 178 | 6 from 170 7 from 183 8 from 206
+scrollbar noresize 3 WM_SIZE: client 183, toolbar 178, its client 178 | 6 from 170 7 from 183 8 from 206
+scrollbar noresize 4 TB_SETSTYLE off, on: client 183, toolbar 178, its client 178 | 6 from 170 7 from 183 8 from 206
+scrollbar noresize 5 TB_DELETEBUTTON: client 183, toolbar 178, its client 178 | 6 from 170 7 from 183 8 from 206
+scrollbar noresize 6 TB_SETBUTTONSIZE: client 183, toolbar 178, its client 178 | 6 from 170 7 from 183 8 from 206
+scrollbar noresize 7 20 narrower: client 183, toolbar 158, its client 158 | 5 from 170 6 from 180 7 from 203
+scrollbar noresize 8 one more button: client 183, toolbar 158, its client 158 | 5 from 170 6 from 180 7 from 203
+scrollbar noresize 9 TB_AUTOSIZE: client 183, toolbar 158, its client 158 | 5 from 170 6 from 180 7 from 203
+margins-30-10 noresize 0 created, 12 buttons: client 160, toolbar 155, its client 155 | 5 from 170 6 from 183 7 from 206
+margins-30-10 noresize 1 TB_AUTOSIZE: client 160, toolbar 155, its client 155 | 5 from 170 6 from 183 7 from 206
+margins-30-10 noresize 2 one more button: client 160, toolbar 155, its client 155 | 5 from 170 6 from 183 7 from 206
+margins-30-10 noresize 3 WM_SIZE: client 160, toolbar 155, its client 155 | 5 from 170 6 from 183 7 from 206
+margins-30-10 noresize 4 TB_SETSTYLE off, on: client 160, toolbar 155, its client 155 | 5 from 170 6 from 183 7 from 206
+margins-30-10 noresize 5 TB_DELETEBUTTON: client 160, toolbar 155, its client 155 | 5 from 170 6 from 183 7 from 206
+margins-30-10 noresize 6 TB_SETBUTTONSIZE: client 160, toolbar 155, its client 155 | 5 from 170 6 from 183 7 from 206
+margins-30-10 noresize 7 20 narrower: client 160, toolbar 135, its client 135 | 4 from 170 5 from 180 6 from 203
+margins-30-10 noresize 8 one more button: client 160, toolbar 135, its client 135 | 4 from 170 5 from 180 6 from 203
+margins-30-10 noresize 9 TB_AUTOSIZE: client 160, toolbar 135, its client 135 | 4 from 170 5 from 180 6 from 203
+child-border noresize 0 created, 12 buttons: client 198, toolbar 193, its client 193 | 7 from 170 8 from 191 9 from 214
+child-border noresize 1 TB_AUTOSIZE: client 198, toolbar 193, its client 193 | 7 from 170 8 from 191 9 from 214
+child-border noresize 2 one more button: client 198, toolbar 193, its client 193 | 7 from 170 8 from 191 9 from 214
+child-border noresize 3 WM_SIZE: client 198, toolbar 193, its client 193 | 7 from 170 8 from 191 9 from 214
+child-border noresize 4 TB_SETSTYLE off, on: client 198, toolbar 193, its client 193 | 7 from 170 8 from 191 9 from 214
+child-border noresize 5 TB_DELETEBUTTON: client 198, toolbar 193, its client 193 | 7 from 170 8 from 191 9 from 214
+child-border noresize 6 TB_SETBUTTONSIZE: client 198, toolbar 193, its client 193 | 7 from 170 8 from 191 9 from 214
+child-border noresize 7 20 narrower: client 198, toolbar 173, its client 173 | 6 from 170 7 from 188 8 from 211
+child-border noresize 8 one more button: client 198, toolbar 173, its client 173 | 6 from 170 7 from 188 8 from 211
+child-border noresize 9 TB_AUTOSIZE: client 198, toolbar 173, its client 173 | 6 from 170 7 from 188 8 from 211
+popup noresize-noalign 0 created, 12 buttons: client 200, toolbar 195, its client 195 | 7 from 170 8 from 189 9 from 212
+popup noresize-noalign 1 TB_AUTOSIZE: client 200, toolbar 195, its client 195 | 7 from 170 8 from 189 9 from 212
+popup noresize-noalign 2 one more button: client 200, toolbar 195, its client 195 | 7 from 170 8 from 189 9 from 212
+popup noresize-noalign 3 WM_SIZE: client 200, toolbar 195, its client 195 | 7 from 170 8 from 189 9 from 212
+popup noresize-noalign 4 TB_SETSTYLE off, on: client 200, toolbar 195, its client 195 | 7 from 170 8 from 189 9 from 212
+popup noresize-noalign 5 TB_DELETEBUTTON: client 200, toolbar 195, its client 195 | 7 from 170 8 from 189 9 from 212
+popup noresize-noalign 6 TB_SETBUTTONSIZE: client 200, toolbar 195, its client 195 | 7 from 170 8 from 189 9 from 212
+popup noresize-noalign 7 20 narrower: client 200, toolbar 175, its client 175 | 6 from 170 7 from 186 8 from 209
+popup noresize-noalign 8 one more button: client 200, toolbar 175, its client 175 | 6 from 170 7 from 186 8 from 209
+popup noresize-noalign 9 TB_AUTOSIZE: client 200, toolbar 175, its client 175 | 6 from 170 7 from 186 8 from 209
+overlapped noresize-noalign 0 created, 12 buttons: client 184, toolbar 179, its client 179 | 6 from 170 7 from 182 8 from 205
+overlapped noresize-noalign 1 TB_AUTOSIZE: client 184, toolbar 179, its client 179 | 6 from 170 7 from 182 8 from 205
+overlapped noresize-noalign 2 one more button: client 184, toolbar 179, its client 179 | 6 from 170 7 from 182 8 from 205
+overlapped noresize-noalign 3 WM_SIZE: client 184, toolbar 179, its client 179 | 6 from 170 7 from 182 8 from 205
+overlapped noresize-noalign 4 TB_SETSTYLE off, on: client 184, toolbar 179, its client 179 | 6 from 170 7 from 182 8 from 205
+overlapped noresize-noalign 5 TB_DELETEBUTTON: client 184, toolbar 179, its client 179 | 6 from 170 7 from 182 8 from 205
+overlapped noresize-noalign 6 TB_SETBUTTONSIZE: client 184, toolbar 179, its client 179 | 6 from 170 7 from 182 8 from 205
+overlapped noresize-noalign 7 20 narrower: client 184, toolbar 159, its client 159 | 5 from 170 6 from 179 7 from 202
+overlapped noresize-noalign 8 one more button: client 184, toolbar 159, its client 159 | 5 from 170 6 from 179 7 from 202
+overlapped noresize-noalign 9 TB_AUTOSIZE: client 184, toolbar 159, its client 159 | 5 from 170 6 from 179 7 from 202
+clientedge noresize-noalign 0 created, 12 buttons: client 196, toolbar 191, its client 191 | 7 from 170 8 from 193
+clientedge noresize-noalign 1 TB_AUTOSIZE: client 196, toolbar 191, its client 191 | 7 from 170 8 from 193
+clientedge noresize-noalign 2 one more button: client 196, toolbar 191, its client 191 | 7 from 170 8 from 193
+clientedge noresize-noalign 3 WM_SIZE: client 196, toolbar 191, its client 191 | 7 from 170 8 from 193
+clientedge noresize-noalign 4 TB_SETSTYLE off, on: client 196, toolbar 191, its client 191 | 7 from 170 8 from 193
+clientedge noresize-noalign 5 TB_DELETEBUTTON: client 196, toolbar 191, its client 191 | 7 from 170 8 from 193
+clientedge noresize-noalign 6 TB_SETBUTTONSIZE: client 196, toolbar 191, its client 191 | 7 from 170 8 from 193
+clientedge noresize-noalign 7 20 narrower: client 196, toolbar 171, its client 171 | 6 from 170 7 from 190 8 from 213
+clientedge noresize-noalign 8 one more button: client 196, toolbar 171, its client 171 | 6 from 170 7 from 190 8 from 213
+clientedge noresize-noalign 9 TB_AUTOSIZE: client 196, toolbar 171, its client 171 | 6 from 170 7 from 190 8 from 213
+scrollbar noresize-noalign 0 created, 12 buttons: client 183, toolbar 178, its client 178 | 6 from 170 7 from 183 8 from 206
+scrollbar noresize-noalign 1 TB_AUTOSIZE: client 183, toolbar 178, its client 178 | 6 from 170 7 from 183 8 from 206
+scrollbar noresize-noalign 2 one more button: client 183, toolbar 178, its client 178 | 6 from 170 7 from 183 8 from 206
+scrollbar noresize-noalign 3 WM_SIZE: client 183, toolbar 178, its client 178 | 6 from 170 7 from 183 8 from 206
+scrollbar noresize-noalign 4 TB_SETSTYLE off, on: client 183, toolbar 178, its client 178 | 6 from 170 7 from 183 8 from 206
+scrollbar noresize-noalign 5 TB_DELETEBUTTON: client 183, toolbar 178, its client 178 | 6 from 170 7 from 183 8 from 206
+scrollbar noresize-noalign 6 TB_SETBUTTONSIZE: client 183, toolbar 178, its client 178 | 6 from 170 7 from 183 8 from 206
+scrollbar noresize-noalign 7 20 narrower: client 183, toolbar 158, its client 158 | 5 from 170 6 from 180 7 from 203
+scrollbar noresize-noalign 8 one more button: client 183, toolbar 158, its client 158 | 5 from 170 6 from 180 7 from 203
+scrollbar noresize-noalign 9 TB_AUTOSIZE: client 183, toolbar 158, its client 158 | 5 from 170 6 from 180 7 from 203
+margins-30-10 noresize-noalign 0 created, 12 buttons: client 160, toolbar 155, its client 155 | 5 from 170 6 from 183 7 from 206
+margins-30-10 noresize-noalign 1 TB_AUTOSIZE: client 160, toolbar 155, its client 155 | 5 from 170 6 from 183 7 from 206
+margins-30-10 noresize-noalign 2 one more button: client 160, toolbar 155, its client 155 | 5 from 170 6 from 183 7 from 206
+margins-30-10 noresize-noalign 3 WM_SIZE: client 160, toolbar 155, its client 155 | 5 from 170 6 from 183 7 from 206
+margins-30-10 noresize-noalign 4 TB_SETSTYLE off, on: client 160, toolbar 155, its client 155 | 5 from 170 6 from 183 7 from 206
+margins-30-10 noresize-noalign 5 TB_DELETEBUTTON: client 160, toolbar 155, its client 155 | 5 from 170 6 from 183 7 from 206
+margins-30-10 noresize-noalign 6 TB_SETBUTTONSIZE: client 160, toolbar 155, its client 155 | 5 from 170 6 from 183 7 from 206
+margins-30-10 noresize-noalign 7 20 narrower: client 160, toolbar 135, its client 135 | 4 from 170 5 from 180 6 from 203
+margins-30-10 noresize-noalign 8 one more button: client 160, toolbar 135, its client 135 | 4 from 170 5 from 180 6 from 203
+margins-30-10 noresize-noalign 9 TB_AUTOSIZE: client 160, toolbar 135, its client 135 | 4 from 170 5 from 180 6 from 203
+child-border noresize-noalign 0 created, 12 buttons: client 198, toolbar 193, its client 193 | 7 from 170 8 from 191 9 from 214
+child-border noresize-noalign 1 TB_AUTOSIZE: client 198, toolbar 193, its client 193 | 7 from 170 8 from 191 9 from 214
+child-border noresize-noalign 2 one more button: client 198, toolbar 193, its client 193 | 7 from 170 8 from 191 9 from 214
+child-border noresize-noalign 3 WM_SIZE: client 198, toolbar 193, its client 193 | 7 from 170 8 from 191 9 from 214
+child-border noresize-noalign 4 TB_SETSTYLE off, on: client 198, toolbar 193, its client 193 | 7 from 170 8 from 191 9 from 214
+child-border noresize-noalign 5 TB_DELETEBUTTON: client 198, toolbar 193, its client 193 | 7 from 170 8 from 191 9 from 214
+child-border noresize-noalign 6 TB_SETBUTTONSIZE: client 198, toolbar 193, its client 193 | 7 from 170 8 from 191 9 from 214
+child-border noresize-noalign 7 20 narrower: client 198, toolbar 173, its client 173 | 6 from 170 7 from 188 8 from 211
+child-border noresize-noalign 8 one more button: client 198, toolbar 173, its client 173 | 6 from 170 7 from 188 8 from 211
+child-border noresize-noalign 9 TB_AUTOSIZE: client 198, toolbar 173, its client 173 | 6 from 170 7 from 188 8 from 211
+popup noalign 0 created, 12 buttons: client 200, toolbar 195, its client 195 | 7 from 170 8 from 189 9 from 212
+popup noalign 1 TB_AUTOSIZE: client 200, toolbar 195, its client 195 | 7 from 170 8 from 189 9 from 212
+popup noalign 2 one more button: client 200, toolbar 195, its client 195 | 7 from 170 8 from 189 9 from 212
+popup noalign 3 WM_SIZE: client 200, toolbar 195, its client 195 | 7 from 170 8 from 189 9 from 212
+popup noalign 4 TB_SETSTYLE off, on: client 200, toolbar 195, its client 195 | 7 from 170 8 from 189 9 from 212
+popup noalign 5 TB_DELETEBUTTON: client 200, toolbar 195, its client 195 | 7 from 170 8 from 189 9 from 212
+popup noalign 6 TB_SETBUTTONSIZE: client 200, toolbar 195, its client 195 | 7 from 170 8 from 189 9 from 212
+popup noalign 7 20 narrower: client 200, toolbar 175, its client 175 | 6 from 170 7 from 186 8 from 209
+popup noalign 8 one more button: client 200, toolbar 175, its client 175 | 6 from 170 7 from 186 8 from 209
+popup noalign 9 TB_AUTOSIZE: client 200, toolbar 175, its client 175 | 6 from 170 7 from 186 8 from 209
+overlapped noalign 0 created, 12 buttons: client 184, toolbar 179, its client 179 | 6 from 170 7 from 182 8 from 205
+overlapped noalign 1 TB_AUTOSIZE: client 184, toolbar 179, its client 179 | 6 from 170 7 from 182 8 from 205
+overlapped noalign 2 one more button: client 184, toolbar 179, its client 179 | 6 from 170 7 from 182 8 from 205
+overlapped noalign 3 WM_SIZE: client 184, toolbar 179, its client 179 | 6 from 170 7 from 182 8 from 205
+overlapped noalign 4 TB_SETSTYLE off, on: client 184, toolbar 179, its client 179 | 6 from 170 7 from 182 8 from 205
+overlapped noalign 5 TB_DELETEBUTTON: client 184, toolbar 179, its client 179 | 6 from 170 7 from 182 8 from 205
+overlapped noalign 6 TB_SETBUTTONSIZE: client 184, toolbar 179, its client 179 | 6 from 170 7 from 182 8 from 205
+overlapped noalign 7 20 narrower: client 184, toolbar 159, its client 159 | 5 from 170 6 from 179 7 from 202
+overlapped noalign 8 one more button: client 184, toolbar 159, its client 159 | 5 from 170 6 from 179 7 from 202
+overlapped noalign 9 TB_AUTOSIZE: client 184, toolbar 159, its client 159 | 5 from 170 6 from 179 7 from 202
+clientedge noalign 0 created, 12 buttons: client 196, toolbar 191, its client 191 | 7 from 170 8 from 193
+clientedge noalign 1 TB_AUTOSIZE: client 196, toolbar 191, its client 191 | 7 from 170 8 from 193
+clientedge noalign 2 one more button: client 196, toolbar 191, its client 191 | 7 from 170 8 from 193
+clientedge noalign 3 WM_SIZE: client 196, toolbar 191, its client 191 | 7 from 170 8 from 193
+clientedge noalign 4 TB_SETSTYLE off, on: client 196, toolbar 191, its client 191 | 7 from 170 8 from 193
+clientedge noalign 5 TB_DELETEBUTTON: client 196, toolbar 191, its client 191 | 7 from 170 8 from 193
+clientedge noalign 6 TB_SETBUTTONSIZE: client 196, toolbar 191, its client 191 | 7 from 170 8 from 193
+clientedge noalign 7 20 narrower: client 196, toolbar 171, its client 171 | 6 from 170 7 from 190 8 from 213
+clientedge noalign 8 one more button: client 196, toolbar 171, its client 171 | 6 from 170 7 from 190 8 from 213
+clientedge noalign 9 TB_AUTOSIZE: client 196, toolbar 171, its client 171 | 6 from 170 7 from 190 8 from 213
+scrollbar noalign 0 created, 12 buttons: client 183, toolbar 178, its client 178 | 6 from 170 7 from 183 8 from 206
+scrollbar noalign 1 TB_AUTOSIZE: client 183, toolbar 178, its client 178 | 6 from 170 7 from 183 8 from 206
+scrollbar noalign 2 one more button: client 183, toolbar 178, its client 178 | 6 from 170 7 from 183 8 from 206
+scrollbar noalign 3 WM_SIZE: client 183, toolbar 178, its client 178 | 6 from 170 7 from 183 8 from 206
+scrollbar noalign 4 TB_SETSTYLE off, on: client 183, toolbar 178, its client 178 | 6 from 170 7 from 183 8 from 206
+scrollbar noalign 5 TB_DELETEBUTTON: client 183, toolbar 178, its client 178 | 6 from 170 7 from 183 8 from 206
+scrollbar noalign 6 TB_SETBUTTONSIZE: client 183, toolbar 178, its client 178 | 6 from 170 7 from 183 8 from 206
+scrollbar noalign 7 20 narrower: client 183, toolbar 158, its client 158 | 5 from 170 6 from 180 7 from 203
+scrollbar noalign 8 one more button: client 183, toolbar 158, its client 158 | 5 from 170 6 from 180 7 from 203
+scrollbar noalign 9 TB_AUTOSIZE: client 183, toolbar 158, its client 158 | 5 from 170 6 from 180 7 from 203
+margins-30-10 noalign 0 created, 12 buttons: client 160, toolbar 155, its client 155 | 5 from 170 6 from 183 7 from 206
+margins-30-10 noalign 1 TB_AUTOSIZE: client 160, toolbar 155, its client 155 | 5 from 170 6 from 183 7 from 206
+margins-30-10 noalign 2 one more button: client 160, toolbar 155, its client 155 | 5 from 170 6 from 183 7 from 206
+margins-30-10 noalign 3 WM_SIZE: client 160, toolbar 155, its client 155 | 5 from 170 6 from 183 7 from 206
+margins-30-10 noalign 4 TB_SETSTYLE off, on: client 160, toolbar 155, its client 155 | 5 from 170 6 from 183 7 from 206
+margins-30-10 noalign 5 TB_DELETEBUTTON: client 160, toolbar 155, its client 155 | 5 from 170 6 from 183 7 from 206
+margins-30-10 noalign 6 TB_SETBUTTONSIZE: client 160, toolbar 155, its client 155 | 5 from 170 6 from 183 7 from 206
+margins-30-10 noalign 7 20 narrower: client 160, toolbar 135, its client 135 | 4 from 170 5 from 180 6 from 203
+margins-30-10 noalign 8 one more button: client 160, toolbar 135, its client 135 | 4 from 170 5 from 180 6 from 203
+margins-30-10 noalign 9 TB_AUTOSIZE: client 160, toolbar 135, its client 135 | 4 from 170 5 from 180 6 from 203
+child-border noalign 0 created, 12 buttons: client 198, toolbar 193, its client 193 | 7 from 170 8 from 191 9 from 214
+child-border noalign 1 TB_AUTOSIZE: client 198, toolbar 193, its client 193 | 7 from 170 8 from 191 9 from 214
+child-border noalign 2 one more button: client 198, toolbar 193, its client 193 | 7 from 170 8 from 191 9 from 214
+child-border noalign 3 WM_SIZE: client 198, toolbar 193, its client 193 | 7 from 170 8 from 191 9 from 214
+child-border noalign 4 TB_SETSTYLE off, on: client 198, toolbar 193, its client 193 | 7 from 170 8 from 191 9 from 214
+child-border noalign 5 TB_DELETEBUTTON: client 198, toolbar 193, its client 193 | 7 from 170 8 from 191 9 from 214
+child-border noalign 6 TB_SETBUTTONSIZE: client 198, toolbar 193, its client 193 | 7 from 170 8 from 191 9 from 214
+child-border noalign 7 20 narrower: client 198, toolbar 173, its client 173 | 6 from 170 7 from 188 8 from 211
+child-border noalign 8 one more button: client 198, toolbar 173, its client 173 | 6 from 170 7 from 188 8 from 211
+child-border noalign 9 TB_AUTOSIZE: client 198, toolbar 173, its client 173 | 6 from 170 7 from 188 8 from 211
+popup vertical-style 0 created, 12 buttons: client 200, toolbar 48, its client 48 | 7 from 170 8 from 184 9 from 207
+popup vertical-style 1 TB_AUTOSIZE: client 200, toolbar 48, its client 48 | 7 from 170 8 from 184 9 from 207
+popup vertical-style 2 one more button: client 200, toolbar 48, its client 48 | 7 from 170 8 from 184 9 from 207
+popup vertical-style 3 WM_SIZE: client 200, toolbar 48, its client 48 | 7 from 170 8 from 184 9 from 207
+popup vertical-style 4 TB_SETSTYLE off, on: client 200, toolbar 26, its client 26 | 7 from 170 8 from 184 9 from 207
+popup vertical-style 5 TB_DELETEBUTTON: client 200, toolbar 26, its client 26 | 7 from 170 8 from 184 9 from 207
+popup vertical-style 6 TB_SETBUTTONSIZE: client 200, toolbar 26, its client 26 | 7 from 170 8 from 184 9 from 207
+popup vertical-style 7 20 narrower: client 200, toolbar 64, its client 64 | 7 from 170 8 from 184 9 from 207
+popup vertical-style 8 one more button: client 200, toolbar 64, its client 64 | 7 from 170 8 from 184 9 from 207
+popup vertical-style 9 TB_AUTOSIZE: client 200, toolbar 64, its client 64 | 7 from 170 8 from 184 9 from 207
+overlapped vertical-style 0 created, 12 buttons: client 184, toolbar 48, its client 48 | 7 from 170 8 from 184 9 from 207
+overlapped vertical-style 1 TB_AUTOSIZE: client 184, toolbar 48, its client 48 | 7 from 170 8 from 184 9 from 207
+overlapped vertical-style 2 one more button: client 184, toolbar 48, its client 48 | 7 from 170 8 from 184 9 from 207
+overlapped vertical-style 3 WM_SIZE: client 184, toolbar 48, its client 48 | 7 from 170 8 from 184 9 from 207
+overlapped vertical-style 4 TB_SETSTYLE off, on: client 184, toolbar 26, its client 26 | 7 from 170 8 from 184 9 from 207
+overlapped vertical-style 5 TB_DELETEBUTTON: client 184, toolbar 26, its client 26 | 7 from 170 8 from 184 9 from 207
+overlapped vertical-style 6 TB_SETBUTTONSIZE: client 184, toolbar 26, its client 26 | 7 from 170 8 from 184 9 from 207
+overlapped vertical-style 7 20 narrower: client 184, toolbar 64, its client 64 | 7 from 170 8 from 184 9 from 207
+overlapped vertical-style 8 one more button: client 184, toolbar 64, its client 64 | 7 from 170 8 from 184 9 from 207
+overlapped vertical-style 9 TB_AUTOSIZE: client 184, toolbar 64, its client 64 | 7 from 170 8 from 184 9 from 207
+clientedge vertical-style 0 created, 12 buttons: client 196, toolbar 48, its client 48 | 7 from 170 8 from 184 9 from 207
+clientedge vertical-style 1 TB_AUTOSIZE: client 196, toolbar 48, its client 48 | 7 from 170 8 from 184 9 from 207
+clientedge vertical-style 2 one more button: client 196, toolbar 48, its client 48 | 7 from 170 8 from 184 9 from 207
+clientedge vertical-style 3 WM_SIZE: client 196, toolbar 48, its client 48 | 7 from 170 8 from 184 9 from 207
+clientedge vertical-style 4 TB_SETSTYLE off, on: client 196, toolbar 26, its client 26 | 7 from 170 8 from 184 9 from 207
+clientedge vertical-style 5 TB_DELETEBUTTON: client 196, toolbar 26, its client 26 | 7 from 170 8 from 184 9 from 207
+clientedge vertical-style 6 TB_SETBUTTONSIZE: client 196, toolbar 26, its client 26 | 7 from 170 8 from 184 9 from 207
+clientedge vertical-style 7 20 narrower: client 196, toolbar 64, its client 64 | 7 from 170 8 from 184 9 from 207
+clientedge vertical-style 8 one more button: client 196, toolbar 64, its client 64 | 7 from 170 8 from 184 9 from 207
+clientedge vertical-style 9 TB_AUTOSIZE: client 196, toolbar 64, its client 64 | 7 from 170 8 from 184 9 from 207
+scrollbar vertical-style 0 created, 12 buttons: client 183, toolbar 48, its client 48 | 7 from 170 8 from 184 9 from 207
+scrollbar vertical-style 1 TB_AUTOSIZE: client 183, toolbar 48, its client 48 | 7 from 170 8 from 184 9 from 207
+scrollbar vertical-style 2 one more button: client 183, toolbar 48, its client 48 | 7 from 170 8 from 184 9 from 207
+scrollbar vertical-style 3 WM_SIZE: client 183, toolbar 48, its client 48 | 7 from 170 8 from 184 9 from 207
+scrollbar vertical-style 4 TB_SETSTYLE off, on: client 183, toolbar 26, its client 26 | 7 from 170 8 from 184 9 from 207
+scrollbar vertical-style 5 TB_DELETEBUTTON: client 183, toolbar 26, its client 26 | 7 from 170 8 from 184 9 from 207
+scrollbar vertical-style 6 TB_SETBUTTONSIZE: client 183, toolbar 26, its client 26 | 7 from 170 8 from 184 9 from 207
+scrollbar vertical-style 7 20 narrower: client 183, toolbar 64, its client 64 | 7 from 170 8 from 184 9 from 207
+scrollbar vertical-style 8 one more button: client 183, toolbar 64, its client 64 | 7 from 170 8 from 184 9 from 207
+scrollbar vertical-style 9 TB_AUTOSIZE: client 183, toolbar 64, its client 64 | 7 from 170 8 from 184 9 from 207
+margins-30-10 vertical-style 0 created, 12 buttons: client 160, toolbar 48, its client 48 | 7 from 170 8 from 184 9 from 207
+margins-30-10 vertical-style 1 TB_AUTOSIZE: client 160, toolbar 48, its client 48 | 7 from 170 8 from 184 9 from 207
+margins-30-10 vertical-style 2 one more button: client 160, toolbar 48, its client 48 | 7 from 170 8 from 184 9 from 207
+margins-30-10 vertical-style 3 WM_SIZE: client 160, toolbar 48, its client 48 | 7 from 170 8 from 184 9 from 207
+margins-30-10 vertical-style 4 TB_SETSTYLE off, on: client 160, toolbar 26, its client 26 | 7 from 170 8 from 184 9 from 207
+margins-30-10 vertical-style 5 TB_DELETEBUTTON: client 160, toolbar 26, its client 26 | 7 from 170 8 from 184 9 from 207
+margins-30-10 vertical-style 6 TB_SETBUTTONSIZE: client 160, toolbar 26, its client 26 | 7 from 170 8 from 184 9 from 207
+margins-30-10 vertical-style 7 20 narrower: client 160, toolbar 64, its client 64 | 7 from 170 8 from 184 9 from 207
+margins-30-10 vertical-style 8 one more button: client 160, toolbar 64, its client 64 | 7 from 170 8 from 184 9 from 207
+margins-30-10 vertical-style 9 TB_AUTOSIZE: client 160, toolbar 64, its client 64 | 7 from 170 8 from 184 9 from 207
+child-border vertical-style 0 created, 12 buttons: client 198, toolbar 48, its client 48 | 7 from 170 8 from 184 9 from 207
+child-border vertical-style 1 TB_AUTOSIZE: client 198, toolbar 48, its client 48 | 7 from 170 8 from 184 9 from 207
+child-border vertical-style 2 one more button: client 198, toolbar 48, its client 48 | 7 from 170 8 from 184 9 from 207
+child-border vertical-style 3 WM_SIZE: client 198, toolbar 48, its client 48 | 7 from 170 8 from 184 9 from 207
+child-border vertical-style 4 TB_SETSTYLE off, on: client 198, toolbar 26, its client 26 | 7 from 170 8 from 184 9 from 207
+child-border vertical-style 5 TB_DELETEBUTTON: client 198, toolbar 26, its client 26 | 7 from 170 8 from 184 9 from 207
+child-border vertical-style 6 TB_SETBUTTONSIZE: client 198, toolbar 26, its client 26 | 7 from 170 8 from 184 9 from 207
+child-border vertical-style 7 20 narrower: client 198, toolbar 64, its client 64 | 7 from 170 8 from 184 9 from 207
+child-border vertical-style 8 one more button: client 198, toolbar 64, its client 64 | 7 from 170 8 from 184 9 from 207
+child-border vertical-style 9 TB_AUTOSIZE: client 198, toolbar 64, its client 64 | 7 from 170 8 from 184 9 from 207
+DONE
+exit 0
+END

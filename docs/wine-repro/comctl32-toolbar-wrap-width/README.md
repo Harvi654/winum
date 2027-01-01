@@ -10,7 +10,7 @@ A toolbar with TBSTYLE_WRAPABLE begins a new row when a button doesn't fit. Wine
 
 ## What fits
 
-16 is also the width of the frame: 680 - 664. If the width of **the window of the parent** counts, all 112 lines with another width of the first measurement come out right, on both Windows. **[?]** That is a conclusion from one kind of parent and one way to add the buttons. Nothing is corrected before it is measured when Windows takes that width and when the one of the toolbar.
+16 is also the width of the frame: 680 - 664. If the width of **the window of the parent** counts, all 112 lines with another width of the first measurement come out right, on both Windows. That was a conclusion from one kind of parent and one way to add the buttons, so it was measured further.
 
 ## wrap-parent.c
 
@@ -20,7 +20,18 @@ Parents without a frame, with one, with a client edge, with a scroll bar, with 3
 
 In Wine 8 buttons of 23, that is 184, need a window of 200, because its client area counts. If the window counts, the line says `8 from 184`.
 
-Windows: [to be run](../windows-measure-toolbar-parent-2027-01-01/README.md).
+## The result
+
+[Windows 10 and 11](../windows-measure-toolbar-parent-2027-01-01/README.md#results), 2027-01-01, common controls 5 and 6, x86_64 and i686: eight outputs with 420 lines each, **all the same.** For a window of 200:
+
+| The toolbar | Client area of the parent | Wraps as if it were |
+| --- | --- | --- |
+| sizes itself, with or without a border of its own, style set before or after | 200, 184, 196, 183, 160, 198 | **200, always,** after each of the ten steps |
+| CCS_NORESIZE, with or without CCS_NOPARENTALIGN | the same | as wide as its own client area, also after it was made narrower |
+| CCS_NOPARENTALIGN | the same | as wide as its own client area. Its width stays what the program gave it, Wine changes it |
+| CCS_VERT | the same | 200. Its own width is 48, then 26, then 64, in Wine that of the client area |
+
+Corrected for the horizontal ones by [comctl32-toolbar-wrap-width](../../../patches/candidates/comctl32-toolbar-wrap-width/README.md).
 
 ## Other differences that wrap-width.c showed
 

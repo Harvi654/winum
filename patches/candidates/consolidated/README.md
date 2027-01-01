@@ -8,7 +8,7 @@ One series for AutoCAD and Inventor, for the review of the whole. Nothing of it 
 
 writes a winum tree with this series, for the workflow and for Nix. Until step24 the list was a chain of conditions in a workflow, that stays as it is, so the older builds can be made again.
 
-[LIST.tsv](LIST.tsv) has each of the 165 patches with its origin, the author line, the area, the earlier patches it is built on, and its SHA-256, to freeze them for the review of the whole. It is written by [series-list.py](../../../docs/compatibility/series-list.py), and is of step28 with the newer test of win32u-foreign-cursor-names-v6.
+[LIST.tsv](LIST.tsv) has each of the 166 patches with its origin, the author line, the area, the earlier patches it is built on, and its SHA-256, to freeze them for the review of the whole. It is written by [series-list.py](../../../docs/compatibility/series-list.py), and is of step28 with the newer test of win32u-foreign-cursor-names-v6.
 
 ## What has changed since step24
 
@@ -33,5 +33,6 @@ Then, one commit for each, after the [review of step24](../../../docs/compatibil
 | [win32u-one-state-update](../win32u-one-state-update/README.md), new, **not in step25, now [v2](../win32u-one-state-update-v2/README.md)** | a thread isn't stopped by our own messages. v2: a refused message doesn't lose the change of another thread (R157) |
 | [winewayland-warp-no-pointer](../winewayland-warp-no-pointer/README.md), new, **since step28** | a program that moves the mouse doesn't end if there is none. A fault of Wine, found by L2 |
 | [win32u-scaled-surface-target](../win32u-scaled-surface-target/README.md), new, **since step29** | a program doesn't end when the mode of the screen changes while it draws. A fault of Wine, found by L2 |
+| [comctl32-toolbar-wrap-width](../comctl32-toolbar-wrap-width/README.md), new, **since step30** | a toolbar begins a new row where Windows does. A fault of Wine, seen since windows have the frame of Windows |
 
 The older versions stay in their directories, because step1 to step24 are made from them. They go to docs/archive/ when the series is in patches/series.

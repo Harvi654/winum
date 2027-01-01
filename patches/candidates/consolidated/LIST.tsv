@@ -164,3 +164,4 @@ nr	patch	origin	author line	area	after	files	sha256
 163	win32u-one-state-update-v2.patch	candidates/win32u-one-state-update-v2	Harvi654	win32u	-	4	2bf37b4ea4d1a7ebd076a3b8fa536c113105f7b28be9118aa707f6dc0df62fe9
 164	winewayland-warp-no-pointer.patch	candidates/winewayland-warp-no-pointer	Harvi654	winewayland	98	1	3d9be905b31984ff3761c02a800a570420e481a148e8836382301b6b664d5084
 165	win32u-scaled-surface-target.patch	candidates/win32u-scaled-surface-target	Harvi654	win32u	-	1	4c951b82229e97d6e00708ea350ee6512037fd3048d1ec1bcc595fd145983d9d
+166	comctl32-toolbar-wrap-width.patch	candidates/comctl32-toolbar-wrap-width	Harvi654	comctl32	3	2	0c52600e6193aef90aeac6a51041a0d0925a5a573f23268f3670c74abc67bb15

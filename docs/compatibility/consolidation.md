@@ -59,6 +59,7 @@ A21 and A22, pr14-core-7 for Inventor. **One combined build on 11.23 that keeps 
 | step27 | as step3 | as -7 | step26 with winewayland-lost-release-v6, win32u-layered-copy-memory-v2 and win32u-one-state-update-v2, 163 patches | [the review of step26](review-step26.md), R150 to R153, R156, R157. Not tested in a program yet |
 | step28 | as step3 | as -7 | step27 with winewayland-warp-no-pointer, 164 patches | a fault of Wine that [the paired tests](review-step26.md#l2-the-tests-of-wine) found. **All right in Inventor and in AutoCAD,** 2027-01-01, [details](review-step26.md#l4-of-step28) |
 | step29 | as step3 | as -7 | step28 with win32u-scaled-surface-target, 165 patches | another fault of Wine that [the paired tests](review-step26.md#l2-the-tests-of-wine) found. Not tested in a program yet |
+| step30 | as step3 | as -7 | step29 with comctl32-toolbar-wrap-width, 166 patches | the last new failure of [the paired tests](review-step26.md#l2-the-tests-of-wine) that was a fault. Not tested in a program yet |
 
 **None of them is the combined build.** pr14-core-7 has 3 of the 22 AutoCAD patches, and the released
 winewayland-client-subsurface-zorder v3 is taken out of it, because B02 and B03 change the same functions. AutoCAD is expected
