@@ -8,7 +8,7 @@
 
 ## Results, 2026-12-31
 
-x86_64, [winewayland-lost-release](../../../patches/candidates/winewayland-lost-release-v4/README.md) version 1 (step21) and 3 (step23). Version 4 (step24) has the results of version 3 in KWin, Weston and labwc 0.7.1. sway 1.12 and labwc 0.20.3 with versions 3 and 4 have the results of version 1, runs 53022546118 and 53033732733. "Early" is a button that is let go for the programs while the finger is still down:
+x86_64, [winewayland-lost-release](../../../patches/candidates/winewayland-lost-release-v4/README.md) version 1 (step21) and 3 (step23). Version 4 (step24) has the results of version 3 in KWin, Weston and labwc 0.7.1. sway 1.12 and labwc 0.20.3 with versions 3 and 4 have the results of version 1, runs 53022546118 and 53033732733. **step26 has the same verdict in each of the 13 cases, in both,** run 53064461561. The job of labwc is red as before, since case 7 isn't valid there. "Early" is a button that is let go for the programs while the finger is still down:
 
 | | step19, KWin | v1 and v3, KWin and Weston | v3, labwc 0.7.1 | v1, sway 1.12 | v1, labwc 0.20.3 |
 | --- | --- | --- | --- | --- | --- |

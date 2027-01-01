@@ -29,3 +29,18 @@ This is the fault that the maintainer saw in Inventor, without Inventor.
 So one compositor isn't enough for drags: KWin 5.27.11 hides this fault.
 
 **2026-12-31, the other way round.** KWin 5.27.11, x86_64: step19 has all eight right. step20 and step21 have modes 6 and 7 **wrong**, the border stays at 300. winewayland-lost-release released the button when the pointer went from the layered window to the one below. Weston sends no leave there. Right again with version 3 and [version 4](../../../patches/candidates/winewayland-lost-release-v4/README.md), step24: 8 of 8 in KWin (x86_64 and i686) and Weston. labwc 0.20.3 has all eight right with step21 already, it sends no leave either. In sway 1.12 there is no result, the clicks went beside the border.
+
+## sway doesn't maximize, 2027-01-01
+
+In sway all eight are wrong with our builds, seen in the runs with step23, step24 and step26 (sway 1.12), and until now only noted as "clicked beside the border". sway 1.9 here, x86_64, the code of step26. Borders that are right:
+
+| | the mouse where the program says | moved by the width of the frame, SPLITTER_SHIFT |
+| --- | --- | --- |
+| Wine 11.23, tiled | 3 of 8 | 5 of 8, by 4: all but 3, 6, 7 |
+| step26's code, tiled | **0 of 8** | 5 of 8, by 8: all but 4, 6, 7. The same in three runs |
+| step26's code, KWin 5.27.11 | 8 of 8 | - |
+
+- **Seen:** the program asks for a maximized window, and sway sends a configure without that state, and with the size of the screen. Wine makes the window larger than the screen by its frame, as on Windows, and the frame isn't cut off. The contents lie lower and more to the right than the program believes, by 4 in vanilla and by 8 with us, since our frame has the width that Windows has. At the right and the bottom as much is missing twice. The mouse hits what is seen, so a user isn't wrong by it, but sees the frame and misses the edge.
+- **Seen:** Wine confines the mouse to the screen there, in vanilla too. In KWin it doesn't. In the drags that fail sway sends relative motions, and no position. With mode 4 that is so as soon as a subsurface lies below the mouse.
+- **[?]** That sway doesn't move a confined pointer over a subsurface of the window. That Wine takes the window for a fullscreen one, as it isn't told that it is maximized. Why mode 4 is right in vanilla: it has no confinement at that moment, the reason wasn't looked for.
+- **Open, nothing is changed for it.** In the container sway shows the window floating, and the mouse was 197 points beside. Hyprland wasn't measured.

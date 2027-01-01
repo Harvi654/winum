@@ -45,6 +45,8 @@ Answers to the independent review (Codex) of step24, 2026-12-31. Its decision: *
 
 **step26** is step25 and one patch: [win32u-one-state-update](../../patches/candidates/win32u-one-state-update/README.md), for the flood of WM_WINE_UPDATEWINDOWSTATE. A thread that changes an owner without a pause doesn't stop the thread of the window anymore, and the last owner was right in 108 of 108 rounds. It is a build of its own, so that a fault can be told apart. The programs are tested with step26, step25 is for comparison.
 
+The build is run 53058590090, revision 6effe815, 163 patches, both architectures (L0). In sway 1.12 and labwc 0.20.3 the tests for the release have the results of step24, run 53064461561. **Found with it, and older than step24:** [sway doesn't maximize a window](../wine-repro/winewayland-splitter/README.md), so its frame is seen and the mouse can stay caught. Vanilla Wine has both, we have twice the frame. Open.
+
 ## Order
 
 1. L1 on Windows: done, 2027-01-01.
