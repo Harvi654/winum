@@ -33,9 +33,9 @@ None of R150 to R153, R156 and R157 was seen in a program.
 
 **step28** is step27 with [winewayland-warp-no-pointer](../../patches/candidates/winewayland-warp-no-pointer/README.md), 164 patches, run 53080480427, both architectures (L0). Right in Inventor and AutoCAD, see below. step26 stays for comparison.
 
-**step29** is step28 with [win32u-scaled-surface-target](../../patches/candidates/win32u-scaled-surface-target/README.md) and the stricter test of [win32u-foreign-cursor-names-v6](../../patches/candidates/win32u-foreign-cursor-names-v6/README.md), 165 patches, run 53154279194, both architectures (L0). Not tested in a program yet.
+**step29** is step28 with [win32u-scaled-surface-target](../../patches/candidates/win32u-scaled-surface-target/README.md) and the stricter test of [win32u-foreign-cursor-names-v6](../../patches/candidates/win32u-foreign-cursor-names-v6/README.md), 165 patches, run 53154279194, both architectures (L0). Not tested in a program, step30 has all of it.
 
-**step30** is step29 with [comctl32-toolbar-wrap-width](../../patches/candidates/comctl32-toolbar-wrap-width/README.md), 166 patches, run 53160074321, both architectures (L0). Not tested in a program yet.
+**step30** is step29 with [comctl32-toolbar-wrap-width](../../patches/candidates/comctl32-toolbar-wrap-width/README.md), 166 patches, run 53160074321, both architectures (L0). **Right in Inventor and AutoCAD,** see [below](#l4-of-step30). It takes the place of step28 for the tests, step26 stays the reference.
 
 ## L2, the tests of Wine
 
@@ -118,12 +118,28 @@ The maintainer, 2027-01-01, KDE, kwin 6.8.4, Radeon RX 9060 XT, radv, Mesa 26.3.
 - **Save, close, start again and open the same file: confirmed in words** for Inventor and AutoCAD, 2027-01-01. Whether AutoCAD offered its Drawing Recovery after the exit code 96 he didn't say apart.
 - He has the impression that Inventor needs less memory: about 6.5 of 32 GB for the whole system with one part. **[?]** It wasn't measured before, so there is nothing to compare it with, and no patch is known to do it.
 
+## L4 of step30
+
+The maintainer, 2027-01-01, the same computer and versions as for step28:
+
+| | Time | What he said |
+| --- | --- | --- |
+| Inventor 2027, DirectX 12 | 295 s | all right, exit 0 |
+| Inventor 2027, DirectX 11, the same prefix started again | 145 s | all right, exit 0 |
+| AutoCAD 2027 | 136 s | all right, exit code 96 |
+| AutoCAD 2027, started again | 38 s | all right, exit code 96 |
+
+- No warning of the remote path, no unhandled exception.
+- **AutoCAD never offered its Drawing Recovery** since the crashes at saving are corrected, in any build. The exit code 96 was there from the first tests on, before this series.
+- One line is new in the output, once: `err:module:alloc_tls_slot`. It is in Wine's loader, which the series doesn't change. By the source, Wine couldn't ask a thread for its data while a module was loaded, and went on. **[?]** That the thread was just ending.
+- **What the exit code is, isn't known:** [96 is every code that ends with 60 in hex](../wine-repro/program-exit-code/README.md). `L4_TRACE=exit` records the whole one.
+
 ## Before an approval
 
 1. sway: choose a way, see above.
 2. ~~The package for Windows~~, done: R154 and [the toolbar](../wine-repro/windows-l1-toolbar-2027-01-01/README.md#results).
 3. NVIDIA, Hyprland, 1.25 and 1.5.
-4. Exit code 96 of AutoCAD: saving and opening again are right. Does it offer a recovery, and do its helpers end? Save, reopen and restart are confirmed for step28.
+4. Exit code 96 of AutoCAD: saving, opening again and starting again are right, and no recovery is offered. Open: [the whole code](../wine-repro/program-exit-code/README.md), and whether its helpers end by themselves. The project's launcher ends what is left when AutoCAD is closed, so nothing stays behind there, but that doesn't answer it.
 5. L5, a week of use.
 6. The review of the whole series, by area.
 

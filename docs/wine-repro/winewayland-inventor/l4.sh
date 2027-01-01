@@ -70,7 +70,8 @@
 # L4_TRACE=home also records what home-report.py needs, L4_TRACE=windows what
 # window-report.py and place-report.py need, L4_TRACE=layers what layer-report.py needs, L4_TRACE=frame what the program asks for its frame,
 # and prints it. L4_TRACE=cursor records when the pointer isn't seen, and prints it. Not for timing. L4_TRACE=time records what
-# timeline-report.py needs, with little effect on the speed; it needs gcc. L4_EGL=N keeps the setting that the
+# timeline-report.py needs, with little effect on the speed; it needs gcc. L4_TRACE=exit records how the program ended, with the
+# whole exit code, and prints it. L4_EGL=N keeps the setting that the
 # project makes for X11, to see the empty Home page again.
 set -euo pipefail
 umask 077
@@ -185,6 +186,8 @@ esac
 frame_calls='dwmapi;uxtheme.IsCompositionActive;uxtheme.IsThemeActive;uxtheme.IsAppThemed;shell32.SHAppBarMessage;user32.GetSystemMetrics;user32.GetSystemMetricsForDpi'
 frame_calls+=';user32.SystemParametersInfoA;user32.SystemParametersInfoW;user32.SystemParametersInfoForDpi;user32.AdjustWindowRect;user32.AdjustWindowRectEx;user32.AdjustWindowRectExForDpi'
 frame_calls+=';user32.IsZoomed;user32.GetWindowPlacement;user32.MonitorFromWindow;user32.MonitorFromRect;user32.GetMonitorInfoW;user32.SetWindowRgn;user32.DefWindowProcW;user32.DefFrameProcW;kernel32.GetVersionExW;kernelbase.GetVersionExW;kernel32.VerifyVersionInfoW'
+# What L4_TRACE=exit writes
+exit_calls='kernel32.ExitProcess;kernel32.TerminateProcess;kernelbase.TerminateProcess;ntdll.RtlExitUserProcess;ntdll.NtTerminateProcess'
 work_rect=${FRAME_WORK_RECT:-}
 if [[ -n $work_rect && ! $work_rect =~ ^[0-9]{1,5}(,[0-9]{1,5}){3}$ ]]; then die "FRAME_WORK_RECT has to be left,top,right,bottom."; fi
 if [[ $build == acad* && -z $work_rect ]]; then die "this build needs FRAME_WORK_RECT, for example 0,0,1920,1040."; fi
@@ -344,6 +347,9 @@ if [[ $trace == home ]]; then arguments+=' --enable-logging --log-file=C:\l4-web
     if [[ $trace == frame ]]; then
         wine reg add 'HKCU\Software\Wine\Debug' /v RelayInclude /t REG_SZ /f /d "$frame_calls"
     fi
+    if [[ $trace == exit ]]; then
+        wine reg add 'HKCU\Software\Wine\Debug' /v RelayInclude /t REG_SZ /f /d "$exit_calls"
+    fi
     wineserver -k || true
     wineserver -w
 ) >/dev/null
@@ -364,6 +370,7 @@ fi
 export WINEDEBUG='err+all,fixme-all,+pid,trace+loaddll,trace+d3dkmt,warn+d3dkmt'
 if [[ $trace == home ]]; then WINEDEBUG+=',+timestamp,trace+wgl,warn+wgl,trace+process,warn+waylanddrv,warn+d3d'; fi
 if [[ $trace == frame ]]; then WINEDEBUG+=",fixme+appbar,$program:+relay"; fi
+if [[ $trace == exit ]]; then WINEDEBUG+=",+timestamp,$program:+relay"; fi
 if [[ $trace == windows ]]; then WINEDEBUG+=',+timestamp,trace+waylanddrv,trace+cursor'; fi
 if [[ $trace == cursor ]]; then WINEDEBUG+=',+timestamp,trace+cursor,warn+cursor,trace+hook'; export WAYLAND_DEBUG=1; fi
 if [[ $trace == layers ]]; then WINEDEBUG+=",+timestamp,$program:trace+win"; fi
@@ -412,5 +419,6 @@ count() { grep -acE "$1" "$log" || true; }
     grep -aoE ':err:[^: ]+:[^ ]+' "$log" | sort | uniq -c | sort -rn | sed -n 1,8p || true
 } | tee "$logs/summary.txt"
 if [[ $trace == frame ]]; then python3 "$here/../winewayland-window-edges/frame-report.py" "$log" | tee "$logs/frame-report.txt" | cut -c1-1500; fi
+if [[ $trace == exit ]]; then python3 "$here/exit-report.py" "$log" "$program" | tee "$logs/exit-report.txt" | sed -n 1,30p || true; fi
 if [[ $trace == cursor ]]; then python3 "$here/../winewayland-cursor-lost/cursor-report.py" "$log" | tee "$logs/cursor-report.txt" || true; python3 "$here/../winewayland-cursor-lost/hold-report.py" "$log" | tee "$logs/hold-report.txt" || true; fi
 echo "logs=$logs"
