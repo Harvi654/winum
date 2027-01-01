@@ -36,6 +36,9 @@ on:
       - 'patches/candidates/win32u-foreign-cursor-names-v3/win32u-foreign-cursor-names-v3.patch'
       - 'docs/wine-repro/windows-l1-cursor-names3-2026-12-31/build-l1.sh'
       - 'patches/candidates/win32u-foreign-cursor-names-v4/win32u-foreign-cursor-names-v4.patch'
+      - 'docs/wine-repro/windows-l1-cursor-names4-2027-01-01/build-l1.sh'
+      - 'docs/wine-repro/windows-l1-cursor-names4-2027-01-01/name-length.c'
+      - 'patches/candidates/win32u-foreign-cursor-names-v5/win32u-foreign-cursor-names-v5.patch'
 permissions:
   contents: read
 jobs:
@@ -218,4 +221,13 @@ jobs:
         with:
           name: l1-cursor-names3
           path: dist-l1-names3/
+          if-no-files-found: error
+      - name: Build the test of win32u-foreign-cursor-names-v5
+        run: |
+          bash docs/wine-repro/windows-l1-cursor-names4-2027-01-01/build-l1.sh dist-l1-names4
+          cat dist-l1-names4/SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: l1-cursor-names4
+          path: dist-l1-names4/
           if-no-files-found: error
