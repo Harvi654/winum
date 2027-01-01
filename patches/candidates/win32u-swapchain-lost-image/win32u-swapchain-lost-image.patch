@@ -1,0 +1,45 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] win32u: Don't wait for a shared image that couldn't be returned.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted upstream.
+
+A process that draws into the window of another one shares three images with it. If the process of the window couldn't lock the swapchain to give
+one back, that image was lost, and nobody was told. After the third one the process that draws waited for an image for ever: it only looks again
+when the fence is signaled, or when the other process ends, and that one goes on.
+
+Now the fence is signaled also then. Setting it needs no memory in the server, waiting for the mutex does. An image that is returned raises the
+value of the fence, so a waiter that was woken and finds the same value knows that one is lost. It reports that the content is lost, and the
+caller makes a new swapchain, as it does when an image can't be queued. As long as another image is free nothing is different.
+
+--- a/dlls/win32u/d3dkmt.c
++++ b/dlls/win32u/d3dkmt.c
+@@ -2290,6 +2290,7 @@
+     struct d3dkmt_swapchain *swapchain;
+     NTSTATUS status;
+     HWND toplevel;
++    UINT64 waited = 0;
+     SIZE size;
+ 
+     TRACE( "local %#x index %p\n", local, index );
+@@ -2325,7 +2326,9 @@
+         release.FenceValue = acquire.FenceValue;
+         if (state.free_mask == -1) status = STATUS_GRAPHICS_ALLOCATION_CONTENT_LOST;
+         else if (BitScanForward( index, state.free_mask )) state.free_mask &= ~(1 << *index);
+-        else value = acquire.FenceValue + 1;
++        /* each returned image changes the value. If it is signaled and still the same, one was lost in the other process */
++        else if (waited == acquire.FenceValue + 1) status = STATUS_GRAPHICS_ALLOCATION_CONTENT_LOST;
++        else value = waited = acquire.FenceValue + 1;
+         NtGdiDdDDIReleaseKeyedMutex2( &release );
+         if (!value) break;
+ 
+@@ -2383,6 +2386,10 @@
+     if (status)
+     {
+         WARN( "Failed to lock swapchain %#x, status %#x\n", local, status );
++        /* This image can't be returned. Without the mutex we don't know the last fence value, use one that wakes any waiter,
++         * so that the other process doesn't wait for this image. Needs no memory in the server, locking the mutex does. */
++        value = ~(UINT64)0;
++        NtGdiDdDDISignalSynchronizationObjectFromCpu( &signal );
+         return status;
+     }
+     value = release.FenceValue = acquire.FenceValue + 1;

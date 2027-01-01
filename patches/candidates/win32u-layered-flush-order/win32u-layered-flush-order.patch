@@ -1,0 +1,57 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] win32u: Flush a new surface of a layered window after the driver knows its size.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted upstream.
+
+If the surface of a layered window is replaced, its picture is copied to the new one, because the program doesn't draw it again. The copy was
+flushed while the region of the surface was set, before the driver was told about the change. winewayland gives the picture to the compositor
+with the size of the window that it knows, and that was the one before the change: the window was cut off, until the program drew again or the
+size changed once more.
+
+Hold that flush back until pWindowPosChanged() is done. It is the same one flush, in another place. NtUserUpdateLayeredWindow() does this
+already for the picture that it draws.
+
+--- a/dlls/win32u/window.c
++++ b/dlls/win32u/window.c
+@@ -2457,9 +2457,9 @@
+     HWND owner_hint, surface_win = 0, toplevel;
+     struct ratio scale;
+     UINT dpi = get_thread_dpi();
+-    BOOL ret, is_layered, is_child, need_icons = FALSE;
++    BOOL ret, is_layered, is_child, hold_flush, need_icons = FALSE;
+     struct window_rects old_rects;
+-    RECT extra_rects[3];
++    RECT extra_rects[3], bounds;
+     struct window_surface *old_surface, *driver_surface;
+     HICON icon, icon_small;
+     ICONINFO ii, ii_small;
+@@ -2478,6 +2478,15 @@
+     old_surface = win->surface;
+     if (old_surface != new_surface) swp_flags |= SWP_FRAMECHANGED;  /* force refreshing non-client area */
+ 
++    /* The picture of a layered window isn't drawn again. Hold its flush back until the driver knows the new size. */
++    if ((hold_flush = is_layered && old_surface != new_surface))
++    {
++        window_surface_lock( new_surface );
++        bounds = new_surface->bounds;
++        reset_bounds( &new_surface->bounds );
++        window_surface_unlock( new_surface );
++    }
++
+     if (new_surface == &dummy_surface) swp_flags |= SWP_NOREDRAW;
+     else if (old_surface == &dummy_surface)
+     {
+@@ -2638,6 +2647,13 @@
+         driver_surface = get_driver_window_surface( new_surface, scale );
+         user_driver->pWindowPosChanged( hwnd, insert_after, owner_hint, swp_flags, &monitor_rects, driver_surface );
+         if (driver_surface) window_surface_release( driver_surface );
++        if (hold_flush)
++        {
++            window_surface_lock( new_surface );
++            add_bounds_rect( &new_surface->bounds, &bounds );
++            window_surface_unlock( new_surface );
++            window_surface_flush( new_surface );
++        }
+         invalidate_opengl_swapchains( toplevel, hwnd );
+         update_client_surfaces( toplevel );
+     }

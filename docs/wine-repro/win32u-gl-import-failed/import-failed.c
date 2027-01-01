@@ -1,6 +1,7 @@
 /* A process draws into the window of another one, and the shared image can't be imported. What stays on the screen?
- *   import-failed.exe FILE      started by present-failed.py
+ *   import-failed.exe FILE [twice]      started by present-failed.py
  * FILE gets the word "producer", "host" or "none". A test build that looks there lets the import of that side fail.
+ * With "twice" the image can't be given back either, FILE gets "producer-twice" and ../wayland-k1/fault.c is needed.
  * AI-assisted (Claude), original code; LGPL-2.1-or-later. */
 #include <windows.h>
 #include <GL/gl.h>
@@ -11,6 +12,7 @@
 static const char *file_name;
 static HDC dc;
 static int number;
+static DWORD longest;
 
 static void fail( const char *what )
 {
@@ -35,6 +37,7 @@ static void frames( int count, BOOL blue )
         glClearColor( 0, blue ? 0 : 200 / 255., blue ? 220 / 255. : 0, 1 );
         glClear( GL_COLOR_BUFFER_BIT );
         if (!SwapBuffers( dc )) fail( "SwapBuffers" );
+        if (GetTickCount() - start > longest) longest = GetTickCount() - start;
         if (GetTickCount() - start > 2000) printf( "a frame took %lu ms\n", GetTickCount() - start );
         Sleep( 50 );
     }
@@ -49,20 +52,20 @@ static void look( const char *color, const char *what )
     if (!fgets( line, sizeof(line), stdin )) ExitProcess( 2 );
 }
 
-static int produce( HWND window )
+static int produce( HWND window, BOOL twice )
 {
     PIXELFORMATDESCRIPTOR pfd = { sizeof(pfd), 1, PFD_DRAW_TO_WINDOW | PFD_SUPPORT_OPENGL | PFD_DOUBLEBUFFER, PFD_TYPE_RGBA, 24 };
-    static const char *sides[] = {"producer", "host"};
+    const char *sides[] = {twice ? "producer-twice" : "producer", "host"};
     char text[80];
     HGLRC ctx;
-    int i;
+    int i, j;
 
     dc = GetDC( window );
     if (!dc || !SetPixelFormat( dc, ChoosePixelFormat( dc, &pfd ), &pfd )) fail( "SetPixelFormat" );
     if (!(ctx = wglCreateContext( dc )) || !wglMakeCurrent( dc, ctx )) fail( "wglMakeCurrent" );
 
-    printf( "CASES 8\n" );
-    for (i = 0; i < 2; i++)
+    printf( "CASES %d\n", twice ? 5 : 8 );
+    for (i = 0; i < 2 - twice; i++)
     {
         who_fails( "none" );
         frames( 3, FALSE );
@@ -72,14 +75,29 @@ static int produce( HWND window )
         frames( 1, TRUE );
         sprintf( text, "%s: one fails, the last right one stays", sides[i] );
         look( "green", text );
-        frames( 7, TRUE );  /* more than there are images */
-        sprintf( text, "%s: seven more fail", sides[i] );
-        look( "green", text );
+        for (j = 1; twice && j < 8; j++)
+        {
+            /* there are three images. If all are lost there is a new swapchain, and that has no picture yet: not judged */
+            frames( 1, TRUE );
+            sprintf( text, "%s: %d have failed", sides[i], j + 1 );
+            if (j < 3) { look( "green", text ); continue; }
+            printf( "LOOK 0 green %s\n", text );
+            fflush( stdout );
+            Sleep( 300 );
+            fgets( text, sizeof(text), stdin );
+        }
+        if (!twice)
+        {
+            frames( 7, TRUE );  /* more than there are images */
+            sprintf( text, "%s: seven more fail", sides[i] );
+            look( "green", text );
+        }
         who_fails( "none" );
         frames( 1, TRUE );
         sprintf( text, "%s: the next one is right", sides[i] );
         look( "blue", text );
     }
+    printf( "the longest SwapBuffers took %lu ms\n", longest );
     printf( "DONE\n" );
     fflush( stdout );
     return 0;
@@ -110,17 +128,17 @@ int main( int argc, char **argv )
     DWORD code = 2;
     MSG msg;
 
-    if (argc == 4 && !strcmp( argv[1], "produce" ))
+    if (argc >= 4 && !strcmp( argv[1], "produce" ))
     {
         file_name = argv[3];
-        return produce( (HWND)(UINT_PTR)strtoul( argv[2], NULL, 16 ) );
+        return produce( (HWND)(UINT_PTR)strtoul( argv[2], NULL, 16 ), argc == 5 );
     }
-    if (argc != 2) fail( "the argument" );
+    if (argc != 2 && (argc != 3 || strcmp( argv[2], "twice" ))) fail( "the argument" );
     RegisterClassA( &cls );
     window = CreateWindowA( "import-failed", "import-failed", WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN | WS_VISIBLE, 60, 40, 700, 520, 0, 0, 0, 0 );
     child = CreateWindowA( "import-failed", "", WS_CHILD | WS_VISIBLE, 40, 40, 300, 250, window, 0, 0, 0 );
     GetModuleFileNameA( NULL, self, sizeof(self) );
-    snprintf( cmd, sizeof(cmd), "\"%s\" produce %lx %s", self, (unsigned long)(UINT_PTR)child, argv[1] );
+    snprintf( cmd, sizeof(cmd), "\"%s\" produce %lx %s%s", self, (unsigned long)(UINT_PTR)child, argv[1], argc == 3 ? " twice" : "" );
     si.dwFlags = STARTF_USESTDHANDLES;
     si.hStdInput = GetStdHandle( STD_INPUT_HANDLE );
     si.hStdOutput = GetStdHandle( STD_OUTPUT_HANDLE );

@@ -8,7 +8,7 @@ One series for AutoCAD and Inventor, for the review of the whole. Nothing of it 
 
 writes a winum tree with this series, for the workflow and for Nix. Until step24 the list was a chain of conditions in a workflow, that stays as it is, so the older builds can be made again.
 
-[LIST.tsv](LIST.tsv) has each of the 167 patches with its origin, the author line, the area, the earlier patches it is built on, and its SHA-256, to freeze them for the review of the whole. It is written by [series-list.py](../../../docs/compatibility/series-list.py), and is of step31.
+[LIST.tsv](LIST.tsv) has each of the 169 patches with its origin, the author line, the area, the earlier patches it is built on, and its SHA-256, to freeze them for the review of the whole. It is written by [series-list.py](../../../docs/compatibility/series-list.py), and is of step32.
 
 ## What has changed since step24
 
@@ -24,7 +24,7 @@ Then, one commit for each, after the [review of step24](../../../docs/compatibil
 
 | Patch | What is different |
 | --- | --- |
-| [winewayland-lost-release-v5](../winewayland-lost-release-v5/README.md) for v4, **now [v7](../winewayland-lost-release-v7/README.md)** | each press of a button is known by itself, and a refusal of the server doesn't leave it down (R141 to R144). v6: a process that stands still doesn't mix up two presses (R150 to R153). v7: a mutex that was refused once is asked for again (R162) |
+| [winewayland-lost-release-v5](../winewayland-lost-release-v5/README.md) for v4, **now [v8](../winewayland-lost-release-v8/README.md)** | each press of a button is known by itself, and a refusal of the server doesn't leave it down (R141 to R144). v6: a process that stands still doesn't mix up two presses (R150 to R153). v7 and v8: a mutex that was refused is asked for again (R162, R171) |
 | [win32u-foreign-cursor-names-v6](../win32u-foreign-cursor-names-v6/README.md) for v3 | the server counts the names of cursors apart from the images, so they never cost one (R147, R148). step25 and step26 have v4, step27 and step28 v5, the same code with other tests |
 | [winewayland-initial-state-v2](../winewayland-initial-state-v2/README.md), new | a window that fills the screen is one from its first picture (R149) |
 | [winewayland-maximized-size-limits](../winewayland-maximized-size-limits/README.md), new | a maximized window can be restored by its program in KWin without a panel. A fault of step24, found by the tests for R149 |
@@ -34,7 +34,9 @@ Then, one commit for each, after the [review of step24](../../../docs/compatibil
 | [winewayland-warp-no-pointer](../winewayland-warp-no-pointer/README.md), new, **since step28** | a program that moves the mouse doesn't end if there is none. A fault of Wine, found by L2 |
 | [win32u-scaled-surface-target](../win32u-scaled-surface-target/README.md), new, **since step29, now [v2](../win32u-scaled-surface-target-v2/README.md)** | a program doesn't end when the mode of the screen changes while it draws. A fault of Wine, found by L2. v2: also if two threads replace the surface (R158) |
 | [comctl32-toolbar-wrap-width](../comctl32-toolbar-wrap-width/README.md), new, **since step30, now [v2](../comctl32-toolbar-wrap-width-v2/README.md)** with a stricter test (R167) | a toolbar begins a new row where Windows does. A fault of Wine, seen since windows have the frame of Windows |
-| [win32u-swapchain-import-failed](../win32u-swapchain-import-failed/README.md), new, **since step31** | a window keeps its last picture if the next one can't be opened (R163) |
+| [win32u-swapchain-import-failed](../win32u-swapchain-import-failed/README.md), new, **since step31, now [v2](../win32u-swapchain-import-failed-v2/README.md)** | a window keeps its last picture if the next one can't be opened (R163). v2: also if that one can't be given back (R170) |
+| [win32u-swapchain-lost-image](../win32u-swapchain-lost-image/README.md), new, **since step32** | a program doesn't wait for ever for a picture that got lost (R169) |
+| [win32u-layered-flush-order](../win32u-layered-flush-order/README.md), new, **since step32** | a layered window isn't cut off after a change of the mode. Found by the tests for R165 |
 | [win32u-swapchain-orphans-v6-on-pr14](../win32u-swapchain-orphans-v6-on-pr14/README.md) | the same code, only its header is right now (R168) |
 
 The older versions stay in their directories, because step1 to step24 are made from them. They go to docs/archive/ when the series is in patches/series.

@@ -1,6 +1,6 @@
 # A window becomes black when a shared picture can't be opened
 
-Status: **candidate**, waits for review. In the [consolidated series](../consolidated/README.md) since step31, not in patches/series.
+Status: **replaced** by [version 2](../win32u-swapchain-import-failed-v2/README.md) in step32, stays as it is in step31. Not in patches/series.
 
 In plain words: one program draws into the window of another one, and hands its pictures over. If a picture couldn't be opened, Wine went on as if it were there, and showed an empty one. Now that picture is left out, and the last good one stays.
 

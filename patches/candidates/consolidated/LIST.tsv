@@ -156,7 +156,7 @@ nr	patch	origin	author line	area	after	files	sha256
 155	win32u-deep-formats-last-v2.patch	candidates/win32u-deep-formats-last-v2	Harvi654	win32u	-	1	35815d486565ba93adbb7d615410ac00efb301a710a7f1a7d10526d02f104ec7
 156	winewayland-destroyed-cursor.patch	candidates/winewayland-destroyed-cursor	Harvi654	winewayland	139 143	2	c11ca1fbdca4c77568c4c041ce0ab100ea5a43d580b31430524a7955d0a48f96
 157	win32u-foreign-cursor-names-v6.patch	candidates/win32u-foreign-cursor-names-v6	Harvi654	server	78 89 103 104	9	05a0f095a55027e3ec126c3dcf370f5af332d35dfda3de7526f801272e6770cd
-158	winewayland-lost-release-v7.patch	candidates/winewayland-lost-release-v7	Harvi654	winewayland	130 132 143 144 149 156	3	6a2c9f9e0d4d7bbb1965629bcc626bd30f345802fccbd63feb1c96b60c7f119b
+158	winewayland-lost-release-v8.patch	candidates/winewayland-lost-release-v8	Harvi654	winewayland	130 132 143 144 149 156	3	b17ad035cdd6db93351e2bd63b65640f258a42399e2430f0f9d7924d0512c950
 159	winewayland-initial-state-v2.patch	candidates/winewayland-initial-state-v2	Harvi654	winewayland	100 117 134	2	0effdd2cd63f4bd7edb4925830bdac1f26a21bb4298fe5e8850ef8506708bc47
 160	winewayland-maximized-size-limits.patch	candidates/winewayland-maximized-size-limits	Harvi654	winewayland	-	1	53f1035e2a20d071c1fd245203471f646fdeca15dcafd01f8165dea3649421ec
 161	winewayland-no-walk-limits.patch	candidates/winewayland-no-walk-limits	Harvi654	winewayland	133 148	1	307d1fa55c7e6f72f742386c197baaca31aef919d47c41eb593090513e62bad9
@@ -165,4 +165,6 @@ nr	patch	origin	author line	area	after	files	sha256
 164	winewayland-warp-no-pointer.patch	candidates/winewayland-warp-no-pointer	Harvi654	winewayland	135	1	3d9be905b31984ff3761c02a800a570420e481a148e8836382301b6b664d5084
 165	win32u-scaled-surface-target-v2.patch	candidates/win32u-scaled-surface-target-v2	Harvi654	win32u	-	2	c37910547da177ad3013ede57939596109f2133fe0274a837db56103b2fb7358
 166	comctl32-toolbar-wrap-width-v2.patch	candidates/comctl32-toolbar-wrap-width-v2	Harvi654	comctl32	3	2	2a85a04a8bf91850da9f0051721b74e81649dd4262f02c8b67c78c9081a91e03
-167	win32u-swapchain-import-failed.patch	candidates/win32u-swapchain-import-failed	Harvi654	win32u	107 109 112	1	b517d1e7ef6a7b2b9701e9a25f0c42640bebeb61b2faaad05939fada664c478f
+167	win32u-layered-flush-order.patch	candidates/win32u-layered-flush-order	Harvi654	win32u	165	1	31a731f39d0145a077b34db8a9e6c65db0d93ac49791dd1f96350cee58317982
+168	win32u-swapchain-lost-image.patch	candidates/win32u-swapchain-lost-image	Harvi654	win32u	106 109	1	af63abda6bc6dda283606d606862e5d62620c163bd1a47613f58b8a27e09f511
+169	win32u-swapchain-import-failed-v2.patch	candidates/win32u-swapchain-import-failed-v2	Harvi654	win32u	107 109 112	1	269ef53bfa7b08f9138b6872597a5d14535af0666098fbe467dfdaf79f42a4c4

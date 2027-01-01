@@ -16,6 +16,7 @@
  *            the swapchain of the old size
  *   both     a frame can't be posted, and the producer can't take its image back either, needs fault.c (R49)
  *   export   the images of a swapchain can't be made at first, needs fault.c (R62)
+ *   refuse, refuse3, refuseall  the presenter can't give an image back, once, three times in a row or never again, needs fault.c (R169)
  *   waitfail as idle, but the presenter can't wait for processes, needs fault.c (R39)
  *   allowed, denied  the presenter ends alone, the producer may or may not open its thread (R25)
  * AI-assisted (Claude), original code; LGPL-2.1-or-later. */
@@ -102,7 +103,7 @@ static int producer(HWND host, const char *end, unsigned frames)
 {
     BOOL foreign = !strcmp(end, "foreign") || !strcmp(end, "vanish") || !strcmp(end, "late") || !strcmp(end, "pair") || !strcmp(end, "idle")
                    || !strcmp(end, "open") || !strcmp(end, "post") || !strcmp(end, "destroy") || !strcmp(end, "last")
-                   || !strcmp(end, "both") || !strcmp(end, "waitfail") || !strcmp(end, "export");
+                   || !strcmp(end, "both") || !strcmp(end, "waitfail") || !strcmp(end, "export") || !strncmp(end, "refuse", 6);
     HANDLE thread;
     HWND view;
     HDC dc;
@@ -361,7 +362,7 @@ static int one_view(HWND host, const char *end)
     PROCESS_INFORMATION pi;
     HWND view = gl_child(host, 40, 240);
     if (!view || !warm_up(host)) return 21;
-    if (!strcmp(end, "export") && !PostThreadMessageW(GetCurrentThreadId(), WM_APP + 62, 0, 0)) return 24; /* for fault.c */
+    if ((!strcmp(end, "export") || !strncmp(end, "refuse", 6)) && !PostThreadMessageW(GetCurrentThreadId(), WM_APP + 62, 0, 0)) return 24; /* for fault.c */
     if (!start_producer(view, end, 12, &pi)) return 21;
     if (!strcmp(end, "pair"))
     {
@@ -420,7 +421,7 @@ static int cycles(const char *end)
         count = 0;
     }
     if (!strcmp(end, "pair") || !strcmp(end, "idle") || !strcmp(end, "open") || !strcmp(end, "post") || !strcmp(end, "destroy")
-        || !strcmp(end, "last") || !strcmp(end, "both") || !strcmp(end, "waitfail") || !strcmp(end, "export"))
+        || !strcmp(end, "last") || !strcmp(end, "both") || !strcmp(end, "waitfail") || !strcmp(end, "export") || !strncmp(end, "refuse", 6))
     {
         int ret = one_view(host, end);
         if (ret) return ret;

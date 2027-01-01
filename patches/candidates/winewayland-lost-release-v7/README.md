@@ -1,6 +1,6 @@
 # A button whose window was closed by the press, version 7
 
-Status: **candidate**, waits for review. In the [consolidated series](../consolidated/README.md) in place of [version 6](../winewayland-lost-release-v6/README.md), which stays as it is in step27 to step30. Not in patches/series. The problem is described with [version 1](../winewayland-lost-release/README.md), how it works with versions 5 and 6.
+Status: **replaced** by [version 8](../winewayland-lost-release-v8/README.md) in step32, stays as it is in step31. It took the place of [version 6](../winewayland-lost-release-v6/README.md), which stays as it is in step27 to step30. Not in patches/series. The problem is described with [version 1](../winewayland-lost-release/README.md), how it works with versions 5 and 6.
 
 In plain words: the programs agree on who writes down what the mouse does by means of a shared lock. If a program couldn't get that lock made once, it never asked again, and worked without it until it ended.
 

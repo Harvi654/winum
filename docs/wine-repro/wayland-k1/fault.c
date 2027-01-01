@@ -6,8 +6,13 @@
  *   both     the first three presents of the last producer can't be posted, and then it can't lock the mutex to take the image back (R49)
  *   waitfail the presenter in the host can't wait for more than its messages (R39)
  *   export   the last producer asks six times for a swapchain. Its first, second or third image can't be made, twice each (R62)
+ *   refuse   the host can't lock the mutex once, to give an image of the last producer back (R169)
+ *   refuse3  the same three times in a row, so all three images are away (R169)
+ *   refuseall  from then on it can never lock one again, also not to end a swapchain (R169)
+ * With import-failed.c: if the file that WINUM_IMPORT_TEST names has "producer-twice", the producer can't give an image back either that it didn't
+ * queue (R170).
  * Writes "K1N4 fault X PROCESS:THREAD", with export also the attempt and which of its images it was. The end is an argument of the producer, all other processes are left alone, except
- * with waitfail and export. Build against the headers of the same
+ * with waitfail, export and refuse. Build against the headers of the same
  * Wine source, the request numbers change:
  *   gcc -shared -fPIC -O2 -Wall -D__WINESRC__ -DWINE_UNIX_LIB -I$BUILD/include -I$WINE/include -o fault.so fault.c -ldl
  * AI-assisted (Claude), original code; LGPL-2.1-or-later. */
@@ -15,6 +20,7 @@
 #include <dlfcn.h>
 #include <fcntl.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <stdatomic.h>
 #include <string.h>
 #include <unistd.h>
@@ -88,7 +94,7 @@ unsigned int CDECL wine_server_call( void *ptr )
     {
         static int attempts, images; /* only used by the presenter */
         presenter = 1;
-        if (armed && info->u.req.d3dkmt_object_create_request.type == D3DKMT_RESOURCE && images++ == attempts % 3)
+        if (armed && is_end( "export" ) && info->u.req.d3dkmt_object_create_request.type == D3DKMT_RESOURCE && images++ == attempts % 3)
         {
             char more[40];
             snprintf( more, sizeof(more), " attempt=%d image=%d", attempts + 1, images );
@@ -99,7 +105,31 @@ unsigned int CDECL wine_server_call( void *ptr )
     }
     /* cycles.c says that the last producer comes */
     if (info->u.req.request_header.req == REQ_send_message && info->u.req.send_message_request.type == MSG_POSTED &&
-        info->u.req.send_message_request.msg == WM_APP + 62 && is_end( "export" )) armed = 1;
+        info->u.req.send_message_request.msg == WM_APP + 62 && (is_end( "export" ) || is_end( "refuse" ) || is_end( "refuse3" ) || is_end( "refuseall" ))) armed = 1;
+    if (getenv( "WINUM_IMPORT_TEST" ) && is_end( "produce" ))
+    {
+        /* locked a second time and nothing was posted meanwhile */
+        static __thread int locks;
+        char text[32] = "";
+        FILE *file;
+        if (info->u.req.request_header.req == REQ_send_message) locks = 0;
+        if (info->u.req.request_header.req == REQ_d3dkmt_object_open) locks = 0;
+        if (info->u.req.request_header.req == REQ_d3dkmt_mutex_acquire && !info->u.req.d3dkmt_mutex_acquire_request.wait_handle && ++locks == 2)
+        {
+            locks = 0;
+            if ((file = fopen( getenv( "WINUM_IMPORT_TEST" ), "r" ))) { if (!fgets( text, sizeof(text), file )) text[0] = 0; fclose( file ); }
+            if (!strncmp( text, "producer-twice", 14 )) return fail( "fault lock" );
+        }
+    }
+    if (armed && presenter && info->u.req.request_header.req == REQ_d3dkmt_mutex_acquire && !info->u.req.d3dkmt_mutex_acquire_request.wait_handle)
+    {
+        /* the host only locks it to give an image back, and at the end */
+        static atomic_int locks;
+        int count = ++locks;
+        if (count == 4 && is_end( "refuse" )) return fail( "fault refuse" );
+        if (count >= 4 && count < 7 && is_end( "refuse3" )) return fail( "fault refuse" );
+        if (count >= 4 && is_end( "refuseall" )) return fail( "fault refuse" );
+    }
     if (info->u.req.request_header.req == REQ_d3dkmt_object_open)
     {
         if (info->u.req.d3dkmt_object_open_request.type == D3DKMT_MUTEX && is_end( "open" ) && !opens++)

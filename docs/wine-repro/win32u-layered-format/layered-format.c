@@ -1,13 +1,15 @@
 /* Keeps a layered window its picture when its surface gets another pixel format?
- *   layered-format.exe          started by layered-format.py
+ *   layered-format.exe [mode]   started by layered-format.py
  * UpdateLayeredWindow() is called once. Then the display mode changes, and with an emulated mode the window gets a scaled surface of 32 bits
  * in place of the one of the driver, and the other way around afterwards. The program draws nothing again.
+ * With "mode" the size of the window stays, and only the mode changes.
  * AI-assisted (Claude), original code; LGPL-2.1-or-later. */
 #include <windows.h>
 #include <stdio.h>
 
 static int number;
 static HWND window;
+static BOOL mode_only;
 
 static void look( const char *what )
 {
@@ -31,7 +33,7 @@ static void mode( int width, int height, int size )
     LONG ret = ChangeDisplaySettingsA( width ? &mode : NULL, width ? CDS_FULLSCREEN : 0 );
     if (ret) { printf( "INVALID ChangeDisplaySettings %ld\n", ret ); fflush( stdout ); }
     /* the picture is copied to another surface when the size changes, and not for the mode alone */
-    SetWindowPos( window, 0, 0, 0, size, size, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE );
+    if (!mode_only) SetWindowPos( window, 0, 0, 0, size, size, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE );
 }
 
 /* nothing is drawn for WM_PAINT, other than the "static" class does */
@@ -42,7 +44,7 @@ static LRESULT CALLBACK proc( HWND hwnd, UINT msg, WPARAM wp, LPARAM lp )
     return DefWindowProcA( hwnd, msg, wp, lp );
 }
 
-int main(void)
+int main( int argc, char **argv )
 {
     WNDCLASSA class = {.lpfnWndProc = proc, .lpszClassName = "layered-format"};
     BITMAPINFO info = {{sizeof(info.bmiHeader), 256, -256, 1, 32}};
@@ -53,6 +55,7 @@ int main(void)
     int i;
     DWORD *bits;
 
+    mode_only = argc > 1;
     RegisterClassA( &class );
     window = CreateWindowExA( WS_EX_LAYERED, "layered-format", "", WS_POPUP | WS_VISIBLE, 0, 0, 256, 256, 0, 0, 0, 0 );
     SelectObject( dc, CreateDIBSection( dc, &info, DIB_RGB_COLORS, (void **)&bits, 0, 0 ) );

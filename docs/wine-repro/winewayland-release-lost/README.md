@@ -108,3 +108,21 @@ R161 and R162 of the [review of step30](../../compatibility/review-step30.md).
 | `stall,send`: the same | 729 | 729 |
 
 Version 7 has 0 wrong in all 65 kinds, for each of the five compositors. `stall,props` is as before: 176 with KWin, 304 with labwc-told.
+
+**Corrected 2027-01-01 (R172):** the model refuses the mutex only once in a whole run of 20 000 orders, and its NtClose() does nothing. So the table says that the driver goes on rightly after a refusal, not that each way to get the mutex is right. That is the next test.
+
+## The mutex in a new process, 2027-01-01
+
+[mutex-init.c](mutex-init.c) has the driver's own wayland_pointer.c in it, and each case is a new process. It counts what the server is asked for, what it refuses and what is closed, and each handle is another one. Two threads are stopped where both have seen that there is no mutex yet.
+
+    sh mutex-init.sh WINE-SOURCE WINE-BUILD DRIVER-SOURCE OUTPUT
+
+| | version 7 | [version 8](../../../patches/candidates/winewayland-lost-release-v8/README.md) |
+| --- | --- | --- |
+| nothing is refused: asked for once, always the same | right | right |
+| refused once, then five times: asked for again at each event, then the same | right | right |
+| two threads, both get one: one is used, the other is closed | right | right |
+| two threads, **one is refused after the other got it** | goes on without one for this event (R171) | uses the one of the other thread |
+| two threads, both are refused: the next event gets one | right | right |
+
+After each case one handle is open, and it is the one that is used.

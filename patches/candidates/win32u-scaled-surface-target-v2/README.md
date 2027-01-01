@@ -28,6 +28,4 @@ get_driver_window_surface() takes the lock of the scaled surface, and gives the 
 
 <!-- winum-test: l3-only: a race inside Wine between two threads and a surface that Windows doesn't have, the tests are layered-target and mode-flush -->
 
-## Open
-
-[A layered window is cut off](../../../docs/wine-repro/win32u-layered-format/README.md#open) after a change of the mode, until it is drawn or sized again.
+That a layered window was cut off after a change of the mode is corrected by [win32u-layered-flush-order](../win32u-layered-flush-order/README.md).

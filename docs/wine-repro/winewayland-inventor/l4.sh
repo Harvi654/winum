@@ -418,6 +418,7 @@ count() { grep -acE "$1" "$log" || true; }
     echo "loaded winewayland=$(count 'trace:loaddll:.*winewayland\.drv') winex11=$(count 'trace:loaddll:.*winex11\.drv')"
     echo "remote created=$(count 'd3dkmt_swapchain_create Created') opened=$(count 'd3dkmt_swapchain_open Opened') queued=$(count 'd3dkmt_swapchain_queue_present local') $(released)"
     echo "remote warnings=$(count 'warn:d3dkmt:d3dkmt_swapchain') host_exited=$(count 'Remote swapchain host exited') producer_gone=$(count 'Remote swapchain producer is gone')"
+    python3 "$here/images-report.py" "$log" | sed -n 1,6p || true
     echo "errors=$(count ':err:') unhandled=$(count 'Unhandled exception')"
     grep -aoE ':err:[^: ]+:[^ ]+' "$log" | sort | uniq -c | sort -rn | sed -n 1,8p || true
 } | tee "$logs/summary.txt"
