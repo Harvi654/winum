@@ -7,7 +7,7 @@ WPF and other toolkits give their menus and floating bars an owner that is never
     x86_64-w64-mingw32-gcc -O2 -Wall -o popup-target.exe popup-target.c -lgdi32
     DISPLAY=:N WAYLAND_DISPLAY=... python3 popup-target.py wine popup-target.exe external     in a compositor that runs in the X server :N
 
-On Windows `popup-target.exe` alone, [there is a package](../windows-measure-windows-2027-01-02/README.md). **It wasn't run on Windows yet,** so what counts as right here is what we expect from Windows **[?]**.
+On Windows `popup-target.exe` alone, [there is a package](../windows-measure-windows-2027-01-02/README.md). **Windows 10 and 11 do what the test expects** in 17 of 18 cases, and the 18th was a fault of the test, [see there](../windows-measure-windows-2027-01-02/README.md#results). It is corrected and has to be run there again.
 
 | | Case |
 | --- | --- |
@@ -43,5 +43,7 @@ The three that are left have one reason: the popup is a part of the main window,
 - T8: the window of the other process lies over the main window, and so over its popup. Wayland doesn't tell a program where windows of others are.
 
 In T1 and T4 the driver has chosen the window that is below by the order of Windows. That is the one the program means. It was not tried to choose by what the compositor shows, as nobody tells it.
+
+With step34 the corrected test has the same results: 18 of 18 in Weston, 15 in KWin and labwc, and it is T1, T4 and T8 again.
 
 The first version of this test left the pointer on the popup, and it was in the next picture. That made five failures in Weston that weren't there.

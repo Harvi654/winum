@@ -2,7 +2,7 @@
 """Runs window-states.exe and prints a table: what the program wanted, what Windows functions say, what the driver asked the compositor for,
 what it answered, and what Wine keeps. AI-assisted (Claude), original code; LGPL-2.1-or-later.
 
-   window-states.py wine window-states.exe [modes]      in a Wayland session
+   window-states.py wine window-states.exe [modes|taskbar]   in a Wayland session
    window-states.py LOG                                 the stderr of a run, also one from Windows
 
 N normal, M maximized, F fullscreen, T tiled, R resizing. A line is marked with ! if the state isn't the one that the program wanted, and with ~ if the
@@ -15,7 +15,11 @@ import sys
 if len(sys.argv) == 2 and os.path.isfile(sys.argv[1]): lines = open(sys.argv[1], errors="replace").read().splitlines()
 else:
     env = dict(os.environ, WAYLAND_DEBUG="1", WINEDEBUG="-all,err+all,trace+waylanddrv")
-    lines = subprocess.run(sys.argv[1:], env=env, stderr=subprocess.PIPE, timeout=100).stderr.decode(errors="replace").splitlines()
+    lines = []
+    with subprocess.Popen(sys.argv[1:], env=env, stderr=subprocess.PIPE) as run:
+        for line in run.stderr:
+            lines.append(line.decode(errors="replace").rstrip("\r\n"))
+            if lines[-1].startswith("NOTE click"): print(lines[-1][5:], flush=True)  # somebody has to do it now
 REQUEST = re.compile(r"-> xdg_toplevel[@#](\d+)\.((?:un)?set_(?:maximized|minimized|fullscreen))\(")
 ANSWER = re.compile(r"xdg_toplevel_handle_configure hwnd=(\S+) (\d+)x(\d+),(0x\w+|0)")
 KEPT = re.compile(r"wayland_surface_update_state_toplevel hwnd=(\S+) window_state=(0x\w+|0) \w+->state=(0x\w+|0)")

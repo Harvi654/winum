@@ -1,0 +1,95 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] winewayland: Don't restore a minimized window that isn't activated.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted upstream.
+
+There is no state for minimized windows in xdg-shell, so the driver took each config of a window that its program had minimized for the wish
+of the user to have it back. Compositors also send one right after the request, because the window isn't the active one any more. KWin 5.27,
+KWin 6.8 and labwc do. So the window was restored at once for the program, with WM_SIZE and all, while it wasn't on the screen. On Windows 10
+and 11 it stays minimized.
+
+Restore the window only for a config with the activated state, which it gets when the user picks it in the task bar, and not for one that was
+sent before the request. A compositor that doesn't minimize windows, as sway, keeps the window activated, and it is restored as before.
+
+--- a/dlls/winewayland.drv/wayland_surface.c
++++ b/dlls/winewayland.drv/wayland_surface.c
+@@ -179,6 +179,7 @@
+     uint32_t *state;
+     enum wayland_surface_config_state config_state = 0;
+     struct wayland_win_data *data;
++    BOOL activated = FALSE;
+ 
+     wl_array_for_each(state, states)
+     {
+@@ -199,12 +200,15 @@
+         case XDG_TOPLEVEL_STATE_FULLSCREEN:
+             config_state |= WAYLAND_SURFACE_CONFIG_STATE_FULLSCREEN;
+             break;
++        case XDG_TOPLEVEL_STATE_ACTIVATED:
++            activated = TRUE;
++            break;
+         default:
+             break;
+         }
+     }
+ 
+-    TRACE("hwnd=%p %dx%d,%#x\n", hwnd, width, height, config_state);
++    TRACE("hwnd=%p %dx%d,%#x activated=%d\n", hwnd, width, height, config_state, activated);
+ 
+     if (!(data = wayland_win_data_get(hwnd))) return;
+ 
+@@ -212,6 +216,7 @@
+     {
+         SetRect(&surface->pending.rect, 0, 0, width, height);
+         surface->pending.state = config_state;
++        surface->pending.activated = activated;
+     }
+ 
+     wayland_win_data_release(data);
+--- a/dlls/winewayland.drv/waylanddrv.h
++++ b/dlls/winewayland.drv/waylanddrv.h
+@@ -253,6 +253,7 @@
+     enum wayland_surface_config_state state;
+     uint32_t serial;
+     BOOL processed;
++    BOOL activated;
+     BOOL outdated; /* it was sent before the last request for another state */
+ };
+ 
+--- a/dlls/winewayland.drv/window.c
++++ b/dlls/winewayland.drv/window.c
+@@ -610,6 +610,7 @@
+         }
+         if (surface->window.minimized)
+         {
++            wayland_surface_mark_state_request(surface);
+             xdg_toplevel_set_minimized(surface->xdg_toplevel);
+         }
+         surface->fullscreen_requested = !!(surface->window.state & WAYLAND_SURFACE_CONFIG_STATE_FULLSCREEN);
+@@ -1456,19 +1457,23 @@
+      * the configure to avoid a protocol violation and send SC_RESTORE so
+      * Win32 runs the full restore sequence (clearing WS_MINIMIZE, restoring
+      * position/size, sending WM_SIZE, etc.), which triggers a new configure
+-     * cycle. */
++     * cycle.
++     * Compositors also send one because a minimized window isn't the active
++     * one any more, and that one must not restore it. */
+     restoring_from_minimize = surface->window.rect.left <= -32000 &&
+                               surface->window.rect.top  <= -32000 &&
+                               surface->window.minimized;
+     if (restoring_from_minimize)
+     {
+-        TRACE("hwnd=%p restoring from minimize\n", hwnd);
++        BOOL restore = surface->processing.activated && !surface->processing.outdated;
++
++        TRACE("hwnd=%p restoring from minimize %d\n", hwnd, restore);
+         surface->current = surface->processing;
+         memset(&surface->processing, 0, sizeof(surface->processing));
+         xdg_surface_ack_configure(surface->xdg_surface,
+                                   surface->current.serial);
+         wayland_win_data_release(data);
+-        send_message(hwnd, WM_SYSCOMMAND, SC_RESTORE, 0);
++        if (restore) send_message(hwnd, WM_SYSCOMMAND, SC_RESTORE, 0);
+         return;
+     }
+ 

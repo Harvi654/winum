@@ -1,0 +1,180 @@
+Microsoft Windows [Version 10.0.26300.10251]
+### window-states-x86_64.exe 
+SCREEN 1280x800 work 1280x768 monitors 1
+STEP 1 normal: shown
+STATE wanted n is n window 100,80 500x400 client 484x361 normal 500x400 sizes o
+STEP 2 normal: sized
+STATE wanted n is n window 150,100 600x450 client 584x411 normal 600x450 sizes o
+STEP 3 normal: maximized
+STATE wanted m is m window -8,-8 1296x784 client 1280x745 normal 600x450 sizes +
+STEP 4 maximized: restored
+STATE wanted n is n window 150,100 600x450 client 584x411 normal 600x450 sizes o
+STEP 5 normal: minimized
+STATE wanted i is i window -32000,-32000 160x28 client 0x0 normal 600x450 sizes -
+STEP 6 minimized: restored
+STATE wanted n is n window 150,100 600x450 client 584x411 normal 600x450 sizes o
+STEP 7 normal: maximized again
+STATE wanted m is m window -8,-8 1296x784 client 1280x745 normal 600x450 sizes +
+STEP 8 maximized: minimized
+STATE wanted i is i window -32000,-32000 160x28 client 0x0 normal 600x450 sizes -
+STEP 9 minimized: restored to maximized
+STATE wanted m is m window -8,-8 1296x784 client 1280x745 normal 600x450 sizes +
+STEP 10 maximized: hidden
+STATE wanted h is hm window -8,-8 1296x784 client 1280x745 normal 600x450 sizes none
+STEP 11 hidden: shown, still maximized
+STATE wanted m is m window -8,-8 1296x784 client 1280x745 normal 600x450 sizes none
+STEP 12 maximized: restored again
+STATE wanted n is n window 150,100 600x450 client 584x411 normal 600x450 sizes o
+STEP 13 normal: hidden
+STATE wanted h is hn window 150,100 600x450 client 584x411 normal 600x450 sizes none
+STEP 14 hidden: shown
+STATE wanted n is n window 150,100 600x450 client 584x411 normal 600x450 sizes none
+STEP 15 normal: maximized and restored at once
+STATE wanted n is n window 150,100 600x450 client 584x411 normal 600x450 sizes +o
+STEP 16 normal: restored and maximized at once
+STATE wanted m is m window -8,-8 1296x784 client 1280x745 normal 600x450 sizes +o+
+STEP 17 new: first shown maximized
+STATE wanted m is m window -8,-8 1296x784 client 1280x745 normal 500x400 sizes +
+STEP 18 new: restored
+STATE wanted n is n window 100,80 500x400 client 484x361 normal 500x400 sizes o
+STEP 19 fixed size: shown
+STATE wanted n is n window 100,80 500x400 client 494x371 normal 500x400 sizes o
+STEP 20 fixed size: maximized
+STATE wanted m is m window -3,-3 1286x774 client 1280x745 normal 500x400 sizes +
+STEP 21 fixed size: restored
+STATE wanted n is n window 100,80 500x400 client 494x371 normal 500x400 sizes o
+STEP 22 fullscreen: first shown
+STATE wanted n is n window 0,0 1280x800 client 1280x800 normal 1280x800 sizes none
+STEP 23 fullscreen: made smaller
+STATE wanted n is n window 100,80 500x400 client 500x400 normal 500x400 sizes o
+STEP 24 popup: made fullscreen
+STATE wanted n is n window 0,0 1280x800 client 1280x800 normal 1280x800 sizes o
+STEP 25 fullscreen: minimized
+STATE wanted i is i window -32000,-32000 160x28 client 0x0 normal 1280x800 sizes -
+STEP 26 minimized: restored to fullscreen
+STATE wanted n is n window 0,0 1280x800 client 1280x800 normal 1280x800 sizes o
+STEP 27 fullscreen: hidden
+STATE wanted h is hn window 0,0 1280x800 client 1280x800 normal 1280x800 sizes none
+STEP 28 hidden: shown fullscreen
+STATE wanted n is n window 0,0 1280x800 client 1280x800 normal 1280x800 sizes none
+STEP 29 caption: shown
+STATE wanted n is n window 100,80 500x400 client 484x361 normal 500x400 sizes o
+STEP 30 caption: as large as the monitor
+STATE wanted n is n window 0,0 1280x800 client 1264x761 normal 1280x800 sizes o
+STEP 31 caption: made smaller
+STATE wanted n is n window 100,80 500x400 client 484x361 normal 500x400 sizes o
+DONE 31
+exit 0 
+### popup-target-x86_64.exe 
+PASS 1 T1 two main windows, over the second: whole, off by 0,0, click right
+PASS 2 T1 two main windows, over the first: whole, off by 0,0, click right
+PASS 3 T2 main windows that overlap, the second is in front: whole, off by 0,0, click right
+PASS 4 T4 the same, the first was brought to the front: whole, off by 0,0, click right
+PASS 5 T3 the owner is never shown: whole, off by 0,0, click right
+PASS 6 T3 moved by the program: whole, off by 0,0, click right
+PASS 7 T7 a second one over the first: whole, off by 0,0, click right
+PASS 8 T7 the first is gone, the second stays: whole, off by 0,0, click right
+PASS 9 T5 the owner is destroyed: the window went with it
+PASS 10 T5 and on the screen it is gone: not seen
+PASS 11 T6 opened over a transparent window, which is gone then: whole, off by 0,0, click right
+PASS 12 T10 the main window becomes its owner while it is shown: whole, off by 0,0, click right
+PASS 13 T10 and the hidden one again: whole, off by 0,0, click right
+PASS 14 T10 the new owner is destroyed: the window went with it
+PASS 15 T10 and on the screen it is gone: not seen
+PASS 16 T5 the window below is destroyed, that isn't its owner: it is visible
+FAIL 17 T5 and on the screen it stays: not seen
+OBSERVED the window of the other process: seen
+PASS 18 T8 opened where a window of another process lies: whole, off by 0,0, click right
+NOTE T9 needs a second monitor
+cases=18 failed=1
+exit 1 
+### window-states-i686.exe 
+SCREEN 1280x800 work 1280x768 monitors 1
+STEP 1 normal: shown
+STATE wanted n is n window 100,80 500x400 client 484x361 normal 500x400 sizes o
+STEP 2 normal: sized
+STATE wanted n is n window 150,100 600x450 client 584x411 normal 600x450 sizes o
+STEP 3 normal: maximized
+STATE wanted m is m window -8,-8 1296x784 client 1280x745 normal 600x450 sizes +
+STEP 4 maximized: restored
+STATE wanted n is n window 150,100 600x450 client 584x411 normal 600x450 sizes o
+STEP 5 normal: minimized
+STATE wanted i is i window -32000,-32000 160x28 client 0x0 normal 600x450 sizes -
+STEP 6 minimized: restored
+STATE wanted n is n window 150,100 600x450 client 584x411 normal 600x450 sizes o
+STEP 7 normal: maximized again
+STATE wanted m is m window -8,-8 1296x784 client 1280x745 normal 600x450 sizes +
+STEP 8 maximized: minimized
+STATE wanted i is i window -32000,-32000 160x28 client 0x0 normal 600x450 sizes -
+STEP 9 minimized: restored to maximized
+STATE wanted m is m window -8,-8 1296x784 client 1280x745 normal 600x450 sizes +
+STEP 10 maximized: hidden
+STATE wanted h is hm window -8,-8 1296x784 client 1280x745 normal 600x450 sizes none
+STEP 11 hidden: shown, still maximized
+STATE wanted m is m window -8,-8 1296x784 client 1280x745 normal 600x450 sizes none
+STEP 12 maximized: restored again
+STATE wanted n is n window 150,100 600x450 client 584x411 normal 600x450 sizes o
+STEP 13 normal: hidden
+STATE wanted h is hn window 150,100 600x450 client 584x411 normal 600x450 sizes none
+STEP 14 hidden: shown
+STATE wanted n is n window 150,100 600x450 client 584x411 normal 600x450 sizes none
+STEP 15 normal: maximized and restored at once
+STATE wanted n is n window 150,100 600x450 client 584x411 normal 600x450 sizes +o
+STEP 16 normal: restored and maximized at once
+STATE wanted m is m window -8,-8 1296x784 client 1280x745 normal 600x450 sizes +o+
+STEP 17 new: first shown maximized
+STATE wanted m is m window -8,-8 1296x784 client 1280x745 normal 500x400 sizes +
+STEP 18 new: restored
+STATE wanted n is n window 100,80 500x400 client 484x361 normal 500x400 sizes o
+STEP 19 fixed size: shown
+STATE wanted n is n window 100,80 500x400 client 494x371 normal 500x400 sizes o
+STEP 20 fixed size: maximized
+STATE wanted m is m window -3,-3 1286x774 client 1280x745 normal 500x400 sizes +
+STEP 21 fixed size: restored
+STATE wanted n is n window 100,80 500x400 client 494x371 normal 500x400 sizes o
+STEP 22 fullscreen: first shown
+STATE wanted n is n window 0,0 1280x800 client 1280x800 normal 1280x800 sizes none
+STEP 23 fullscreen: made smaller
+STATE wanted n is n window 100,80 500x400 client 500x400 normal 500x400 sizes o
+STEP 24 popup: made fullscreen
+STATE wanted n is n window 0,0 1280x800 client 1280x800 normal 1280x800 sizes o
+STEP 25 fullscreen: minimized
+STATE wanted i is i window -32000,-32000 160x28 client 0x0 normal 1280x800 sizes -
+STEP 26 minimized: restored to fullscreen
+STATE wanted n is n window 0,0 1280x800 client 1280x800 normal 1280x800 sizes o
+STEP 27 fullscreen: hidden
+STATE wanted h is hn window 0,0 1280x800 client 1280x800 normal 1280x800 sizes none
+STEP 28 hidden: shown fullscreen
+STATE wanted n is n window 0,0 1280x800 client 1280x800 normal 1280x800 sizes none
+STEP 29 caption: shown
+STATE wanted n is n window 100,80 500x400 client 484x361 normal 500x400 sizes o
+STEP 30 caption: as large as the monitor
+STATE wanted n is n window 0,0 1280x800 client 1264x761 normal 1280x800 sizes o
+STEP 31 caption: made smaller
+STATE wanted n is n window 100,80 500x400 client 484x361 normal 500x400 sizes o
+DONE 31
+exit 0 
+### popup-target-i686.exe 
+PASS 1 T1 two main windows, over the second: whole, off by 0,0, click right
+PASS 2 T1 two main windows, over the first: whole, off by 0,0, click right
+PASS 3 T2 main windows that overlap, the second is in front: whole, off by 0,0, click right
+PASS 4 T4 the same, the first was brought to the front: whole, off by 0,0, click right
+PASS 5 T3 the owner is never shown: whole, off by 0,0, click right
+PASS 6 T3 moved by the program: whole, off by 0,0, click right
+PASS 7 T7 a second one over the first: whole, off by 0,0, click right
+PASS 8 T7 the first is gone, the second stays: whole, off by 0,0, click right
+PASS 9 T5 the owner is destroyed: the window went with it
+PASS 10 T5 and on the screen it is gone: not seen
+PASS 11 T6 opened over a transparent window, which is gone then: whole, off by 0,0, click right
+PASS 12 T10 the main window becomes its owner while it is shown: whole, off by 0,0, click right
+PASS 13 T10 and the hidden one again: whole, off by 0,0, click right
+PASS 14 T10 the new owner is destroyed: the window went with it
+PASS 15 T10 and on the screen it is gone: not seen
+PASS 16 T5 the window below is destroyed, that isn't its owner: it is visible
+FAIL 17 T5 and on the screen it stays: not seen
+OBSERVED the window of the other process: seen
+PASS 18 T8 opened where a window of another process lies: whole, off by 0,0, click right
+NOTE T9 needs a second monitor
+cases=18 failed=1
+exit 1 
+END 

@@ -18,9 +18,11 @@ import sys
 
 name = sys.argv[1]
 if os.path.isdir(name):
-    logs = sorted(os.path.join(name, f) for f in os.listdir(name) if f.endswith(".log") and f != "webview.log")
-    if not logs: sys.exit("no log there")
+    # the one of the program, as l4.sh finds it. The launcher has others there
+    logs = sorted(os.path.join(folder, f) for folder, _, files in os.walk(name) for f in files if re.match(r"(inventor|autocad)-.*\.log$", f))
+    if not logs: sys.exit("no log of Inventor or AutoCAD there")
     name = logs[-1]
+    print("log:", os.path.basename(name))
 LINE = re.compile(r"(?:^|[^0-9a-f])([0-9a-f]{4}):([0-9a-f]{4}):(?:trace|warn):d3dkmt:(d3dkmt_swapchain_\w+) (.*)")
 chains, hosts, clients, asking, last_release = [], {}, {}, {}, {}
 

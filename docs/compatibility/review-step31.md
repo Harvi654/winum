@@ -28,25 +28,28 @@ The review also asks to say about R159 and R160 that the 0.88 s are the result o
 
 ## The two tests
 
-- **[The states of a window](window-state-machine.md),** for patches 95, 96, 98, 138, 159 and 160, in KWin, Weston, labwc and two kinds of sway. Five faults, **all of them also in Wine 11.23.** None is corrected.
+- **[The states of a window](window-state-machine.md),** for patches 95, 96, 98, 138, 159 and 160, in KWin, Weston, labwc and two kinds of sway. Five faults, **all of them also in Wine 11.23.** Three were seen in the maintainer's Plasma too, and Windows has none. These three are corrected in step34, the other two are open.
 - **[Small windows with a hidden owner](../wine-repro/winewayland-popup-target/README.md),** T1 to T10. Right in Weston in 18 of 18, in KWin and labwc in 15 of 18, and the three are a limit of Wayland. Wine 11.23 shows such a window never.
 
-Neither was run on Windows yet, [the package is ready](../wine-repro/windows-measure-windows-2027-01-02/README.md). Until then the second says what we expect of Windows, not what it does.
+[Both were run on Windows 10 and 11](../wine-repro/windows-measure-windows-2027-01-02/README.md#results). In the first each step ends as the program wanted, in the second 17 of 18 as expected, and the 18th was a fault of the test.
 
-## step32 and step33
+## step32 to step34
 
 | | | Patches, series | Run |
 | --- | --- | --- | --- |
 | step32 | R169, R170, R171, the layered window | 169, d2300a109aef | 53188858040, commit 20a6e777 |
 | step33 | and the place of the second monitor | 170, 98a03e49bc83 | 53192233612, commit 9589290f |
+| step34 | and the three faults of the states | 173, ae468c410979 | see [consolidation](consolidation.md#what-the-test-builds-are) |
+
+**X11 (L2) for step32,** run 53188858019: nothing new but the two that are [known](review-step30.md#l2-of-step31-x11). step33 runs. step34 changes only winewayland, so it needs no run of its own.
 
 Here, without a graphics card, step33 against step32: user32 monitor with one monitor the same, sysparams 9 failures less, d3dkmt without a failure, win with no new one. [Two monitors](../../patches/candidates/win32u-one-mode-position/README.md#validation) are another matter, that page has it.
 
-Use **step33** for the test in the programs, so it has to be done only once.
+Use **step34** for the test in the programs. If something is different with windows that are maximized or minimized, compare with step33, that is the same without these three patches.
 
 ## What comes next
 
-1. Both programs with step33, and the two tests on Windows.
+1. Both programs with step34, and the second version of the Windows package.
 2. X11 on GitHub for step33, by itself. Under Wayland the whole paired run **once, with the final series**.
-3. NVIDIA and Hyprland, 125 and 150 %, two monitors. Then the faults of the [table](window-state-machine.md#what-isnt-right-and-why) can be decided.
+3. NVIDIA and Hyprland, 125 and 150 %, two monitors. Then the two open faults of the [table](window-state-machine.md#what-isnt-right-and-why) can be decided.
 4. The final order by topic with the same source tree, L5, the last release on 11.23, Wine 12.0, SOLIDWORKS.

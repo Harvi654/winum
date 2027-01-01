@@ -19,7 +19,7 @@ Under Windows the program decides whether its window is maximized, minimized or 
 3. wayland_configure_window() gives that to the window: WS_MAXIMIZE and the size.
 4. The next commit acknowledges it, and `requested` has become `current`.
 
-**Between 1 and 4 `current` is old.** Two of the faults below have that reason.
+**Between 1 and 4 `current` is old.** Two of the faults below had that reason. Since step34 the driver also keeps `asked_state`, what it has asked for last, and knows of each config whether it was sent before that.
 
 ## The patches
 
@@ -32,11 +32,15 @@ Under Windows the program decides whether its window is maximized, minimized or 
 | 159 | [winewayland-initial-state-v2](../../patches/candidates/winewayland-initial-state-v2/README.md) | before step 1: a new window asks before its first commit, so it is never shown in another state first |
 | 160 | [winewayland-maximized-size-limits](../../patches/candidates/winewayland-maximized-size-limits/README.md) | step 1: a maximized window has no fixed size, or KWin doesn't let it go back |
 
-They don't contradict each other: 95, 96 and 159 are about what is asked, 98 and 138 about the answer, 160 about a limit that made a question useless. Only 98 is built on lines of another one, 95. Read, and the steps below were run with all of them.
+| 171 | [winewayland-quick-state-changes](../../patches/candidates/winewayland-quick-state-changes/README.md), since step34 | step 1: looks at what was asked for too. Step 3: an answer that is older than the last request doesn't count |
+| 172 | [winewayland-minimized-stays](../../patches/candidates/winewayland-minimized-stays/README.md), since step34 | step 3: a minimized window is restored only if it is activated |
+| 173 | [winewayland-fixed-size-maximized](../../patches/candidates/winewayland-fixed-size-maximized/README.md), since step34 | step 1: the limits of the size are really gone before maximized is asked for |
+
+The first six don't contradict each other: 95, 96 and 159 are about what is asked, 98 and 138 about the answer, 160 about a limit that made a question useless. Only 98 is built on lines of another one, 95. Read, and the steps below were run with all of them.
 
 ## The transitions
 
-Measured 2027-01-01 with step32 and [win32u-one-mode-position](../../patches/candidates/win32u-one-mode-position/README.md), 1280x800, no panel, scale 1, no graphics card. N normal, M maximized, F fullscreen, T tiled. KWin is 5.27.11 and nested, **not the KWin 6 of a real Plasma.** "Steps" are those of [window-states](../wine-repro/winewayland-window-states/README.md).
+**This table is from before patches 171 to 173,** to show where the faults are. Measured 2027-01-01 with step32 and [win32u-one-mode-position](../../patches/candidates/win32u-one-mode-position/README.md), 1280x800, no panel, scale 1, no graphics card. N normal, M maximized, F fullscreen, T tiled. KWin is 5.27.11 and nested. **A real Plasma with KWin 6.8.4 has the same five faults,** and Windows 10 and 11 have none of them, [see there](../wine-repro/winewayland-window-states/README.md#a-real-plasma). "Steps" are those of [window-states](../wine-repro/winewayland-window-states/README.md).
 
 | From, to (steps) | The program wants | The compositor's state | Wine at the end | Size at the end |
 | --- | --- | --- | --- | --- |
@@ -64,12 +68,14 @@ Wine 11.23 has every fault of this table too, in the same steps, but for the siz
 
 ## What isn't right, and why
 
-| | Reason | Measured | An idea, **not done** |
-| --- | --- | --- | --- |
-| **a.** A window minimized by its program comes back | wayland_configure_window() takes each configure of a minimized window for a restore. KWin, labwc and sway send one because the window isn't active any more | the configure and SC_RESTORE are in the log. That "not active" is why it is sent: **[?]** | only a configure with the state "activated" restores it. Has to be seen in KWin 6 and Hyprland first, as a window that never comes back is worse |
-| **b.** Two changes at once, the second is lost | the second is compared with `current`, which is old, so nothing is asked | yes, in all four compositors | remember what was asked last, and compare with that |
-| **c.** A window of a fixed size isn't maximized in KWin and sway | the limits are taken back, but count only from the next commit | KWin: the answer comes before the commit. sway: **[?]**, it refuses all of them | a commit between the two |
-| **d.** Refused, and the size stays | only WS_MAXIMIZE is taken away | yes, sway | [A or B](../wine-repro/winewayland-max-place/README.md#two-ways-to-correct-it), after Hyprland |
-| **e.** The mode goes back, a maximized window stays small | the compositor sees no change, so it sends nothing | yes, in KWin and Weston | none. What Windows does isn't measured |
+| | Reason | State |
+| --- | --- | --- |
+| **a.** A window minimized by its program comes back | each config of a minimized window was taken for a restore. KWin and labwc send one because the window isn't active any more | **corrected in step34,** patch 172 |
+| **b.** Two changes at once, the second is lost | the second was compared with `current`, which is old, so nothing was asked | **corrected in step34,** patch 171 |
+| **c.** A window of a fixed size isn't maximized in KWin | the limits are taken back, but count only from the next commit | **corrected in step34,** patch 173 |
+| **d.** Refused, and the size stays | only WS_MAXIMIZE is taken away. Measured in sway | open, [A or B](../wine-repro/winewayland-max-place/README.md#two-ways-to-correct-it), after Hyprland |
+| **e.** The mode goes back, a maximized window stays small | the compositor sees no change, so it sends nothing. Measured in KWin and Weston | open. What Windows does isn't measured |
 
-None of them was seen by the maintainer in a program, but **a** is like the open point "a maximized window that its program minimizes comes back". They are faults of Wine 11.23 and not of the combined build. **a, b and c can be corrected with a few lines each.** That waits for the reviewer and for Hyprland, because all three change what is asked for and when.
+With step34 no step is wrong in KWin 5.27, labwc and Weston. sway has the same as before, and that is **d**.
+
+They were corrected, and not only written down, because two things changed on 2027-01-01: Windows was measured, and the maintainer's own Plasma has them. They are faults of Wine 11.23 and not of the combined build. **They change what is asked for and when, so Hyprland has to be tested with them.**

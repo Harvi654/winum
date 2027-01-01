@@ -278,12 +278,21 @@ int main( int argc, char **argv )
     seen( "T10 and on the screen it is gone", RED, FALSE );
     finish();
 
-    mains( 100, 80, -1, 0 );
+    /* Another window of this program is the active one, or the system activates a window of another program, and that may cover the popup. */
+    mains( 100, 80, 620, 80 );
     p = popup( 240, 200, hidden, RED );
+    wait( 300 );
+    SetForegroundWindow( b );
     wait( 300 );
     DestroyWindow( a ); a = 0;
     judge( "T5 the window below is destroyed, that isn't its owner", IsWindow( p ) && IsWindowVisible( p ), IsWindowVisible( p ) ? "it is visible" : "it isn't" );
     seen( "T5 and on the screen it stays", RED, TRUE );
+    if (!external)
+    {
+        char name[64] = "";
+        GetClassNameA( WindowFromPoint( (POINT){260, 220} ), name, sizeof(name) );
+        printf( "OBSERVED at the place of the popup is a window of the class %s\n", name );
+    }
     DestroyWindow( p );
     finish();
 

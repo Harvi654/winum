@@ -1,8 +1,10 @@
 /* What state does a window have after each change of it?
  *   window-states.exe          safe on Windows, it prints what Windows says
  *   window-states.exe modes    only for Wine, it changes the mode of the screen too
+ *   window-states.exe taskbar  the window minimizes itself three times, and somebody has to bring it back with the task bar or Alt+Tab
+ *   window-states.exe quick [seed]  60 times two to five random changes with 0 to 30 ms between them. The state after the last one has to stay
  * With Wine window-states.py runs it, and adds what the driver asked for, and what the compositor answered.
- * After each step the program only handles messages for a while. Nothing is clicked.
+ * After each step the program only handles messages for a while. It never clicks.
  * AI-assisted (Claude), original code; LGPL-2.1-or-later. */
 #include <windows.h>
 #include <stdio.h>
@@ -85,6 +87,71 @@ static BOOL CALLBACK other_monitor( HMONITOR handle, HDC dc, RECT *rect, LPARAM 
     return FALSE;
 }
 
+/* The window has to stay minimized, and come back in the state that it had when somebody asks for it. */
+static void taskbar( const char *name, const char *wanted )
+{
+    char text[100];
+    int i;
+
+    sprintf( text, "%s: minimized", name );
+    show( text, SW_MINIMIZE, "i" );
+    if (!IsIconic( window )) return;
+    sprintf( text, "%s: waits for the task bar", name );
+    begin( text );
+    fprintf( stderr, "\nNOTE click on window-states in the task bar\n" );
+    fflush( stderr );
+    for (i = 0; i < 200 && IsIconic( window ); i++) wait( 100 );
+    end( wanted );
+    wait( 1000 );
+}
+
+static const char *state(void) { return IsIconic( window ) ? "i" : IsZoomed( window ) ? "m" : "n"; }
+
+static int quick( unsigned int seed )
+{
+    static const struct { int cmd; char name; } change[] = {{SW_MAXIMIZE, 'm'}, {SW_SHOWNORMAL, 'n'}, {SW_MINIMIZE, 'i'}};
+    int round, i, last, count, wrong = 0, wrong_size = 0;
+    char order[16];
+
+    create( WS_OVERLAPPEDWINDOW, 100, 80, 500, 400 );
+    ShowWindow( window, SW_SHOW );
+    wait( 700 );
+    ShowWindow( window, SW_MAXIMIZE ); wait( 500 );
+    ShowWindow( window, SW_MINIMIZE ); wait( 500 );
+    ShowWindow( window, SW_SHOWNORMAL );
+    fprintf( stderr, "\nNOTE SW_SHOWNORMAL after a maximized window was minimized: %s\n", state() );
+    wait( 500 );
+    srand( seed );
+    for (round = 1; round <= 60; round++)
+    {
+        const char *is, *wanted = "";
+        RECT rect;
+
+        count = 2 + rand() % 4; last = 0;
+        for (i = 0; i < count; i++)
+        {
+            last = rand() % 3;
+            order[i] = change[last].name;
+            ShowWindow( window, change[last].cmd );
+            wanted = state();  /* before anything that the compositor says can change it */
+            wait( rand() % 2 ? 0 : rand() % 30 );
+        }
+        order[count] = 0;
+        wait( 500 );
+        is = state();
+        GetWindowRect( window, &rect );
+        if (*is != *wanted) { wrong++; fprintf( stderr, "\nWRONG %d %s was %s and is %s\n", round, order, wanted, is ); }
+        else if (*is == 'n' && (rect.right - rect.left != 500 || rect.bottom - rect.top != 400))
+        {
+            wrong_size++;
+            fprintf( stderr, "\nWRONG %d %s has the size %ldx%ld\n", round, order, rect.right - rect.left, rect.bottom - rect.top );
+        }
+    }
+    DestroyWindow( window );
+    fprintf( stderr, "\nQUICK seed=%u rounds=60 wrong_state=%d wrong_size=%d\n", seed, wrong, wrong_size );
+    return wrong || wrong_size;
+}
+
 int main( int argc, char **argv )
 {
     WNDCLASSA class = {.lpfnWndProc = proc, .lpszClassName = "window-states", .hbrBackground = (HBRUSH)(COLOR_WINDOW + 1)};
@@ -98,6 +165,22 @@ int main( int argc, char **argv )
     EnumDisplayMonitors( 0, NULL, other_monitor, (LPARAM)&other );
     fprintf( stderr, "\nSCREEN %dx%d work %ldx%ld monitors %d\n", w, h, info.rcWork.right - info.rcWork.left, info.rcWork.bottom - info.rcWork.top,
              GetSystemMetrics( SM_CMONITORS ) );
+
+    if (argc > 1 && !strcmp( argv[1], "quick" )) return quick( argc > 2 ? atoi( argv[2] ) : 1 );
+    if (argc > 1 && !strcmp( argv[1], "taskbar" ))
+    {
+        create( WS_OVERLAPPEDWINDOW, 100, 80, 500, 400 );
+        show( "normal: shown", SW_SHOW, "n" );
+        taskbar( "normal", "n" );
+        show( "normal: maximized", SW_MAXIMIZE, "m" );
+        taskbar( "maximized", "m" );
+        create( WS_POPUP, 0, 0, w, h );
+        show( "fullscreen: shown", SW_SHOW, "n" );
+        taskbar( "fullscreen", "n" );
+        DestroyWindow( window );
+        fprintf( stderr, "\nDONE %d\n", number );
+        return 0;
+    }
 
     create( WS_OVERLAPPEDWINDOW, 100, 80, 500, 400 );
     show( "normal: shown", SW_SHOW, "n" );

@@ -1,0 +1,54 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] winewayland: Take the limits of the size back before a window is maximized.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted upstream.
+
+A window without a sizing border has its size as the smallest and the largest one. The driver takes these limits back before it asks for the
+maximized state, but they count from the next commit of the surface on, and that comes after the request. KWin refuses to maximize a window of
+a fixed size. So the program had a window as large as the screen that wasn't maximized. On Windows 10 and 11 it is maximized.
+
+Commit the surface in between. That is only done if limits are set.
+
+--- a/dlls/winewayland.drv/wayland_surface.c
++++ b/dlls/winewayland.drv/wayland_surface.c
+@@ -874,11 +874,13 @@
+         {
+             xdg_toplevel_set_min_size(surface->xdg_toplevel, 0, 0);
+             xdg_toplevel_set_max_size(surface->xdg_toplevel, 0, 0);
++            surface->fixed_size = FALSE;
+         }
+         else
+         {
+             xdg_toplevel_set_min_size(surface->xdg_toplevel, width, height);
+             xdg_toplevel_set_max_size(surface->xdg_toplevel, width, height);
++            surface->fixed_size = TRUE;
+         }
+     }
+ }
+--- a/dlls/winewayland.drv/waylanddrv.h
++++ b/dlls/winewayland.drv/waylanddrv.h
+@@ -348,6 +348,7 @@
+     unsigned int unseen_requests;
+     BOOL resizing;
+     BOOL fullscreen_requested;
++    BOOL fixed_size; /* the compositor was told limits for the size */
+     struct wayland_window_config window;
+     int content_width, content_height;
+     /* The part of the window (window coordinates) the surface shows, when it
+--- a/dlls/winewayland.drv/window.c
++++ b/dlls/winewayland.drv/window.c
+@@ -585,6 +585,14 @@
+         if (unset_maximized || unset_fullscreen || set_maximized || set_fullscreen)
+             wayland_surface_mark_state_request(surface);
+ 
++        /* The limits count from the next commit on, and the compositor may
++         * refuse to maximize a window of a fixed size. */
++        if (set_maximized && surface->fixed_size && surface->current.serial)
++        {
++            wl_surface_commit(surface->wl_surface);
++            surface->fixed_size = FALSE;
++        }
++
+          /* First do all state unsettings, before setting new state. Some
+           * Wayland compositors misbehave if the order is reversed. */
+         if (unset_maximized)

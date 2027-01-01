@@ -28,7 +28,7 @@ can still hide a regression in another renderer or window arrangement.
 | What did the review of step26 find, and what is step27? | [Review of step26](review-step26.md) |
 | What did the review of step30 find, and what is step31? | [Review of step30](review-step30.md) |
 | What is asked about step31? | [Review request](review-request-step31.md) |
-| What did that review find, and what are step32 and step33? | [Review of step31](review-step31.md) |
+| What did that review find, and what are step32 to step34? | [Review of step31](review-step31.md) |
 | Maximized, minimized, fullscreen: who decides, and what isn't right? | [The states of a window](window-state-machine.md) |
 | How much of pull request 14 is in the combined build? | [What is used](pr14-used.md) |
 | How is step24 tested on NVIDIA and Hyprland? | [Guide for testers](testing-nvidia-hyprland.md) |

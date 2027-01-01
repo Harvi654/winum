@@ -89,3 +89,6 @@ candidate win32u-layered-flush-order/win32u-layered-flush-order.patch
 candidate win32u-swapchain-lost-image/win32u-swapchain-lost-image.patch
 candidate win32u-swapchain-import-failed-v2/win32u-swapchain-import-failed-v2.patch
 candidate win32u-one-mode-position/win32u-one-mode-position.patch
+candidate winewayland-quick-state-changes/winewayland-quick-state-changes.patch
+candidate winewayland-minimized-stays/winewayland-minimized-stays.patch
+candidate winewayland-fixed-size-maximized/winewayland-fixed-size-maximized.patch
