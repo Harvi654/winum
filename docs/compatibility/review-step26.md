@@ -16,7 +16,7 @@ Answers to the independent review (Codex) of step26, 2027-01-01. Its decision: *
 | **R155** | user32 input, line 3221, fails more often | **Explained.** With the same place of the real pointer Wine 11.23 and ours have the same result, to the point. The place differs because a full window of an earlier test was at a wrong place in Wine 11.23. The fault itself is Wine's | [raw-move](../wine-repro/winewayland-raw-move/README.md) |
 | **R156** | the copy of a layered picture looks only at the number of bits | **Read in the source:** with Wayland the formats are always the same. With winex11.drv they are those of the visual. The whole format is compared now, before anything is emptied, and another one is converted by GDI as before our patch. Why there is no test for Windows is on the page | [win32u-layered-copy-memory-v2](../../patches/candidates/win32u-layered-copy-memory-v2/README.md) |
 | **R157** | a message that fails loses the change of another thread | **Measured, it was so:** the last owner was wrong in 6 of 6 rounds, now in 0 of 6 | [win32u-one-state-update-v2](../../patches/candidates/win32u-one-state-update-v2/README.md), [owner-refused](../wine-repro/winewayland-lock-stress/README.md) |
-| **sway** | our frame makes it worse than Wine 11.23 | **Agreed, open.** It isn't closed because vanilla has the fault too. Next: what is asked for and confirmed, the frame, the geometry and the confinement, side by side in KWin, sway and labwc. No condition on the name of a compositor, no fixed shift | [splitter](../wine-repro/winewayland-splitter/README.md#sway-doesnt-maximize-2027-01-01) |
+| **sway** | our frame makes it worse than Wine 11.23 | **Agreed, open.** It isn't closed because vanilla has the fault too. **The cause is measured** side by side in KWin, Weston, labwc and sway: sway refuses the maximized state, and Wine then calls the window a normal one but keeps the place and size of a maximized one. Where the compositor maximizes, ours is right and Wine 11.23 is 4 points beside. Two ways to correct it are written down, without the name of a compositor and without a fixed shift. Hyprland has to be measured before one is chosen | [max-place](../wine-repro/winewayland-max-place/README.md) |
 | Documents | old lines about step25, R148, KWin 6 | Corrected. "L3 wasn't run in KWin 6" and "L4 was right in KWin 6.8.4" are told apart now | the pages of the patches |
 | The list of the patches | freeze them with SHA-256, origin and dependencies | Made by a script from the assembled series | [LIST.tsv](../../patches/candidates/consolidated/LIST.tsv) |
 
@@ -33,7 +33,7 @@ None of R150 to R153, R156 and R157 was seen in a program.
 
 ## Before an approval
 
-1. sway, see above. The cursor test, R154.
+1. sway: choose a way, see above. The cursor test, R154.
 2. L2 with and without the series.
 3. NVIDIA, Hyprland, 1.25 and 1.5.
 4. L4 of step27 in Inventor and AutoCAD, with **save, reopen and restart** confirmed in words. In step26 they weren't asked for. Exit code 96 of AutoCAD: does it change saving, the restored session, or the end of its helpers?
