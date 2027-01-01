@@ -39,7 +39,7 @@ The review also asks to say about R159 and R160 that the 0.88 s are the result o
 | --- | --- | --- | --- |
 | step32 | R169, R170, R171, the layered window | 169, d2300a109aef | 53188858040, commit 20a6e777 |
 | step33 | and the place of the second monitor | 170, 98a03e49bc83 | 53192233612, commit 9589290f |
-| step34 | and the three faults of the states | 173, ae468c410979 | see [consolidation](consolidation.md#what-the-test-builds-are) |
+| step34 | and the three faults of the states | 173, ae468c410979 | 53199529700, commit d6464e9e |
 
 **X11 (L2) for step32,** run 53188858019: nothing new but the two that are [known](review-step30.md#l2-of-step31-x11). step33 runs. step34 changes only winewayland, so it needs no run of its own.
 

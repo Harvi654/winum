@@ -4,7 +4,7 @@
 # and go by themselves; don't touch the mouse. taskbar: three times a window goes away, and you bring it back with the task bar. Uses a new empty prefix and removes it. The resolution of the screen stays. The program
 # is taken from the run of "Build Windows measurement package" below, or from $WINDOW_STATES_EXE. AI-assisted (Claude), original code; LGPL-2.1-or-later.
 set -euo pipefail
-run=53192233604 revision=9589290fc2f6a3401bc43cd5cf5658fcc7208f1f
+run=53199529783 revision=d6464e9e199641b8460550e95c85b5bb02495523
 die() { echo "STOP: $*" >&2; exit 1; }
 mode=${3:-}
 [[ $# == 2 || ($# == 3 && $mode =~ ^(taskbar|quick)$) ]] || die "run-desktop.sh WORK_DIRECTORY BUILD [taskbar|quick]"
