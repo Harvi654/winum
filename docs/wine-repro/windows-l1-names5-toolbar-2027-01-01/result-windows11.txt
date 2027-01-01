@@ -1,0 +1,266 @@
+Microsoft Windows [Version 10.0.26300.10251]
+### cursor-names-l1-x86_64.exe
+cursor-names-l1.c:107: IDC_ARROW: module 6 characters, mask 32x32
+1b34:cursoricon: 8 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+cursor-names-l1.c:107: IDC_IBEAM: module 6 characters, mask 32x64
+2b88:cursoricon: 8 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+cursor-names-l1.c:107: IDC_HAND: module 6 characters, mask 32x32
+2b90:cursoricon: 8 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+cursor-names-l1.c:107: IDC_SIZEWE: module 6 characters, mask 32x32
+2b78:cursoricon: 8 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+cursor-names-l1.c:107: number, shared: module 125 characters, mask 32x64
+2040:cursoricon: 8 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+cursor-names-l1.c:107: number: module 125 characters, mask 32x64
+1ab0:cursoricon: 8 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+cursor-names-l1.c:107: name: module 45 characters, mask 32x64
+2b28:cursoricon: 8 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+cursor-names-l1.c:107: name, large: module 45 characters, mask 252x252
+2b20:cursoricon: 8 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+cursor-names-l1.c:107: long name: module 45 characters, mask 64x64
+2354:cursoricon: 8 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+cursor-names-l1.c:267: the character after the 130 is 0xcccc
+2bb0:cursoricon: 2 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+cursor-names-l1.c:107: CreateCursor: module 0 characters, mask 32x64
+2ba4:cursoricon: 8 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+1548:cursoricon: 122 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+exit 0
+### toolbar-wrap-x86_64.exe
+subsystem 5.2, size frame 8, padding 0, dpi 96
+width 655 client 639 bar 639x94 buttons 39 rows 3 wrap after 2 30, button 31 0,51 to 23,73
+width 656 client 640 bar 640x94 buttons 39 rows 3 wrap after 2 30, button 31 0,51 to 23,73
+width 657 client 641 bar 641x94 buttons 39 rows 3 wrap after 2 30, button 31 0,51 to 23,73
+width 658 client 642 bar 642x94 buttons 39 rows 3 wrap after 2 30, button 31 0,51 to 23,73
+width 659 client 643 bar 643x94 buttons 39 rows 3 wrap after 2 30, button 31 0,51 to 23,73
+width 660 client 644 bar 644x94 buttons 39 rows 3 wrap after 2 30, button 31 0,51 to 23,73
+width 661 client 645 bar 645x94 buttons 39 rows 3 wrap after 2 30, button 31 0,51 to 23,73
+width 662 client 646 bar 646x94 buttons 39 rows 3 wrap after 2 30, button 31 0,51 to 23,73
+width 663 client 647 bar 647x94 buttons 39 rows 3 wrap after 2 30, button 31 0,51 to 23,73
+width 664 client 648 bar 648x94 buttons 39 rows 3 wrap after 2 30, button 31 0,51 to 23,73
+width 665 client 649 bar 649x94 buttons 39 rows 3 wrap after 2 30, button 31 0,51 to 23,73
+width 666 client 650 bar 650x94 buttons 39 rows 3 wrap after 2 30, button 31 0,51 to 23,73
+width 667 client 651 bar 651x94 buttons 39 rows 3 wrap after 2 31, button 31 644,29 to 667,51
+width 668 client 652 bar 652x94 buttons 39 rows 3 wrap after 2 31, button 31 644,29 to 667,51
+width 669 client 653 bar 653x94 buttons 39 rows 3 wrap after 2 31, button 31 644,29 to 667,51
+width 670 client 654 bar 654x94 buttons 39 rows 3 wrap after 2 31, button 31 644,29 to 667,51
+width 671 client 655 bar 655x94 buttons 39 rows 3 wrap after 2 31, button 31 644,29 to 667,51
+width 672 client 656 bar 656x94 buttons 39 rows 3 wrap after 2 31, button 31 644,29 to 667,51
+width 673 client 657 bar 657x94 buttons 39 rows 3 wrap after 2 31, button 31 644,29 to 667,51
+width 674 client 658 bar 658x94 buttons 39 rows 3 wrap after 2 31, button 31 644,29 to 667,51
+width 675 client 659 bar 659x94 buttons 39 rows 3 wrap after 2 31, button 31 644,29 to 667,51
+width 676 client 660 bar 660x94 buttons 39 rows 3 wrap after 2 31, button 31 644,29 to 667,51
+width 677 client 661 bar 661x94 buttons 39 rows 3 wrap after 2 31, button 31 644,29 to 667,51
+width 678 client 662 bar 662x94 buttons 39 rows 3 wrap after 2 31, button 31 644,29 to 667,51
+width 679 client 663 bar 663x94 buttons 39 rows 3 wrap after 2 31, button 31 644,29 to 667,51
+width 680 client 664 bar 664x94 buttons 39 rows 3 wrap after 2 31, button 31 644,29 to 667,51
+width 681 client 665 bar 665x94 buttons 39 rows 3 wrap after 2 31, button 31 644,29 to 667,51
+width 682 client 666 bar 666x94 buttons 39 rows 3 wrap after 2 31, button 31 644,29 to 667,51
+width 683 client 667 bar 667x94 buttons 39 rows 3 wrap after 2 31, button 31 644,29 to 667,51
+width 684 client 668 bar 668x94 buttons 39 rows 3 wrap after 2 31, button 31 644,29 to 667,51
+width 685 client 669 bar 669x94 buttons 39 rows 3 wrap after 2 31, button 31 644,29 to 667,51
+width 686 client 670 bar 670x94 buttons 39 rows 3 wrap after 2 31, button 31 644,29 to 667,51
+width 687 client 671 bar 671x94 buttons 39 rows 3 wrap after 2 31, button 31 644,29 to 667,51
+width 688 client 672 bar 672x94 buttons 39 rows 3 wrap after 2 31, button 31 644,29 to 667,51
+width 689 client 673 bar 673x94 buttons 39 rows 3 wrap after 2 31, button 31 644,29 to 667,51
+width 690 client 674 bar 674x94 buttons 39 rows 3 wrap after 2 32, button 31 644,29 to 667,51
+width 691 client 675 bar 675x94 buttons 39 rows 3 wrap after 2 32, button 31 644,29 to 667,51
+width 692 client 676 bar 676x94 buttons 39 rows 3 wrap after 2 32, button 31 644,29 to 667,51
+width 693 client 677 bar 677x94 buttons 39 rows 3 wrap after 2 32, button 31 644,29 to 667,51
+width 694 client 678 bar 678x94 buttons 39 rows 3 wrap after 2 32, button 31 644,29 to 667,51
+width 695 client 679 bar 679x94 buttons 39 rows 3 wrap after 2 32, button 31 644,29 to 667,51
+width 696 client 680 bar 680x94 buttons 39 rows 3 wrap after 2 32, button 31 644,29 to 667,51
+width 697 client 681 bar 681x94 buttons 39 rows 3 wrap after 2 32, button 31 644,29 to 667,51
+width 698 client 682 bar 682x94 buttons 39 rows 3 wrap after 2 32, button 31 644,29 to 667,51
+width 699 client 683 bar 683x94 buttons 39 rows 3 wrap after 2 32, button 31 644,29 to 667,51
+width 700 client 684 bar 684x94 buttons 39 rows 3 wrap after 2 32, button 31 644,29 to 667,51
+width 701 client 685 bar 685x94 buttons 39 rows 3 wrap after 2 32, button 31 644,29 to 667,51
+width 702 client 686 bar 686x94 buttons 39 rows 3 wrap after 2 32, button 31 644,29 to 667,51
+width 703 client 687 bar 687x94 buttons 39 rows 3 wrap after 2 32, button 31 644,29 to 667,51
+width 704 client 688 bar 688x94 buttons 39 rows 3 wrap after 2 32, button 31 644,29 to 667,51
+width 705 client 689 bar 689x94 buttons 39 rows 3 wrap after 2 32, button 31 644,29 to 667,51
+width 706 client 690 bar 690x94 buttons 39 rows 3 wrap after 2 32, button 31 644,29 to 667,51
+width 707 client 691 bar 691x94 buttons 39 rows 3 wrap after 2 32, button 31 644,29 to 667,51
+width 708 client 692 bar 692x94 buttons 39 rows 3 wrap after 2 32, button 31 644,29 to 667,51
+width 709 client 693 bar 693x94 buttons 39 rows 3 wrap after 2 32, button 31 644,29 to 667,51
+width 710 client 694 bar 694x94 buttons 39 rows 3 wrap after 2 32, button 31 644,29 to 667,51
+width 680 client 664 bar 664x94 buttons 39 rows 3 wrap after 2 31, button 31 644,29 to 667,51
+  button 0: 0,2 to 23,24
+  button 1: 23,2 to 46,24
+  button 2: 0,2 to 8,29
+  button 3: 0,29 to 23,51
+  button 4: 23,29 to 46,51
+  button 5: 46,29 to 69,51
+  button 6: 69,29 to 92,51
+  button 7: 92,29 to 115,51
+  button 8: 115,29 to 138,51
+  button 9: 138,29 to 161,51
+  button 10: 161,29 to 184,51
+  button 11: 184,29 to 207,51
+  button 12: 207,29 to 230,51
+  button 13: 230,29 to 253,51
+  button 14: 253,29 to 276,51
+  button 15: 276,29 to 299,51
+  button 16: 299,29 to 322,51
+  button 17: 322,29 to 345,51
+  button 18: 345,29 to 368,51
+  button 19: 368,29 to 391,51
+  button 20: 391,29 to 414,51
+  button 21: 414,29 to 437,51
+  button 22: 437,29 to 460,51
+  button 23: 460,29 to 483,51
+  button 24: 483,29 to 506,51
+  button 25: 506,29 to 529,51
+  button 26: 529,29 to 552,51
+  button 27: 552,29 to 575,51
+  button 28: 575,29 to 598,51
+  button 29: 598,29 to 621,51
+  button 30: 621,29 to 644,51
+  button 31: 644,29 to 667,51
+  button 32: 0,51 to 23,73
+  button 33: 23,51 to 46,73
+  button 34: 46,51 to 69,73
+  button 35: 69,51 to 92,73
+  button 36: 92,51 to 115,73
+  button 37: 115,51 to 138,73
+  button 38: 138,51 to 161,73
+exit 0
+### toolbar-test-x86_64.exe
+v6util.h:92: created cc6.manifest
+2918:toolbar: 2199 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+exit 0
+### cursor-names-l1-i686.exe
+cursor-names-l1.c:107: IDC_ARROW: module 6 characters, mask 32x32
+2710:cursoricon: 8 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+cursor-names-l1.c:107: IDC_IBEAM: module 6 characters, mask 32x64
+1424:cursoricon: 8 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+cursor-names-l1.c:107: IDC_HAND: module 6 characters, mask 32x32
+2630:cursoricon: 8 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+cursor-names-l1.c:107: IDC_SIZEWE: module 6 characters, mask 32x32
+2888:cursoricon: 8 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+cursor-names-l1.c:107: number, shared: module 123 characters, mask 32x64
+2868:cursoricon: 8 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+cursor-names-l1.c:107: number: module 123 characters, mask 32x64
+16ec:cursoricon: 8 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+cursor-names-l1.c:107: name: module 45 characters, mask 32x64
+2854:cursoricon: 8 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+cursor-names-l1.c:107: name, large: module 45 characters, mask 252x252
+2740:cursoricon: 8 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+cursor-names-l1.c:107: long name: module 45 characters, mask 64x64
+2264:cursoricon: 8 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+cursor-names-l1.c:267: the character after the 130 is 0xcccc
+297c:cursoricon: 2 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+cursor-names-l1.c:107: CreateCursor: module 0 characters, mask 32x64
+01f8:cursoricon: 8 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+1d9c:cursoricon: 122 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+exit 0
+### toolbar-wrap-i686.exe
+subsystem 4.0, size frame 8, padding 0, dpi 96
+width 655 client 639 bar 639x94 buttons 39 rows 3 wrap after 2 30, button 31 0,51 to 23,73
+width 656 client 640 bar 640x94 buttons 39 rows 3 wrap after 2 30, button 31 0,51 to 23,73
+width 657 client 641 bar 641x94 buttons 39 rows 3 wrap after 2 30, button 31 0,51 to 23,73
+width 658 client 642 bar 642x94 buttons 39 rows 3 wrap after 2 30, button 31 0,51 to 23,73
+width 659 client 643 bar 643x94 buttons 39 rows 3 wrap after 2 30, button 31 0,51 to 23,73
+width 660 client 644 bar 644x94 buttons 39 rows 3 wrap after 2 30, button 31 0,51 to 23,73
+width 661 client 645 bar 645x94 buttons 39 rows 3 wrap after 2 30, button 31 0,51 to 23,73
+width 662 client 646 bar 646x94 buttons 39 rows 3 wrap after 2 30, button 31 0,51 to 23,73
+width 663 client 647 bar 647x94 buttons 39 rows 3 wrap after 2 30, button 31 0,51 to 23,73
+width 664 client 648 bar 648x94 buttons 39 rows 3 wrap after 2 30, button 31 0,51 to 23,73
+width 665 client 649 bar 649x94 buttons 39 rows 3 wrap after 2 30, button 31 0,51 to 23,73
+width 666 client 650 bar 650x94 buttons 39 rows 3 wrap after 2 30, button 31 0,51 to 23,73
+width 667 client 651 bar 651x94 buttons 39 rows 3 wrap after 2 31, button 31 644,29 to 667,51
+width 668 client 652 bar 652x94 buttons 39 rows 3 wrap after 2 31, button 31 644,29 to 667,51
+width 669 client 653 bar 653x94 buttons 39 rows 3 wrap after 2 31, button 31 644,29 to 667,51
+width 670 client 654 bar 654x94 buttons 39 rows 3 wrap after 2 31, button 31 644,29 to 667,51
+width 671 client 655 bar 655x94 buttons 39 rows 3 wrap after 2 31, button 31 644,29 to 667,51
+width 672 client 656 bar 656x94 buttons 39 rows 3 wrap after 2 31, button 31 644,29 to 667,51
+width 673 client 657 bar 657x94 buttons 39 rows 3 wrap after 2 31, button 31 644,29 to 667,51
+width 674 client 658 bar 658x94 buttons 39 rows 3 wrap after 2 31, button 31 644,29 to 667,51
+width 675 client 659 bar 659x94 buttons 39 rows 3 wrap after 2 31, button 31 644,29 to 667,51
+width 676 client 660 bar 660x94 buttons 39 rows 3 wrap after 2 31, button 31 644,29 to 667,51
+width 677 client 661 bar 661x94 buttons 39 rows 3 wrap after 2 31, button 31 644,29 to 667,51
+width 678 client 662 bar 662x94 buttons 39 rows 3 wrap after 2 31, button 31 644,29 to 667,51
+width 679 client 663 bar 663x94 buttons 39 rows 3 wrap after 2 31, button 31 644,29 to 667,51
+width 680 client 664 bar 664x94 buttons 39 rows 3 wrap after 2 31, button 31 644,29 to 667,51
+width 681 client 665 bar 665x94 buttons 39 rows 3 wrap after 2 31, button 31 644,29 to 667,51
+width 682 client 666 bar 666x94 buttons 39 rows 3 wrap after 2 31, button 31 644,29 to 667,51
+width 683 client 667 bar 667x94 buttons 39 rows 3 wrap after 2 31, button 31 644,29 to 667,51
+width 684 client 668 bar 668x94 buttons 39 rows 3 wrap after 2 31, button 31 644,29 to 667,51
+width 685 client 669 bar 669x94 buttons 39 rows 3 wrap after 2 31, button 31 644,29 to 667,51
+width 686 client 670 bar 670x94 buttons 39 rows 3 wrap after 2 31, button 31 644,29 to 667,51
+width 687 client 671 bar 671x94 buttons 39 rows 3 wrap after 2 31, button 31 644,29 to 667,51
+width 688 client 672 bar 672x94 buttons 39 rows 3 wrap after 2 31, button 31 644,29 to 667,51
+width 689 client 673 bar 673x94 buttons 39 rows 3 wrap after 2 31, button 31 644,29 to 667,51
+width 690 client 674 bar 674x94 buttons 39 rows 3 wrap after 2 32, button 31 644,29 to 667,51
+width 691 client 675 bar 675x94 buttons 39 rows 3 wrap after 2 32, button 31 644,29 to 667,51
+width 692 client 676 bar 676x94 buttons 39 rows 3 wrap after 2 32, button 31 644,29 to 667,51
+width 693 client 677 bar 677x94 buttons 39 rows 3 wrap after 2 32, button 31 644,29 to 667,51
+width 694 client 678 bar 678x94 buttons 39 rows 3 wrap after 2 32, button 31 644,29 to 667,51
+width 695 client 679 bar 679x94 buttons 39 rows 3 wrap after 2 32, button 31 644,29 to 667,51
+width 696 client 680 bar 680x94 buttons 39 rows 3 wrap after 2 32, button 31 644,29 to 667,51
+width 697 client 681 bar 681x94 buttons 39 rows 3 wrap after 2 32, button 31 644,29 to 667,51
+width 698 client 682 bar 682x94 buttons 39 rows 3 wrap after 2 32, button 31 644,29 to 667,51
+width 699 client 683 bar 683x94 buttons 39 rows 3 wrap after 2 32, button 31 644,29 to 667,51
+width 700 client 684 bar 684x94 buttons 39 rows 3 wrap after 2 32, button 31 644,29 to 667,51
+width 701 client 685 bar 685x94 buttons 39 rows 3 wrap after 2 32, button 31 644,29 to 667,51
+width 702 client 686 bar 686x94 buttons 39 rows 3 wrap after 2 32, button 31 644,29 to 667,51
+width 703 client 687 bar 687x94 buttons 39 rows 3 wrap after 2 32, button 31 644,29 to 667,51
+width 704 client 688 bar 688x94 buttons 39 rows 3 wrap after 2 32, button 31 644,29 to 667,51
+width 705 client 689 bar 689x94 buttons 39 rows 3 wrap after 2 32, button 31 644,29 to 667,51
+width 706 client 690 bar 690x94 buttons 39 rows 3 wrap after 2 32, button 31 644,29 to 667,51
+width 707 client 691 bar 691x94 buttons 39 rows 3 wrap after 2 32, button 31 644,29 to 667,51
+width 708 client 692 bar 692x94 buttons 39 rows 3 wrap after 2 32, button 31 644,29 to 667,51
+width 709 client 693 bar 693x94 buttons 39 rows 3 wrap after 2 32, button 31 644,29 to 667,51
+width 710 client 694 bar 694x94 buttons 39 rows 3 wrap after 2 32, button 31 644,29 to 667,51
+width 680 client 664 bar 664x94 buttons 39 rows 3 wrap after 2 31, button 31 644,29 to 667,51
+  button 0: 0,2 to 23,24
+  button 1: 23,2 to 46,24
+  button 2: 0,2 to 8,29
+  button 3: 0,29 to 23,51
+  button 4: 23,29 to 46,51
+  button 5: 46,29 to 69,51
+  button 6: 69,29 to 92,51
+  button 7: 92,29 to 115,51
+  button 8: 115,29 to 138,51
+  button 9: 138,29 to 161,51
+  button 10: 161,29 to 184,51
+  button 11: 184,29 to 207,51
+  button 12: 207,29 to 230,51
+  button 13: 230,29 to 253,51
+  button 14: 253,29 to 276,51
+  button 15: 276,29 to 299,51
+  button 16: 299,29 to 322,51
+  button 17: 322,29 to 345,51
+  button 18: 345,29 to 368,51
+  button 19: 368,29 to 391,51
+  button 20: 391,29 to 414,51
+  button 21: 414,29 to 437,51
+  button 22: 437,29 to 460,51
+  button 23: 460,29 to 483,51
+  button 24: 483,29 to 506,51
+  button 25: 506,29 to 529,51
+  button 26: 529,29 to 552,51
+  button 27: 552,29 to 575,51
+  button 28: 575,29 to 598,51
+  button 29: 598,29 to 621,51
+  button 30: 621,29 to 644,51
+  button 31: 644,29 to 667,51
+  button 32: 0,51 to 23,73
+  button 33: 23,51 to 46,73
+  button 34: 46,51 to 69,73
+  button 35: 69,51 to 92,73
+  button 36: 92,51 to 115,73
+  button 37: 115,51 to 138,73
+  button 38: 138,51 to 161,73
+exit 0
+### toolbar-test-i686.exe
+v6util.h:92: created cc6.manifest
+2364:toolbar: 2199 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+exit 0
+### the files, and what Defender has reported in the last hour
+537e83b69c24e722b2d02201f2996d6e88d87d5315096dc429273dba41ea8423 cursor-names-l1-i686.exe
+d5314618789f1aa791d1a6d5cb61b64b2883efc318831a950fbe247dce706127 cursor-names-l1-x86_64.exe
+9bde96e73fd7c421296930654076578f27067667679404354518c74afd3b9e51 toolbar-test-i686.exe
+bc78da624380e411a7ad9c6ffdd100a01a6541b49894439d18270c15e200539f toolbar-test-x86_64.exe
+8a4aaefd9912ad2822aa7ff5b77574e3faa4fd814955927d6afa26ea3667c012 toolbar-wrap-i686.exe
+67d09ad66b919c2437d51e315e3eb49cc71f7a62b6bb3e3813ba970935b46335 toolbar-wrap-x86_64.exe
+Defender: No events were found that match the specified selection criteria.
+END

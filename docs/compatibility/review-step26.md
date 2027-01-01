@@ -12,7 +12,7 @@ Answers to the independent review (Codex) of step26, 2027-01-01. Its decision: *
 | **R151** | an old release can arrive after the next press | **Reproduced in the same model,** 7 times. The event is sent with the mutex held now | the same patch |
 | **R152** | the way back after a refused release isn't complete | **Reproduced,** 1 406 times. The press isn't taken away before the release is sent, so nothing has to be restored, and the next enter sends it | the same patch |
 | **R153** | sequences runs each event as a whole, and excuses too much | **Agreed.** It stops at each request, refuses presses too, counts faults during refusals, and excuses one press and not the rest of a run. That showed one more fault of version 5: the release of a press that was refused was sent | [sequences](../wine-repro/winewayland-release-lost/README.md#a-process-that-stands-still-2027-01-01) |
-| **R154** | the test of a long name needs a structure that was zeroed | **Corrected, to be run on Windows.** The characters are compared within a limit, and the end of the string is looked at apart, in a structure that isn't cleared. The package asks Defender for the name it gives and has the SHA-256 of the files. Its protection stays on | [win32u-foreign-cursor-names-v6](../../patches/candidates/win32u-foreign-cursor-names-v6/README.md), [the package](../wine-repro/windows-l1-names5-toolbar-2027-01-01/README.md) |
+| **R154** | the test of a long name needs a structure that was zeroed | **Done, passed on Windows 10 and 11,** 122 tests, 0 failures. The characters are compared within a limit, and the end of the string is looked at apart, in a structure that isn't cleared. The package asks Defender for the name it gives and has the SHA-256 of the files. Its protection stays on | [win32u-foreign-cursor-names-v6](../../patches/candidates/win32u-foreign-cursor-names-v6/README.md), [the package](../wine-repro/windows-l1-names5-toolbar-2027-01-01/README.md) |
 | **R155** | user32 input, line 3221, fails more often | **Explained.** With the same place of the real pointer Wine 11.23 and ours have the same result, to the point. The place differs because a full window of an earlier test was at a wrong place in Wine 11.23. The fault itself is Wine's | [raw-move](../wine-repro/winewayland-raw-move/README.md) |
 | **R156** | the copy of a layered picture looks only at the number of bits | **Read in the source:** with Wayland the formats are always the same. With winex11.drv they are those of the visual. The whole format is compared now, before anything is emptied, and another one is converted by GDI as before our patch. Why there is no test for Windows is on the page | [win32u-layered-copy-memory-v2](../../patches/candidates/win32u-layered-copy-memory-v2/README.md) |
 | **R157** | a message that fails loses the change of another thread | **Measured, it was so:** the last owner was wrong in 6 of 6 rounds, now in 0 of 6 | [win32u-one-state-update-v2](../../patches/candidates/win32u-one-state-update-v2/README.md), [owner-refused](../wine-repro/winewayland-lock-stress/README.md) |
@@ -51,7 +51,7 @@ Each new failure was looked at. All but the last are in both architectures:
 | opengl32 opengl, lines 5909, 5929, 5964 | **not a fault:** "Test succeeded inside todo block". Wine does now what Windows does there |
 | user32 msg, ten lines | **not a fault.** Wine sent WM_QUERYNEWPALETTE, the test notes that as something only Wine does. It comes no more, through win32u-palette-broadcast |
 | user32 sysparams, line 843 | **known,** R90: the test gives up by itself if a frame has padding, as on Windows now |
-| **comctl32 toolbar, lines 1550 and 1552, X11** | **open.** Seen here in KWin too. With the width of a frame that Windows has, the client area is 8 points narrower, and Wine's toolbar wraps one button earlier than the test expects. **[?]** That Windows doesn't wrap there with the same width, so that the fault is in Wine's toolbar and was hidden by the thin frame. [The package](../wine-repro/windows-l1-names5-toolbar-2027-01-01/README.md) asks Windows |
+| **comctl32 toolbar, lines 1550 and 1552, X11** | **a fault of Wine 11.23's toolbar, measured,** that the thin frame had hidden. With the width of a frame that Windows has, the client area is 8 points narrower. Windows 10 and 11 have the same 664 points there and [still keep the button in its row](../wine-repro/windows-l1-names5-toolbar-2027-01-01/README.md#results), Wine doesn't. The rule for other buttons is [to be measured](../wine-repro/comctl32-toolbar-wrap-width/README.md) before it is corrected |
 | imm32 imm32, x86_64, Wayland: ends with an access violation | **a fault of Wine that comes and goes.** Repeated here in KWin: 2 of 28 runs with Wine's own imm32.dll, 4 of 24 with the one of our series, each time a NULL pointer with the offset 0x98. It is in ime_ui_paint() in Wine's own. Not corrected |
 
 **What couldn't be compared, all Wayland:** user32 input, msg and win ended on both sides because KWin has no mouse there, see step28. dxgi, opengl32 and d3dkmt, see below.
@@ -95,15 +95,15 @@ The maintainer, 2027-01-01, KDE, kwin 6.8.4, Radeon RX 9060 XT, radv, Mesa 26.3.
 | AutoCAD 2027 | 178 s | all right, nothing broken. Exit code 96 as before |
 
 - No warning of the remote path, no unhandled exception, the same kinds of errors as with step26. The line of wayland_process_init comes once for each program that loads the driver, as in every build since step3.
-- **Save, reopen and restart were not confirmed in words.** Inventor was started twice in the same prefix, AutoCAD once. To be asked.
+- **Save, close, start again and open the same file: confirmed in words** for Inventor and AutoCAD, 2027-01-01. Whether AutoCAD offered its Drawing Recovery after the exit code 96 he didn't say apart.
 - He has the impression that Inventor needs less memory: about 6.5 of 32 GB for the whole system with one part. **[?]** It wasn't measured before, so there is nothing to compare it with, and no patch is known to do it.
 
 ## Before an approval
 
 1. sway: choose a way, see above.
-2. The package for Windows: R154 and the toolbar.
+2. The toolbar: [the second measurement](../wine-repro/windows-measure-toolbar-modes-2027-01-01/README.md), then a correction. R154 is done.
 3. NVIDIA, Hyprland, 1.25 and 1.5.
-4. L4 of step28: **save, reopen and restart** confirmed in words. Exit code 96 of AutoCAD: does it change saving, the restored session, or the end of its helpers?
+4. Exit code 96 of AutoCAD: saving and opening again are right. Does it offer a recovery, and do its helpers end? Save, reopen and restart are confirmed for step28.
 5. L5, a week of use.
 6. The review of the whole series, by area.
 
