@@ -50,9 +50,33 @@ The maintainer, 2027-01-01, KDE, kwin 6.8.4, radv, Mesa 26.3.2: **Inventor 2027 
 
 There is no kind of error line that the builds before didn't have. The d3d12_command_allocator_Release lines of vkd3d-proton in AutoCAD are 2146 and 313, before they were between 0 and 1475: open, as before.
 
+### L2 of step31, X11
+
+Run 53175614506, 2027-01-01, both architectures, [test-consolidated-x11.yml](../../.github/workflows/test-consolidated-x11.yml): whole user32, win32u, comctl32 and dxgi under Xvfb, without a GPU. "Released" is patches/series with two corrections that it needs to come to its end, for the mouse and version 1 of the scaled surface. The tests are those of step31 on both sides. 118 units: 4 with new failures, 12 with fixed ones. The run is marked as failed because there are differences. **None of them is a fault:**
+
+| New, the same in both architectures | |
+| --- | --- |
+| user32 msg, ten lines | "Test succeeded inside todo block": Wine does now what Windows does, see [the first run](review-step26.md#l2-the-tests-of-wine) |
+| user32 sysparams, line 843 | known, R90: the test gives up by itself if a frame has padding, as on Windows |
+
+| Fixed, the same in both architectures | released | step31 |
+| --- | --- | --- |
+| user32 cursoricon | 18 | 0 |
+| user32 sysparams | 128 | 9 |
+| user32 palette | 2 | 0 |
+| comctl32 toolbar. Its two lines 1550 and 1552 of the run before are right too | 28 | 0 |
+| comctl32 edit | 8 | 0 |
+| win32u d3dkmt | 17 | 0, but see below |
+
+user32 win has the same 2 failures on both sides, dxgi the same 62.
+
+**Still not comparable to its end:** d3dkmt ends with exit code 3 on both sides with this Mesa, as [before](review-step26.md#the-second-run-wayland-only). What comes after that isn't tested there. **[?]** comctl32 monthcal has 6 checks less and tab one, without a failure. Why wasn't looked at.
+
+The pictures of layered windows with really different formats were compared here and not in that run, see [layered-format](../wine-repro/win32u-layered-format/README.md).
+
 ## What the review asks for next
 
-1. The targeted comparison under X11 with the final series, [test-consolidated-x11.yml](../../.github/workflows/test-consolidated-x11.yml). No CAD program is tested there.
+1. ~~The targeted comparison under X11~~, [done with step31](#l2-of-step31-x11). Once more only if the final series differs from it.
 2. Hyprland, NVIDIA with the 10-bit formats, scales of 125 and 150 %, two monitors with different scales. Two seats are **unverified and not supported**.
 3. [A table of the window's states](review-request-step30.md), one for patches 95, 96, 98, 138, 159 and 160, before sway is decided.
 4. A test of get_toplevel_at(): two independent main windows, a hidden owner, a popup over both, another order, a destroyed owner.
