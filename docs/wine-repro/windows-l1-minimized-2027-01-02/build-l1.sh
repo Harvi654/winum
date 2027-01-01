@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # AI-assisted (Claude), original code; LGPL-2.1-or-later.
-# Cross-build the test of win32u-minimized-commands, for the offline Windows VM.
+# Cross-build the test of win32u-minimized-commands, for the offline Windows VM,
+# and a measurement: layered-change, about a layered window that changes three things at once.
 set -euo pipefail
 [[ $# == 1 || $# == 2 ]] || { echo 'Usage: build-l1.sh NEW_OUTPUT [WINE_TARBALL]' >&2; exit 2; }
 repo="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../.." && pwd)"
@@ -55,14 +56,18 @@ for arch in x86_64 i686; do
     "$arch-w64-mingw32-gcc" -O2 -static -Wno-format -DSTANDALONE -DDECLSPEC_EXPORT= -D__USE_MINGW_ANSI_STDIO=0 \
         -I "$src/include" "$work/minimized.c" "$work/dbg.c" -o "$out/minimized-test-$arch.exe" -lgdi32
 done
-cp -- "$work/minimized.c" "$src/COPYING.LIB" "$repo/docs/wine-repro/windows-l1-minimized-2027-01-02/README.md" "$out/"
+for arch in x86_64 i686; do
+    "$arch-w64-mingw32-gcc" -O2 -Wall -Werror -static -o "$out/layered-change-$arch.exe" "$repo/docs/wine-repro/win32u-layered-format/layered-change.c" -lgdi32
+done
+cp -- "$repo/docs/wine-repro/win32u-layered-format/layered-change.c" "$work/minimized.c" "$src/COPYING.LIB" "$repo/docs/wine-repro/windows-l1-minimized-2027-01-02/README.md" "$out/"
 cat > "$out/run-l1.bat" <<'BAT'
 @echo off
-rem AI-assisted (Claude), LGPL-2.1-or-later. A few seconds.
+rem AI-assisted (Claude), LGPL-2.1-or-later. Half a minute. A magenta window comes and goes, don't cover it.
 cd /d "%~dp0"
 set OUT=result-l1-minimized.txt
 ver > %OUT%
 for %%a in (x86_64 i686) do call :run minimized-test-%%a minimized
+for %%a in (x86_64 i686) do call :run layered-change-%%a screen
 echo END >> %OUT%
 type %OUT%
 echo The result is in result-l1-minimized.txt
