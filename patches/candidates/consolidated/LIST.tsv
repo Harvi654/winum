@@ -163,3 +163,4 @@ nr	patch	origin	author line	area	after	files	sha256
 162	win32u-layered-copy-memory-v2.patch	candidates/win32u-layered-copy-memory-v2	Harvi654 (names krokosik)	win32u	97 136 146 151	3	e80655a55a462f37fa1bcc9acb9493a5ad4dcf4a44f9d6cd58f8cccecf6c8cc4
 163	win32u-one-state-update-v2.patch	candidates/win32u-one-state-update-v2	Harvi654	win32u	-	4	2bf37b4ea4d1a7ebd076a3b8fa536c113105f7b28be9118aa707f6dc0df62fe9
 164	winewayland-warp-no-pointer.patch	candidates/winewayland-warp-no-pointer	Harvi654	winewayland	98	1	3d9be905b31984ff3761c02a800a570420e481a148e8836382301b6b664d5084
+165	win32u-scaled-surface-target.patch	candidates/win32u-scaled-surface-target	Harvi654	win32u	-	1	4c951b82229e97d6e00708ea350ee6512037fd3048d1ec1bcc595fd145983d9d

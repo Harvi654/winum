@@ -1,0 +1,31 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] win32u: Lock a scaled surface while its target is replaced.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted upstream.
+
+A window is drawn through a surface of its own size if the screen has another scale or an emulated mode, and that surface has the one
+of the driver as its target. When the scale changes, the thread of the window replaced the target and released the old one, while
+another thread could be flushing to it: any thread that waits for messages flushes all windows of the process, and the Wayland driver
+flushes when the compositor configures a window. The process ended with an access violation in the thread that flushed.
+
+window_surface_flush() holds the lock of the surface all the time, so the replacement takes it too. The old target is released after
+that, because the lock isn't needed for it. No other lock is held here.
+
+--- a/dlls/win32u/dce.c
++++ b/dlls/win32u/dce.c
+@@ -231,7 +231,14 @@
+ static void scaled_surface_set_target( struct scaled_surface *surface, struct window_surface *target, struct ratio scale )
+ {
+-    if (surface->target_surface) window_surface_release( surface->target_surface );
++    struct window_surface *previous;
++
++    /* another thread may be flushing to the previous target */
++    window_surface_lock( &surface->header );
++    previous = surface->target_surface;
+     window_surface_add_ref( (surface->target_surface = target) );
+     surface->scale = scale;
++    window_surface_unlock( &surface->header );
++
++    if (previous) window_surface_release( previous );
+ }
+ 

@@ -32,5 +32,6 @@ Then, one commit for each, after the [review of step24](../../../docs/compatibil
 | [win32u-layered-copy-memory](../win32u-layered-copy-memory/README.md), new, **now [v2](../win32u-layered-copy-memory-v2/README.md)** for other formats (R156) | a layered window keeps its picture when there are no GDI handles for the copy (R129) |
 | [win32u-one-state-update](../win32u-one-state-update/README.md), new, **not in step25, now [v2](../win32u-one-state-update-v2/README.md)** | a thread isn't stopped by our own messages. v2: a refused message doesn't lose the change of another thread (R157) |
 | [winewayland-warp-no-pointer](../winewayland-warp-no-pointer/README.md), new, **since step28** | a program that moves the mouse doesn't end if there is none. A fault of Wine, found by L2 |
+| [win32u-scaled-surface-target](../win32u-scaled-surface-target/README.md), new, **since step29** | a program doesn't end when the mode of the screen changes while it draws. A fault of Wine, found by L2 |
 
 The older versions stay in their directories, because step1 to step24 are made from them. They go to docs/archive/ when the series is in patches/series.

@@ -33,6 +33,8 @@ None of R150 to R153, R156 and R157 was seen in a program.
 
 **step28** is step27 with [winewayland-warp-no-pointer](../../patches/candidates/winewayland-warp-no-pointer/README.md), 164 patches, run 53080480427, both architectures (L0). Right in Inventor and AutoCAD, see below. step26 stays for comparison.
 
+**step29** is step28 with [win32u-scaled-surface-target](../../patches/candidates/win32u-scaled-surface-target/README.md) and the stricter test of [win32u-foreign-cursor-names-v6](../../patches/candidates/win32u-foreign-cursor-names-v6/README.md), 165 patches. Not tested in a program yet.
+
 ## L2, the tests of Wine
 
 Run 53070043084, 2027-01-01, both architectures. Patches/series of Wine 11.23 against the series of **step26,** the same tests on both sides. kwin 6.8.4, Mesa 26.3.3, no GPU.
@@ -72,7 +74,7 @@ Not comparable, because one side or both don't come to their end:
 | | |
 | --- | --- |
 | dxgi, lines 7671 | **a fault of Wine 11.23 too.** `clip-after-mode.c` in [user32-new-desktop-order](../wine-repro/user32-new-desktop-order/README.md): after a change to 640x480 the clip rectangle is the whole screen in the units of the smaller mode, -64,0 to 704,480 on 1280x800. The same with vanilla Wine and with the series. Not corrected |
-| dxgi, ends with exit code 1, or takes too long | on both sides, not always. Here the connection to KWin 5.27 ended without an error of the protocol. **Open** |
+| dxgi, ends with exit code 1, or takes too long | **a fault of Wine 11.23 too.** An access violation in the thread that reads the events: the target of a scaled surface was freed while it was flushed. Corrected by [win32u-scaled-surface-target](../../patches/candidates/win32u-scaled-surface-target/README.md), since step29. An earlier version of this table said that the connection to KWin ended, that was wrong |
 | opengl32 | the released one doesn't end in 240 s. With the series it ends, without a failure but the three lines above |
 | d3dkmt | exit code 3 on both sides with Mesa 26.3.3. Here with an older Mesa it ends: 44 failures with vanilla Wine, **0 with the series** |
 
@@ -99,7 +101,7 @@ The maintainer, 2027-01-01, KDE, kwin 6.8.4, Radeon RX 9060 XT, radv, Mesa 26.3.
 ## Before an approval
 
 1. sway: choose a way, see above.
-2. The package for Windows: R154 and the toolbar. Why dxgi sometimes ends early.
+2. The package for Windows: R154 and the toolbar.
 3. NVIDIA, Hyprland, 1.25 and 1.5.
 4. L4 of step28: **save, reopen and restart** confirmed in words. Exit code 96 of AutoCAD: does it change saving, the restored session, or the end of its helpers?
 5. L5, a week of use.
