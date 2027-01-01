@@ -47,9 +47,10 @@
 #          step28     step26 with the corrections of its review, and a program doesn't end without a mouse
 #          step29     step28, and a program doesn't end when the mode of the screen changes while it draws
 #          step30     step29, and a toolbar begins a new row where Windows does
-#          step31     step30 with the corrections of its review (R158, R162, R163). The main reference for tests
+#          step31     step30 with the corrections of its review (R158, R162, R163)
 #          step33     step31 with the corrections of its review (R169 to R171), and the second monitor has its place
-#          step34     step33, and a window keeps the state that its program gave it. The newest one
+#          step34     step33, and a window keeps the state that its program gave it. The main reference for tests
+#          step35     step34 with the corrections of its review (R175 to R181), and a minimized window does what Windows does. The newest one
 #          acad       the reference of AutoCAD, 9b6b87c
 #          acad-edit  the same with the two patches for EDIT, 8190ece
 # DRIVER   x11 | wayland
@@ -157,6 +158,8 @@ case $build in
         expect='trial-variant: step33' ;;
     step34) run=53199529700 revision=d6464e9e199641b8460550e95c85b5bb02495523 workflow=test-consolidated.yml artifact=step34
         expect='trial-variant: step34' ;;
+    step35) run=53213336994 revision=948058be7bb5d10328201f815e2511ebed72455e workflow=test-consolidated.yml artifact=step35
+        expect='trial-variant: step35' ;;
     step29) run=53154279194 revision=4133e1be8950eb26a91b474084f90150344ad22d workflow=test-consolidated.yml artifact=step29
         expect='trial-variant: step29' ;;
     step28) run=53080480427 revision=9e0d4bc2a77f08a233dc15499139c557782ca41e workflow=test-consolidated.yml artifact=step28
