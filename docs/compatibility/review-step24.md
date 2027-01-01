@@ -51,7 +51,7 @@ The build is run 53058590090, revision 6effe815, 163 patches, both architectures
 
 KDE Plasma on Wayland, kwin 6.8.4, RX 9060 XT, radv Mesa 26.3.2, `gl`, no trace. The maintainer: everything in both programs is in order.
 
-| | Inventor 2027, 541 s | 86 s | 98 s | AutoCAD 2027, 272 s |
+| | Inventor 2027, DirectX 12, 541 s | DirectX 12, 86 s | **DirectX 11,** 98 s | AutoCAD 2027, 272 s |
 | --- | --- | --- | --- | --- |
 | exit code | 0 | 0 | 0 | 96, as with the builds before |
 | unhandled exceptions, warnings of the core | 0, 0 | 0, 0 | 0, 0 | 0, 0 |
@@ -59,12 +59,12 @@ KDE Plasma on Wayland, kwin 6.8.4, RX 9060 XT, radv Mesa 26.3.2, `gl`, no trace.
 | DLLs loaded by the program | native d3d9, d3d11, d3d12, d3d12core, dxgi | the same | the same | the same, and Wine's wined3d. A second acad.exe has d3d11 and dxgi only |
 
 - AutoCAD's graphics: DXVK and vkd3d-proton are loaded, and vkd3d-proton writes 1066 lines about d3d12_command_allocator_Release, so Direct3D 12 is used. wined3d is loaded too, for what wasn't looked at.
-- **Inventor's driver in each run wasn't noted.** DirectX 12 and 11 were asked for. The DLLs don't tell, they are the same in all three.
+- Inventor's driver is as the maintainer told: the last run was with DirectX 11. The DLLs don't tell, they are the same in all three.
 - **The menu of the right mouse button doesn't fly in anymore.** A pale rectangle flashes before it, [recorded as open](../wine-repro/winewayland-inventor/README.md), put off.
 
 ## Order
 
 1. L1 on Windows: done, 2027-01-01.
-2. step26 in Inventor and AutoCAD: done, 2027-01-01, right. Open: which of the runs of Inventor had DirectX 11.
+2. step26 in Inventor and AutoCAD: done, 2027-01-01, right, Inventor with DirectX 12 and 11.
 3. L2 with and without the series. NVIDIA, Hyprland, 1.25 and 1.5.
 4. Apart: capture-lost, exit code 96 of AutoCAD, two seats. Then a review of the whole series, Wine 12.0, SOLIDWORKS.
