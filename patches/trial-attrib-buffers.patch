@@ -1,0 +1,249 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] TRIAL opengl32: Restore draw and read buffers in
+ glPopAttrib.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted
+upstream.
+
+Not a candidate yet: no Windows measurement. Found with SOLIDWORKS and
+the trial patch before this one (its "picture"), which draws the window
+into a framebuffer of ours. The test is attrib.c in the SOLIDWORKS
+repository, docs/wine-repro/viewport.
+
+SOLIDWORKS calls glPushAttrib with the window bound, binds a framebuffer
+object of its own, selects its first color attachment, calls glPopAttrib
+and goes on drawing into that object. With a window of the host the
+saved name is GL_BACK, which isn't valid for the object, so that it
+keeps its buffer. With a framebuffer of ours the host has saved
+GL_COLOR_ATTACHMENT1. That is valid for the object, there is nothing
+attached, and all that is drawn from there on is lost without an error:
+planes and finished sketches.
+
+Keep what was selected at glPushAttrib on our side. Buffers of the
+default framebuffer are not restored for another one, and the other way
+around. This also corrects, without a framebuffer of ours:
+- our own record of the default framebuffer's buffers wasn't restored.
+  glGetIntegerv(GL_DRAW_BUFFER) was wrong after glPopAttrib, and glFlush
+  presented when GL_FRONT had been selected in between;
+- pop_default_fbo_buffers() gave wrap_glDrawBuffers() the array which
+  that clears first. After glDrawBuffers on the window and SwapBuffers
+  nothing was drawn any more.
+
+Left out: glPopAttrib in a display list, and the error that a host gives
+when GL_BACK is restored for a framebuffer object.
+
+---
+--- a/dlls/opengl32/make_opengl
++++ b/dlls/opengl32/make_opengl
+@@ -214,6 +214,9 @@
+     return "glFramebufferReadBufferEXT"     if $name =~ /^glFramebufferReadBuffer/;
+     return "glNamedFramebufferReadBuffer"   if $name =~ /^glNamedFramebufferReadBuffer/;
+ 
++    return "glPopAttrib"                    if $name =~ /^glPopAttrib$/;
++    return "glPushAttrib"                   if $name =~ /^glPushAttrib$/;
++
+     return "glDebugMessageCallbackAMD"      if $name =~ /^glDebugMessageCallbackAMD/;
+     return "glDebugMessageCallback"         if $name =~ /^glDebugMessageCallback/;
+ 
+--- a/dlls/opengl32/unix_thunks.c
++++ b/dlls/opengl32/unix_thunks.c
+@@ -1888,7 +1888,7 @@
+     struct glPopAttrib_params *params = args;
+     const struct opengl_funcs *funcs = params->teb->glTable;
+     if (!funcs->p_glPopAttrib) return STATUS_NOT_IMPLEMENTED;
+-    funcs->p_glPopAttrib();
++    wrap_glPopAttrib( params->teb, funcs->p_glPopAttrib );
+     return STATUS_SUCCESS;
+ }
+ 
+@@ -1933,7 +1933,7 @@
+     struct glPushAttrib_params *params = args;
+     const struct opengl_funcs *funcs = params->teb->glTable;
+     if (!funcs->p_glPushAttrib) return STATUS_NOT_IMPLEMENTED;
+-    funcs->p_glPushAttrib( params->mask );
++    wrap_glPushAttrib( params->teb, params->mask, funcs->p_glPushAttrib );
+     return STATUS_SUCCESS;
+ }
+ 
+@@ -34230,7 +34230,7 @@
+     TEB *teb = get_teb64( params->teb );
+     const struct opengl_funcs *funcs = teb->glTable;
+     if (!funcs->p_glPopAttrib) return STATUS_NOT_IMPLEMENTED;
+-    funcs->p_glPopAttrib();
++    wrap_glPopAttrib( teb, funcs->p_glPopAttrib );
+     return STATUS_SUCCESS;
+ }
+ 
+@@ -34299,7 +34299,7 @@
+     TEB *teb = get_teb64( params->teb );
+     const struct opengl_funcs *funcs = teb->glTable;
+     if (!funcs->p_glPushAttrib) return STATUS_NOT_IMPLEMENTED;
+-    funcs->p_glPushAttrib( params->mask );
++    wrap_glPushAttrib( teb, params->mask, funcs->p_glPushAttrib );
+     return STATUS_SUCCESS;
+ }
+ 
+--- a/dlls/opengl32/unix_thunks.h
++++ b/dlls/opengl32/unix_thunks.h
+@@ -14,6 +14,8 @@
+ extern GLenum wrap_glGetError( TEB *teb, PFN_glGetError func );
+ extern void wrap_glGetFloatv( TEB *teb, GLenum pname, GLfloat *data, PFN_glGetFloatv func );
+ extern void wrap_glGetIntegerv( TEB *teb, GLenum pname, GLint *data, PFN_glGetIntegerv func );
++extern void wrap_glPopAttrib( TEB *teb, PFN_glPopAttrib func );
++extern void wrap_glPushAttrib( TEB *teb, GLbitfield mask, PFN_glPushAttrib func );
+ extern void wrap_glReadBuffer( TEB *teb, GLenum src, PFN_glReadBuffer func );
+ extern void wrap_glReadPixels( TEB *teb, GLint x, GLint y, GLsizei width, GLsizei height, GLenum format, GLenum type, void *pixels, PFN_glReadPixels func );
+ extern void wrap_glViewport( TEB *teb, GLint x, GLint y, GLsizei width, GLsizei height, PFN_glViewport func );
+--- a/dlls/opengl32/unix_wgl.c
++++ b/dlls/opengl32/unix_wgl.c
+@@ -549,6 +549,17 @@
+     return TRUE;
+ }
+ 
++static void set_default_fbo_host_draw_buffers( TEB *teb, struct opengl_context *ctx )
++{
++    const struct opengl_funcs *funcs = teb->glTable;
++    GLenum buffers[ARRAY_SIZE(ctx->draw_buffers)];
++
++    /* the wrappers clear the context's buffers before they read these */
++    memcpy( buffers, ctx->draw_buffers, sizeof(buffers) );
++    if (!ctx->draw_buffer_count) wrap_glDrawBuffer( teb, buffers[0], funcs->p_glDrawBuffer );
++    else wrap_glDrawBuffers( teb, ctx->draw_buffer_count, buffers, funcs->p_glDrawBuffers );
++}
++
+ static void pop_default_fbo_buffers( TEB *teb )
+ {
+     const struct opengl_funcs *funcs = teb->glTable;
+@@ -558,11 +569,7 @@
+     pop_default_fbo( teb );
+ 
+     if (!(ctx = get_current_context( teb, &draw, NULL, NULL ))) return;
+-    if (!ctx->draw_fbo)
+-    {
+-        if (!ctx->draw_buffer_count) wrap_glDrawBuffer( teb, ctx->draw_buffers[0], funcs->p_glDrawBuffer );
+-        else wrap_glDrawBuffers( teb, ctx->draw_buffer_count, ctx->draw_buffers, funcs->p_glDrawBuffers );
+-    }
++    if (!ctx->draw_fbo) set_default_fbo_host_draw_buffers( teb, ctx );
+     if (!ctx->read_fbo) wrap_glReadBuffer( teb, ctx->read_buffer, funcs->p_glReadBuffer );
+ }
+ 
+@@ -1048,6 +1055,91 @@
+     p_glReadBuffer( src );
+ }
+ 
++void wrap_glPushAttrib( TEB *teb, GLbitfield mask, PFN_glPushAttrib p_glPushAttrib )
++{
++    const struct opengl_funcs *funcs = teb->glTable;
++    struct opengl_attrib_buffers *saved;
++    struct opengl_context *ctx;
++    GLint depth = -1;
++
++    if ((ctx = get_current_context( teb, NULL, NULL, NULL )))
++    {
++        funcs->p_glGetIntegerv( GL_ATTRIB_STACK_DEPTH, &depth );
++        if (depth >= (GLint)ARRAY_SIZE(ctx->attrib_stack)) FIXME( "Needs %d attribute stack entries\n", depth + 1 );
++        else if (depth >= 0)
++        {
++            saved = ctx->attrib_stack + depth;
++            saved->mask = mask;
++            saved->draw_fbo = ctx->draw_fbo;
++            saved->read_fbo = ctx->read_fbo;
++            saved->read_buffer = ctx->read_buffer;
++            memcpy( saved->draw_buffers, ctx->draw_buffers, sizeof(saved->draw_buffers) );
++            saved->draw_buffer_count = ctx->draw_buffer_count;
++        }
++    }
++
++    p_glPushAttrib( mask );
++}
++
++/* The host restores the buffers it knows. When the default framebuffer is one of ours these are color
++ * attachments, which are valid for the framebuffers of the application too, and the other way around. */
++void wrap_glPopAttrib( TEB *teb, PFN_glPopAttrib p_glPopAttrib )
++{
++    const struct opengl_funcs *funcs = teb->glTable;
++    GLint depth = 0, new_depth = 0, count = 0, read_buffer = GL_NONE;
++    struct opengl_attrib_buffers *saved;
++    struct opengl_drawable *draw, *read;
++    struct opengl_context *ctx;
++    BOOL keep_draw, keep_read;
++    GLenum buffers[32] = {0};
++
++    if ((ctx = get_current_context( teb, &draw, &read, NULL ))) funcs->p_glGetIntegerv( GL_ATTRIB_STACK_DEPTH, &depth );
++    if (depth <= 0 || depth > ARRAY_SIZE(ctx->attrib_stack))
++    {
++        p_glPopAttrib();
++        return;
++    }
++    saved = ctx->attrib_stack + depth - 1;
++
++    /* buffers of the default framebuffer can't be selected for another one, it keeps those it has */
++    keep_draw = (saved->mask & GL_COLOR_BUFFER_BIT) && !saved->draw_fbo && ctx->draw_fbo && draw->draw_fbo;
++    keep_read = (saved->mask & GL_PIXEL_MODE_BIT) && !saved->read_fbo && ctx->read_fbo && read->read_fbo;
++    if (keep_draw)
++    {
++        funcs->p_glGetIntegerv( GL_MAX_DRAW_BUFFERS, &count );
++        if (count > ARRAY_SIZE(buffers))
++        {
++            FIXME( "Needs %u draw buffers\n", count );
++            count = ARRAY_SIZE(buffers);
++        }
++        for (GLint i = 0; i < count; i++) funcs->p_glGetIntegerv( GL_DRAW_BUFFER0 + i, (GLint *)buffers + i );
++    }
++    if (keep_read) funcs->p_glGetIntegerv( GL_READ_BUFFER, &read_buffer );
++
++    p_glPopAttrib();
++
++    funcs->p_glGetIntegerv( GL_ATTRIB_STACK_DEPTH, &new_depth );
++    if (new_depth != depth - 1) return; /* only recorded in a display list */
++
++    if (keep_draw) funcs->p_glDrawBuffers( count, buffers );
++    else if ((saved->mask & GL_COLOR_BUFFER_BIT) && !ctx->draw_fbo)
++    {
++        if (!saved->draw_fbo)
++        {
++            memcpy( ctx->draw_buffers, saved->draw_buffers, sizeof(ctx->draw_buffers) );
++            ctx->draw_buffer_count = saved->draw_buffer_count;
++        }
++        if (draw->draw_fbo) set_default_fbo_host_draw_buffers( teb, ctx );
++    }
++
++    if (keep_read) funcs->p_glReadBuffer( read_buffer );
++    else if ((saved->mask & GL_PIXEL_MODE_BIT) && !ctx->read_fbo)
++    {
++        if (!saved->read_fbo) ctx->read_buffer = saved->read_buffer;
++        if (read->read_fbo) wrap_glReadBuffer( teb, ctx->read_buffer, funcs->p_glReadBuffer );
++    }
++}
++
+ void wrap_glFramebufferReadBufferEXT( TEB *teb, GLuint fbo, GLenum mode, PFN_glFramebufferReadBufferEXT p_glFramebufferReadBufferEXT )
+ {
+     struct opengl_drawable *read;
+--- a/include/wine/opengl_driver.h
++++ b/include/wine/opengl_driver.h
+@@ -144,6 +144,17 @@
+ 
+ struct opengl_drawable;
+ 
++/* draw and read buffers that were selected at glPushAttrib */
++struct opengl_attrib_buffers
++{
++    GLbitfield                  mask;               /* attribute groups pushed */
++    GLuint                      draw_fbo;           /* bound draw FBO name */
++    GLuint                      read_fbo;           /* bound read FBO name */
++    GLenum                      read_buffer;        /* default FBO read buffer */
++    GLenum                      draw_buffers[16];   /* default FBO draw buffers */
++    GLuint                      draw_buffer_count;  /* number of draw buffers set */
++};
++
+ struct opengl_context
+ {
+     HGLRC                       client_context;     /* client side context pointer */
+@@ -157,6 +168,7 @@
+     GLenum                      read_buffer;        /* currently bound default FBO read buffers */
+     GLenum                      draw_buffers[16];   /* currently bound default FBO draw buffers */
+     GLuint                      draw_buffer_count;  /* number of draw buffers set */
++    struct opengl_attrib_buffers attrib_stack[16];  /* buffers saved by glPushAttrib */
+     BOOLEAN                     initialized;        /* context has been initialized */
+     BOOLEAN                     extensions[GL_EXTENSION_COUNT]; /* available extensions */
+ };

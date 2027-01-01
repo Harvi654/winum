@@ -171,3 +171,4 @@ msi-removed-feature-state.patch
 msi-rollback-installed.patch
 msi-configure-feature.patch
 trial-drawing-behind-window.patch
+trial-attrib-buffers.patch
