@@ -14,7 +14,7 @@ Commits: `6effe815..` up to the commit of this file, on `topic/compatibility-gui
 | --- | --- | --- |
 | [winewayland-lost-release-v6](../../patches/candidates/winewayland-lost-release-v6/README.md), was v5 | R150 to R153 | what stays wrong if the server has no memory and a process stands still |
 | [win32u-one-state-update-v2](../../patches/candidates/win32u-one-state-update-v2/README.md), was v1 | R157 | the change of another thread between a failed message and the next one |
-| [win32u-layered-copy-memory-v2](../../patches/candidates/win32u-layered-copy-memory-v2/README.md), was v1 | the review of step26 | what happens when there is no memory |
+| [win32u-layered-copy-memory-v2](../../patches/candidates/win32u-layered-copy-memory-v2/README.md), was v1 | R156 | the comparison of the whole format before the copy, and the way back to GDI for another one |
 | [win32u-foreign-cursor-names-v6](../../patches/candidates/win32u-foreign-cursor-names-v6/README.md), was v4 | R154 | its test passed on Windows 10 and 11 |
 | [winewayland-warp-no-pointer](../../patches/candidates/winewayland-warp-no-pointer/README.md) | found by L2 | a fault of Wine 11.23 without a mouse |
 | [win32u-scaled-surface-target](../../patches/candidates/win32u-scaled-surface-target/README.md) | found by L2 | a fault of Wine 11.23, a use after free. **The order of the locks:** the target is released after the surface is unlocked. L3 only, [why](../../patches/candidates/win32u-scaled-surface-target/README.md) |
