@@ -30,7 +30,7 @@ Copy in the memory of the two bitmaps. No DC, no selecting, nothing that can fai
 | L1 | not measured. What Windows does without handles isn't known. The patch makes the case the same as with handles |
 | L2 | user32 win, KWin, three rounds: the same 15 failures as without the patch. In the first round there were 3 more, about the place of the mouse (win.c:11516, 11520, 11524). They didn't come back in the other two, their cause isn't known |
 | L3 | the table. layered-parts 54 of 54 cases with the same result as before, layered-steps 15 of 15 pictures the same to the pixel, layered-white (update, grow) as before, all KWin |
-| L4 | not run |
+| L4 | **right in Inventor and AutoCAD with step26,** KDE, kwin 6.8.4, radv, 2027-01-01. Nothing was tried for this fault alone |
 
 <!-- winum-test: l3-only: needs a picture of the screen and all GDI handles of a process -->
 

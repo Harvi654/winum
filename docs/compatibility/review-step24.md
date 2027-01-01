@@ -47,9 +47,24 @@ Answers to the independent review (Codex) of step24, 2026-12-31. Its decision: *
 
 The build is run 53058590090, revision 6effe815, 163 patches, both architectures (L0). In sway 1.12 and labwc 0.20.3 the tests for the release have the results of step24, run 53064461561. **Found with it, and older than step24:** [sway doesn't maximize a window](../wine-repro/winewayland-splitter/README.md), so its frame is seen and the mouse can stay caught. Vanilla Wine has both, we have twice the frame. Open.
 
+### In the programs, 2027-01-01
+
+KDE Plasma on Wayland, kwin 6.8.4, RX 9060 XT, radv Mesa 26.3.2, `gl`, no trace. The maintainer: everything in both programs is in order.
+
+| | Inventor 2027, 541 s | 86 s | 98 s | AutoCAD 2027, 272 s |
+| --- | --- | --- | --- | --- |
+| exit code | 0 | 0 | 0 | 96, as with the builds before |
+| unhandled exceptions, warnings of the core | 0, 0 | 0, 0 | 0, 0 | 0, 0 |
+| swapchains of the core, created / opened / frames | 30 / 29 / 1030 | 17 / 16 / 217 | 21 / 20 / 185 | 11 / 11 / 660 |
+| DLLs loaded by the program | native d3d9, d3d11, d3d12, d3d12core, dxgi | the same | the same | the same, and Wine's wined3d. A second acad.exe has d3d11 and dxgi only |
+
+- AutoCAD's graphics: DXVK and vkd3d-proton are loaded, and vkd3d-proton writes 1066 lines about d3d12_command_allocator_Release, so Direct3D 12 is used. wined3d is loaded too, for what wasn't looked at.
+- **Inventor's driver in each run wasn't noted.** DirectX 12 and 11 were asked for. The DLLs don't tell, they are the same in all three.
+- **The menu of the right mouse button doesn't fly in anymore.** A pale rectangle flashes before it, [recorded as open](../wine-repro/winewayland-inventor/README.md), put off.
+
 ## Order
 
 1. L1 on Windows: done, 2027-01-01.
-2. step26 in Inventor with DirectX 12 and 11, and in AutoCAD **with its graphics driver written down:** save, open, restart, longer work.
+2. step26 in Inventor and AutoCAD: done, 2027-01-01, right. Open: which of the runs of Inventor had DirectX 11.
 3. L2 with and without the series. NVIDIA, Hyprland, 1.25 and 1.5.
 4. Apart: capture-lost, exit code 96 of AutoCAD, two seats. Then a review of the whole series, Wine 12.0, SOLIDWORKS.

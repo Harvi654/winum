@@ -42,6 +42,6 @@ Nobody has reported one of them from a program.
 | L1 | nothing to measure: on Windows the release always comes |
 | L2 | the driver has no tests. user32 input in Weston, x86_64: the same failures as step24, line by line |
 | L3 | sequences: 2 500 000 random orders in five compositors, with a key in between, over the borders of the serials, and with refusals of the server: 0 wrong. **The same test finds faults of version 4 in all 25 modes.** It also found one in the first draft of this version, the serial 0 wasn't kept. drag-release over a window of another process: 4 of 4 in KWin, Weston and labwc 0.7.1, x86_64 and i686; with the late end of the resize 3 of 3 in KWin and Weston, both; with two buttons the right one is held as long as it was in all three. release-lost: as version 4, 12 of 13 in KWin and Weston, labwc 0.7.1 too early in 10. splitter 8 of 8 (KWin x86_64 and i686, Weston), edge-drag 8 of 8, on-screen 9 of 9 |
-| L4 | not run. Version 4 was right in Inventor and AutoCAD with step24 |
+| L4 | **right in Inventor and AutoCAD with step26,** KDE, kwin 6.8.4, radv, 2027-01-01 |
 
 <!-- winum-test: l3-only: Windows always tells the release; the compositor that doesn't has no counterpart there -->

@@ -28,7 +28,7 @@ A mark at the window, set when the message is posted and taken away when it is h
 | L1 | nothing to measure, the message is Wine's own |
 | L2 | user32 win: the same failures. msg: the same in two rounds of three. In one the clipboard was held by its manager for a moment, 10 failures more (msg.c:18891 to 18915) |
 | L3 | the table. **[owner-last](../../../docs/wine-repro/winewayland-lock-stress/README.md): the last owner is the one that the compositor knows in 108 of 108 rounds** (KWin, Weston), and no message of the program is missing or out of order. The longest PeekMessage() 10 ms, before 36. dialog-owner 13 of 13 (Weston), owner-circle 5 of 5, owner-stress with windows that are destroyed, all-stress (KWin) |
-| L4 | not run |
+| L4 | **right in Inventor and AutoCAD with step26,** KDE, kwin 6.8.4, radv, 2027-01-01. Nothing was tried for this fault alone |
 
 <!-- winum-test: l3-only: WM_WINE_UPDATEWINDOWSTATE is an internal message of Wine -->
 

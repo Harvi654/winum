@@ -37,7 +37,7 @@ A maximized window gets no limits. The compositor decides on its size anyway. Th
 | L1 | nothing to measure: Windows has no such limits |
 | L2 | the driver has no tests |
 | L3 | the table above. edge-drag 8 of 8 (KWin, Weston), on-screen 9 of 9, drag-release 4 of 4 and `again` 3 of 3 (KWin), dialog-owner 13 of 13, owner-circle 5 of 5 (Weston), popup-place the same as before |
-| L4 | not run. To try: hide the panel, maximize the window of the program and restore it |
+| L4 | **right in Inventor and AutoCAD with step26,** KDE, kwin 6.8.4, radv, 2027-01-01. Whether it was tried with the panel hidden wasn't said |
 
 <!-- winum-test: l3-only: the Wayland driver has no counterpart on Windows -->
 

@@ -36,7 +36,7 @@ Get the state before the role is given, and ask for it before the first commit. 
 | L1 | nothing to measure: Windows has no such request |
 | L2 | the driver has no tests. user32 win and msg, x86_64, KWin: the same failures with and without the patch, 15 of 91333 and 50 of 30704 |
 | L3 | [layered-white.exe](../../../docs/wine-repro/winewayland-layered-white/README.md#the-first-config-2026-12-31), windows that were first shown as normal ones: KWin 5.27 **47 of 150 before, 0 of 150 now**; Weston 13 11 of 25 before, 0 of 25 now; labwc 0.7.1 4 of 25 before and now. Unchanged: popup-place and layered-parts 1 to 14 (the same output as before), splitter 8 of 8, edge-drag 8 of 8, on-screen 9 of 9, all-stress (KWin), dialog-owner 13 of 13, owner-circle 5 of 5 (Weston) |
-| L4 | not run |
+| L4 | **right in Inventor and AutoCAD with step26,** KDE, kwin 6.8.4, radv, 2027-01-01. The menu of the right mouse button is at its place from its first frame on, in a recording |
 
 <!-- winum-test: l3-only: the Wayland driver has no counterpart on Windows -->
 

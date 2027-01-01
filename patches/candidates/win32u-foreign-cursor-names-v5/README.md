@@ -15,7 +15,7 @@ Wine returns all 255, with and without our patches. The test expects 130 now, wi
 | L0 | the consolidated series applies with --fuzz=0 and differs from that of version 4 in dlls/user32/tests/cursoricon.c only |
 | L1 | **passed on Windows 10 (19045.6466) and 11 (26300.10251),** x86_64 and i686, 2027-01-01: 119 tests, 0 failures, [windows-l1-cursor-names4](../../../docs/wine-repro/windows-l1-cursor-names4-2027-01-01/README.md) |
 | L2, L3 | as version 4. The new test as a program of its own, Weston, x86_64 and i686: 119 tests, 1 todo, 0 failures |
-| L4 | not run |
+| L4 | the same code as version 4: **right in Inventor and AutoCAD with step26,** KDE, kwin 6.8.4, radv, 2027-01-01 |
 
 <!-- winum-test: l1 -->
 
