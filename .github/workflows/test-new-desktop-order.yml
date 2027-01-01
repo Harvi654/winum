@@ -1,0 +1,39 @@
+# Who is between two new windows of a new desktop, and the clip rectangle after a change of the mode: the released build and
+# step28 in KWin 6, see docs/wine-repro/user32-new-desktop-order. Builds no Wine and publishes nothing.
+# AI-assisted (Claude), original code; LGPL-2.1-or-later.
+name: Order of the windows of a new desktop
+on:
+  push:
+    branches: ['topic/compatibility-guide']
+    paths:
+      - '.github/workflows/test-new-desktop-order.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  order:
+    runs-on: ubuntu-24.04
+    container: archlinux:base-devel
+    timeout-minutes: 40
+    steps:
+      - name: Dependencies (official Arch repositories)
+        run: |
+          pacman -Syu --noconfirm --needed curl xz mingw-w64-gcc dbus fontconfig freetype2 ttf-dejavu gnutls \
+            libxkbcommon wayland mesa libglvnd vulkan-icd-loader vulkan-swrast kwin libx11 libxext
+          pacman -Q kwin mesa
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: step28
+          path: step28
+          run-id: 53080480427
+          github-token: ${{ github.token }}
+      - name: Run
+        shell: bash
+        run: |
+          mkdir released
+          (cd released; for f in winum-11.23-2-x86_64.tar.xz winum-11.23-2-x86_64.tar.xz.sha256; do
+             curl -fsSLO "https://github.com/Harvi654/winum/releases/download/winum-11.23-2/$f"; done)
+          for v in released step28; do (cd $v; sha256sum -c winum-11.23-2-x86_64.tar.xz.sha256; tar -xf winum-11.23-2-x86_64.tar.xz); done
+          grep -Fx 'trial-variant: step28' step28/winum-11.23-2-x86_64/BUILDINFO
+          for v in released step28; do bash docs/wine-repro/user32-new-desktop-order/run.sh $v/winum-11.23-2-x86_64/bin/wine out $v; done
