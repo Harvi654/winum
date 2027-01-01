@@ -20,7 +20,7 @@ get_driver_window_surface() takes the lock of the scaled surface, and gives the 
 
 | Level | |
 | --- | --- |
-| L0 | applies in the consolidated series with --fuzz=0, builds here without a warning. The full build is step31 |
+| L0 | applies in the consolidated series with --fuzz=0, builds here without a warning. The full build, both architectures: step31, run 53175614511 |
 | L1 | nothing to measure, the surfaces are inside Wine |
 | L2 | here, KWin 5.27, x86_64, against step30: user32 msg the same 59 failures at the same lines; win 15 and 18, the three lines 11516 to 11524 come and go in both; win32u d3dkmt 0 failures |
 | L3 | layered-target with the same pauses: 2 of 2 right (KWin, Weston). Without them, in the whole of step31: KWin i686, Weston x86_64 right. mode-flush right in KWin |

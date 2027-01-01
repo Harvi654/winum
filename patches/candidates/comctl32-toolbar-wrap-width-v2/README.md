@@ -8,7 +8,7 @@ Status: **candidate**, its test has to run on Windows again. In the [consolidate
 
 | Level | |
 | --- | --- |
-| L0 | applies in the consolidated series with --fuzz=0. The full build is step31 |
+| L0 | applies in the consolidated series with --fuzz=0. The full build, both architectures: step31, run 53175614511 |
 | L1 | **not yet with this test,** [windows-l1-toolbar-2027-01-02](../../../docs/wine-repro/windows-l1-toolbar-2027-01-02/README.md). Version 1 passed on Windows 10 and 11 |
 | L2 | KWin: toolbar 16919 tests, 0 failures, x86_64 and i686 |
 | L3, L4 | version 1, the code is the same |

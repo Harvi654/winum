@@ -24,7 +24,7 @@ The mutex is created by the first event that needs it, and the next one tries ag
 
 | Level | |
 | --- | --- |
-| L0 | applies in the consolidated series with --fuzz=0, the driver builds here without a warning. The full build is step31 |
+| L0 | applies in the consolidated series with --fuzz=0, the driver builds here without a warning. The full build, both architectures: step31, run 53175614511 |
 | L1 | nothing to measure: on Windows the release always comes |
 | L2 | the driver has no tests |
 | L3 | **sequences:** 65 kinds of 20 000 orders, 0 wrong, 10 of them with the refused mutex; kwin and labwc-told with `stall,props` as in version 6. **Real windows** with the whole of step31, KWin: edge-drag 8 of 8 (x86_64), on-screen 9 of 9 and drag-release 4 of 4 (i686), splitter 8 of 8 (x86_64) |

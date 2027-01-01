@@ -33,7 +33,7 @@ Answers to the independent review (Codex) of step30, 2027-01-01. Its decision: *
 
 ## step31
 
-**step31** is step30 with the four corrections and the header, 167 patches, series 03cf6b7df9f9. Compared after both series, five files differ: dce.c, window.c and opengl.c of win32u, wayland_pointer.c, and the test of the toolbar.
+**step31** is step30 with the four corrections and the header, 167 patches, series 03cf6b7df9f9, run 53175614511, both architectures (L0). Not tested in a program yet. Compared after both series, five files differ: dce.c, window.c and opengl.c of win32u, wayland_pointer.c, and the test of the toolbar.
 
 Here, before the build, without a graphics card: the reproducers of R158, R162, R163 and R165 as above; dialog-owner 12 of 13 and one that isn't valid in KWin, on-screen 9 of 9, edge-drag 8 of 8, drag-release 4 of 4, splitter 8 of 8, owner-circle 5 of 5, cursor-clip 8 of 8, present-two 16 of 16 (KWin), owner-stress, lock-stress and all-stress to their end; layered-parts, popup-place and ulw-failed line by line the same as step30.
 

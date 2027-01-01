@@ -28,7 +28,7 @@ Not looked at, because OpenGL tells it in another way: an error of glEGLImageTar
 
 | Level | |
 | --- | --- |
-| L0 | applies in the consolidated series with --fuzz=0, builds here without a warning. The full build is step31 |
+| L0 | applies in the consolidated series with --fuzz=0, builds here without a warning. The full build, both architectures: step31, run 53175614511 |
 | L1 | nothing to measure, Windows has no such import |
 | L2 | win32u d3dkmt 0 failures, KWin, x86_64 |
 | L3 | import-failed: 6 of 8 without the patch, 8 of 8 with it, Weston x86_64 and KWin i686. cycles.c, Weston: kill, vanish, pair, post, both, export and destroy, no handle is left. **Here without a graphics card,** the images are carried by a stand-in |
