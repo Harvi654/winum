@@ -35,7 +35,7 @@ None of R150 to R153, R156 and R157 was seen in a program.
 
 **step29** is step28 with [win32u-scaled-surface-target](../../patches/candidates/win32u-scaled-surface-target/README.md) and the stricter test of [win32u-foreign-cursor-names-v6](../../patches/candidates/win32u-foreign-cursor-names-v6/README.md), 165 patches, run 53154279194, both architectures (L0). Not tested in a program yet.
 
-**step30** is step29 with [comctl32-toolbar-wrap-width](../../patches/candidates/comctl32-toolbar-wrap-width/README.md), 166 patches. Not tested in a program yet.
+**step30** is step29 with [comctl32-toolbar-wrap-width](../../patches/candidates/comctl32-toolbar-wrap-width/README.md), 166 patches, run 53160074321, both architectures (L0). Not tested in a program yet.
 
 ## L2, the tests of Wine
 
@@ -79,6 +79,24 @@ Not comparable, because one side or both don't come to their end:
 | dxgi, ends with exit code 1, or takes too long | **a fault of Wine 11.23 too.** An access violation in the thread that reads the events: the target of a scaled surface was freed while it was flushed. Corrected by [win32u-scaled-surface-target](../../patches/candidates/win32u-scaled-surface-target/README.md), since step29. An earlier version of this table said that the connection to KWin ended, that was wrong |
 | opengl32 | the released one doesn't end in 240 s. With the series it ends, without a failure but the three lines above |
 | d3dkmt | exit code 3 on both sides with Mesa 26.3.3. Here with an older Mesa it ends: 44 failures with vanilla Wine, **0 with the series** |
+
+### The third run, Wayland only
+
+Run 53154279095, the released series with the corrections for the mouse and for the scaled surface against the series of **step29.** 68 units, 5 with new failures, 13 with fixed ones, 6 not comparable. The run is marked as failed because there are differences. **None of them is unexplained:**
+
+| | What it is |
+| --- | --- |
+| user32 msg, nine lines, and sysparams, line 843, both architectures | not faults, see the first table |
+| imm32 imm32, x86_64, line 1780 | comes and goes, see the second. This time 13 more on x86_64 and one check less on i686 |
+| user32 win | **no new failure.** Line 1791 didn't come, five others are fixed in both architectures |
+
+| Not comparable | |
+| --- | --- |
+| dxgi | **with the series it ends now, in both architectures:** 17016 tests, 2 failures, both line 7671, the clip rectangle above. The released build is still stopped after 240 s. **[?]** Why it takes that long isn't known, the correction for the scaled surface is in both |
+| opengl32 | as before |
+| d3dkmt | as before, neither side comes to a proper end: the series with exit code 3, the released one without a code. 0 failures with the series up to there, 17 with the released one. **[?]** Open: what ends it with Mesa 26.3.3 |
+
+comctl32-toolbar-wrap-width came after this run. Its L2 is on [its page](../../patches/candidates/comctl32-toolbar-wrap-width/README.md#validation).
 
 The trees of the local checks up to here didn't have win32u-palette-broadcast. The other files of winewayland, win32u, the server, user32, dxgi, explorer, winevulkan and opengl32 are those of the series, apart from the correction for the mouse. The builds have all patches.
 

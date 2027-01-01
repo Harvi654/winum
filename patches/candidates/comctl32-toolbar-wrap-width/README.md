@@ -29,7 +29,7 @@ TOOLBAR_WrapToolbar() takes the width of GetWindowRect() of the parent for the f
 
 | Level | |
 | --- | --- |
-| L0 | applies to the consolidated series and to the released one, --fuzz=0. Builds here, both architectures. The full build is step30 |
+| L0 | applies to the consolidated series and to the released one, --fuzz=0. The full build, both architectures: step30, run 53160074321 |
 | L1 | **passed,** 11907 tests, 0 failures, Windows 10 and 11, x86_64 and i686, 2027-01-01, [windows-l1-toolbar](../../../docs/wine-repro/windows-l1-toolbar-2027-01-01/README.md#results) |
 | L2 | Weston: toolbar 11907 tests, 0 failures, x86_64 and i686, without the patch 37 failures. rebar, propsheet and misc as before, x86_64 |
 | L3 | wrap-parent in Wine against Windows: of the horizontal toolbars, 300 lines of 5 kinds are the same. wrap-width as before |
