@@ -28,6 +28,6 @@ The mutex is created by the first event that needs it, and the next one tries ag
 | L1 | nothing to measure: on Windows the release always comes |
 | L2 | the driver has no tests |
 | L3 | **sequences:** 65 kinds of 20 000 orders, 0 wrong, 10 of them with the refused mutex; kwin and labwc-told with `stall,props` as in version 6. **Real windows** with the whole of step31, KWin: edge-drag 8 of 8 (x86_64), on-screen 9 of 9 and drag-release 4 of 4 (i686), splitter 8 of 8 (x86_64) |
-| L4 | not yet |
+| L4 | [step31](../../../docs/compatibility/review-step30.md#l4-of-step31), 2027-01-01, the maintainer: Inventor 2027 with DirectX 12 and 11 and AutoCAD 2027 all right. The fault itself was never seen in a program |
 
 <!-- winum-test: l3-only: Windows always tells the release; the compositor that doesn't has no counterpart there -->

@@ -1,0 +1,11 @@
+
+Microsoft Windows [Version 10.0.26300.10251]
+### toolbar-test-x86_64.exe 
+v6util.h:92: created cc6.manifest
+2974:toolbar: 16907 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+exit 0 
+### toolbar-test-i686.exe 
+v6util.h:92: created cc6.manifest
+0f28:toolbar: 16907 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+exit 0 
+END 

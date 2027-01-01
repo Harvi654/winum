@@ -19,7 +19,7 @@ Answers to the independent review (Codex) of step30, 2027-01-01. Its decision: *
 | **R164** | results that nobody looks at: signal, release, the message that ends a swapchain | see [below](#r164-which-of-them-can-fail) | closed for the message, which is measured. The other two are source |
 | **R165** | the conversion between two formats | **Measured** with a real RGB565 surface under X11 and back: the picture is right, 5 of 5, where Wine 11.23 loses it. If there is no device context it is lost with an ERR, as in Wine 11.23 | no change, [layered-format](../wine-repro/win32u-layered-format/README.md). It showed [a new fault](../wine-repro/win32u-layered-format/README.md#open) |
 | **R166** | win32u is called with the lock of the driver held | **Measured the other way round:** in four programs nobody who held the lock of the displays took one of the windows, of the surfaces or of the driver. So there is an order, and no circle was found | closed as far as tests can say it, [lock-audit](../../patches/debug/winewayland-lock-audit/README.md#version-2-both-directions) |
-| **R167** | the test of the toolbar doesn't look at the results of its steps | Done. 0 failures in Wine, **has to run on Windows again** | [comctl32-toolbar-wrap-width-v2](../../patches/candidates/comctl32-toolbar-wrap-width-v2/README.md) |
+| **R167** | the test of the toolbar doesn't look at the results of its steps | Done. 0 failures in Wine, and on Windows 10 and 11 | [comctl32-toolbar-wrap-width-v2](../../patches/candidates/comctl32-toolbar-wrap-width-v2/README.md) |
 | **R168** | a header says that a patch is never for a build that is used | **Agreed, it was wrong.** The same code with a right header and the reason for this version | [win32u-swapchain-orphans-v6-on-pr14](../../patches/candidates/win32u-swapchain-orphans-v6-on-pr14/README.md) |
 
 ## R164, which of them can fail
@@ -33,9 +33,22 @@ Answers to the independent review (Codex) of step30, 2027-01-01. Its decision: *
 
 ## step31
 
-**step31** is step30 with the four corrections and the header, 167 patches, series 03cf6b7df9f9, run 53175614511, both architectures (L0). Not tested in a program yet. Compared after both series, five files differ: dce.c, window.c and opengl.c of win32u, wayland_pointer.c, and the test of the toolbar.
+**step31** is step30 with the four corrections and the header, 167 patches, series 03cf6b7df9f9, run 53175614511, both architectures (L0). Compared after both series, five files differ: dce.c, window.c and opengl.c of win32u, wayland_pointer.c, and the test of the toolbar.
 
 Here, before the build, without a graphics card: the reproducers of R158, R162, R163 and R165 as above; dialog-owner 12 of 13 and one that isn't valid in KWin, on-screen 9 of 9, edge-drag 8 of 8, drag-release 4 of 4, splitter 8 of 8, owner-circle 5 of 5, cursor-clip 8 of 8, present-two 16 of 16 (KWin), owner-stress, lock-stress and all-stress to their end; layered-parts, popup-place and ulw-failed line by line the same as step30.
+
+### L4 of step31
+
+The maintainer, 2027-01-01, KDE, kwin 6.8.4, radv, Mesa 26.3.2: **Inventor 2027 with DirectX 12 and with DirectX 11, and AutoCAD 2027 twice, all right.** Work with drawings, and a file saved, closed and opened again, in both programs. AutoCAD offers no recovery of drawings.
+
+| | Inventor, DirectX 12 | Inventor, DirectX 11 | AutoCAD | AutoCAD again |
+| --- | --- | --- | --- | --- |
+| seconds | 360 | 116 | 200 | 40 |
+| exit | 0 | 0 | 96, [known](review-step26.md#l4-of-step30) | 96 |
+| images queued, released by the host | 1291, 1290 | 565, 565 | 482, 482 | 346, 346 |
+| warnings of the remote GL, unhandled exceptions | 0, 0 | 0, 0 | 0, 0 | 0, 0 |
+
+There is no kind of error line that the builds before didn't have. The d3d12_command_allocator_Release lines of vkd3d-proton in AutoCAD are 2146 and 313, before they were between 0 and 1475: open, as before.
 
 ## What the review asks for next
 
@@ -43,5 +56,5 @@ Here, before the build, without a graphics card: the reproducers of R158, R162, 
 2. Hyprland, NVIDIA with the 10-bit formats, scales of 125 and 150 %, two monitors with different scales. Two seats are **unverified and not supported**.
 3. [A table of the window's states](review-request-step30.md), one for patches 95, 96, 98, 138, 159 and 160, before sway is decided.
 4. A test of get_toplevel_at(): two independent main windows, a hidden owner, a popup over both, another order, a destroyed owner.
-5. Save, close and open again with the last build, and a week of use (L5).
+5. ~~Save, close and open again with the last build~~, done with step31. A week of use (L5).
 6. The final order by topic, with the same source tree as the last build that was tested, and krokosik's patches under his name.

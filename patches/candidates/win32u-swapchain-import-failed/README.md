@@ -32,6 +32,6 @@ Not looked at, because OpenGL tells it in another way: an error of glEGLImageTar
 | L1 | nothing to measure, Windows has no such import |
 | L2 | win32u d3dkmt 0 failures, KWin, x86_64 |
 | L3 | import-failed: 6 of 8 without the patch, 8 of 8 with it, Weston x86_64 and KWin i686. cycles.c, Weston: kill, vanish, pair, post, both, export and destroy, no handle is left. **Here without a graphics card,** the images are carried by a stand-in |
-| L4 | not yet |
+| L4 | [step31](../../../docs/compatibility/review-step30.md#l4-of-step31), 2027-01-01, the maintainer: Inventor 2027 with DirectX 12 and 11 and AutoCAD 2027 all right. The fault itself was never seen in a program |
 
 <!-- winum-test: l3-only: an image shared between two Linux processes, Windows has no counterpart; the test is import-failed -->

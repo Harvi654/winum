@@ -60,7 +60,7 @@ A21 and A22, pr14-core-7 for Inventor. **One combined build on 11.23 that keeps 
 | step28 | as step3 | as -7 | step27 with winewayland-warp-no-pointer, 164 patches | a fault of Wine that [the paired tests](review-step26.md#l2-the-tests-of-wine) found. **All right in Inventor and in AutoCAD,** 2027-01-01, [details](review-step26.md#l4-of-step28) |
 | step29 | as step3 | as -7 | step28 with win32u-scaled-surface-target, 165 patches | another fault of Wine that [the paired tests](review-step26.md#l2-the-tests-of-wine) found. Not tested in a program, step30 has it |
 | step30 | as step3 | as -7 | step29 with comctl32-toolbar-wrap-width, 166 patches | the last new failure of [the paired tests](review-step26.md#l2-the-tests-of-wine) that was a fault. **Right in Inventor (DirectX 12 and 11) and AutoCAD** |
-| step31 | as step3 | as -7 | step30 with win32u-scaled-surface-target-v2, winewayland-lost-release-v7 and win32u-swapchain-import-failed, 167 patches | [the review of step30](review-step30.md), R158, R162, R163, R167, R168. Not tested in a program yet. **step30 stays the main reference for tests** |
+| step31 | as step3 | as -7 | step30 with win32u-scaled-surface-target-v2, winewayland-lost-release-v7 and win32u-swapchain-import-failed, 167 patches | [the review of step30](review-step30.md), R158, R162, R163, R167, R168. **Right in Inventor (DirectX 12 and 11) and AutoCAD,** 2027-01-01, [details](review-step30.md#l4-of-step31). **step30 stays the main reference for tests** |
 
 **None of them is the combined build.** pr14-core-7 has 3 of the 22 AutoCAD patches, and the released
 winewayland-client-subsurface-zorder v3 is taken out of it, because B02 and B03 change the same functions. AutoCAD is expected

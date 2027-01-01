@@ -24,7 +24,7 @@ get_driver_window_surface() takes the lock of the scaled surface, and gives the 
 | L1 | nothing to measure, the surfaces are inside Wine |
 | L2 | here, KWin 5.27, x86_64, against step30: user32 msg the same 59 failures at the same lines; win 15 and 18, the three lines 11516 to 11524 come and go in both; win32u d3dkmt 0 failures |
 | L3 | layered-target with the same pauses: 2 of 2 right (KWin, Weston). Without them, in the whole of step31: KWin i686, Weston x86_64 right. mode-flush right in KWin |
-| L4 | not yet |
+| L4 | [step31](../../../docs/compatibility/review-step30.md#l4-of-step31), 2027-01-01, the maintainer: Inventor 2027 with DirectX 12 and 11 and AutoCAD 2027 all right. The fault itself was never seen in a program |
 
 <!-- winum-test: l3-only: a race inside Wine between two threads and a surface that Windows doesn't have, the tests are layered-target and mode-flush -->
 
