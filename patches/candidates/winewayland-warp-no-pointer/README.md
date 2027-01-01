@@ -23,10 +23,10 @@ Without a mouse nothing is asked of the compositor. GetCursorPos() gives what th
 
 | Level | |
 | --- | --- |
-| L0 | applies to the consolidated series and to Wine 11.23 with the released patches, --fuzz=0. The driver builds here without a warning. The full build is step28 |
+| L0 | applies to the consolidated series and to Wine 11.23 with the released patches, --fuzz=0. The driver builds here without a warning. The full build is step28, run 53080480427, both architectures |
 | L1 | nothing to measure: on Windows SetCursorPos() doesn't end a program without a mouse |
-| L2 | the second run of the paired tests has it on both sides |
-| L3 | the same run. Not possible here: KWin 5.27, Weston 13 and sway 1.9 don't have the protocol. With a mouse nothing changes: splitter 8 of 8 (KWin), user32 input as before (Weston) |
+| L2 | run 53080480454, the correction on both sides, KWin 6.8.4: user32 input, msg and win come to their end, x86_64 and i686 |
+| L3 | the same: without it, in run 53070043084, all three ended early on both sides. Not possible here: KWin 5.27, Weston 13 and sway 1.9 don't have the protocol. With a mouse nothing changes: splitter 8 of 8 (KWin), user32 input as before (Weston) |
 | L4 | not needed for this fault, comes with step28 |
 
 <!-- winum-test: l3-only: a compositor without a mouse, the driver has no counterpart on Windows -->
