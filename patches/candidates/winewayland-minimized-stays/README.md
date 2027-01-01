@@ -29,8 +29,8 @@ The window is restored only for a config with "activated" that was sent after th
 | L0 | as the patch before it |
 | L1 | [Windows 10 and 11](../../../docs/wine-repro/windows-measure-windows-2027-01-02/README.md#results): it stays minimized, WM_SIZE comes once |
 | L2 | [with the patch before it](../winewayland-quick-state-changes/README.md#validation) |
-| L3 | steps 5, 8 and 25 right in KWin, labwc and Weston. **Back again:** `window-states.exe taskbar`, a normal, a maximized and a fullscreen window, with Alt+Tab in labwc and a script in KWin that does what a task bar does: each has its old state and size |
-| L4 | waits. Minimize a window in each program, and bring it back with the task bar |
+| L3 | steps 5, 8 and 25 right in KWin, labwc and Weston. **Back again:** `window-states.exe taskbar`, a normal, a maximized and a fullscreen window, with Alt+Tab in labwc and a script in KWin that does what a task bar does: each has its old state and size. **The same with the real task bar of Plasma,** KWin 6.8.4, 9 of 9 steps |
+| L4 | [2027-01-01, Inventor 2027 with DirectX 12 and 11, AutoCAD 2027](../../../docs/compatibility/review-step31.md#l4-of-step34): windows minimized and brought back with the task bar, all right |
 
 ## Open
 

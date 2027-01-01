@@ -15,7 +15,7 @@ Answers to the independent review (Codex) of step31, 2027-01-01. Its decision: *
 | **R171** | the mutex of the mouse is set up in two steps | **Measured** with the process stopped between them: 5 of 6 right before, 6 of 6 now. 8 kinds of trouble with 20 000 orders each: 0 wrong | corrected, [winewayland-lost-release-v8](../../patches/candidates/winewayland-lost-release-v8/README.md) |
 | **R172** | the page says more about that model than it can show | agreed, the page is corrected | documented |
 | **R173** | which image had failed | **Measured:** all 8 failures were image 0. It was taken 24 times, queued 16, taken back 8 and returned 16, so nothing is missing. The page had it wrong | documented |
-| **R174** | the numbers of a CAD run don't say what became of each image | [images-report.py](../wine-repro/winewayland-inventor/images-report.py) accounts for each one, also in the logs that are there already. [l4.sh](../wine-repro/winewayland-inventor/l4.sh) prints it | done, waits for the next run |
+| **R174** | the numbers of a CAD run don't say what became of each image | [images-report.py](../wine-repro/winewayland-inventor/images-report.py) accounts for each one, also in the logs that are there already. [l4.sh](../wine-repro/winewayland-inventor/l4.sh) prints it | done, [with real runs](#l4-of-step34) |
 
 The review also asks to say about R159 and R160 that the 0.88 s are the result of that experiment and no guarantee of a maximum. [Done](review-step30.md#the-findings).
 
@@ -47,9 +47,27 @@ Here, without a graphics card, step33 against step32: user32 monitor with one mo
 
 Use **step34** for the test in the programs. If something is different with windows that are maximized or minimized, compare with step33, that is the same without these three patches.
 
+### L4 of step34
+
+The maintainer, 2027-01-01, KDE, kwin 6.8.4, radv, Mesa 26.3.3: **Inventor 2027 with DirectX 12 and 11, and AutoCAD 2027, all right.** Work, windows minimized and brought back with the task bar. In AutoCAD nothing has changed.
+
+| | Inventor, DirectX 12 | Inventor, DirectX 11 | the same again | AutoCAD |
+| --- | --- | --- | --- | --- |
+| seconds | 222 | 177 | 166 | 179 |
+| exit | 0 | 0 | 0 | 0 |
+| swapchains created, opened | 13, 13 | 105, 105 | 63, 62 | 27, 27 |
+| images queued, returned, waiting when the swapchain was destroyed | 697, 697, 0 | 807, 806, 1 | 346, 345, 1 | 898, 898, 0 |
+| failed, not taken, unknown | 0, 0, 0 | 0, 0, 0 | 0, 0, 0 | 0, 0, 0 |
+| warnings of the remote GL, unhandled exceptions | 0, 0 | 0, 0 | 0, 0 | 0, 0 |
+
+- **R174 is answered with real runs:** each image is accounted for. The log of step31 too: 73 swapchains, 1291 queued, 1290 returned, 1 waiting when its swapchain was destroyed. So that was the one that its table had queued and not released. Destroying a swapchain frees its images.
+- A swapchain that is created and not opened was there now and then since step5, in Inventor only. What it is isn't known **[?]**.
+- No kind of error line is new. AutoCAD ended with 0 and not with [96](review-step26.md#l4-of-step30), as in some runs before. The d3d12_command_allocator_Release lines: 1481.
+- [The states of a window](../wine-repro/winewayland-window-states/README.md#a-real-plasma) in the same Plasma: 31 of 31 and 9 of 9.
+
 ## What comes next
 
-1. Both programs with step34, and the second version of the Windows package.
-2. X11 on GitHub for step33, by itself. Under Wayland the whole paired run **once, with the final series**.
+1. [The review of step34](review-request-step34.md), and the second version of the Windows package.
+2. Under Wayland the whole paired run **once, with the final series**.
 3. NVIDIA and Hyprland, 125 and 150 %, two monitors. Then the two open faults of the [table](window-state-machine.md#what-isnt-right-and-why) can be decided.
 4. The final order by topic with the same source tree, L5, the last release on 11.23, Wine 12.0, SOLIDWORKS.

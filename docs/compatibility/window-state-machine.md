@@ -76,6 +76,6 @@ Wine 11.23 has every fault of this table too, in the same steps, but for the siz
 | **d.** Refused, and the size stays | only WS_MAXIMIZE is taken away. Measured in sway | open, [A or B](../wine-repro/winewayland-max-place/README.md#two-ways-to-correct-it), after Hyprland |
 | **e.** The mode goes back, a maximized window stays small | the compositor sees no change, so it sends nothing. Measured in KWin and Weston | open. What Windows does isn't measured |
 
-With step34 no step is wrong in KWin 5.27, labwc and Weston. sway has the same as before, and that is **d**.
+With step34 no step is wrong in KWin 5.27, labwc, Weston, and the maintainer's Plasma with KWin 6.8.4. sway has the same as before, and that is **d**.
 
 They were corrected, and not only written down, because two things changed on 2027-01-01: Windows was measured, and the maintainer's own Plasma has them. They are faults of Wine 11.23 and not of the combined build. **They change what is asked for and when, so Hyprland has to be tested with them.**

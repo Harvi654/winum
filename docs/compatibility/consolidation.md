@@ -63,7 +63,7 @@ A21 and A22, pr14-core-7 for Inventor. **One combined build on 11.23 that keeps 
 | step31 | as step3 | as -7 | step30 with win32u-scaled-surface-target-v2, winewayland-lost-release-v7 and win32u-swapchain-import-failed, 167 patches | [the review of step30](review-step30.md), R158, R162, R163, R167, R168. **Right in Inventor (DirectX 12 and 11) and AutoCAD,** 2027-01-01, [details](review-step30.md#l4-of-step31). **The main reference for tests** |
 | step32 | as step3 | as -7 | step31 with win32u-layered-flush-order, win32u-swapchain-lost-image, win32u-swapchain-import-failed-v2 and winewayland-lost-release-v8, 169 patches | [the review of step31](review-step31.md), R169 to R171. Not for the programs, step33 has it |
 | step33 | as step3 | as -7 | step32 with win32u-one-mode-position, 170 patches | [two monitors at the same place](../../patches/candidates/win32u-one-mode-position/README.md). For comparison with step34 |
-| step34 | as step3 | as -7 | step33 with winewayland-quick-state-changes, winewayland-minimized-stays and winewayland-fixed-size-maximized, 173 patches | [the states of a window](window-state-machine.md#what-isnt-right-and-why). To be run in both programs |
+| step34 | as step3 | as -7 | step33 with winewayland-quick-state-changes, winewayland-minimized-stays and winewayland-fixed-size-maximized, 173 patches | [the states of a window](window-state-machine.md#what-isnt-right-and-why). **Right in both programs, 2027-01-01** |
 
 **None of them is the combined build.** pr14-core-7 has 3 of the 22 AutoCAD patches, and the released
 winewayland-client-subsurface-zorder v3 is taken out of it, because B02 and B03 change the same functions. AutoCAD is expected
