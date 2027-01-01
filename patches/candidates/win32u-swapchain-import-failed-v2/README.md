@@ -15,7 +15,7 @@ R170 of the [review of step31](../../../docs/compatibility/review-step31.md). If
 | the next right picture | shown | shown |
 | the longest SwapBuffers() | 86 ms | 89 ms, no wait |
 
-Now that picture is one less, and nothing else happens. Only when all three are gone a new swapchain is made. The code is shorter: framebuffer_swapchain_discard_image() isn't needed any more.
+Now that picture is one less, and nothing else happens. A new swapchain is made when the program has to wait for a picture, and none has come back since the last look. **Corrected 2027-01-01 (R179 of the [review of step34](../../../docs/compatibility/review-step34.md)):** that is so at the latest when all three are gone. It may be earlier: one is gone and the other two are still on their way to the window. The page and the header of the patch said that only the last lost one leads to it. No picture is returned twice by this (source, the review looked for it). The code is shorter: framebuffer_swapchain_discard_image() isn't needed any more.
 
 Our own hidden surface isn't swapped in this case any more either. Version 1 did that because it had no swapchain after the failure.
 

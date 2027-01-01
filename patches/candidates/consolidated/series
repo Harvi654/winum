@@ -88,7 +88,10 @@ candidate comctl32-toolbar-wrap-width-v2/comctl32-toolbar-wrap-width-v2.patch
 candidate win32u-layered-flush-order/win32u-layered-flush-order.patch
 candidate win32u-swapchain-lost-image/win32u-swapchain-lost-image.patch
 candidate win32u-swapchain-import-failed-v2/win32u-swapchain-import-failed-v2.patch
-candidate win32u-one-mode-position/win32u-one-mode-position.patch
-candidate winewayland-quick-state-changes/winewayland-quick-state-changes.patch
-candidate winewayland-minimized-stays/winewayland-minimized-stays.patch
-candidate winewayland-fixed-size-maximized/winewayland-fixed-size-maximized.patch
+candidate win32u-one-mode-position-v2/win32u-one-mode-position-v2.patch
+candidate winewayland-quick-state-changes-v2/winewayland-quick-state-changes-v2.patch
+candidate winewayland-minimized-stays-v2/winewayland-minimized-stays-v2.patch
+candidate winewayland-fixed-size-maximized-v2/winewayland-fixed-size-maximized-v2.patch
+candidate winewayland-restored-config/winewayland-restored-config.patch
+candidate win32u-swapchain-destroy-refused/win32u-swapchain-destroy-refused.patch
+candidate win32u-minimized-commands/win32u-minimized-commands.patch

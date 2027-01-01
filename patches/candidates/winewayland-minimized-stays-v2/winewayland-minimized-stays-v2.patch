@@ -1,0 +1,187 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] winewayland: Don't restore a minimized window that isn't activated.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted upstream.
+
+There is no state for minimized windows in xdg-shell, so the driver took each config of a window that its program had minimized for the wish
+of the user to have it back. Compositors also send one right after the request, because the window isn't the active one any more. KWin 5.27,
+KWin 6.8 and labwc do. So the window was restored at once for the program, with WM_SIZE and all, while it wasn't on the screen. On Windows 10
+and 11 it stays minimized.
+
+Restore the window only for a config with the activated state, which it gets when the user picks it in the task bar, and not for one that was
+sent before the request. A compositor that doesn't minimize windows, as sway, keeps the window activated, and it is restored as before.
+
+v2, 2027-01-01, after review: a config from before a set_minimized was treated as one from before a request for another state. But no config has to
+follow a set_minimized, so a state that was in it could be lost. These are two things now: the state of such a config counts, and it only
+doesn't bring the window back.
+
+--- a/dlls/winewayland.drv/wayland_surface.c
++++ b/dlls/winewayland.drv/wayland_surface.c
+@@ -148,6 +148,7 @@
+         initial_configure = surface->current.serial == 0;
+         surface->pending.serial = serial;
+         surface->pending.outdated = surface->unseen_requests != 0;
++        surface->pending.before_minimize = surface->unseen_minimizes != 0;
+         surface->requested = surface->pending;
+         memset(&surface->pending, 0, sizeof(surface->pending));
+     }
+@@ -179,6 +180,7 @@
+     uint32_t *state;
+     enum wayland_surface_config_state config_state = 0;
+     struct wayland_win_data *data;
++    BOOL activated = FALSE;
+ 
+     wl_array_for_each(state, states)
+     {
+@@ -199,12 +201,15 @@
+         case XDG_TOPLEVEL_STATE_FULLSCREEN:
+             config_state |= WAYLAND_SURFACE_CONFIG_STATE_FULLSCREEN;
+             break;
++        case XDG_TOPLEVEL_STATE_ACTIVATED:
++            activated = TRUE;
++            break;
+         default:
+             break;
+         }
+     }
+ 
+-    TRACE("hwnd=%p %dx%d,%#x\n", hwnd, width, height, config_state);
++    TRACE("hwnd=%p %dx%d,%#x activated=%d\n", hwnd, width, height, config_state, activated);
+ 
+     if (!(data = wayland_win_data_get(hwnd))) return;
+ 
+@@ -212,6 +217,7 @@
+     {
+         SetRect(&surface->pending.rect, 0, 0, width, height);
+         surface->pending.state = config_state;
++        surface->pending.activated = activated;
+     }
+ 
+     wayland_win_data_release(data);
+--- a/dlls/winewayland.drv/waylanddrv.h
++++ b/dlls/winewayland.drv/waylanddrv.h
+@@ -253,7 +253,9 @@
+     enum wayland_surface_config_state state;
+     uint32_t serial;
+     BOOL processed;
++    BOOL activated;
+     BOOL outdated; /* it was sent before the last request for another state */
++    BOOL before_minimize; /* and this one before the last set_minimized */
+ };
+ 
+ struct wayland_window_config
+@@ -344,7 +346,7 @@
+     /* The state that was asked for last, or the one of a later config. The
+      * requests that the compositor hasn't seen yet are counted. */
+     enum wayland_surface_config_state asked_state;
+-    unsigned int unseen_requests;
++    unsigned int unseen_requests, unseen_minimizes;
+     BOOL resizing;
+     BOOL fullscreen_requested;
+     struct wayland_window_config window;
+--- a/dlls/winewayland.drv/window.c
++++ b/dlls/winewayland.drv/window.c
+@@ -493,6 +493,7 @@
+ {
+     HWND hwnd;
+     unsigned int surface_id;
++    BOOL minimize;
+ };
+ 
+ static void state_request_seen(void *private, struct wl_callback *callback, uint32_t serial)
+@@ -504,8 +505,11 @@
+     if ((data = wayland_win_data_get(request->hwnd)))
+     {
+         struct wayland_surface *surface = data->wayland_surface;
+-        if (surface && surface->id == request->surface_id && surface->unseen_requests)
+-            surface->unseen_requests--;
++        if (surface && surface->id == request->surface_id)
++        {
++            unsigned int *unseen = request->minimize ? &surface->unseen_minimizes : &surface->unseen_requests;
++            if (*unseen) (*unseen)--;
++        }
+         wayland_win_data_release(data);
+     }
+     free(request);
+@@ -514,8 +518,10 @@
+ static const struct wl_callback_listener state_request_listener = { state_request_seen };
+ 
+ /* Call this before the state of a toplevel is asked for. A config that arrives
+- * before the compositor tells that it has seen this can't be the answer. */
+-static void wayland_surface_mark_state_request(struct wayland_surface *surface)
++ * before the compositor tells that it has seen this can't be the answer.
++ * To minimize is another thing: no config has to follow, so the state of one
++ * from before that still counts. It only doesn't bring the window back. */
++static void wayland_surface_mark_state_request(struct wayland_surface *surface, BOOL minimize)
+ {
+     struct wl_event_queue *queue;
+     struct wl_display *display;
+@@ -538,7 +544,9 @@
+         }
+         request->hwnd = surface->hwnd;
+         request->surface_id = surface->id;
+-        surface->unseen_requests++;
++        request->minimize = minimize;
++        if (minimize) surface->unseen_minimizes++;
++        else surface->unseen_requests++;
+ 
+         /* Another thread may send this and handle the answer at any time, and
+          * without a listener the answer is lost. So nobody else handles the
+@@ -550,7 +558,11 @@
+     }
+ 
+     /* also a config that has arrived, but that the window hasn't got yet */
+-    if (marked && surface->requested.serial) surface->requested.outdated = TRUE;
++    if (marked && surface->requested.serial)
++    {
++        if (minimize) surface->requested.before_minimize = TRUE;
++        else surface->requested.outdated = TRUE;
++    }
+ 
+     if (display) wl_proxy_wrapper_destroy(display);
+     wl_event_queue_destroy(queue);
+@@ -595,7 +607,7 @@
+         xdg_toplevel_set_max_size(surface->xdg_toplevel, 0, 0);
+ 
+         if (unset_maximized || unset_fullscreen || set_maximized || set_fullscreen)
+-            wayland_surface_mark_state_request(surface);
++            wayland_surface_mark_state_request(surface, FALSE);
+ 
+          /* First do all state unsettings, before setting new state. Some
+           * Wayland compositors misbehave if the order is reversed. */
+@@ -622,6 +634,7 @@
+         }
+         if (surface->window.minimized)
+         {
++            wayland_surface_mark_state_request(surface, TRUE);
+             xdg_toplevel_set_minimized(surface->xdg_toplevel);
+         }
+         surface->fullscreen_requested = !!(surface->window.state & WAYLAND_SURFACE_CONFIG_STATE_FULLSCREEN);
+@@ -1468,20 +1481,24 @@
+      * the configure to avoid a protocol violation and send SC_RESTORE so
+      * Win32 runs the full restore sequence (clearing WS_MINIMIZE, restoring
+      * position/size, sending WM_SIZE, etc.), which triggers a new configure
+-     * cycle. */
++     * cycle.
++     * Compositors also send one because a minimized window isn't the active
++     * one any more, and that one must not restore it. */
+     restoring_from_minimize = surface->window.rect.left <= -32000 &&
+                               surface->window.rect.top  <= -32000 &&
+                               surface->window.minimized;
+     if (restoring_from_minimize)
+     {
+-        TRACE("hwnd=%p restoring from minimize\n", hwnd);
++        BOOL restore = surface->processing.activated && !surface->processing.before_minimize;
++
++        TRACE("hwnd=%p restoring from minimize %d\n", hwnd, restore);
+         surface->current = surface->processing;
+         surface->asked_state = surface->current.state;
+         memset(&surface->processing, 0, sizeof(surface->processing));
+         xdg_surface_ack_configure(surface->xdg_surface,
+                                   surface->current.serial);
+         wayland_win_data_release(data);
+-        send_message(hwnd, WM_SYSCOMMAND, SC_RESTORE, 0);
++        if (restore) send_message(hwnd, WM_SYSCOMMAND, SC_RESTORE, 0);
+         return;
+     }
+ 

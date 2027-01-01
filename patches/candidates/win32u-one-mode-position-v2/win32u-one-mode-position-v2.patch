@@ -1,0 +1,29 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] win32u: Keep the position of a monitor that has only one mode.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted upstream.
+
+A driver gives add_modes() the current mode with the position of the monitor, and the modes that the host has, which have none. If there is only
+one of those, it was taken as the physical mode, and the current mode was made from it. So the position was lost, and a second monitor was
+reported at 0,0, the same place as the first one.
+
+Wayland compositors may tell only the mode that is in use. KWin 5.27 and Weston 13 did it here. Take the position from the current mode.
+
+v2, 2027-01-01, after review: the position is copied only if the current mode has one. All callers of today give one or have zero there, so nothing
+changes for them.
+
+--- a/dlls/win32u/sysparams.c
++++ b/dlls/win32u/sysparams.c
+@@ -2223,6 +2223,12 @@
+     }
+ 
+     physical = modes_count == 1 ? *modes : *current;
++    /* the modes that the host has don't tell where the monitor is */
++    if (current->dmFields & DM_POSITION)
++    {
++        physical.dmFields |= DM_POSITION;
++        physical.dmPosition = current->dmPosition;
++    }
+     if (ctx->is_primary) ctx->primary = *current;
+ 
+     detached.dmPelsWidth = 0;

@@ -168,7 +168,10 @@ nr	patch	origin	author line	area	after	files	sha256
 167	win32u-layered-flush-order.patch	candidates/win32u-layered-flush-order	Harvi654	win32u	165	1	31a731f39d0145a077b34db8a9e6c65db0d93ac49791dd1f96350cee58317982
 168	win32u-swapchain-lost-image.patch	candidates/win32u-swapchain-lost-image	Harvi654	win32u	106 109	1	af63abda6bc6dda283606d606862e5d62620c163bd1a47613f58b8a27e09f511
 169	win32u-swapchain-import-failed-v2.patch	candidates/win32u-swapchain-import-failed-v2	Harvi654	win32u	107 109 112	1	269ef53bfa7b08f9138b6872597a5d14535af0666098fbe467dfdaf79f42a4c4
-170	win32u-one-mode-position.patch	candidates/win32u-one-mode-position	Harvi654	win32u	-	1	2af8ef7772f838797aeb2013f8bfa408f72eef08bd9f4352e7700911f4a37219
-171	winewayland-quick-state-changes.patch	candidates/winewayland-quick-state-changes	Harvi654	winewayland	95 98 159	3	3bd0d5e213968bf46d100b1af0c9bf909cdc19a20a64a4905830b6489ade31ea
-172	winewayland-minimized-stays.patch	candidates/winewayland-minimized-stays	Harvi654	winewayland	95 171	3	37a113de5856d459761476932b23f766467f08c7ed2d8eb0e81afbb0498399e8
-173	winewayland-fixed-size-maximized.patch	candidates/winewayland-fixed-size-maximized	Harvi654	winewayland	98 171	3	8ef9bd176bd4fe9e5f3417a6e8c693df082361588758c00565f3712548b94ae6
+170	win32u-one-mode-position-v2.patch	candidates/win32u-one-mode-position-v2	Harvi654	win32u	-	1	be13411b104bfb7a3e2c208ca44e33a639d0af62f973c80215266465677e3edf
+171	winewayland-quick-state-changes-v2.patch	candidates/winewayland-quick-state-changes-v2	Harvi654	winewayland	95 98 159	3	a6f8b03727cfdc0299de004a3a29ecf52ca36028737cec8226f99f36e93cec69
+172	winewayland-minimized-stays-v2.patch	candidates/winewayland-minimized-stays-v2	Harvi654	winewayland	95 98 171	3	bd9bf31a0a1e4abf717b00cc9f07eea131a9383bb7c13c06ccc8ce26ae314736
+173	winewayland-fixed-size-maximized-v2.patch	candidates/winewayland-fixed-size-maximized-v2	Harvi654	winewayland	98 171 172	3	3bc0ae21b14cba8b9bbdd15f3b82340e0b7b55f2526e51820118f33cbb191281
+174	winewayland-restored-config.patch	candidates/winewayland-restored-config	Harvi654	winewayland	171 172	1	d5849104ac5e5ddc3c8a1d41b6e1dbd1674e97baeeecf992330d70b6efa9fa5c
+175	win32u-swapchain-destroy-refused.patch	candidates/win32u-swapchain-destroy-refused	Harvi654	win32u	106	1	fac162195c693fe1254b80cb6660b3e6524c3bf9e435f0b78de37d3ddcead211
+176	win32u-minimized-commands.patch	candidates/win32u-minimized-commands	Harvi654	win32u	-	2	3fceda94bc47d8107cd424df372d1477efa45b8f90996ec2d0f106207386f9cd

@@ -1,0 +1,344 @@
+Microsoft Windows [Version 10.0.19045.6466]
+### minimized-commands-x86_64.exe 
+CASE overlapped normal, SW_SHOWNORMAL: i flags 0 show 2 -> n flags 0 show 1, again n | HOOK=1 QUERYOPEN CHANGING=8120 MINMAXINFO CHANGING=3 ACTIVATE=1,0 CHANGED=8120 SIZE=0 ACTIVATE=1,0
+CASE overlapped normal, SW_MAXIMIZE: i flags 0 show 2 -> m flags 2 show 3, again m | HOOK=3 MINMAXINFO QUERYOPEN CHANGING=8120 MINMAXINFO CHANGING=3 ACTIVATE=1,0 CHANGED=8120 SIZE=2 ACTIVATE=1,0
+CASE overlapped normal, SW_SHOWNOACTIVATE: i flags 0 show 2 -> n flags 0 show 1, again n | HOOK=4 QUERYOPEN CHANGING=8130 MINMAXINFO CHANGED=8130 SIZE=0
+CASE overlapped normal, SW_SHOW: i flags 0 show 2 -> i flags 0 show 2, again n |
+CASE overlapped normal, SW_SHOWNA: i flags 0 show 2 -> i flags 0 show 2, again n | SHOW=1 CHANGING=53 CHANGED=1813
+CASE overlapped normal, SW_RESTORE: i flags 0 show 2 -> n flags 0 show 1, again n | HOOK=9 QUERYOPEN CHANGING=8120 MINMAXINFO CHANGING=3 ACTIVATE=1,0 CHANGED=8120 SIZE=0 ACTIVATE=1,0
+CASE overlapped normal, SW_SHOWDEFAULT: i flags 0 show 2 -> n flags 0 show 1, again n | HOOK=1 QUERYOPEN CHANGING=8120 MINMAXINFO CHANGING=3 ACTIVATE=1,0 CHANGED=8120 SIZE=0 ACTIVATE=1,0
+CASE overlapped normal, SC_RESTORE: i flags 0 show 2 -> n flags 0 show 1, again n | HOOK=9 QUERYOPEN CHANGING=8120 MINMAXINFO CHANGING=3 ACTIVATE=1,0 CHANGED=8120 SIZE=0 ACTIVATE=1,0
+CASE overlapped normal, SC_MAXIMIZE: i flags 0 show 2 -> m flags 2 show 3, again m | HOOK=3 MINMAXINFO QUERYOPEN CHANGING=8120 MINMAXINFO CHANGING=3 ACTIVATE=1,0 CHANGED=8120 SIZE=2 ACTIVATE=1,0
+CASE overlapped normal, placement SW_SHOWNORMAL flags 0: i flags 0 show 2 -> n flags 0 show 1, again n | HOOK=1 QUERYOPEN CHANGING=8120 MINMAXINFO CHANGING=3 ACTIVATE=1,0 CHANGED=8120 SIZE=0 ACTIVATE=1,0
+CASE overlapped normal, placement SW_SHOWNORMAL flags 2: i flags 0 show 2 -> n flags 0 show 1, again n | HOOK=1 QUERYOPEN CHANGING=8120 MINMAXINFO CHANGING=3 ACTIVATE=1,0 CHANGED=8120 SIZE=0 ACTIVATE=1,0
+CASE overlapped normal, placement SW_RESTORE flags 0: i flags 0 show 2 -> n flags 0 show 1, again n | HOOK=9 QUERYOPEN CHANGING=8120 MINMAXINFO CHANGING=3 ACTIVATE=1,0 CHANGED=8120 SIZE=0 ACTIVATE=1,0
+CASE overlapped normal, placement SW_RESTORE flags 2: i flags 0 show 2 -> n flags 0 show 1, again n | HOOK=9 QUERYOPEN CHANGING=8120 MINMAXINFO CHANGING=3 ACTIVATE=1,0 CHANGED=8120 SIZE=0 ACTIVATE=1,0
+CASE overlapped normal, placement SW_SHOW flags 2: i flags 0 show 2 -> i flags 2 show 2, again m |
+CASE overlapped maximized, SW_SHOWNORMAL: i flags 2 show 2 -> n flags 2 show 1, again n | HOOK=1 QUERYOPEN CHANGING=8120 MINMAXINFO CHANGING=3 ACTIVATE=1,0 CHANGED=8120 SIZE=0 ACTIVATE=1,0
+CASE overlapped maximized, SW_MAXIMIZE: i flags 2 show 2 -> m flags 2 show 3, again m | HOOK=3 MINMAXINFO QUERYOPEN CHANGING=8120 MINMAXINFO CHANGING=3 ACTIVATE=1,0 CHANGED=8120 SIZE=2 ACTIVATE=1,0
+CASE overlapped maximized, SW_SHOWNOACTIVATE: i flags 2 show 2 -> m flags 2 show 3, again m | HOOK=4 MINMAXINFO QUERYOPEN CHANGING=8130 MINMAXINFO CHANGED=8130 SIZE=2
+CASE overlapped maximized, SW_SHOW: i flags 2 show 2 -> i flags 2 show 2, again m |
+CASE overlapped maximized, SW_SHOWNA: i flags 2 show 2 -> i flags 2 show 2, again m | SHOW=1 CHANGING=53 CHANGED=1813 SIZE=1
+CASE overlapped maximized, SW_RESTORE: i flags 2 show 2 -> m flags 2 show 3, again m | HOOK=9 MINMAXINFO QUERYOPEN CHANGING=8120 MINMAXINFO CHANGING=3 ACTIVATE=1,0 CHANGED=8120 SIZE=2 ACTIVATE=1,0
+CASE overlapped maximized, SW_SHOWDEFAULT: i flags 2 show 2 -> n flags 2 show 1, again n | HOOK=1 QUERYOPEN CHANGING=8120 MINMAXINFO CHANGING=3 ACTIVATE=1,0 CHANGED=8120 SIZE=0 ACTIVATE=1,0
+CASE overlapped maximized, SC_RESTORE: i flags 2 show 2 -> m flags 2 show 3, again m | HOOK=9 MINMAXINFO QUERYOPEN CHANGING=8120 MINMAXINFO CHANGING=3 ACTIVATE=1,0 CHANGED=8120 SIZE=2 ACTIVATE=1,0
+CASE overlapped maximized, SC_MAXIMIZE: i flags 2 show 2 -> m flags 2 show 3, again m | HOOK=3 MINMAXINFO QUERYOPEN CHANGING=8120 MINMAXINFO CHANGING=3 ACTIVATE=1,0 CHANGED=8120 SIZE=2 ACTIVATE=1,0
+CASE overlapped maximized, placement SW_SHOWNORMAL flags 0: i flags 2 show 2 -> n flags 0 show 1, again n | HOOK=1 QUERYOPEN CHANGING=8120 MINMAXINFO CHANGING=3 ACTIVATE=1,0 CHANGED=8120 SIZE=0 ACTIVATE=1,0
+CASE overlapped maximized, placement SW_SHOWNORMAL flags 2: i flags 2 show 2 -> n flags 0 show 1, again n | HOOK=1 QUERYOPEN CHANGING=8120 MINMAXINFO CHANGING=3 ACTIVATE=1,0 CHANGED=8120 SIZE=0 ACTIVATE=1,0
+CASE overlapped maximized, placement SW_RESTORE flags 0: i flags 2 show 2 -> n flags 0 show 1, again n | HOOK=9 QUERYOPEN CHANGING=8120 MINMAXINFO CHANGING=3 ACTIVATE=1,0 CHANGED=8120 SIZE=0 ACTIVATE=1,0
+CASE overlapped maximized, placement SW_RESTORE flags 2: i flags 2 show 2 -> n flags 0 show 1, again n | HOOK=9 QUERYOPEN CHANGING=8120 MINMAXINFO CHANGING=3 ACTIVATE=1,0 CHANGED=8120 SIZE=0 ACTIVATE=1,0
+CASE overlapped maximized, placement SW_SHOW flags 2: i flags 2 show 2 -> i flags 2 show 2, again m |
+CASE overlapped hidden normal, SW_SHOWNORMAL: hi flags 0 show 2 -> n flags 0 show 1, again n | HOOK=1 QUERYOPEN CHANGING=8160 MINMAXINFO CHANGING=3 ACTIVATE=1,0 CHANGED=10008160 SIZE=0 ACTIVATE=1,0
+CASE overlapped hidden normal, SW_MAXIMIZE: hi flags 0 show 2 -> m flags 2 show 3, again m | HOOK=3 MINMAXINFO QUERYOPEN CHANGING=8160 MINMAXINFO CHANGING=3 ACTIVATE=1,0 CHANGED=10008160 SIZE=2 ACTIVATE=1,0
+CASE overlapped hidden normal, SW_SHOWNOACTIVATE: hi flags 0 show 2 -> n flags 0 show 1, again n | HOOK=4 QUERYOPEN CHANGING=8170 MINMAXINFO CHANGED=10008170 SIZE=0
+CASE overlapped hidden normal, SW_SHOW: hi flags 0 show 2 -> i flags 0 show 2, again n | SHOW=1 CHANGING=43 CHANGING=3 ACTIVATE=1,1 CHANGED=10001843
+CASE overlapped hidden normal, SW_SHOWNA: hi flags 0 show 2 -> i flags 0 show 2, again n | SHOW=1 CHANGING=53 CHANGED=10001853
+CASE overlapped hidden normal, SW_RESTORE: hi flags 0 show 2 -> n flags 0 show 1, again n | HOOK=9 QUERYOPEN CHANGING=8160 MINMAXINFO CHANGING=3 ACTIVATE=1,0 CHANGED=10008160 SIZE=0 ACTIVATE=1,0
+CASE overlapped hidden normal, SW_SHOWDEFAULT: hi flags 0 show 2 -> n flags 0 show 1, again n | HOOK=1 QUERYOPEN CHANGING=8160 MINMAXINFO CHANGING=3 ACTIVATE=1,0 CHANGED=10008160 SIZE=0 ACTIVATE=1,0
+CASE overlapped hidden normal, SC_RESTORE: hi flags 0 show 2 -> n flags 0 show 1, again n | HOOK=9 QUERYOPEN CHANGING=8160 MINMAXINFO CHANGING=3 ACTIVATE=1,0 CHANGED=10008160 SIZE=0 ACTIVATE=1,0
+CASE overlapped hidden normal, SC_MAXIMIZE: hi flags 0 show 2 -> m flags 2 show 3, again m | HOOK=3 MINMAXINFO QUERYOPEN CHANGING=8160 MINMAXINFO CHANGING=3 ACTIVATE=1,0 CHANGED=10008160 SIZE=2 ACTIVATE=1,0
+CASE overlapped hidden normal, placement SW_SHOWNORMAL flags 0: hi flags 0 show 2 -> n flags 0 show 1, again n | HOOK=1 QUERYOPEN CHANGING=8160 MINMAXINFO CHANGING=3 ACTIVATE=1,0 CHANGED=10008160 SIZE=0 ACTIVATE=1,0
+CASE overlapped hidden normal, placement SW_SHOWNORMAL flags 2: hi flags 0 show 2 -> n flags 0 show 1, again n | HOOK=1 QUERYOPEN CHANGING=8160 MINMAXINFO CHANGING=3 ACTIVATE=1,0 CHANGED=10008160 SIZE=0 ACTIVATE=1,0
+CASE overlapped hidden normal, placement SW_RESTORE flags 0: hi flags 0 show 2 -> n flags 0 show 1, again n | HOOK=9 QUERYOPEN CHANGING=8160 MINMAXINFO CHANGING=3 ACTIVATE=1,0 CHANGED=10008160 SIZE=0 ACTIVATE=1,0
+CASE overlapped hidden normal, placement SW_RESTORE flags 2: hi flags 0 show 2 -> n flags 0 show 1, again n | HOOK=9 QUERYOPEN CHANGING=8160 MINMAXINFO CHANGING=3 ACTIVATE=1,0 CHANGED=10008160 SIZE=0 ACTIVATE=1,0
+CASE overlapped hidden normal, placement SW_SHOW flags 2: hi flags 0 show 2 -> i flags 2 show 2, again m | SHOW=1 CHANGING=43 CHANGING=3 ACTIVATE=1,1 CHANGED=10001843
+CASE overlapped hidden maximized, SW_SHOWNORMAL: hi flags 2 show 2 -> n flags 2 show 1, again n | HOOK=1 QUERYOPEN CHANGING=8160 MINMAXINFO CHANGING=3 ACTIVATE=1,0 CHANGED=10008160 SIZE=0 ACTIVATE=1,0
+CASE overlapped hidden maximized, SW_MAXIMIZE: hi flags 2 show 2 -> m flags 2 show 3, again m | HOOK=3 MINMAXINFO QUERYOPEN CHANGING=8160 MINMAXINFO CHANGING=3 ACTIVATE=1,0 CHANGED=10008160 SIZE=2 ACTIVATE=1,0
+CASE overlapped hidden maximized, SW_SHOWNOACTIVATE: hi flags 2 show 2 -> m flags 2 show 3, again m | HOOK=4 MINMAXINFO QUERYOPEN CHANGING=8170 MINMAXINFO CHANGED=10008170 SIZE=2
+CASE overlapped hidden maximized, SW_SHOW: hi flags 2 show 2 -> i flags 2 show 2, again m | SHOW=1 CHANGING=43 CHANGING=3 ACTIVATE=1,1 CHANGED=10001843
+CASE overlapped hidden maximized, SW_SHOWNA: hi flags 2 show 2 -> i flags 2 show 2, again m | SHOW=1 CHANGING=53 CHANGED=10001853
+CASE overlapped hidden maximized, SW_RESTORE: hi flags 2 show 2 -> m flags 2 show 3, again m | HOOK=9 MINMAXINFO QUERYOPEN CHANGING=8160 MINMAXINFO CHANGING=3 ACTIVATE=1,0 CHANGED=10008160 SIZE=2 ACTIVATE=1,0
+CASE overlapped hidden maximized, SW_SHOWDEFAULT: hi flags 2 show 2 -> n flags 2 show 1, again n | HOOK=1 QUERYOPEN CHANGING=8160 MINMAXINFO CHANGING=3 ACTIVATE=1,0 CHANGED=10008160 SIZE=0 ACTIVATE=1,0
+CASE overlapped hidden maximized, SC_RESTORE: hi flags 2 show 2 -> m flags 2 show 3, again m | HOOK=9 MINMAXINFO QUERYOPEN CHANGING=8160 MINMAXINFO CHANGING=3 ACTIVATE=1,0 CHANGED=10008160 SIZE=2 ACTIVATE=1,0
+CASE overlapped hidden maximized, SC_MAXIMIZE: hi flags 2 show 2 -> m flags 2 show 3, again m | HOOK=3 MINMAXINFO QUERYOPEN CHANGING=8160 MINMAXINFO CHANGING=3 ACTIVATE=1,0 CHANGED=10008160 SIZE=2 ACTIVATE=1,0
+CASE overlapped hidden maximized, placement SW_SHOWNORMAL flags 0: hi flags 2 show 2 -> n flags 0 show 1, again n | HOOK=1 QUERYOPEN CHANGING=8160 MINMAXINFO CHANGING=3 ACTIVATE=1,0 CHANGED=10008160 SIZE=0 ACTIVATE=1,0
+CASE overlapped hidden maximized, placement SW_SHOWNORMAL flags 2: hi flags 2 show 2 -> n flags 0 show 1, again n | HOOK=1 QUERYOPEN CHANGING=8160 MINMAXINFO CHANGING=3 ACTIVATE=1,0 CHANGED=10008160 SIZE=0 ACTIVATE=1,0
+CASE overlapped hidden maximized, placement SW_RESTORE flags 0: hi flags 2 show 2 -> n flags 0 show 1, again n | HOOK=9 QUERYOPEN CHANGING=8160 MINMAXINFO CHANGING=3 ACTIVATE=1,0 CHANGED=10008160 SIZE=0 ACTIVATE=1,0
+CASE overlapped hidden maximized, placement SW_RESTORE flags 2: hi flags 2 show 2 -> n flags 0 show 1, again n | HOOK=9 QUERYOPEN CHANGING=8160 MINMAXINFO CHANGING=3 ACTIVATE=1,0 CHANGED=10008160 SIZE=0 ACTIVATE=1,0
+CASE overlapped hidden maximized, placement SW_SHOW flags 2: hi flags 2 show 2 -> i flags 2 show 2, again m | SHOW=1 CHANGING=43 CHANGING=3 ACTIVATE=1,1 CHANGED=10001843
+CASE popup normal, SW_SHOWNORMAL: i flags 0 show 2 -> n flags 0 show 1, again n | HOOK=1 QUERYOPEN CHANGING=8120 CHANGING=3 ACTIVATE=1,0 CHANGED=8120 SIZE=0 ACTIVATE=1,0
+CASE popup normal, SW_MAXIMIZE: i flags 0 show 2 -> m flags 2 show 3, again m | HOOK=3 MINMAXINFO QUERYOPEN CHANGING=8120 CHANGING=3 ACTIVATE=1,0 CHANGED=8120 SIZE=2 ACTIVATE=1,0
+CASE popup normal, SW_SHOWNOACTIVATE: i flags 0 show 2 -> n flags 0 show 1, again n | HOOK=4 QUERYOPEN CHANGING=8130 CHANGED=8130 SIZE=0
+CASE popup normal, SW_SHOW: i flags 0 show 2 -> i flags 0 show 2, again n |
+CASE popup normal, SW_SHOWNA: i flags 0 show 2 -> i flags 0 show 2, again n | SHOW=1 CHANGING=53 CHANGED=1813
+CASE popup normal, SW_RESTORE: i flags 0 show 2 -> n flags 0 show 1, again n | HOOK=9 QUERYOPEN CHANGING=8120 CHANGING=3 ACTIVATE=1,0 CHANGED=8120 SIZE=0 ACTIVATE=1,0
+CASE popup normal, SW_SHOWDEFAULT: i flags 0 show 2 -> n flags 0 show 1, again n | HOOK=1 QUERYOPEN CHANGING=8120 CHANGING=3 ACTIVATE=1,0 CHANGED=8120 SIZE=0 ACTIVATE=1,0
+CASE popup normal, SC_RESTORE: i flags 0 show 2 -> n flags 0 show 1, again n | HOOK=9 QUERYOPEN CHANGING=8120 CHANGING=3 ACTIVATE=1,0 CHANGED=8120 SIZE=0 ACTIVATE=1,0
+CASE popup normal, SC_MAXIMIZE: i flags 0 show 2 -> m flags 2 show 3, again m | HOOK=3 MINMAXINFO QUERYOPEN CHANGING=8120 CHANGING=3 ACTIVATE=1,0 CHANGED=8120 SIZE=2 ACTIVATE=1,0
+CASE popup normal, placement SW_SHOWNORMAL flags 0: i flags 0 show 2 -> n flags 0 show 1, again n | HOOK=1 QUERYOPEN CHANGING=8120 CHANGING=3 ACTIVATE=1,0 CHANGED=8120 SIZE=0 ACTIVATE=1,0
+CASE popup normal, placement SW_SHOWNORMAL flags 2: i flags 0 show 2 -> n flags 0 show 1, again n | HOOK=1 QUERYOPEN CHANGING=8120 CHANGING=3 ACTIVATE=1,0 CHANGED=8120 SIZE=0 ACTIVATE=1,0
+CASE popup normal, placement SW_RESTORE flags 0: i flags 0 show 2 -> n flags 0 show 1, again n | HOOK=9 QUERYOPEN CHANGING=8120 CHANGING=3 ACTIVATE=1,0 CHANGED=8120 SIZE=0 ACTIVATE=1,0
+CASE popup normal, placement SW_RESTORE flags 2: i flags 0 show 2 -> n flags 0 show 1, again n | HOOK=9 QUERYOPEN CHANGING=8120 CHANGING=3 ACTIVATE=1,0 CHANGED=8120 SIZE=0 ACTIVATE=1,0
+CASE popup normal, placement SW_SHOW flags 2: i flags 0 show 2 -> i flags 2 show 2, again m |
+CASE popup maximized, SW_SHOWNORMAL: i flags 2 show 2 -> n flags 2 show 1, again n | HOOK=1 QUERYOPEN CHANGING=8120 CHANGING=3 ACTIVATE=1,0 CHANGED=8120 SIZE=0 ACTIVATE=1,0
+CASE popup maximized, SW_MAXIMIZE: i flags 2 show 2 -> m flags 2 show 3, again m | HOOK=3 MINMAXINFO QUERYOPEN CHANGING=8120 CHANGING=3 ACTIVATE=1,0 CHANGED=8120 SIZE=2 ACTIVATE=1,0
+CASE popup maximized, SW_SHOWNOACTIVATE: i flags 2 show 2 -> m flags 2 show 3, again m | HOOK=4 MINMAXINFO QUERYOPEN CHANGING=8130 CHANGED=8130 SIZE=2
+CASE popup maximized, SW_SHOW: i flags 2 show 2 -> i flags 2 show 2, again m |
+CASE popup maximized, SW_SHOWNA: i flags 2 show 2 -> i flags 2 show 2, again m | SHOW=1 CHANGING=53 CHANGED=1813
+CASE popup maximized, SW_RESTORE: i flags 2 show 2 -> m flags 2 show 3, again m | HOOK=9 MINMAXINFO QUERYOPEN CHANGING=8120 CHANGING=3 ACTIVATE=1,0 CHANGED=8120 SIZE=2 ACTIVATE=1,0
+CASE popup maximized, SW_SHOWDEFAULT: i flags 2 show 2 -> n flags 2 show 1, again n | HOOK=1 QUERYOPEN CHANGING=8120 CHANGING=3 ACTIVATE=1,0 CHANGED=8120 SIZE=0 ACTIVATE=1,0
+CASE popup maximized, SC_RESTORE: i flags 2 show 2 -> m flags 2 show 3, again m | HOOK=9 MINMAXINFO QUERYOPEN CHANGING=8120 CHANGING=3 ACTIVATE=1,0 CHANGED=8120 SIZE=2 ACTIVATE=1,0
+CASE popup maximized, SC_MAXIMIZE: i flags 2 show 2 -> m flags 2 show 3, again m | HOOK=3 MINMAXINFO QUERYOPEN CHANGING=8120 CHANGING=3 ACTIVATE=1,0 CHANGED=8120 SIZE=2 ACTIVATE=1,0
+CASE popup maximized, placement SW_SHOWNORMAL flags 0: i flags 2 show 2 -> n flags 0 show 1, again n | HOOK=1 QUERYOPEN CHANGING=8120 CHANGING=3 ACTIVATE=1,0 CHANGED=8120 SIZE=0 ACTIVATE=1,0
+CASE popup maximized, placement SW_SHOWNORMAL flags 2: i flags 2 show 2 -> n flags 0 show 1, again n | HOOK=1 QUERYOPEN CHANGING=8120 CHANGING=3 ACTIVATE=1,0 CHANGED=8120 SIZE=0 ACTIVATE=1,0
+CASE popup maximized, placement SW_RESTORE flags 0: i flags 2 show 2 -> n flags 0 show 1, again n | HOOK=9 QUERYOPEN CHANGING=8120 CHANGING=3 ACTIVATE=1,0 CHANGED=8120 SIZE=0 ACTIVATE=1,0
+CASE popup maximized, placement SW_RESTORE flags 2: i flags 2 show 2 -> n flags 0 show 1, again n | HOOK=9 QUERYOPEN CHANGING=8120 CHANGING=3 ACTIVATE=1,0 CHANGED=8120 SIZE=0 ACTIVATE=1,0
+CASE popup maximized, placement SW_SHOW flags 2: i flags 2 show 2 -> i flags 2 show 2, again m |
+CASE popup hidden normal, SW_SHOWNORMAL: hi flags 0 show 2 -> n flags 0 show 1, again n | HOOK=1 QUERYOPEN CHANGING=8160 CHANGING=3 ACTIVATE=1,0 CHANGED=10008160 SIZE=0 ACTIVATE=1,0
+CASE popup hidden normal, SW_MAXIMIZE: hi flags 0 show 2 -> m flags 2 show 3, again m | HOOK=3 MINMAXINFO QUERYOPEN CHANGING=8160 CHANGING=3 ACTIVATE=1,0 CHANGED=10008160 SIZE=2 ACTIVATE=1,0
+CASE popup hidden normal, SW_SHOWNOACTIVATE: hi flags 0 show 2 -> n flags 0 show 1, again n | HOOK=4 QUERYOPEN CHANGING=8170 CHANGED=10008170 SIZE=0
+CASE popup hidden normal, SW_SHOW: hi flags 0 show 2 -> i flags 0 show 2, again n | SHOW=1 CHANGING=43 CHANGING=3 ACTIVATE=1,1 CHANGED=10001843
+CASE popup hidden normal, SW_SHOWNA: hi flags 0 show 2 -> i flags 0 show 2, again n | SHOW=1 CHANGING=53 CHANGED=10001853
+CASE popup hidden normal, SW_RESTORE: hi flags 0 show 2 -> n flags 0 show 1, again n | HOOK=9 QUERYOPEN CHANGING=8160 CHANGING=3 ACTIVATE=1,0 CHANGED=10008160 SIZE=0 ACTIVATE=1,0
+CASE popup hidden normal, SW_SHOWDEFAULT: hi flags 0 show 2 -> n flags 0 show 1, again n | HOOK=1 QUERYOPEN CHANGING=8160 CHANGING=3 ACTIVATE=1,0 CHANGED=10008160 SIZE=0 ACTIVATE=1,0
+CASE popup hidden normal, SC_RESTORE: hi flags 0 show 2 -> n flags 0 show 1, again n | HOOK=9 QUERYOPEN CHANGING=8160 CHANGING=3 ACTIVATE=1,0 CHANGED=10008160 SIZE=0 ACTIVATE=1,0
+CASE popup hidden normal, SC_MAXIMIZE: hi flags 0 show 2 -> m flags 2 show 3, again m | HOOK=3 MINMAXINFO QUERYOPEN CHANGING=8160 CHANGING=3 ACTIVATE=1,0 CHANGED=10008160 SIZE=2 ACTIVATE=1,0
+CASE popup hidden normal, placement SW_SHOWNORMAL flags 0: hi flags 0 show 2 -> n flags 0 show 1, again n | HOOK=1 QUERYOPEN CHANGING=8160 CHANGING=3 ACTIVATE=1,0 CHANGED=10008160 SIZE=0 ACTIVATE=1,0
+CASE popup hidden normal, placement SW_SHOWNORMAL flags 2: hi flags 0 show 2 -> n flags 0 show 1, again n | HOOK=1 QUERYOPEN CHANGING=8160 CHANGING=3 ACTIVATE=1,0 CHANGED=10008160 SIZE=0 ACTIVATE=1,0
+CASE popup hidden normal, placement SW_RESTORE flags 0: hi flags 0 show 2 -> n flags 0 show 1, again n | HOOK=9 QUERYOPEN CHANGING=8160 CHANGING=3 ACTIVATE=1,0 CHANGED=10008160 SIZE=0 ACTIVATE=1,0
+CASE popup hidden normal, placement SW_RESTORE flags 2: hi flags 0 show 2 -> n flags 0 show 1, again n | HOOK=9 QUERYOPEN CHANGING=8160 CHANGING=3 ACTIVATE=1,0 CHANGED=10008160 SIZE=0 ACTIVATE=1,0
+CASE popup hidden normal, placement SW_SHOW flags 2: hi flags 0 show 2 -> i flags 2 show 2, again m | SHOW=1 CHANGING=43 CHANGING=3 ACTIVATE=1,1 CHANGED=10001843
+CASE popup hidden maximized, SW_SHOWNORMAL: hi flags 2 show 2 -> n flags 2 show 1, again n | HOOK=1 QUERYOPEN CHANGING=8160 CHANGING=3 ACTIVATE=1,0 CHANGED=10008160 SIZE=0 ACTIVATE=1,0
+CASE popup hidden maximized, SW_MAXIMIZE: hi flags 2 show 2 -> m flags 2 show 3, again m | HOOK=3 MINMAXINFO QUERYOPEN CHANGING=8160 CHANGING=3 ACTIVATE=1,0 CHANGED=10008160 SIZE=2 ACTIVATE=1,0
+CASE popup hidden maximized, SW_SHOWNOACTIVATE: hi flags 2 show 2 -> m flags 2 show 3, again m | HOOK=4 MINMAXINFO QUERYOPEN CHANGING=8170 CHANGED=10008170 SIZE=2
+CASE popup hidden maximized, SW_SHOW: hi flags 2 show 2 -> i flags 2 show 2, again m | SHOW=1 CHANGING=43 CHANGING=3 ACTIVATE=1,1 CHANGED=10001843
+CASE popup hidden maximized, SW_SHOWNA: hi flags 2 show 2 -> i flags 2 show 2, again m | SHOW=1 CHANGING=53 CHANGED=10001853
+CASE popup hidden maximized, SW_RESTORE: hi flags 2 show 2 -> m flags 2 show 3, again m | HOOK=9 MINMAXINFO QUERYOPEN CHANGING=8160 CHANGING=3 ACTIVATE=1,0 CHANGED=10008160 SIZE=2 ACTIVATE=1,0
+CASE popup hidden maximized, SW_SHOWDEFAULT: hi flags 2 show 2 -> n flags 2 show 1, again n | HOOK=1 QUERYOPEN CHANGING=8160 CHANGING=3 ACTIVATE=1,0 CHANGED=10008160 SIZE=0 ACTIVATE=1,0
+CASE popup hidden maximized, SC_RESTORE: hi flags 2 show 2 -> m flags 2 show 3, again m | HOOK=9 MINMAXINFO QUERYOPEN CHANGING=8160 CHANGING=3 ACTIVATE=1,0 CHANGED=10008160 SIZE=2 ACTIVATE=1,0
+CASE popup hidden maximized, SC_MAXIMIZE: hi flags 2 show 2 -> m flags 2 show 3, again m | HOOK=3 MINMAXINFO QUERYOPEN CHANGING=8160 CHANGING=3 ACTIVATE=1,0 CHANGED=10008160 SIZE=2 ACTIVATE=1,0
+CASE popup hidden maximized, placement SW_SHOWNORMAL flags 0: hi flags 2 show 2 -> n flags 0 show 1, again n | HOOK=1 QUERYOPEN CHANGING=8160 CHANGING=3 ACTIVATE=1,0 CHANGED=10008160 SIZE=0 ACTIVATE=1,0
+CASE popup hidden maximized, placement SW_SHOWNORMAL flags 2: hi flags 2 show 2 -> n flags 0 show 1, again n | HOOK=1 QUERYOPEN CHANGING=8160 CHANGING=3 ACTIVATE=1,0 CHANGED=10008160 SIZE=0 ACTIVATE=1,0
+CASE popup hidden maximized, placement SW_RESTORE flags 0: hi flags 2 show 2 -> n flags 0 show 1, again n | HOOK=9 QUERYOPEN CHANGING=8160 CHANGING=3 ACTIVATE=1,0 CHANGED=10008160 SIZE=0 ACTIVATE=1,0
+CASE popup hidden maximized, placement SW_RESTORE flags 2: hi flags 2 show 2 -> n flags 0 show 1, again n | HOOK=9 QUERYOPEN CHANGING=8160 CHANGING=3 ACTIVATE=1,0 CHANGED=10008160 SIZE=0 ACTIVATE=1,0
+CASE popup hidden maximized, placement SW_SHOW flags 2: hi flags 2 show 2 -> i flags 2 show 2, again m | SHOW=1 CHANGING=43 CHANGING=3 ACTIVATE=1,1 CHANGED=10001843
+CASE child normal, SW_SHOWNORMAL: i flags 0 show 2 -> n flags 0 show 1, again n | HOOK=1 QUERYOPEN CHANGING=8120 MINMAXINFO CHANGED=8124 SIZE=0
+CASE child normal, SW_MAXIMIZE: i flags 0 show 2 -> m flags 2 show 3, again m | HOOK=3 MINMAXINFO QUERYOPEN CHANGING=8120 MINMAXINFO CHANGED=8124 SIZE=2
+CASE child normal, SW_SHOWNOACTIVATE: i flags 0 show 2 -> n flags 0 show 1, again n | HOOK=4 QUERYOPEN CHANGING=8130 MINMAXINFO CHANGED=8134 SIZE=0
+CASE child normal, SW_SHOW: i flags 0 show 2 -> i flags 0 show 2, again n |
+CASE child normal, SW_SHOWNA: i flags 0 show 2 -> i flags 0 show 2, again n | SHOW=1 CHANGING=57
+CASE child normal, SW_RESTORE: i flags 0 show 2 -> n flags 0 show 1, again n | HOOK=9 QUERYOPEN CHANGING=8120 MINMAXINFO CHANGED=8124 SIZE=0
+CASE child normal, SW_SHOWDEFAULT: i flags 0 show 2 -> n flags 0 show 1, again n | HOOK=1 QUERYOPEN CHANGING=8120 MINMAXINFO CHANGED=8124 SIZE=0
+CASE child normal, SC_RESTORE: i flags 0 show 2 -> n flags 0 show 1, again n | HOOK=9 QUERYOPEN CHANGING=8120 MINMAXINFO CHANGED=8124 SIZE=0
+CASE child normal, SC_MAXIMIZE: i flags 0 show 2 -> m flags 2 show 3, again m | HOOK=3 MINMAXINFO QUERYOPEN CHANGING=8120 MINMAXINFO CHANGED=8124 SIZE=2
+CASE child normal, placement SW_SHOWNORMAL flags 0: i flags 0 show 2 -> n flags 0 show 1, again n | HOOK=1 QUERYOPEN CHANGING=8120 MINMAXINFO CHANGED=8124 SIZE=0
+CASE child normal, placement SW_SHOWNORMAL flags 2: i flags 0 show 2 -> n flags 0 show 1, again n | HOOK=1 QUERYOPEN CHANGING=8120 MINMAXINFO CHANGED=8124 SIZE=0
+CASE child normal, placement SW_RESTORE flags 0: i flags 0 show 2 -> n flags 0 show 1, again n | HOOK=9 QUERYOPEN CHANGING=8120 MINMAXINFO CHANGED=8124 SIZE=0
+CASE child normal, placement SW_RESTORE flags 2: i flags 0 show 2 -> n flags 0 show 1, again n | HOOK=9 QUERYOPEN CHANGING=8120 MINMAXINFO CHANGED=8124 SIZE=0
+CASE child normal, placement SW_SHOW flags 2: i flags 0 show 2 -> i flags 2 show 2, again m |
+CASE child maximized, SW_SHOWNORMAL: i flags 2 show 2 -> n flags 2 show 1, again n | HOOK=1 QUERYOPEN CHANGING=8120 MINMAXINFO CHANGED=8124 SIZE=0
+CASE child maximized, SW_MAXIMIZE: i flags 2 show 2 -> m flags 2 show 3, again m | HOOK=3 MINMAXINFO QUERYOPEN CHANGING=8120 MINMAXINFO CHANGED=8124 SIZE=2
+CASE child maximized, SW_SHOWNOACTIVATE: i flags 2 show 2 -> m flags 2 show 3, again m | HOOK=4 MINMAXINFO QUERYOPEN CHANGING=8130 MINMAXINFO CHANGED=8134 SIZE=2
+CASE child maximized, SW_SHOW: i flags 2 show 2 -> i flags 2 show 2, again m |
+CASE child maximized, SW_SHOWNA: i flags 2 show 2 -> i flags 2 show 2, again m | SHOW=1 CHANGING=57
+CASE child maximized, SW_RESTORE: i flags 2 show 2 -> m flags 2 show 3, again m | HOOK=9 MINMAXINFO QUERYOPEN CHANGING=8120 MINMAXINFO CHANGED=8124 SIZE=2
+CASE child maximized, SW_SHOWDEFAULT: i flags 2 show 2 -> n flags 2 show 1, again n | HOOK=1 QUERYOPEN CHANGING=8120 MINMAXINFO CHANGED=8124 SIZE=0
+CASE child maximized, SC_RESTORE: i flags 2 show 2 -> m flags 2 show 3, again m | HOOK=9 MINMAXINFO QUERYOPEN CHANGING=8120 MINMAXINFO CHANGED=8124 SIZE=2
+CASE child maximized, SC_MAXIMIZE: i flags 2 show 2 -> m flags 2 show 3, again m | HOOK=3 MINMAXINFO QUERYOPEN CHANGING=8120 MINMAXINFO CHANGED=8124 SIZE=2
+CASE child maximized, placement SW_SHOWNORMAL flags 0: i flags 2 show 2 -> n flags 0 show 1, again n | HOOK=1 QUERYOPEN CHANGING=8120 MINMAXINFO CHANGED=8124 SIZE=0
+CASE child maximized, placement SW_SHOWNORMAL flags 2: i flags 2 show 2 -> n flags 0 show 1, again n | HOOK=1 QUERYOPEN CHANGING=8120 MINMAXINFO CHANGED=8124 SIZE=0
+CASE child maximized, placement SW_RESTORE flags 0: i flags 2 show 2 -> n flags 0 show 1, again n | HOOK=9 QUERYOPEN CHANGING=8120 MINMAXINFO CHANGED=8124 SIZE=0
+CASE child maximized, placement SW_RESTORE flags 2: i flags 2 show 2 -> n flags 0 show 1, again n | HOOK=9 QUERYOPEN CHANGING=8120 MINMAXINFO CHANGED=8124 SIZE=0
+CASE child maximized, placement SW_SHOW flags 2: i flags 2 show 2 -> i flags 2 show 2, again m |
+CASE child hidden normal, SW_SHOWNORMAL: hi flags 0 show 2 -> n flags 0 show 1, again n | HOOK=1 QUERYOPEN CHANGING=8160 MINMAXINFO CHANGED=8164 SIZE=0
+CASE child hidden normal, SW_MAXIMIZE: hi flags 0 show 2 -> m flags 2 show 3, again m | HOOK=3 MINMAXINFO QUERYOPEN CHANGING=8160 MINMAXINFO CHANGED=8164 SIZE=2
+CASE child hidden normal, SW_SHOWNOACTIVATE: hi flags 0 show 2 -> n flags 0 show 1, again n | HOOK=4 QUERYOPEN CHANGING=8170 MINMAXINFO CHANGED=8174 SIZE=0
+CASE child hidden normal, SW_SHOW: hi flags 0 show 2 -> i flags 0 show 2, again n | SHOW=1 CHANGING=57 CHANGED=1857
+CASE child hidden normal, SW_SHOWNA: hi flags 0 show 2 -> i flags 0 show 2, again n | SHOW=1 CHANGING=57 CHANGED=1857
+CASE child hidden normal, SW_RESTORE: hi flags 0 show 2 -> n flags 0 show 1, again n | HOOK=9 QUERYOPEN CHANGING=8160 MINMAXINFO CHANGED=8164 SIZE=0
+CASE child hidden normal, SW_SHOWDEFAULT: hi flags 0 show 2 -> n flags 0 show 1, again n | HOOK=1 QUERYOPEN CHANGING=8160 MINMAXINFO CHANGED=8164 SIZE=0
+CASE child hidden normal, SC_RESTORE: hi flags 0 show 2 -> n flags 0 show 1, again n | HOOK=9 QUERYOPEN CHANGING=8160 MINMAXINFO CHANGED=8164 SIZE=0
+CASE child hidden normal, SC_MAXIMIZE: hi flags 0 show 2 -> m flags 2 show 3, again m | HOOK=3 MINMAXINFO QUERYOPEN CHANGING=8160 MINMAXINFO CHANGED=8164 SIZE=2
+CASE child hidden normal, placement SW_SHOWNORMAL flags 0: hi flags 0 show 2 -> n flags 0 show 1, again n | HOOK=1 QUERYOPEN CHANGING=8160 MINMAXINFO CHANGED=8164 SIZE=0
+CASE child hidden normal, placement SW_SHOWNORMAL flags 2: hi flags 0 show 2 -> n flags 0 show 1, again n | HOOK=1 QUERYOPEN CHANGING=8160 MINMAXINFO CHANGED=8164 SIZE=0
+CASE child hidden normal, placement SW_RESTORE flags 0: hi flags 0 show 2 -> n flags 0 show 1, again n | HOOK=9 QUERYOPEN CHANGING=8160 MINMAXINFO CHANGED=8164 SIZE=0
+CASE child hidden normal, placement SW_RESTORE flags 2: hi flags 0 show 2 -> n flags 0 show 1, again n | HOOK=9 QUERYOPEN CHANGING=8160 MINMAXINFO CHANGED=8164 SIZE=0
+CASE child hidden normal, placement SW_SHOW flags 2: hi flags 0 show 2 -> i flags 2 show 2, again m | SHOW=1 CHANGING=57 CHANGED=1857
+CASE child hidden maximized, SW_SHOWNORMAL: hi flags 2 show 2 -> n flags 2 show 1, again n | HOOK=1 QUERYOPEN CHANGING=8160 MINMAXINFO CHANGED=8164 SIZE=0
+CASE child hidden maximized, SW_MAXIMIZE: hi flags 2 show 2 -> m flags 2 show 3, again m | HOOK=3 MINMAXINFO QUERYOPEN CHANGING=8160 MINMAXINFO CHANGED=8164 SIZE=2
+CASE child hidden maximized, SW_SHOWNOACTIVATE: hi flags 2 show 2 -> m flags 2 show 3, again m | HOOK=4 MINMAXINFO QUERYOPEN CHANGING=8170 MINMAXINFO CHANGED=8174 SIZE=2
+CASE child hidden maximized, SW_SHOW: hi flags 2 show 2 -> i flags 2 show 2, again m | SHOW=1 CHANGING=57 CHANGED=1857
+CASE child hidden maximized, SW_SHOWNA: hi flags 2 show 2 -> i flags 2 show 2, again m | SHOW=1 CHANGING=57 CHANGED=1857
+CASE child hidden maximized, SW_RESTORE: hi flags 2 show 2 -> m flags 2 show 3, again m | HOOK=9 MINMAXINFO QUERYOPEN CHANGING=8160 MINMAXINFO CHANGED=8164 SIZE=2
+CASE child hidden maximized, SW_SHOWDEFAULT: hi flags 2 show 2 -> n flags 2 show 1, again n | HOOK=1 QUERYOPEN CHANGING=8160 MINMAXINFO CHANGED=8164 SIZE=0
+CASE child hidden maximized, SC_RESTORE: hi flags 2 show 2 -> m flags 2 show 3, again m | HOOK=9 MINMAXINFO QUERYOPEN CHANGING=8160 MINMAXINFO CHANGED=8164 SIZE=2
+CASE child hidden maximized, SC_MAXIMIZE: hi flags 2 show 2 -> m flags 2 show 3, again m | HOOK=3 MINMAXINFO QUERYOPEN CHANGING=8160 MINMAXINFO CHANGED=8164 SIZE=2
+CASE child hidden maximized, placement SW_SHOWNORMAL flags 0: hi flags 2 show 2 -> n flags 0 show 1, again n | HOOK=1 QUERYOPEN CHANGING=8160 MINMAXINFO CHANGED=8164 SIZE=0
+CASE child hidden maximized, placement SW_SHOWNORMAL flags 2: hi flags 2 show 2 -> n flags 0 show 1, again n | HOOK=1 QUERYOPEN CHANGING=8160 MINMAXINFO CHANGED=8164 SIZE=0
+CASE child hidden maximized, placement SW_RESTORE flags 0: hi flags 2 show 2 -> n flags 0 show 1, again n | HOOK=9 QUERYOPEN CHANGING=8160 MINMAXINFO CHANGED=8164 SIZE=0
+CASE child hidden maximized, placement SW_RESTORE flags 2: hi flags 2 show 2 -> n flags 0 show 1, again n | HOOK=9 QUERYOPEN CHANGING=8160 MINMAXINFO CHANGED=8164 SIZE=0
+CASE child hidden maximized, placement SW_SHOW flags 2: hi flags 2 show 2 -> i flags 2 show 2, again m | SHOW=1 CHANGING=57 CHANGED=1857
+DONE 168
+exit 0 
+### minimized-commands-i686.exe 
+CASE overlapped normal, SW_SHOWNORMAL: i flags 0 show 2 -> n flags 0 show 1, again n | HOOK=1 QUERYOPEN CHANGING=8120 MINMAXINFO CHANGING=3 ACTIVATE=1,0 CHANGED=8120 SIZE=0 ACTIVATE=1,0
+CASE overlapped normal, SW_MAXIMIZE: i flags 0 show 2 -> m flags 2 show 3, again m | HOOK=3 MINMAXINFO QUERYOPEN CHANGING=8120 MINMAXINFO CHANGING=3 ACTIVATE=1,0 CHANGED=8120 SIZE=2 ACTIVATE=1,0
+CASE overlapped normal, SW_SHOWNOACTIVATE: i flags 0 show 2 -> n flags 0 show 1, again n | HOOK=4 QUERYOPEN CHANGING=8130 MINMAXINFO CHANGED=8130 SIZE=0
+CASE overlapped normal, SW_SHOW: i flags 0 show 2 -> i flags 0 show 2, again n |
+CASE overlapped normal, SW_SHOWNA: i flags 0 show 2 -> i flags 0 show 2, again n | SHOW=1 CHANGING=53 CHANGED=1813
+CASE overlapped normal, SW_RESTORE: i flags 0 show 2 -> n flags 0 show 1, again n | HOOK=9 QUERYOPEN CHANGING=8120 MINMAXINFO CHANGING=3 ACTIVATE=1,0 CHANGED=8120 SIZE=0 ACTIVATE=1,0
+CASE overlapped normal, SW_SHOWDEFAULT: i flags 0 show 2 -> n flags 0 show 1, again n | HOOK=1 QUERYOPEN CHANGING=8120 MINMAXINFO CHANGING=3 ACTIVATE=1,0 CHANGED=8120 SIZE=0 ACTIVATE=1,0
+CASE overlapped normal, SC_RESTORE: i flags 0 show 2 -> n flags 0 show 1, again n | HOOK=9 QUERYOPEN CHANGING=8120 MINMAXINFO CHANGING=3 ACTIVATE=1,0 CHANGED=8120 SIZE=0 ACTIVATE=1,0
+CASE overlapped normal, SC_MAXIMIZE: i flags 0 show 2 -> m flags 2 show 3, again m | HOOK=3 MINMAXINFO QUERYOPEN CHANGING=8120 MINMAXINFO CHANGING=3 ACTIVATE=1,0 CHANGED=8120 SIZE=2 ACTIVATE=1,0
+CASE overlapped normal, placement SW_SHOWNORMAL flags 0: i flags 0 show 2 -> n flags 0 show 1, again n | HOOK=1 QUERYOPEN CHANGING=8120 MINMAXINFO CHANGING=3 ACTIVATE=1,0 CHANGED=8120 SIZE=0 ACTIVATE=1,0
+CASE overlapped normal, placement SW_SHOWNORMAL flags 2: i flags 0 show 2 -> n flags 0 show 1, again n | HOOK=1 QUERYOPEN CHANGING=8120 MINMAXINFO CHANGING=3 ACTIVATE=1,0 CHANGED=8120 SIZE=0 ACTIVATE=1,0
+CASE overlapped normal, placement SW_RESTORE flags 0: i flags 0 show 2 -> n flags 0 show 1, again n | HOOK=9 QUERYOPEN CHANGING=8120 MINMAXINFO CHANGING=3 ACTIVATE=1,0 CHANGED=8120 SIZE=0 ACTIVATE=1,0
+CASE overlapped normal, placement SW_RESTORE flags 2: i flags 0 show 2 -> n flags 0 show 1, again n | HOOK=9 QUERYOPEN CHANGING=8120 MINMAXINFO CHANGING=3 ACTIVATE=1,0 CHANGED=8120 SIZE=0 ACTIVATE=1,0
+CASE overlapped normal, placement SW_SHOW flags 2: i flags 0 show 2 -> i flags 2 show 2, again m |
+CASE overlapped maximized, SW_SHOWNORMAL: i flags 2 show 2 -> n flags 2 show 1, again n | HOOK=1 QUERYOPEN CHANGING=8120 MINMAXINFO CHANGING=3 ACTIVATE=1,0 CHANGED=8120 SIZE=0 ACTIVATE=1,0
+CASE overlapped maximized, SW_MAXIMIZE: i flags 2 show 2 -> m flags 2 show 3, again m | HOOK=3 MINMAXINFO QUERYOPEN CHANGING=8120 MINMAXINFO CHANGING=3 ACTIVATE=1,0 CHANGED=8120 SIZE=2 ACTIVATE=1,0
+CASE overlapped maximized, SW_SHOWNOACTIVATE: i flags 2 show 2 -> m flags 2 show 3, again m | HOOK=4 MINMAXINFO QUERYOPEN CHANGING=8130 MINMAXINFO CHANGED=8130 SIZE=2
+CASE overlapped maximized, SW_SHOW: i flags 2 show 2 -> i flags 2 show 2, again m |
+CASE overlapped maximized, SW_SHOWNA: i flags 2 show 2 -> i flags 2 show 2, again m | SHOW=1 CHANGING=53 CHANGED=1813 SIZE=1
+CASE overlapped maximized, SW_RESTORE: i flags 2 show 2 -> m flags 2 show 3, again m | HOOK=9 MINMAXINFO QUERYOPEN CHANGING=8120 MINMAXINFO CHANGING=3 ACTIVATE=1,0 CHANGED=8120 SIZE=2 ACTIVATE=1,0
+CASE overlapped maximized, SW_SHOWDEFAULT: i flags 2 show 2 -> n flags 2 show 1, again n | HOOK=1 QUERYOPEN CHANGING=8120 MINMAXINFO CHANGING=3 ACTIVATE=1,0 CHANGED=8120 SIZE=0 ACTIVATE=1,0
+CASE overlapped maximized, SC_RESTORE: i flags 2 show 2 -> m flags 2 show 3, again m | HOOK=9 MINMAXINFO QUERYOPEN CHANGING=8120 MINMAXINFO CHANGING=3 ACTIVATE=1,0 CHANGED=8120 SIZE=2 ACTIVATE=1,0
+CASE overlapped maximized, SC_MAXIMIZE: i flags 2 show 2 -> m flags 2 show 3, again m | HOOK=3 MINMAXINFO QUERYOPEN CHANGING=8120 MINMAXINFO CHANGING=3 ACTIVATE=1,0 CHANGED=8120 SIZE=2 ACTIVATE=1,0
+CASE overlapped maximized, placement SW_SHOWNORMAL flags 0: i flags 2 show 2 -> n flags 0 show 1, again n | HOOK=1 QUERYOPEN CHANGING=8120 MINMAXINFO CHANGING=3 ACTIVATE=1,0 CHANGED=8120 SIZE=0 ACTIVATE=1,0
+CASE overlapped maximized, placement SW_SHOWNORMAL flags 2: i flags 2 show 2 -> n flags 0 show 1, again n | HOOK=1 QUERYOPEN CHANGING=8120 MINMAXINFO CHANGING=3 ACTIVATE=1,0 CHANGED=8120 SIZE=0 ACTIVATE=1,0
+CASE overlapped maximized, placement SW_RESTORE flags 0: i flags 2 show 2 -> n flags 0 show 1, again n | HOOK=9 QUERYOPEN CHANGING=8120 MINMAXINFO CHANGING=3 ACTIVATE=1,0 CHANGED=8120 SIZE=0 ACTIVATE=1,0
+CASE overlapped maximized, placement SW_RESTORE flags 2: i flags 2 show 2 -> n flags 0 show 1, again n | HOOK=9 QUERYOPEN CHANGING=8120 MINMAXINFO CHANGING=3 ACTIVATE=1,0 CHANGED=8120 SIZE=0 ACTIVATE=1,0
+CASE overlapped maximized, placement SW_SHOW flags 2: i flags 2 show 2 -> i flags 2 show 2, again m |
+CASE overlapped hidden normal, SW_SHOWNORMAL: hi flags 0 show 2 -> n flags 0 show 1, again n | HOOK=1 QUERYOPEN CHANGING=8160 MINMAXINFO CHANGING=3 ACTIVATE=1,0 CHANGED=10008160 SIZE=0 ACTIVATE=1,0
+CASE overlapped hidden normal, SW_MAXIMIZE: hi flags 0 show 2 -> m flags 2 show 3, again m | HOOK=3 MINMAXINFO QUERYOPEN CHANGING=8160 MINMAXINFO CHANGING=3 ACTIVATE=1,0 CHANGED=10008160 SIZE=2 ACTIVATE=1,0
+CASE overlapped hidden normal, SW_SHOWNOACTIVATE: hi flags 0 show 2 -> n flags 0 show 1, again n | HOOK=4 QUERYOPEN CHANGING=8170 MINMAXINFO CHANGED=10008170 SIZE=0
+CASE overlapped hidden normal, SW_SHOW: hi flags 0 show 2 -> i flags 0 show 2, again n | SHOW=1 CHANGING=43 CHANGING=3 ACTIVATE=1,1 CHANGED=10001843
+CASE overlapped hidden normal, SW_SHOWNA: hi flags 0 show 2 -> i flags 0 show 2, again n | SHOW=1 CHANGING=53 CHANGED=10001853
+CASE overlapped hidden normal, SW_RESTORE: hi flags 0 show 2 -> n flags 0 show 1, again n | HOOK=9 QUERYOPEN CHANGING=8160 MINMAXINFO CHANGING=3 ACTIVATE=1,0 CHANGED=10008160 SIZE=0 ACTIVATE=1,0
+CASE overlapped hidden normal, SW_SHOWDEFAULT: hi flags 0 show 2 -> n flags 0 show 1, again n | HOOK=1 QUERYOPEN CHANGING=8160 MINMAXINFO CHANGING=3 ACTIVATE=1,0 CHANGED=10008160 SIZE=0 ACTIVATE=1,0
+CASE overlapped hidden normal, SC_RESTORE: hi flags 0 show 2 -> n flags 0 show 1, again n | HOOK=9 QUERYOPEN CHANGING=8160 MINMAXINFO CHANGING=3 ACTIVATE=1,0 CHANGED=10008160 SIZE=0 ACTIVATE=1,0
+CASE overlapped hidden normal, SC_MAXIMIZE: hi flags 0 show 2 -> m flags 2 show 3, again m | HOOK=3 MINMAXINFO QUERYOPEN CHANGING=8160 MINMAXINFO CHANGING=3 ACTIVATE=1,0 CHANGED=10008160 SIZE=2 ACTIVATE=1,0
+CASE overlapped hidden normal, placement SW_SHOWNORMAL flags 0: hi flags 0 show 2 -> n flags 0 show 1, again n | HOOK=1 QUERYOPEN CHANGING=8160 MINMAXINFO CHANGING=3 ACTIVATE=1,0 CHANGED=10008160 SIZE=0 ACTIVATE=1,0
+CASE overlapped hidden normal, placement SW_SHOWNORMAL flags 2: hi flags 0 show 2 -> n flags 0 show 1, again n | HOOK=1 QUERYOPEN CHANGING=8160 MINMAXINFO CHANGING=3 ACTIVATE=1,0 CHANGED=10008160 SIZE=0 ACTIVATE=1,0
+CASE overlapped hidden normal, placement SW_RESTORE flags 0: hi flags 0 show 2 -> n flags 0 show 1, again n | HOOK=9 QUERYOPEN CHANGING=8160 MINMAXINFO CHANGING=3 ACTIVATE=1,0 CHANGED=10008160 SIZE=0 ACTIVATE=1,0
+CASE overlapped hidden normal, placement SW_RESTORE flags 2: hi flags 0 show 2 -> n flags 0 show 1, again n | HOOK=9 QUERYOPEN CHANGING=8160 MINMAXINFO CHANGING=3 ACTIVATE=1,0 CHANGED=10008160 SIZE=0 ACTIVATE=1,0
+CASE overlapped hidden normal, placement SW_SHOW flags 2: hi flags 0 show 2 -> i flags 2 show 2, again m | SHOW=1 CHANGING=43 CHANGING=3 ACTIVATE=1,1 CHANGED=10001843
+CASE overlapped hidden maximized, SW_SHOWNORMAL: hi flags 2 show 2 -> n flags 2 show 1, again n | HOOK=1 QUERYOPEN CHANGING=8160 MINMAXINFO CHANGING=3 ACTIVATE=1,0 CHANGED=10008160 SIZE=0 ACTIVATE=1,0
+CASE overlapped hidden maximized, SW_MAXIMIZE: hi flags 2 show 2 -> m flags 2 show 3, again m | HOOK=3 MINMAXINFO QUERYOPEN CHANGING=8160 MINMAXINFO CHANGING=3 ACTIVATE=1,0 CHANGED=10008160 SIZE=2 ACTIVATE=1,0
+CASE overlapped hidden maximized, SW_SHOWNOACTIVATE: hi flags 2 show 2 -> m flags 2 show 3, again m | HOOK=4 MINMAXINFO QUERYOPEN CHANGING=8170 MINMAXINFO CHANGED=10008170 SIZE=2
+CASE overlapped hidden maximized, SW_SHOW: hi flags 2 show 2 -> i flags 2 show 2, again m | SHOW=1 CHANGING=43 CHANGING=3 ACTIVATE=1,1 CHANGED=10001843
+CASE overlapped hidden maximized, SW_SHOWNA: hi flags 2 show 2 -> i flags 2 show 2, again m | SHOW=1 CHANGING=53 CHANGED=10001853
+CASE overlapped hidden maximized, SW_RESTORE: hi flags 2 show 2 -> m flags 2 show 3, again m | HOOK=9 MINMAXINFO QUERYOPEN CHANGING=8160 MINMAXINFO CHANGING=3 ACTIVATE=1,0 CHANGED=10008160 SIZE=2 ACTIVATE=1,0
+CASE overlapped hidden maximized, SW_SHOWDEFAULT: hi flags 2 show 2 -> n flags 2 show 1, again n | HOOK=1 QUERYOPEN CHANGING=8160 MINMAXINFO CHANGING=3 ACTIVATE=1,0 CHANGED=10008160 SIZE=0 ACTIVATE=1,0
+CASE overlapped hidden maximized, SC_RESTORE: hi flags 2 show 2 -> m flags 2 show 3, again m | HOOK=9 MINMAXINFO QUERYOPEN CHANGING=8160 MINMAXINFO CHANGING=3 ACTIVATE=1,0 CHANGED=10008160 SIZE=2 ACTIVATE=1,0
+CASE overlapped hidden maximized, SC_MAXIMIZE: hi flags 2 show 2 -> m flags 2 show 3, again m | HOOK=3 MINMAXINFO QUERYOPEN CHANGING=8160 MINMAXINFO CHANGING=3 ACTIVATE=1,0 CHANGED=10008160 SIZE=2 ACTIVATE=1,0
+CASE overlapped hidden maximized, placement SW_SHOWNORMAL flags 0: hi flags 2 show 2 -> n flags 0 show 1, again n | HOOK=1 QUERYOPEN CHANGING=8160 MINMAXINFO CHANGING=3 ACTIVATE=1,0 CHANGED=10008160 SIZE=0 ACTIVATE=1,0
+CASE overlapped hidden maximized, placement SW_SHOWNORMAL flags 2: hi flags 2 show 2 -> n flags 0 show 1, again n | HOOK=1 QUERYOPEN CHANGING=8160 MINMAXINFO CHANGING=3 ACTIVATE=1,0 CHANGED=10008160 SIZE=0 ACTIVATE=1,0
+CASE overlapped hidden maximized, placement SW_RESTORE flags 0: hi flags 2 show 2 -> n flags 0 show 1, again n | HOOK=9 QUERYOPEN CHANGING=8160 MINMAXINFO CHANGING=3 ACTIVATE=1,0 CHANGED=10008160 SIZE=0 ACTIVATE=1,0
+CASE overlapped hidden maximized, placement SW_RESTORE flags 2: hi flags 2 show 2 -> n flags 0 show 1, again n | HOOK=9 QUERYOPEN CHANGING=8160 MINMAXINFO CHANGING=3 ACTIVATE=1,0 CHANGED=10008160 SIZE=0 ACTIVATE=1,0
+CASE overlapped hidden maximized, placement SW_SHOW flags 2: hi flags 2 show 2 -> i flags 2 show 2, again m | SHOW=1 CHANGING=43 CHANGING=3 ACTIVATE=1,1 CHANGED=10001843
+CASE popup normal, SW_SHOWNORMAL: i flags 0 show 2 -> n flags 0 show 1, again n | HOOK=1 QUERYOPEN CHANGING=8120 CHANGING=3 ACTIVATE=1,0 CHANGED=8120 SIZE=0 ACTIVATE=1,0
+CASE popup normal, SW_MAXIMIZE: i flags 0 show 2 -> m flags 2 show 3, again m | HOOK=3 MINMAXINFO QUERYOPEN CHANGING=8120 CHANGING=3 ACTIVATE=1,0 CHANGED=8120 SIZE=2 ACTIVATE=1,0
+CASE popup normal, SW_SHOWNOACTIVATE: i flags 0 show 2 -> n flags 0 show 1, again n | HOOK=4 QUERYOPEN CHANGING=8130 CHANGED=8130 SIZE=0
+CASE popup normal, SW_SHOW: i flags 0 show 2 -> i flags 0 show 2, again n |
+CASE popup normal, SW_SHOWNA: i flags 0 show 2 -> i flags 0 show 2, again n | SHOW=1 CHANGING=53 CHANGED=1813
+CASE popup normal, SW_RESTORE: i flags 0 show 2 -> n flags 0 show 1, again n | HOOK=9 QUERYOPEN CHANGING=8120 CHANGING=3 ACTIVATE=1,0 CHANGED=8120 SIZE=0 ACTIVATE=1,0
+CASE popup normal, SW_SHOWDEFAULT: i flags 0 show 2 -> n flags 0 show 1, again n | HOOK=1 QUERYOPEN CHANGING=8120 CHANGING=3 ACTIVATE=1,0 CHANGED=8120 SIZE=0 ACTIVATE=1,0
+CASE popup normal, SC_RESTORE: i flags 0 show 2 -> n flags 0 show 1, again n | HOOK=9 QUERYOPEN CHANGING=8120 CHANGING=3 ACTIVATE=1,0 CHANGED=8120 SIZE=0 ACTIVATE=1,0
+CASE popup normal, SC_MAXIMIZE: i flags 0 show 2 -> m flags 2 show 3, again m | HOOK=3 MINMAXINFO QUERYOPEN CHANGING=8120 CHANGING=3 ACTIVATE=1,0 CHANGED=8120 SIZE=2 ACTIVATE=1,0
+CASE popup normal, placement SW_SHOWNORMAL flags 0: i flags 0 show 2 -> n flags 0 show 1, again n | HOOK=1 QUERYOPEN CHANGING=8120 CHANGING=3 ACTIVATE=1,0 CHANGED=8120 SIZE=0 ACTIVATE=1,0
+CASE popup normal, placement SW_SHOWNORMAL flags 2: i flags 0 show 2 -> n flags 0 show 1, again n | HOOK=1 QUERYOPEN CHANGING=8120 CHANGING=3 ACTIVATE=1,0 CHANGED=8120 SIZE=0 ACTIVATE=1,0
+CASE popup normal, placement SW_RESTORE flags 0: i flags 0 show 2 -> n flags 0 show 1, again n | HOOK=9 QUERYOPEN CHANGING=8120 CHANGING=3 ACTIVATE=1,0 CHANGED=8120 SIZE=0 ACTIVATE=1,0
+CASE popup normal, placement SW_RESTORE flags 2: i flags 0 show 2 -> n flags 0 show 1, again n | HOOK=9 QUERYOPEN CHANGING=8120 CHANGING=3 ACTIVATE=1,0 CHANGED=8120 SIZE=0 ACTIVATE=1,0
+CASE popup normal, placement SW_SHOW flags 2: i flags 0 show 2 -> i flags 2 show 2, again m |
+CASE popup maximized, SW_SHOWNORMAL: i flags 2 show 2 -> n flags 2 show 1, again n | HOOK=1 QUERYOPEN CHANGING=8120 CHANGING=3 ACTIVATE=1,0 CHANGED=8120 SIZE=0 ACTIVATE=1,0
+CASE popup maximized, SW_MAXIMIZE: i flags 2 show 2 -> m flags 2 show 3, again m | HOOK=3 MINMAXINFO QUERYOPEN CHANGING=8120 CHANGING=3 ACTIVATE=1,0 CHANGED=8120 SIZE=2 ACTIVATE=1,0
+CASE popup maximized, SW_SHOWNOACTIVATE: i flags 2 show 2 -> m flags 2 show 3, again m | HOOK=4 MINMAXINFO QUERYOPEN CHANGING=8130 CHANGED=8130 SIZE=2
+CASE popup maximized, SW_SHOW: i flags 2 show 2 -> i flags 2 show 2, again m |
+CASE popup maximized, SW_SHOWNA: i flags 2 show 2 -> i flags 2 show 2, again m | SHOW=1 CHANGING=53 CHANGED=1813
+CASE popup maximized, SW_RESTORE: i flags 2 show 2 -> m flags 2 show 3, again m | HOOK=9 MINMAXINFO QUERYOPEN CHANGING=8120 CHANGING=3 ACTIVATE=1,0 CHANGED=8120 SIZE=2 ACTIVATE=1,0
+CASE popup maximized, SW_SHOWDEFAULT: i flags 2 show 2 -> n flags 2 show 1, again n | HOOK=1 QUERYOPEN CHANGING=8120 CHANGING=3 ACTIVATE=1,0 CHANGED=8120 SIZE=0 ACTIVATE=1,0
+CASE popup maximized, SC_RESTORE: i flags 2 show 2 -> m flags 2 show 3, again m | HOOK=9 MINMAXINFO QUERYOPEN CHANGING=8120 CHANGING=3 ACTIVATE=1,0 CHANGED=8120 SIZE=2 ACTIVATE=1,0
+CASE popup maximized, SC_MAXIMIZE: i flags 2 show 2 -> m flags 2 show 3, again m | HOOK=3 MINMAXINFO QUERYOPEN CHANGING=8120 CHANGING=3 ACTIVATE=1,0 CHANGED=8120 SIZE=2 ACTIVATE=1,0
+CASE popup maximized, placement SW_SHOWNORMAL flags 0: i flags 2 show 2 -> n flags 0 show 1, again n | HOOK=1 QUERYOPEN CHANGING=8120 CHANGING=3 ACTIVATE=1,0 CHANGED=8120 SIZE=0 ACTIVATE=1,0
+CASE popup maximized, placement SW_SHOWNORMAL flags 2: i flags 2 show 2 -> n flags 0 show 1, again n | HOOK=1 QUERYOPEN CHANGING=8120 CHANGING=3 ACTIVATE=1,0 CHANGED=8120 SIZE=0 ACTIVATE=1,0
+CASE popup maximized, placement SW_RESTORE flags 0: i flags 2 show 2 -> n flags 0 show 1, again n | HOOK=9 QUERYOPEN CHANGING=8120 CHANGING=3 ACTIVATE=1,0 CHANGED=8120 SIZE=0 ACTIVATE=1,0
+CASE popup maximized, placement SW_RESTORE flags 2: i flags 2 show 2 -> n flags 0 show 1, again n | HOOK=9 QUERYOPEN CHANGING=8120 CHANGING=3 ACTIVATE=1,0 CHANGED=8120 SIZE=0 ACTIVATE=1,0
+CASE popup maximized, placement SW_SHOW flags 2: i flags 2 show 2 -> i flags 2 show 2, again m |
+CASE popup hidden normal, SW_SHOWNORMAL: hi flags 0 show 2 -> n flags 0 show 1, again n | HOOK=1 QUERYOPEN CHANGING=8160 CHANGING=3 ACTIVATE=1,0 CHANGED=10008160 SIZE=0 ACTIVATE=1,0
+CASE popup hidden normal, SW_MAXIMIZE: hi flags 0 show 2 -> m flags 2 show 3, again m | HOOK=3 MINMAXINFO QUERYOPEN CHANGING=8160 CHANGING=3 ACTIVATE=1,0 CHANGED=10008160 SIZE=2 ACTIVATE=1,0
+CASE popup hidden normal, SW_SHOWNOACTIVATE: hi flags 0 show 2 -> n flags 0 show 1, again n | HOOK=4 QUERYOPEN CHANGING=8170 CHANGED=10008170 SIZE=0
+CASE popup hidden normal, SW_SHOW: hi flags 0 show 2 -> i flags 0 show 2, again n | SHOW=1 CHANGING=43 CHANGING=3 ACTIVATE=1,1 CHANGED=10001843
+CASE popup hidden normal, SW_SHOWNA: hi flags 0 show 2 -> i flags 0 show 2, again n | SHOW=1 CHANGING=53 CHANGED=10001853
+CASE popup hidden normal, SW_RESTORE: hi flags 0 show 2 -> n flags 0 show 1, again n | HOOK=9 QUERYOPEN CHANGING=8160 CHANGING=3 ACTIVATE=1,0 CHANGED=10008160 SIZE=0 ACTIVATE=1,0
+CASE popup hidden normal, SW_SHOWDEFAULT: hi flags 0 show 2 -> n flags 0 show 1, again n | HOOK=1 QUERYOPEN CHANGING=8160 CHANGING=3 ACTIVATE=1,0 CHANGED=10008160 SIZE=0 ACTIVATE=1,0
+CASE popup hidden normal, SC_RESTORE: hi flags 0 show 2 -> n flags 0 show 1, again n | HOOK=9 QUERYOPEN CHANGING=8160 CHANGING=3 ACTIVATE=1,0 CHANGED=10008160 SIZE=0 ACTIVATE=1,0
+CASE popup hidden normal, SC_MAXIMIZE: hi flags 0 show 2 -> m flags 2 show 3, again m | HOOK=3 MINMAXINFO QUERYOPEN CHANGING=8160 CHANGING=3 ACTIVATE=1,0 CHANGED=10008160 SIZE=2 ACTIVATE=1,0
+CASE popup hidden normal, placement SW_SHOWNORMAL flags 0: hi flags 0 show 2 -> n flags 0 show 1, again n | HOOK=1 QUERYOPEN CHANGING=8160 CHANGING=3 ACTIVATE=1,0 CHANGED=10008160 SIZE=0 ACTIVATE=1,0
+CASE popup hidden normal, placement SW_SHOWNORMAL flags 2: hi flags 0 show 2 -> n flags 0 show 1, again n | HOOK=1 QUERYOPEN CHANGING=8160 CHANGING=3 ACTIVATE=1,0 CHANGED=10008160 SIZE=0 ACTIVATE=1,0
+CASE popup hidden normal, placement SW_RESTORE flags 0: hi flags 0 show 2 -> n flags 0 show 1, again n | HOOK=9 QUERYOPEN CHANGING=8160 CHANGING=3 ACTIVATE=1,0 CHANGED=10008160 SIZE=0 ACTIVATE=1,0
+CASE popup hidden normal, placement SW_RESTORE flags 2: hi flags 0 show 2 -> n flags 0 show 1, again n | HOOK=9 QUERYOPEN CHANGING=8160 CHANGING=3 ACTIVATE=1,0 CHANGED=10008160 SIZE=0 ACTIVATE=1,0
+CASE popup hidden normal, placement SW_SHOW flags 2: hi flags 0 show 2 -> i flags 2 show 2, again m | SHOW=1 CHANGING=43 CHANGING=3 ACTIVATE=1,1 CHANGED=10001843
+CASE popup hidden maximized, SW_SHOWNORMAL: hi flags 2 show 2 -> n flags 2 show 1, again n | HOOK=1 QUERYOPEN CHANGING=8160 CHANGING=3 ACTIVATE=1,0 CHANGED=10008160 SIZE=0 ACTIVATE=1,0
+CASE popup hidden maximized, SW_MAXIMIZE: hi flags 2 show 2 -> m flags 2 show 3, again m | HOOK=3 MINMAXINFO QUERYOPEN CHANGING=8160 CHANGING=3 ACTIVATE=1,0 CHANGED=10008160 SIZE=2 ACTIVATE=1,0
+CASE popup hidden maximized, SW_SHOWNOACTIVATE: hi flags 2 show 2 -> m flags 2 show 3, again m | HOOK=4 MINMAXINFO QUERYOPEN CHANGING=8170 CHANGED=10008170 SIZE=2
+CASE popup hidden maximized, SW_SHOW: hi flags 2 show 2 -> i flags 2 show 2, again m | SHOW=1 CHANGING=43 CHANGING=3 ACTIVATE=1,1 CHANGED=10001843
+CASE popup hidden maximized, SW_SHOWNA: hi flags 2 show 2 -> i flags 2 show 2, again m | SHOW=1 CHANGING=53 CHANGED=10001853
+CASE popup hidden maximized, SW_RESTORE: hi flags 2 show 2 -> m flags 2 show 3, again m | HOOK=9 MINMAXINFO QUERYOPEN CHANGING=8160 CHANGING=3 ACTIVATE=1,0 CHANGED=10008160 SIZE=2 ACTIVATE=1,0
+CASE popup hidden maximized, SW_SHOWDEFAULT: hi flags 2 show 2 -> n flags 2 show 1, again n | HOOK=1 QUERYOPEN CHANGING=8160 CHANGING=3 ACTIVATE=1,0 CHANGED=10008160 SIZE=0 ACTIVATE=1,0
+CASE popup hidden maximized, SC_RESTORE: hi flags 2 show 2 -> m flags 2 show 3, again m | HOOK=9 MINMAXINFO QUERYOPEN CHANGING=8160 CHANGING=3 ACTIVATE=1,0 CHANGED=10008160 SIZE=2 ACTIVATE=1,0
+CASE popup hidden maximized, SC_MAXIMIZE: hi flags 2 show 2 -> m flags 2 show 3, again m | HOOK=3 MINMAXINFO QUERYOPEN CHANGING=8160 CHANGING=3 ACTIVATE=1,0 CHANGED=10008160 SIZE=2 ACTIVATE=1,0
+CASE popup hidden maximized, placement SW_SHOWNORMAL flags 0: hi flags 2 show 2 -> n flags 0 show 1, again n | HOOK=1 QUERYOPEN CHANGING=8160 CHANGING=3 ACTIVATE=1,0 CHANGED=10008160 SIZE=0 ACTIVATE=1,0
+CASE popup hidden maximized, placement SW_SHOWNORMAL flags 2: hi flags 2 show 2 -> n flags 0 show 1, again n | HOOK=1 QUERYOPEN CHANGING=8160 CHANGING=3 ACTIVATE=1,0 CHANGED=10008160 SIZE=0 ACTIVATE=1,0
+CASE popup hidden maximized, placement SW_RESTORE flags 0: hi flags 2 show 2 -> n flags 0 show 1, again n | HOOK=9 QUERYOPEN CHANGING=8160 CHANGING=3 ACTIVATE=1,0 CHANGED=10008160 SIZE=0 ACTIVATE=1,0
+CASE popup hidden maximized, placement SW_RESTORE flags 2: hi flags 2 show 2 -> n flags 0 show 1, again n | HOOK=9 QUERYOPEN CHANGING=8160 CHANGING=3 ACTIVATE=1,0 CHANGED=10008160 SIZE=0 ACTIVATE=1,0
+CASE popup hidden maximized, placement SW_SHOW flags 2: hi flags 2 show 2 -> i flags 2 show 2, again m | SHOW=1 CHANGING=43 CHANGING=3 ACTIVATE=1,1 CHANGED=10001843
+CASE child normal, SW_SHOWNORMAL: i flags 0 show 2 -> n flags 0 show 1, again n | HOOK=1 QUERYOPEN CHANGING=8120 MINMAXINFO CHANGED=8124 SIZE=0
+CASE child normal, SW_MAXIMIZE: i flags 0 show 2 -> m flags 2 show 3, again m | HOOK=3 MINMAXINFO QUERYOPEN CHANGING=8120 MINMAXINFO CHANGED=8124 SIZE=2
+CASE child normal, SW_SHOWNOACTIVATE: i flags 0 show 2 -> n flags 0 show 1, again n | HOOK=4 QUERYOPEN CHANGING=8130 MINMAXINFO CHANGED=8134 SIZE=0
+CASE child normal, SW_SHOW: i flags 0 show 2 -> i flags 0 show 2, again n |
+CASE child normal, SW_SHOWNA: i flags 0 show 2 -> i flags 0 show 2, again n | SHOW=1 CHANGING=57
+CASE child normal, SW_RESTORE: i flags 0 show 2 -> n flags 0 show 1, again n | HOOK=9 QUERYOPEN CHANGING=8120 MINMAXINFO CHANGED=8124 SIZE=0
+CASE child normal, SW_SHOWDEFAULT: i flags 0 show 2 -> n flags 0 show 1, again n | HOOK=1 QUERYOPEN CHANGING=8120 MINMAXINFO CHANGED=8124 SIZE=0
+CASE child normal, SC_RESTORE: i flags 0 show 2 -> n flags 0 show 1, again n | HOOK=9 QUERYOPEN CHANGING=8120 MINMAXINFO CHANGED=8124 SIZE=0
+CASE child normal, SC_MAXIMIZE: i flags 0 show 2 -> m flags 2 show 3, again m | HOOK=3 MINMAXINFO QUERYOPEN CHANGING=8120 MINMAXINFO CHANGED=8124 SIZE=2
+CASE child normal, placement SW_SHOWNORMAL flags 0: i flags 0 show 2 -> n flags 0 show 1, again n | HOOK=1 QUERYOPEN CHANGING=8120 MINMAXINFO CHANGED=8124 SIZE=0
+CASE child normal, placement SW_SHOWNORMAL flags 2: i flags 0 show 2 -> n flags 0 show 1, again n | HOOK=1 QUERYOPEN CHANGING=8120 MINMAXINFO CHANGED=8124 SIZE=0
+CASE child normal, placement SW_RESTORE flags 0: i flags 0 show 2 -> n flags 0 show 1, again n | HOOK=9 QUERYOPEN CHANGING=8120 MINMAXINFO CHANGED=8124 SIZE=0
+CASE child normal, placement SW_RESTORE flags 2: i flags 0 show 2 -> n flags 0 show 1, again n | HOOK=9 QUERYOPEN CHANGING=8120 MINMAXINFO CHANGED=8124 SIZE=0
+CASE child normal, placement SW_SHOW flags 2: i flags 0 show 2 -> i flags 2 show 2, again m |
+CASE child maximized, SW_SHOWNORMAL: i flags 2 show 2 -> n flags 2 show 1, again n | HOOK=1 QUERYOPEN CHANGING=8120 MINMAXINFO CHANGED=8124 SIZE=0
+CASE child maximized, SW_MAXIMIZE: i flags 2 show 2 -> m flags 2 show 3, again m | HOOK=3 MINMAXINFO QUERYOPEN CHANGING=8120 MINMAXINFO CHANGED=8124 SIZE=2
+CASE child maximized, SW_SHOWNOACTIVATE: i flags 2 show 2 -> m flags 2 show 3, again m | HOOK=4 MINMAXINFO QUERYOPEN CHANGING=8130 MINMAXINFO CHANGED=8134 SIZE=2
+CASE child maximized, SW_SHOW: i flags 2 show 2 -> i flags 2 show 2, again m |
+CASE child maximized, SW_SHOWNA: i flags 2 show 2 -> i flags 2 show 2, again m | SHOW=1 CHANGING=57
+CASE child maximized, SW_RESTORE: i flags 2 show 2 -> m flags 2 show 3, again m | HOOK=9 MINMAXINFO QUERYOPEN CHANGING=8120 MINMAXINFO CHANGED=8124 SIZE=2
+CASE child maximized, SW_SHOWDEFAULT: i flags 2 show 2 -> n flags 2 show 1, again n | HOOK=1 QUERYOPEN CHANGING=8120 MINMAXINFO CHANGED=8124 SIZE=0
+CASE child maximized, SC_RESTORE: i flags 2 show 2 -> m flags 2 show 3, again m | HOOK=9 MINMAXINFO QUERYOPEN CHANGING=8120 MINMAXINFO CHANGED=8124 SIZE=2
+CASE child maximized, SC_MAXIMIZE: i flags 2 show 2 -> m flags 2 show 3, again m | HOOK=3 MINMAXINFO QUERYOPEN CHANGING=8120 MINMAXINFO CHANGED=8124 SIZE=2
+CASE child maximized, placement SW_SHOWNORMAL flags 0: i flags 2 show 2 -> n flags 0 show 1, again n | HOOK=1 QUERYOPEN CHANGING=8120 MINMAXINFO CHANGED=8124 SIZE=0
+CASE child maximized, placement SW_SHOWNORMAL flags 2: i flags 2 show 2 -> n flags 0 show 1, again n | HOOK=1 QUERYOPEN CHANGING=8120 MINMAXINFO CHANGED=8124 SIZE=0
+CASE child maximized, placement SW_RESTORE flags 0: i flags 2 show 2 -> n flags 0 show 1, again n | HOOK=9 QUERYOPEN CHANGING=8120 MINMAXINFO CHANGED=8124 SIZE=0
+CASE child maximized, placement SW_RESTORE flags 2: i flags 2 show 2 -> n flags 0 show 1, again n | HOOK=9 QUERYOPEN CHANGING=8120 MINMAXINFO CHANGED=8124 SIZE=0
+CASE child maximized, placement SW_SHOW flags 2: i flags 2 show 2 -> i flags 2 show 2, again m |
+CASE child hidden normal, SW_SHOWNORMAL: hi flags 0 show 2 -> n flags 0 show 1, again n | HOOK=1 QUERYOPEN CHANGING=8160 MINMAXINFO CHANGED=8164 SIZE=0
+CASE child hidden normal, SW_MAXIMIZE: hi flags 0 show 2 -> m flags 2 show 3, again m | HOOK=3 MINMAXINFO QUERYOPEN CHANGING=8160 MINMAXINFO CHANGED=8164 SIZE=2
+CASE child hidden normal, SW_SHOWNOACTIVATE: hi flags 0 show 2 -> n flags 0 show 1, again n | HOOK=4 QUERYOPEN CHANGING=8170 MINMAXINFO CHANGED=8174 SIZE=0
+CASE child hidden normal, SW_SHOW: hi flags 0 show 2 -> i flags 0 show 2, again n | SHOW=1 CHANGING=57 CHANGED=1857
+CASE child hidden normal, SW_SHOWNA: hi flags 0 show 2 -> i flags 0 show 2, again n | SHOW=1 CHANGING=57 CHANGED=1857
+CASE child hidden normal, SW_RESTORE: hi flags 0 show 2 -> n flags 0 show 1, again n | HOOK=9 QUERYOPEN CHANGING=8160 MINMAXINFO CHANGED=8164 SIZE=0
+CASE child hidden normal, SW_SHOWDEFAULT: hi flags 0 show 2 -> n flags 0 show 1, again n | HOOK=1 QUERYOPEN CHANGING=8160 MINMAXINFO CHANGED=8164 SIZE=0
+CASE child hidden normal, SC_RESTORE: hi flags 0 show 2 -> n flags 0 show 1, again n | HOOK=9 QUERYOPEN CHANGING=8160 MINMAXINFO CHANGED=8164 SIZE=0
+CASE child hidden normal, SC_MAXIMIZE: hi flags 0 show 2 -> m flags 2 show 3, again m | HOOK=3 MINMAXINFO QUERYOPEN CHANGING=8160 MINMAXINFO CHANGED=8164 SIZE=2
+CASE child hidden normal, placement SW_SHOWNORMAL flags 0: hi flags 0 show 2 -> n flags 0 show 1, again n | HOOK=1 QUERYOPEN CHANGING=8160 MINMAXINFO CHANGED=8164 SIZE=0
+CASE child hidden normal, placement SW_SHOWNORMAL flags 2: hi flags 0 show 2 -> n flags 0 show 1, again n | HOOK=1 QUERYOPEN CHANGING=8160 MINMAXINFO CHANGED=8164 SIZE=0
+CASE child hidden normal, placement SW_RESTORE flags 0: hi flags 0 show 2 -> n flags 0 show 1, again n | HOOK=9 QUERYOPEN CHANGING=8160 MINMAXINFO CHANGED=8164 SIZE=0
+CASE child hidden normal, placement SW_RESTORE flags 2: hi flags 0 show 2 -> n flags 0 show 1, again n | HOOK=9 QUERYOPEN CHANGING=8160 MINMAXINFO CHANGED=8164 SIZE=0
+CASE child hidden normal, placement SW_SHOW flags 2: hi flags 0 show 2 -> i flags 2 show 2, again m | SHOW=1 CHANGING=57 CHANGED=1857
+CASE child hidden maximized, SW_SHOWNORMAL: hi flags 2 show 2 -> n flags 2 show 1, again n | HOOK=1 QUERYOPEN CHANGING=8160 MINMAXINFO CHANGED=8164 SIZE=0
+CASE child hidden maximized, SW_MAXIMIZE: hi flags 2 show 2 -> m flags 2 show 3, again m | HOOK=3 MINMAXINFO QUERYOPEN CHANGING=8160 MINMAXINFO CHANGED=8164 SIZE=2
+CASE child hidden maximized, SW_SHOWNOACTIVATE: hi flags 2 show 2 -> m flags 2 show 3, again m | HOOK=4 MINMAXINFO QUERYOPEN CHANGING=8170 MINMAXINFO CHANGED=8174 SIZE=2
+CASE child hidden maximized, SW_SHOW: hi flags 2 show 2 -> i flags 2 show 2, again m | SHOW=1 CHANGING=57 CHANGED=1857
+CASE child hidden maximized, SW_SHOWNA: hi flags 2 show 2 -> i flags 2 show 2, again m | SHOW=1 CHANGING=57 CHANGED=1857
+CASE child hidden maximized, SW_RESTORE: hi flags 2 show 2 -> m flags 2 show 3, again m | HOOK=9 MINMAXINFO QUERYOPEN CHANGING=8160 MINMAXINFO CHANGED=8164 SIZE=2
+CASE child hidden maximized, SW_SHOWDEFAULT: hi flags 2 show 2 -> n flags 2 show 1, again n | HOOK=1 QUERYOPEN CHANGING=8160 MINMAXINFO CHANGED=8164 SIZE=0
+CASE child hidden maximized, SC_RESTORE: hi flags 2 show 2 -> m flags 2 show 3, again m | HOOK=9 MINMAXINFO QUERYOPEN CHANGING=8160 MINMAXINFO CHANGED=8164 SIZE=2
+CASE child hidden maximized, SC_MAXIMIZE: hi flags 2 show 2 -> m flags 2 show 3, again m | HOOK=3 MINMAXINFO QUERYOPEN CHANGING=8160 MINMAXINFO CHANGED=8164 SIZE=2
+CASE child hidden maximized, placement SW_SHOWNORMAL flags 0: hi flags 2 show 2 -> n flags 0 show 1, again n | HOOK=1 QUERYOPEN CHANGING=8160 MINMAXINFO CHANGED=8164 SIZE=0
+CASE child hidden maximized, placement SW_SHOWNORMAL flags 2: hi flags 2 show 2 -> n flags 0 show 1, again n | HOOK=1 QUERYOPEN CHANGING=8160 MINMAXINFO CHANGED=8164 SIZE=0
+CASE child hidden maximized, placement SW_RESTORE flags 0: hi flags 2 show 2 -> n flags 0 show 1, again n | HOOK=9 QUERYOPEN CHANGING=8160 MINMAXINFO CHANGED=8164 SIZE=0
+CASE child hidden maximized, placement SW_RESTORE flags 2: hi flags 2 show 2 -> n flags 0 show 1, again n | HOOK=9 QUERYOPEN CHANGING=8160 MINMAXINFO CHANGED=8164 SIZE=0
+CASE child hidden maximized, placement SW_SHOW flags 2: hi flags 2 show 2 -> i flags 2 show 2, again m | SHOW=1 CHANGING=57 CHANGED=1857
+DONE 168
+exit 0 
+END 

@@ -1,0 +1,55 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] winewayland: Use the config that restores a minimized window.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted upstream.
+
+The config that brings a minimized window back was acknowledged and otherwise ignored, in the hope that another one would follow. If the user or
+the compositor has maximized the window or made it fullscreen while it was minimized, its state is in that config, and no other one has to
+follow. Then the program had a normal window of the old size, and the compositor a maximized or a fullscreen one.
+
+Restore the window, and then handle the config as for any other window.
+
+--- a/dlls/winewayland.drv/window.c
++++ b/dlls/winewayland.drv/window.c
+@@ -1486,11 +1486,11 @@
+ 
+     /* Detect a restore from an application-initiated minimize: the last
+      * requested config placed the window at the offscreen sentinel position
+-     * with WS_MINIMIZE, and the compositor is now sending a configure. Ack
+-     * the configure to avoid a protocol violation and send SC_RESTORE so
+-     * Win32 runs the full restore sequence (clearing WS_MINIMIZE, restoring
+-     * position/size, sending WM_SIZE, etc.), which triggers a new configure
+-     * cycle.
++     * with WS_MINIMIZE, and the compositor is now sending a configure. Send
++     * SC_RESTORE so Win32 runs the full restore sequence (clearing WS_MINIMIZE,
++     * restoring position/size, sending WM_SIZE, etc.), and then handle the
++     * config as for any other window: the user may have maximized it while it
++     * was minimized, and no other config has to follow.
+      * Compositors also send one because a minimized window isn't the active
+      * one any more, and that one must not restore it. */
+     restoring_from_minimize = surface->window.rect.left <= -32000 &&
+@@ -1501,13 +1501,23 @@
+         BOOL restore = surface->processing.activated && !surface->processing.before_minimize;
+ 
+         TRACE("hwnd=%p restoring from minimize %d\n", hwnd, restore);
++        if (restore)
++        {
++            /* If the program doesn't want to be restored it is only acked. */
++            surface->requested = surface->processing;
++            surface->requested.before_minimize = TRUE;
++            memset(&surface->processing, 0, sizeof(surface->processing));
++            wayland_win_data_release(data);
++            send_message(hwnd, WM_SYSCOMMAND, SC_RESTORE, 0);
++            wayland_configure_window(hwnd);
++            return;
++        }
+         surface->current = surface->processing;
+         surface->asked_state = surface->current.state;
+         memset(&surface->processing, 0, sizeof(surface->processing));
+         xdg_surface_ack_configure(surface->xdg_surface,
+                                   surface->current.serial);
+         wayland_win_data_release(data);
+-        if (restore) send_message(hwnd, WM_SYSCOMMAND, SC_RESTORE, 0);
+         return;
+     }
+ 

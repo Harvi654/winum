@@ -19,7 +19,7 @@ Under Windows the program decides whether its window is maximized, minimized or 
 3. wayland_configure_window() gives that to the window: WS_MAXIMIZE and the size.
 4. The next commit acknowledges it, and `requested` has become `current`.
 
-**Between 1 and 4 `current` is old.** Two of the faults below had that reason. Since step34 the driver also keeps `asked_state`, what it has asked for last, and knows of each config whether it was sent before that.
+**Between 1 and 4 `current` is old.** Two of the faults below had that reason. Since step34 the driver also keeps `asked_state`, what it has asked for last, and knows of each config whether it was sent before that. [What the order can't tell](../wine-repro/winewayland-config-order/README.md).
 
 ## The patches
 
@@ -32,9 +32,10 @@ Under Windows the program decides whether its window is maximized, minimized or 
 | 159 | [winewayland-initial-state-v2](../../patches/candidates/winewayland-initial-state-v2/README.md) | before step 1: a new window asks before its first commit, so it is never shown in another state first |
 | 160 | [winewayland-maximized-size-limits](../../patches/candidates/winewayland-maximized-size-limits/README.md) | step 1: a maximized window has no fixed size, or KWin doesn't let it go back |
 
-| 171 | [winewayland-quick-state-changes](../../patches/candidates/winewayland-quick-state-changes/README.md), since step34 | step 1: looks at what was asked for too. Step 3: an answer that is older than the last request doesn't count |
-| 172 | [winewayland-minimized-stays](../../patches/candidates/winewayland-minimized-stays/README.md), since step34 | step 3: a minimized window is restored only if it is activated |
-| 173 | [winewayland-fixed-size-maximized](../../patches/candidates/winewayland-fixed-size-maximized/README.md), since step34 | step 1: the limits of the size are really gone before maximized is asked for |
+| 171 | [winewayland-quick-state-changes-v2](../../patches/candidates/winewayland-quick-state-changes-v2/README.md), version 1 in step34 | step 1: looks at what was asked for too. Step 3: an answer that is older than the last request doesn't count |
+| 172 | [winewayland-minimized-stays-v2](../../patches/candidates/winewayland-minimized-stays-v2/README.md), version 1 in step34 | step 3: a minimized window is restored only if it is activated. The state of an older config still counts |
+| 173 | [winewayland-fixed-size-maximized-v2](../../patches/candidates/winewayland-fixed-size-maximized-v2/README.md), version 1 in step34 | step 1: the limits of the size are really gone before maximized is asked for |
+| 174 | [winewayland-restored-config](../../patches/candidates/winewayland-restored-config/README.md), since step35 | step 3: the config that brings a minimized window back is used, and not only acknowledged |
 
 The first six don't contradict each other: 95, 96 and 159 are about what is asked, 98 and 138 about the answer, 160 about a limit that made a question useless. Only 98 is built on lines of another one, 95. Read, and the steps below were run with all of them.
 
@@ -75,7 +76,8 @@ Wine 11.23 has every fault of this table too, in the same steps, but for the siz
 | **c.** A window of a fixed size isn't maximized in KWin | the limits are taken back, but count only from the next commit | **corrected in step34,** patch 173 |
 | **d.** Refused, and the size stays | only WS_MAXIMIZE is taken away. Measured in sway | open, [A or B](../wine-repro/winewayland-max-place/README.md#two-ways-to-correct-it), after Hyprland |
 | **e.** The mode goes back, a maximized window stays small | the compositor sees no change, so it sends nothing. Measured in KWin and Weston | open. What Windows does isn't measured |
-| **f.** SW_SHOWNORMAL of a minimized window that was maximized gives a maximized one | win32u handles it like SW_RESTORE. Windows gives a normal one | open, [is being measured](../wine-repro/win32u-minimized-commands/README.md) |
+| **f.** SW_SHOWNORMAL of a minimized window that was maximized gives a maximized one | win32u handles it like SW_RESTORE. Windows gives a normal one | **corrected in step35,** [win32u-minimized-commands](../../patches/candidates/win32u-minimized-commands/README.md), [measured on Windows](../wine-repro/win32u-minimized-commands/README.md#windows) |
+| **g.** Maximized or made fullscreen in the compositor while it is minimized, it comes back small for the program | the config that brings it back was only acknowledged | **corrected in step35,** patch 174 |
 
 With step34 no step is wrong in KWin 5.27, labwc, Weston, and the maintainer's Plasma with KWin 6.8.4. sway has the same as before, and that is **d**.
 

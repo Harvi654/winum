@@ -30,6 +30,7 @@ can still hide a regression in another renderer or window arrangement.
 | What is asked about step31? | [Review request](review-request-step31.md) |
 | What did that review find, and what are step32 to step34? | [Review of step31](review-step31.md) |
 | What is asked about step34? | [Review request](review-request-step34.md) |
+| What did that review find, and what is step35? | [Review of step34](review-step34.md) |
 | Maximized, minimized, fullscreen: who decides, and what isn't right? | [The states of a window](window-state-machine.md) |
 | How much of pull request 14 is in the combined build? | [What is used](pr14-used.md) |
 | How is step24 tested on NVIDIA and Hyprland? | [Guide for testers](testing-nvidia-hyprland.md) |

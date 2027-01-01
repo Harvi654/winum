@@ -2,6 +2,8 @@
 
 [Guide](README.md) · [Answers to the review of step31](review-step31.md) · [One build from both sides](consolidation.md) · [The consolidated series](../../patches/candidates/consolidated/README.md)
 
+**Answered 2027-01-01, [see there](review-step34.md).**
+
 For an independent reviewer who did not write the patches. Read only. Nothing is approved for patches/series, nothing is asked to be. Findings continue at R175.
 
 Commits: `bdea43e4..` up to the commit of this file, on `topic/compatibility-guide`. Build: **step34,** run 53199529700, commit d6464e9e, 173 patches, series ae468c410979. **step31** is the main reference for tests and isn't changed, step30 the stable one before it, step26 the old build for comparison.

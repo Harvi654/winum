@@ -19,4 +19,19 @@ For [win32u-swapchain-lost-image](../../../patches/candidates/win32u-swapchain-l
 
 What became of the images with refuse3 and the patch, by [images-report.py](../winewayland-inventor/images-report.py): 36 queued, 33 returned, 3 failed, 0 pending, 0 unknown.
 
-The first run showed nothing: fault.c refused the creation of an image in place of the mutex, because both ends are armed in the same way. That is corrected in the file.
+## The swapchain ends, and nobody is told (R180)
+
+A hypothesis of the [review of step34](../../compatibility/review-step34.md): the process of the window ends a swapchain, the lock is refused, and the process that draws waits. Three new cases of cycles.c, each also without fault.c as the control. 2027-01-01, Weston without a graphics card, x86_64:
+
+| | What happens | step34 | with [win32u-swapchain-destroy-refused](../../../patches/candidates/win32u-swapchain-destroy-refused/README.md) |
+| --- | --- | --- | --- |
+| gone | three images are away and the producer waits. Its window is destroyed, and every lock is refused from then on | ends. The images are handled before the swapchain ends, and the first one that can't be returned wakes the producer | the same |
+| overtaken | the same, a swapchain for another window comes first, one lock is refused | ends, for the same reason | the same |
+| **back** | the window gets another size and the swapchain ends, its lock is refused. Then the window has its old size again, and the producer draws on | **it waits for ever** after three images | all frames, one new swapchain |
+| back, without fault.c | | all frames | all frames |
+
+So the case of the review can't be made in this way, but the fault is real. The first version of "gone" stopped the presenter in the middle of its work, where it may hold a lock of win32u, and the host stood still without any fault. Now it is stopped when it has nothing to do.
+
+## A note on fault.c
+
+The first run of "refuse" showed nothing: fault.c refused the creation of an image in place of the mutex, because both ends are armed in the same way. That is corrected in the file.

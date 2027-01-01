@@ -17,6 +17,12 @@
  *   both     a frame can't be posted, and the producer can't take its image back either, needs fault.c (R49)
  *   export   the images of a swapchain can't be made at first, needs fault.c (R62)
  *   refuse, refuse3, refuseall  the presenter can't give an image back, once, three times in a row or never again, needs fault.c (R169)
+ *   gone     the presenter stands still until all images of a live producer are away and it waits for one. Then the window goes away,
+ *            and with fault.c the presenter can't lock the swapchain to end it (R180). Without fault.c it is the control
+ *   overtaken  the same, but before the presenter comes to the frames, a producer in another window gets a swapchain, and that
+ *            makes it look for windows that are gone (R180)
+ *   back     between two frames of a live producer the window gets another size, its swapchain is ended, and then it gets the old
+ *            size back. With fault.c the presenter can't lock it to end it, so the producer isn't told (R180)
  *   waitfail as idle, but the presenter can't wait for processes, needs fault.c (R39)
  *   allowed, denied  the presenter ends alone, the producer may or may not open its thread (R25)
  * AI-assisted (Claude), original code; LGPL-2.1-or-later. */
@@ -101,7 +107,7 @@ static DWORD WINAPI second_drawer(void *view)
 
 static int producer(HWND host, const char *end, unsigned frames)
 {
-    BOOL foreign = !strcmp(end, "foreign") || !strcmp(end, "vanish") || !strcmp(end, "late") || !strcmp(end, "pair") || !strcmp(end, "idle")
+    BOOL foreign = !strcmp(end, "foreign") || !strcmp(end, "vanish") || !strcmp(end, "gone") || !strcmp(end, "overtaken") || !strcmp(end, "back") || !strcmp(end, "late") || !strcmp(end, "pair") || !strcmp(end, "idle")
                    || !strcmp(end, "open") || !strcmp(end, "post") || !strcmp(end, "destroy") || !strcmp(end, "last")
                    || !strcmp(end, "both") || !strcmp(end, "waitfail") || !strcmp(end, "export") || !strncmp(end, "refuse", 6);
     HANDLE thread;
@@ -130,11 +136,14 @@ static int producer(HWND host, const char *end, unsigned frames)
         wglDeleteContext(rc);
         return code;
     }
-    if (!strcmp(end, "vanish"))
+    if (!strcmp(end, "vanish") || !strcmp(end, "gone") || !strcmp(end, "overtaken"))
     {
         /* Its window goes away at some point, then the draws may fail, but they must return. */
+        BOOL gone = strcmp(end, "vanish");
+        for (i = 0; gone && i < 12; ++i) SwapBuffers(dc);
         SetEvent(ready_event);
-        for (i = 0; WaitForSingleObject(go_event, 0) && i < 20000; ++i) SwapBuffers(dc);
+        if (gone && WaitForSingleObject(go_event, 20000)) return 13;
+        for (i = 0; (gone ? IsWindow(view) : WaitForSingleObject(go_event, 0)) && i < 20000; ++i) SwapBuffers(dc);
         say("drew %lu", i, 0);
         wglMakeCurrent(NULL, NULL);
         wglDeleteContext(rc);
@@ -168,6 +177,13 @@ static int producer(HWND host, const char *end, unsigned frames)
         start = GetTickCount();
         for (i = 0; i < more; ++i) SwapBuffers(dc);
         say("more %lu ms", GetTickCount() - start, 0);
+    }
+    if (!strcmp(end, "back"))
+    {
+        SetEvent(ready_event);
+        if (WaitForSingleObject(go_event, 20000)) return 13;
+        for (i = 0; i < 6; ++i, Sleep(10)) if (!draw(dc, i % 2, TRUE, FALSE) || gl_errors) return 11;
+        frames += i;
     }
     if (!strcmp(end, "destroy"))
     {
@@ -356,6 +372,54 @@ static int two_views(HWND host, const char *end)
     return !other || finish_producer(&second, 15000) ? 0 : 22;
 }
 
+/* A producer waits for an image while its window goes away and the presenter, which is late, ends the swapchain. */
+static int window_gone(HWND host, const char *end)
+{
+    PROCESS_INFORMATION pi, second;
+    HWND view = gl_child(host, 40, 200), view2 = gl_child(host, 250, 200);
+    BOOL other = !strcmp(end, "overtaken");
+    HANDLE thread;
+    if (!view || !view2 || !warm_up(host)) return 21;
+    if (other && (!start_producer(view2, "new", 12, &second) || !wait_pumping(ready_event, 15000))) return 21;
+    if (!start_producer(view, end, 12, &pi) || !wait_pumping(ready_event, 15000)) return 21;
+    pump(NULL, 0, 200, FALSE);
+    /* it has nothing to do now, so it holds no lock */
+    if (!(thread = open_presenter(host)) || SuspendThread(thread)) return 23;
+    SetEvent(go_event);
+    pump(NULL, 0, 300, FALSE); /* time for three frames, then the producer waits */
+    if (!PostThreadMessageW(GetCurrentThreadId(), WM_APP + 62, 0, 0)) return 24; /* for fault.c */
+    DestroyWindow(view);
+    mark("window_gone");
+    if (other)
+    {
+        if (!SetEvent(new_event)) return 21;
+        Sleep(80); /* the creation is a sent message and overtakes the frames, and it does not time out yet */
+    }
+    if (ResumeThread(thread) != 1) return 23;
+    CloseHandle(thread);
+    if (!finish_producer(&pi, 8000)) return 22;
+    return !other || finish_producer(&second, 15000) ? 0 : 22;
+}
+
+static int size_back(HWND host)
+{
+    PROCESS_INFORMATION pi;
+    HWND view = gl_child(host, 40, 200);
+    RECT old, rect;
+    if (!view || !warm_up(host) || !GetClientRect(view, &old)) return 21;
+    if (!start_producer(view, "back", 12, &pi) || !wait_pumping(ready_event, 15000)) return 21;
+    pump(NULL, 0, 200, FALSE);
+    if (!PostThreadMessageW(GetCurrentThreadId(), WM_APP + 62, 0, 0)) return 24; /* for fault.c */
+    if (!SetWindowPos(view, NULL, 0, 0, 150, 90, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE)) return 24;
+    pump(NULL, 0, 300, FALSE);
+    if (!SetWindowPos(view, NULL, 0, 0, old.right, old.bottom, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE)
+        || !GetClientRect(view, &rect) || !EqualRect(&old, &rect)) return 24;
+    mark("size_back");
+    pump(NULL, 0, 300, FALSE);
+    SetEvent(go_event);
+    return finish_producer(&pi, 8000) ? 0 : 22;
+}
+
 /* The window of the host stays, and nobody creates another swapchain or changes a window after the producer was killed. */
 static int one_view(HWND host, const char *end)
 {
@@ -424,6 +488,12 @@ static int cycles(const char *end)
         || !strcmp(end, "last") || !strcmp(end, "both") || !strcmp(end, "waitfail") || !strcmp(end, "export") || !strncmp(end, "refuse", 6))
     {
         int ret = one_view(host, end);
+        if (ret) return ret;
+        count = 0;
+    }
+    if (!strcmp(end, "gone") || !strcmp(end, "overtaken") || !strcmp(end, "back"))
+    {
+        int ret = !strcmp(end, "back") ? size_back(host) : window_gone(host, end);
         if (ret) return ret;
         count = 0;
     }

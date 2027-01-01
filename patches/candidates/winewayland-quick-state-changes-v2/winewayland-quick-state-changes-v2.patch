@@ -1,0 +1,241 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] winewayland: Don't lose a change of the state that follows another one at once.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted upstream.
+
+A program may maximize a window and restore it before the compositor has answered the first request. The second change was compared with the
+state of the last config, that is the one from before both. Nothing seemed to differ, so nothing was asked. Then the answer to the first
+request came, and the window was maximized. The other way round it stayed a normal window with the size of a maximized one. On Windows 10 and
+11 the last change counts, with WM_SIZE for each.
+
+Remember the state that was asked for last, and compare with that one too. So there are requests in cases where there was none before, and
+none less. The answer to the first request may still arrive after the second one was sent. It must not put the window back for a moment, and
+a refusal must still be taken, so look at the order: a wl_display.sync is sent before each request, and a config that arrives before its
+callback, or is still waiting for the window, was sent before the compositor knew of the request. If such a config has another state than the
+one that was asked for, it is left alone. The protocol promises a config for the request itself.
+
+v2, 2027-01-01, after review: the callback of wl_display.sync was in the queue of the event thread before it had its listener. If that thread
+handled the answer in between, libwayland dropped it, and every config after that counted as an old one. Now the callback starts in a queue of
+its own, gets the listener and is moved then. An answer that was read before that is handled here, and the order is lost, so another one is
+asked for. And the config that waits for the window is marked only after all that, not if something fails. A config that is only acknowledged,
+because the window is minimized, now counts for the state that was asked for last too.
+
+--- a/dlls/winewayland.drv/wayland_surface.c
++++ b/dlls/winewayland.drv/wayland_surface.c
+@@ -147,6 +147,7 @@
+         should_post = surface->requested.serial == 0;
+         initial_configure = surface->current.serial == 0;
+         surface->pending.serial = serial;
++        surface->pending.outdated = surface->unseen_requests != 0;
+         surface->requested = surface->pending;
+         memset(&surface->pending, 0, sizeof(surface->pending));
+     }
+@@ -497,6 +498,7 @@
+         xdg_toplevel_set_maximized(surface->xdg_toplevel);
+     if (surface->window.state & WAYLAND_SURFACE_CONFIG_STATE_FULLSCREEN)
+         xdg_toplevel_set_fullscreen(surface->xdg_toplevel, NULL);
++    surface->asked_state = surface->window.state;
+ 
+     wl_surface_commit(surface->wl_surface);
+     wl_display_flush(process_wayland.wl_display);
+--- a/dlls/winewayland.drv/waylanddrv.h
++++ b/dlls/winewayland.drv/waylanddrv.h
+@@ -253,6 +253,7 @@
+     enum wayland_surface_config_state state;
+     uint32_t serial;
+     BOOL processed;
++    BOOL outdated; /* it was sent before the last request for another state */
+ };
+ 
+ struct wayland_window_config
+@@ -340,6 +341,10 @@
+     struct wp_alpha_modifier_surface_v1 *wp_alpha_modifier_surface_v1;
+ 
+     struct wayland_surface_config pending, requested, processing, current;
++    /* The state that was asked for last, or the one of a later config. The
++     * requests that the compositor hasn't seen yet are counted. */
++    enum wayland_surface_config_state asked_state;
++    unsigned int unseen_requests;
+     BOOL resizing;
+     BOOL fullscreen_requested;
+     struct wayland_window_config window;
+--- a/dlls/winewayland.drv/window.c
++++ b/dlls/winewayland.drv/window.c
+@@ -489,6 +489,73 @@
+     return TRUE;
+ }
+ 
++struct state_request
++{
++    HWND hwnd;
++    unsigned int surface_id;
++};
++
++static void state_request_seen(void *private, struct wl_callback *callback, uint32_t serial)
++{
++    struct state_request *request = private;
++    struct wayland_win_data *data;
++
++    wl_callback_destroy(callback);
++    if ((data = wayland_win_data_get(request->hwnd)))
++    {
++        struct wayland_surface *surface = data->wayland_surface;
++        if (surface && surface->id == request->surface_id && surface->unseen_requests)
++            surface->unseen_requests--;
++        wayland_win_data_release(data);
++    }
++    free(request);
++}
++
++static const struct wl_callback_listener state_request_listener = { state_request_seen };
++
++/* Call this before the state of a toplevel is asked for. A config that arrives
++ * before the compositor tells that it has seen this can't be the answer. */
++static void wayland_surface_mark_state_request(struct wayland_surface *surface)
++{
++    struct wl_event_queue *queue;
++    struct wl_display *display;
++    struct state_request *request;
++    struct wl_callback *callback;
++    BOOL marked = FALSE;
++    int tries;
++
++    if (!(queue = wl_display_create_queue(process_wayland.wl_display))) return;
++    if ((display = wl_proxy_create_wrapper(process_wayland.wl_display)))
++        wl_proxy_set_queue((struct wl_proxy *)display, queue);
++
++    for (tries = 0; display && !marked && tries < 3; tries++)
++    {
++        if (!(request = malloc(sizeof(*request)))) break;
++        if (!(callback = wl_display_sync(display)))
++        {
++            free(request);
++            break;
++        }
++        request->hwnd = surface->hwnd;
++        request->surface_id = surface->id;
++        surface->unseen_requests++;
++
++        /* Another thread may send this and handle the answer at any time, and
++         * without a listener the answer is lost. So nobody else handles the
++         * first queue. The configs are in the other one, and only there the
++         * order is known. If the answer is here already, ask once more. */
++        wl_callback_add_listener(callback, &state_request_listener, request);
++        wl_proxy_set_queue((struct wl_proxy *)callback, process_wayland.wl_event_queue);
++        marked = !wl_display_dispatch_queue_pending(process_wayland.wl_display, queue);
++    }
++
++    /* also a config that has arrived, but that the window hasn't got yet */
++    if (marked && surface->requested.serial) surface->requested.outdated = TRUE;
++
++    if (display) wl_proxy_wrapper_destroy(display);
++    wl_event_queue_destroy(queue);
++}
++
+ static void wayland_surface_update_state_toplevel(struct wayland_surface *surface)
+ {
+     BOOL processing_config = surface->processing.serial &&
+@@ -503,35 +570,55 @@
+      * window state to determine and update the Wayland state. */
+     if (!processing_config)
+     {
++        /* The program may change the state again before the compositor has
++         * answered. So look at what was asked for too, and not only at the
++         * last config. */
++        enum wayland_surface_config_state want = surface->window.state;
++        enum wayland_surface_config_state any = surface->current.state | surface->asked_state;
++        enum wayland_surface_config_state both = surface->current.state & surface->asked_state;
++        BOOL unset_maximized, unset_fullscreen, set_maximized, set_fullscreen;
++
++        unset_maximized = !(want & WAYLAND_SURFACE_CONFIG_STATE_MAXIMIZED) &&
++                          (any & WAYLAND_SURFACE_CONFIG_STATE_MAXIMIZED) &&
++                          !surface->window.minimized;
++        /* Only leave a fullscreen state we asked for: one the user set in
++         * the compositor isn't reflected in the window state. */
++        unset_fullscreen = !(want & WAYLAND_SURFACE_CONFIG_STATE_FULLSCREEN) &&
++                           (any & WAYLAND_SURFACE_CONFIG_STATE_FULLSCREEN) &&
++                           !surface->window.minimized && surface->fullscreen_requested;
++        set_maximized = (want & WAYLAND_SURFACE_CONFIG_STATE_MAXIMIZED) &&
++                        !(both & WAYLAND_SURFACE_CONFIG_STATE_MAXIMIZED);
++        set_fullscreen = (want & WAYLAND_SURFACE_CONFIG_STATE_FULLSCREEN) &&
++                         !(both & WAYLAND_SURFACE_CONFIG_STATE_FULLSCREEN);
++
+         xdg_toplevel_set_min_size(surface->xdg_toplevel, 0, 0);
+         xdg_toplevel_set_max_size(surface->xdg_toplevel, 0, 0);
+ 
++        if (unset_maximized || unset_fullscreen || set_maximized || set_fullscreen)
++            wayland_surface_mark_state_request(surface);
++
+          /* First do all state unsettings, before setting new state. Some
+           * Wayland compositors misbehave if the order is reversed. */
+-        if (!(surface->window.state & WAYLAND_SURFACE_CONFIG_STATE_MAXIMIZED) &&
+-            (surface->current.state & WAYLAND_SURFACE_CONFIG_STATE_MAXIMIZED) &&
+-            !surface->window.minimized)
++        if (unset_maximized)
+         {
+             xdg_toplevel_unset_maximized(surface->xdg_toplevel);
++            surface->asked_state &= ~WAYLAND_SURFACE_CONFIG_STATE_MAXIMIZED;
+         }
+-        /* Only leave a fullscreen state we asked for: one the user set in
+-         * the compositor isn't reflected in the window state. */
+-        if (!(surface->window.state & WAYLAND_SURFACE_CONFIG_STATE_FULLSCREEN) &&
+-            (surface->current.state & WAYLAND_SURFACE_CONFIG_STATE_FULLSCREEN) &&
+-            !surface->window.minimized && surface->fullscreen_requested)
++        if (unset_fullscreen)
+         {
+             xdg_toplevel_unset_fullscreen(surface->xdg_toplevel);
++            surface->asked_state &= ~WAYLAND_SURFACE_CONFIG_STATE_FULLSCREEN;
+         }
+ 
+-        if ((surface->window.state & WAYLAND_SURFACE_CONFIG_STATE_MAXIMIZED) &&
+-           !(surface->current.state & WAYLAND_SURFACE_CONFIG_STATE_MAXIMIZED))
++        if (set_maximized)
+         {
+             xdg_toplevel_set_maximized(surface->xdg_toplevel);
++            surface->asked_state |= WAYLAND_SURFACE_CONFIG_STATE_MAXIMIZED;
+         }
+-        if ((surface->window.state & WAYLAND_SURFACE_CONFIG_STATE_FULLSCREEN) &&
+-           !(surface->current.state & WAYLAND_SURFACE_CONFIG_STATE_FULLSCREEN))
++        if (set_fullscreen)
+         {
+             xdg_toplevel_set_fullscreen(surface->xdg_toplevel, NULL);
++            surface->asked_state |= WAYLAND_SURFACE_CONFIG_STATE_FULLSCREEN;
+         }
+         if (surface->window.minimized)
+         {
+@@ -542,6 +629,7 @@
+     else
+     {
+         surface->processing.processed = TRUE;
++        surface->asked_state = surface->processing.state;
+     }
+ }
+ 
+@@ -1311,6 +1399,19 @@
+         return;
+     }
+ 
++    /* The program has asked for another state since this one was sent. Its
++     * answer is still to come, don't go back to the old state for a moment. */
++    if (surface->requested.outdated && surface->current.serial &&
++        ((surface->requested.state ^ surface->asked_state) &
++         (WAYLAND_SURFACE_CONFIG_STATE_MAXIMIZED | WAYLAND_SURFACE_CONFIG_STATE_FULLSCREEN)))
++    {
++        TRACE("hwnd=%p state %#x is outdated, %#x was asked for\n",
++              hwnd, surface->requested.state, surface->asked_state);
++        memset(&surface->requested, 0, sizeof(surface->requested));
++        wayland_win_data_release(data);
++        return;
++    }
++
+     surface->processing = surface->requested;
+     memset(&surface->requested, 0, sizeof(surface->requested));
+ 
+@@ -1375,6 +1476,7 @@
+     {
+         TRACE("hwnd=%p restoring from minimize\n", hwnd);
+         surface->current = surface->processing;
++        surface->asked_state = surface->current.state;
+         memset(&surface->processing, 0, sizeof(surface->processing));
+         xdg_surface_ack_configure(surface->xdg_surface,
+                                   surface->current.serial);

@@ -27,4 +27,19 @@ The reason in Wine (source): window_min_maximize() in win32u/window.c handles SW
 
 ## Windows
 
-**Not run yet.** Only the one case above is known. What the other commands do, with SetWindowPlacement() and for children, and whether Windows still knows afterwards that the window was maximized, has to be measured before anything is corrected.
+Windows 10 (19045.6466) and Windows 11 (26300.10251), x86_64 and i686, 2027-01-01: **all four runs are the same to the last line,** with the messages. [Windows 10](result-windows10.txt), [Windows 11](result-windows11.txt). Overlapped windows, popups and children are the same, hidden or not.
+
+A window that was normal before: no difference to Wine. One that was maximized, and then minimized:
+
+| | becomes | WPF_RESTORETOMAXIMIZED afterwards | minimized and restored once more | Wine 11.23 |
+| --- | --- | --- | --- | --- |
+| SW_SHOWNORMAL, SW_SHOWDEFAULT | **normal** | yes | normal | maximized |
+| SW_SHOWNOACTIVATE | **maximized** | yes | maximized | normal |
+| SW_RESTORE, SC_RESTORE, SW_MAXIMIZE, SC_MAXIMIZE | maximized | yes | maximized | the same |
+| SW_SHOW, SW_SHOWNA | stays minimized | yes | maximized | the same |
+| SetWindowPlacement(), SW_SHOWNORMAL or SW_RESTORE, flags 0 or WPF_RESTORETOMAXIMIZED | **normal** | **no** | normal | maximized |
+| SetWindowPlacement(), SW_SHOW, WPF_RESTORETOMAXIMIZED | stays minimized | yes | maximized | the same |
+
+A CBT hook gets SW_SHOWNORMAL for SW_SHOWDEFAULT. Wine passes SW_SHOWDEFAULT. Not corrected.
+
+With [win32u-minimized-commands](../../../patches/candidates/win32u-minimized-commands/README.md) the states and placements are those of Windows in all 168 cases, KWin 5.27. The messages still differ in details.
