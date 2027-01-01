@@ -33,6 +33,8 @@ On Windows `popup-target.exe` alone, [there is a package](../windows-measure-win
 | KWin, two monitors, with [win32u-one-mode-position](../../../patches/candidates/win32u-one-mode-position/README.md) | not run | 3, the same. T9 right |
 | Weston, two monitors, with that patch | 13, and no second monitor | 2: T1 over the first, T4. T9 right |
 
+The program alone, as it runs on Windows, was tried with the X11 driver without a window manager: 18 of 18.
+
 **In Wine 11.23 such a window is never seen.** Only the cases where it has to be gone are right.
 
 The three that are left have one reason: the popup is a part of the main window, and goes where that goes.
