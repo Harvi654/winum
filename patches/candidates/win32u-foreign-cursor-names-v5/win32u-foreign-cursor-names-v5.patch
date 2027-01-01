@@ -1,0 +1,753 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] win32u: Return the names of a cursor of another process.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted upstream.
+
+GetIconInfoEx() for a cursor of another process returned its image, but no module and no resource. The Wayland driver needs them to know
+that a cursor is the arrow of the system. Without them it drew Wine's own arrow over the window of another process, and the arrow of the
+desktop everywhere else.
+
+Publish both names with the image. Windows 10 and 11 return the same names in every process, measured with cursor-names on 2026-12-31.
+The test compares what the two processes get, because the module of a system cursor has no path on Windows.
+
+The server has a limit for the images of a process and of all of them, so that they can't fill its memory. The names have limits of their
+own, a quarter of those, and are left out if there is no room for them. So they never cost an image, whatever the order of the cursors.
+
+v2, 2026-12-31: the test in user32 is new. The code is the one of v1.
+
+v3, 2026-12-31, after review: a cursor whose image nearly fills the data that can be shared isn't shared without its image because of the
+names, a color cursor of 252x252 lost it with v2. The names are a part of their own that is left out then. What is read is checked more. The
+test compares the size of the image too, asks the first process for what is known of the names, and has a cursor of 252x252.
+
+v4, 2026-12-31, after review: the names were counted with the images. Of 243 color cursors of 64x64 with long names, another process got 237
+images. The server counts them for themselves now, so a cursor of 252x252 has its names too. A refusal of the server is reported. The test
+has the 243 cursors, checks the result of GetObjectW(), and the size of the mask where it is known.
+
+v5, 2027-01-01, after the run on Windows 10 and 11: only the test. Windows returns the first 130 characters of a name of 255, in the process
+of the cursor as well. Wine returns all of them, as it does without this patch: todo_wine. The other 118 checks passed on Windows.
+
+---
+--- a/dlls/user32/tests/cursoricon.c
++++ b/dlls/user32/tests/cursoricon.c
+@@ -3204,6 +3204,291 @@
+     DestroyCursor( cursor );
+ }
+ 
++static BOOL get_cursor_names( HCURSOR cursor, ICONINFOEXW *info, BITMAP *mask )
++{
++    BOOL ret;
++
++    memset( info, 0, sizeof(*info) );
++    info->cbSize = sizeof(*info);
++    memset( mask, 0, sizeof(*mask) );
++    if (!(ret = GetIconInfoExW( cursor, info ))) return FALSE;
++    ok( !!info->hbmMask, "no mask\n" );
++    ok( GetObjectW( info->hbmMask, sizeof(*mask), mask ) == sizeof(*mask), "GetObjectW failed: %lu\n", GetLastError() );
++    DeleteObject( info->hbmMask );
++    if (info->hbmColor) DeleteObject( info->hbmColor );
++    return ret;
++}
++
++struct cursor_names
++{
++    ICONINFOEXW info;  /* what the process of the cursor gets */
++    BITMAP mask;
++    HCURSOR cursor;
++    char name[32];
++};
++
++static void test_foreign_cursor_names_child( HANDLE mapping )
++{
++    struct cursor_names *names = MapViewOfFile( mapping, FILE_MAP_READ, 0, 0, sizeof(*names) );
++    ICONINFOEXW info;
++    BITMAP mask;
++    BOOL ret;
++
++    ok( !!names, "MapViewOfFile failed: %lu\n", GetLastError() );
++    if (!names) return;
++
++    winetest_push_context( "%s", names->name );
++    ret = get_cursor_names( names->cursor, &info, &mask );
++    ok( ret, "GetIconInfoExW failed: %lu\n", GetLastError() );
++    ok( mask.bmWidth == names->mask.bmWidth && mask.bmHeight == names->mask.bmHeight,
++        "got a mask of %dx%d, expected %dx%d\n", (int)mask.bmWidth, (int)mask.bmHeight,
++        (int)names->mask.bmWidth, (int)names->mask.bmHeight );
++    ok( info.wResID == names->info.wResID, "got id %u, expected %u\n", info.wResID, names->info.wResID );
++    ok( !lstrcmpW( info.szModName, names->info.szModName ), "got module %s, expected %s\n",
++        wine_dbgstr_w(info.szModName), wine_dbgstr_w(names->info.szModName) );
++    ok( !lstrcmpW( info.szResName, names->info.szResName ), "got resource %s, expected %s\n",
++        wine_dbgstr_w(info.szResName), wine_dbgstr_w(names->info.szResName) );
++    winetest_pop_context();
++    UnmapViewOfFile( names );
++}
++
++static void run_foreign_cursor_child( const char *what, HANDLE mapping )
++{
++    STARTUPINFOA startup = {sizeof(startup)};
++    PROCESS_INFORMATION process;
++    char path[MAX_PATH], command[MAX_PATH + 64];
++    BOOL ret;
++
++    GetModuleFileNameA( NULL, path, sizeof(path) );
++    sprintf( command, "\"%s\" cursoricon %s %Ix", path, what, (UINT_PTR)mapping );
++    ret = CreateProcessA( path, command, NULL, NULL, TRUE, 0, NULL, NULL, &startup, &process );
++    ok( ret, "CreateProcessA failed: %lu\n", GetLastError() );
++    if (ret) winetest_wait_child_process( &process );
++}
++
++/* mask_width and mask_height are 0 if the size depends on the system */
++static void check_foreign_cursor_names( const char *name, HCURSOR cursor, WORD id, const WCHAR *resname,
++                                        int mask_width, int mask_height, BOOL todo_name )
++{
++    SECURITY_ATTRIBUTES attributes = {sizeof(attributes), NULL, TRUE};
++    struct cursor_names *names;
++    HANDLE mapping;
++    BOOL ret;
++
++    ok( !!cursor, "%s: no cursor: %lu\n", name, GetLastError() );
++    mapping = CreateFileMappingA( INVALID_HANDLE_VALUE, &attributes, PAGE_READWRITE, 0, sizeof(*names), NULL );
++    names = MapViewOfFile( mapping, FILE_MAP_WRITE, 0, 0, sizeof(*names) );
++    ok( !!names, "MapViewOfFile failed: %lu\n", GetLastError() );
++    if (!names) return;
++
++    lstrcpynA( names->name, name, sizeof(names->name) );
++    names->cursor = cursor;
++    ret = get_cursor_names( cursor, &names->info, &names->mask );
++    ok( ret, "%s: GetIconInfoExW failed: %lu\n", name, GetLastError() );
++    /* the path isn't the same everywhere, system cursors have none on Windows */
++    ok( !names->info.szModName[0] == (!id && !resname), "%s: got module %s\n", name, wine_dbgstr_w(names->info.szModName) );
++    ok( names->info.wResID == id, "%s: got id %u, expected %u\n", name, names->info.wResID, id );
++    todo_wine_if( todo_name )
++    ok( !lstrcmpW( names->info.szResName, resname ? resname : L"" ), "%s: got resource %s, %d characters\n", name,
++        wine_dbgstr_w(names->info.szResName), lstrlenW( names->info.szResName ) );
++    if (mask_width)
++        ok( names->mask.bmWidth == mask_width && names->mask.bmHeight == mask_height, "%s: got a mask of %dx%d\n",
++            name, (int)names->mask.bmWidth, (int)names->mask.bmHeight );
++    trace( "%s: module %d characters, mask %dx%d\n", name, lstrlenW( names->info.szModName ),
++           (int)names->mask.bmWidth, (int)names->mask.bmHeight );
++
++    run_foreign_cursor_child( "foreign-names", mapping );
++    UnmapViewOfFile( names );
++    CloseHandle( mapping );
++}
++
++/* 243 color cursors of 64x64 are 4112532 bytes for Wine, which shares up to 4194304 of a process. The names of all of
++ * them have 243 * 510 bytes and more, and must not take the room of an image. */
++struct many_cursors
++{
++    HCURSOR cursors[243];
++};
++
++static void test_many_foreign_cursors_child( HANDLE mapping )
++{
++    struct many_cursors *many = MapViewOfFile( mapping, FILE_MAP_READ, 0, 0, sizeof(*many) );
++    unsigned int i, images = 0;
++    ICONINFO info;
++
++    ok( !!many, "MapViewOfFile failed: %lu\n", GetLastError() );
++    if (!many) return;
++
++    for (i = 0; i < ARRAY_SIZE(many->cursors); i++)
++    {
++        if (!GetIconInfo( many->cursors[i], &info )) continue;
++        if (info.hbmMask && info.hbmColor) images++;
++        DeleteObject( info.hbmMask );
++        DeleteObject( info.hbmColor );
++    }
++    ok( images == ARRAY_SIZE(many->cursors), "got %u images\n", images );
++    UnmapViewOfFile( many );
++}
++
++static void test_many_foreign_cursors( HMODULE module, const char *name )
++{
++    SECURITY_ATTRIBUTES attributes = {sizeof(attributes), NULL, TRUE};
++    struct many_cursors *many;
++    unsigned int i, count = 0;
++    HANDLE mapping;
++
++    mapping = CreateFileMappingA( INVALID_HANDLE_VALUE, &attributes, PAGE_READWRITE, 0, sizeof(*many), NULL );
++    many = MapViewOfFile( mapping, FILE_MAP_WRITE, 0, 0, sizeof(*many) );
++    ok( !!many, "MapViewOfFile failed: %lu\n", GetLastError() );
++    if (!many) return;
++
++    for (i = 0; i < ARRAY_SIZE(many->cursors); i++)
++        if ((many->cursors[i] = LoadImageA( module, name, IMAGE_CURSOR, 64, 64, 0 ))) count++;
++    ok( count == ARRAY_SIZE(many->cursors), "got %u cursors\n", count );
++    run_foreign_cursor_child( "foreign-many", mapping );
++    for (i = 0; i < ARRAY_SIZE(many->cursors); i++) DestroyCursor( many->cursors[i] );
++    UnmapViewOfFile( many );
++    CloseHandle( mapping );
++}
++
++/* a copy of this program with three cursors that have a name instead of a number. The last one is long_name, with 255 characters */
++static HMODULE load_module_with_named_cursors( char *path, const char *long_name )
++{
++#include "pshpack2.h"
++    struct
++    {
++        WORD reserved, type, count;
++        WORD width, height, planes, bpp;
++        DWORD size;
++        WORD id;
++    } group = {0, 2, 1, 32, 64, 1, 1, 0, 1}, large_group = {0, 2, 1, 252, 504, 1, 32, 0, 2},
++      long_group = {0, 2, 1, 64, 128, 1, 32, 0, 3};
++    struct
++    {
++        WORD x, y;
++        BITMAPINFOHEADER header;
++        RGBQUAD colors[2];
++        BYTE xor_bits[32 * 4], and_bits[32 * 4];
++    } image = {7, 13, {sizeof(BITMAPINFOHEADER), 32, 64, 1, 1, BI_RGB}, {{0}, {0xff, 0xff, 0xff}}};
++    struct
++    {
++        WORD x, y;
++        BITMAPINFOHEADER header;
++        BYTE color_bits[252 * 252 * 4], mask_bits[252 * 32];
++    } *large;
++    struct
++    {
++        WORD x, y;
++        BITMAPINFOHEADER header;
++        BYTE color_bits[64 * 64 * 4], mask_bits[64 * 8];
++    } *medium;
++#include "poppack.h"
++    const WORD language = MAKELANGID( LANG_NEUTRAL, SUBLANG_NEUTRAL );
++    char temp[MAX_PATH], program[MAX_PATH];
++    HANDLE update;
++    BOOL ret;
++
++    group.size = sizeof(image);
++    large_group.size = sizeof(*large);
++    large = calloc( 1, sizeof(*large) );
++    large->header.biSize = sizeof(large->header);
++    large->header.biWidth = 252;
++    large->header.biHeight = 504;
++    large->header.biPlanes = 1;
++    large->header.biBitCount = 32;
++    long_group.size = sizeof(*medium);
++    medium = calloc( 1, sizeof(*medium) );
++    medium->header.biSize = sizeof(medium->header);
++    medium->header.biWidth = 64;
++    medium->header.biHeight = 128;
++    medium->header.biPlanes = 1;
++    medium->header.biBitCount = 32;
++    GetTempPathA( sizeof(temp), temp );
++    GetTempFileNameA( temp, "cur", 0, path );
++    GetModuleFileNameA( NULL, program, sizeof(program) );
++    ret = CopyFileA( program, path, FALSE );
++    ok( ret, "CopyFileA failed: %lu\n", GetLastError() );
++    update = BeginUpdateResourceA( path, TRUE );
++    ok( !!update, "BeginUpdateResourceA failed: %lu\n", GetLastError() );
++    ret = UpdateResourceA( update, (LPCSTR)RT_CURSOR, MAKEINTRESOURCEA(1), language, &image, sizeof(image) );
++    ok( ret, "UpdateResourceA failed: %lu\n", GetLastError() );
++    ret = UpdateResourceA( update, (LPCSTR)RT_GROUP_CURSOR, "TESTCURSOR", language, &group, sizeof(group) );
++    ok( ret, "UpdateResourceA failed: %lu\n", GetLastError() );
++    ret = UpdateResourceA( update, (LPCSTR)RT_CURSOR, MAKEINTRESOURCEA(2), language, large, sizeof(*large) );
++    ok( ret, "UpdateResourceA failed: %lu\n", GetLastError() );
++    ret = UpdateResourceA( update, (LPCSTR)RT_GROUP_CURSOR, "LARGECURSOR", language, &large_group, sizeof(large_group) );
++    ok( ret, "UpdateResourceA failed: %lu\n", GetLastError() );
++    ret = UpdateResourceA( update, (LPCSTR)RT_CURSOR, MAKEINTRESOURCEA(3), language, medium, sizeof(*medium) );
++    ok( ret, "UpdateResourceA failed: %lu\n", GetLastError() );
++    ret = UpdateResourceA( update, (LPCSTR)RT_GROUP_CURSOR, long_name, language, &long_group, sizeof(long_group) );
++    ok( ret, "UpdateResourceA failed: %lu\n", GetLastError() );
++    free( medium );
++    free( large );
++    ret = EndUpdateResourceA( update, FALSE );
++    ok( ret, "EndUpdateResourceA failed: %lu\n", GetLastError() );
++    return LoadLibraryExA( path, NULL, DONT_RESOLVE_DLL_REFERENCES );
++}
++
++static BOOL CALLBACK find_cursor_id( HMODULE module, LPCSTR type, LPSTR name, LONG_PTR arg )
++{
++    if (IS_INTRESOURCE( name )) *(LPCSTR *)arg = name;
++    return !IS_INTRESOURCE( name );
++}
++
++static void test_foreign_cursor_names(void)
++{
++    static const struct { const char *name; LPCSTR id; } system_cursors[] =
++    {
++        { "IDC_ARROW", (LPCSTR)IDC_ARROW },
++        { "IDC_IBEAM", (LPCSTR)IDC_IBEAM },
++        { "IDC_HAND", (LPCSTR)IDC_HAND },
++        { "IDC_SIZEWE", (LPCSTR)IDC_SIZEWE },
++    };
++    BYTE and_bits[32 * 4] = {0}, xor_bits[32 * 4] = {0};
++    char path[MAX_PATH], long_name[256];
++    WCHAR long_nameW[256];
++    HMODULE module;
++    HCURSOR cursor;
++    LPCSTR id = NULL;
++    unsigned int i;
++
++    for (i = 0; i < ARRAY_SIZE(system_cursors); i++)
++        check_foreign_cursor_names( system_cursors[i].name, LoadCursorA( NULL, system_cursors[i].id ),
++                                    LOWORD(system_cursors[i].id), NULL, 0, 0, FALSE );
++
++    module = LoadLibraryA( "comctl32.dll" );
++    EnumResourceNamesA( module, (LPCSTR)RT_GROUP_CURSOR, find_cursor_id, (LONG_PTR)&id );
++    ok( !!id, "comctl32 has no cursor with a number\n" );
++    check_foreign_cursor_names( "number, shared", LoadCursorA( module, id ), LOWORD(id), NULL, 0, 0, FALSE );
++    cursor = LoadImageA( module, id, IMAGE_CURSOR, 0, 0, 0 );
++    check_foreign_cursor_names( "number", cursor, LOWORD(id), NULL, 0, 0, FALSE );
++    DestroyCursor( cursor );
++    FreeLibrary( module );
++
++    for (i = 0; i < ARRAY_SIZE(long_name) - 1; i++) long_name[i] = long_nameW[i] = 'N';
++    long_name[i] = long_nameW[i] = 0;
++    module = load_module_with_named_cursors( path, long_name );
++    ok( !!module, "LoadLibraryExA failed: %lu\n", GetLastError() );
++    cursor = LoadImageA( module, "TESTCURSOR", IMAGE_CURSOR, 0, 0, 0 );
++    check_foreign_cursor_names( "name", cursor, 0, L"TESTCURSOR", 32, 64, FALSE );
++    DestroyCursor( cursor );
++    /* the image nearly fills what Wine shares of a cursor */
++    cursor = LoadImageA( module, "LARGECURSOR", IMAGE_CURSOR, 252, 252, 0 );
++    check_foreign_cursor_names( "name, large", cursor, 0, L"LARGECURSOR", 252, 252, FALSE );
++    DestroyCursor( cursor );
++    cursor = LoadImageA( module, long_name, IMAGE_CURSOR, 64, 64, 0 );
++    /* only the first 130 characters are returned */
++    long_nameW[130] = 0;
++    check_foreign_cursor_names( "long name", cursor, 0, long_nameW, 64, 64, TRUE );
++    DestroyCursor( cursor );
++    test_many_foreign_cursors( module, long_name );
++    FreeLibrary( module );
++    DeleteFileA( path );
++
++    cursor = CreateCursor( NULL, 7, 13, 32, 32, and_bits, xor_bits );
++    check_foreign_cursor_names( "CreateCursor", cursor, 0, NULL, 32, 64, FALSE );
++    DestroyCursor( cursor );
++}
++
+ START_TEST(cursoricon)
+ {
+     pGetCursorInfo = (void *)GetProcAddress( GetModuleHandleA("user32.dll"), "GetCursorInfo" );
+@@ -3228,10 +3513,29 @@
+         }
+         return;
+     }
++    if (test_argc == 4 && !strcmp( test_argv[2], "foreign-names" ))
++    {
++        HANDLE mapping = NULL;
++        int ret = sscanf( test_argv[3], "%Ix", (UINT_PTR *)&mapping );
++
++        ok( ret == 1 && mapping, "invalid mapping argument\n" );
++        if (ret == 1 && mapping) test_foreign_cursor_names_child( mapping );
++        return;
++    }
++    if (test_argc == 4 && !strcmp( test_argv[2], "foreign-many" ))
++    {
++        HANDLE mapping = NULL;
++        int ret = sscanf( test_argv[3], "%Ix", (UINT_PTR *)&mapping );
++
++        ok( ret == 1 && mapping, "invalid mapping argument\n" );
++        if (ret == 1 && mapping) test_many_foreign_cursors_child( mapping );
++        return;
++    }
+     /* Run only the cross-process cursor assertions in the offline L1 bundle. */
+     if (test_argc == 3 && !strcmp( test_argv[2], "foreign-only" ))
+     {
+         test_foreign_cursor();
++        test_foreign_cursor_names();
+         return;
+     }
+ 
+@@ -3265,4 +3569,5 @@
+     test_monochrome_icon();
+     test_child_process();
+     test_foreign_cursor();
++    test_foreign_cursor_names();
+ }
+--- a/dlls/win32u/cursoricon.c
++++ b/dlls/win32u/cursoricon.c
+@@ -250,7 +250,8 @@
+ }
+ 
+ /* Bitmap data for a static cursor, independent of the owner's GDI handles.
+- * The bitmap rows use the word-aligned, top-down GetBitmapBits layout. */
++ * The bitmap rows use the word-aligned, top-down GetBitmapBits layout.
++ * If the cursor has names, and the server has room for them, struct cursor_names follows. */
+ struct cursor_data
+ {
+     UINT x, y;
+@@ -259,6 +260,13 @@
+     BYTE bits[];
+ };
+ 
++/* The names as they are in the object, first the one of the module. resource_id is 0 if the resource has a name.
++ * It may be at an odd address. */
++struct cursor_names
++{
++    UINT module_size, resname_size, resource_id;
++};
++
+ static UINT cursor_bitmap_size( UINT width, UINT height, UINT bpp )
+ {
+     if (!width || width > 512 || !height || height > 1024) return 0;
+@@ -271,11 +279,14 @@
+     }
+ }
+ 
+-static void publish_cursor_data( HCURSOR cursor, const struct cursoricon_frame *frame )
++static void publish_cursor_data( HCURSOR cursor, const struct cursoricon_object *obj )
+ {
++    const struct cursoricon_frame *frame = &obj->frame;
+     BITMAP mask, color = {0};
+     struct cursor_data *data;
+-    UINT mask_size, color_size = 0, size;
++    struct cursor_names names = {0};
++    UINT mask_size, color_size = 0, size, names_size = 0;
++    BYTE *ptr;
+ 
+     if (!NtGdiExtGetObjectW( frame->mask, sizeof(mask), &mask ) ||
+         mask.bmPlanes != 1 || mask.bmBitsPixel != 1 ||
+@@ -285,7 +296,16 @@
+          !(color_size = cursor_bitmap_size( color.bmWidth, color.bmHeight, color.bmBitsPixel )))) return;
+ 
+     size = sizeof(*data) + mask_size + color_size;
+-    if (size > MAX_CURSOR_DATA_SIZE || !(data = calloc( 1, size ))) return;
++    if (size > MAX_CURSOR_DATA_SIZE) return;
++    if ((names.module_size = obj->module.Length))
++    {
++        if (IS_INTRESOURCE( obj->resname )) names.resource_id = LOWORD(obj->resname);
++        else names.resname_size = min( lstrlenW( obj->resname ), 0x8000 ) * sizeof(WCHAR);
++        names_size = sizeof(names) + names.module_size + names.resname_size;
++        /* the image is more important */
++        if (names.resname_size > 0xffff || names_size > MAX_CURSOR_NAMES_SIZE) names_size = 0;
++    }
++    if (!(data = calloc( 1, size + names_size ))) return;
+     data->x = frame->hotspot.x;
+     data->y = frame->hotspot.y;
+     data->mask_width = mask.bmWidth;
+@@ -293,6 +313,14 @@
+     data->color_width = color.bmWidth;
+     data->color_height = color.bmHeight;
+     data->color_bpp = color.bmBitsPixel;
++    if (names_size)
++    {
++        ptr = data->bits + mask_size + color_size;
++        memcpy( ptr, &names, sizeof(names) );
++        ptr += sizeof(names);
++        memcpy( ptr, obj->module.Buffer, names.module_size );
++        if (names.resname_size) memcpy( ptr + names.module_size, obj->resname, names.resname_size );
++    }
+ 
+     if (NtGdiGetBitmapBits( frame->mask, mask_size, data->bits ) == mask_size &&
+         (!color_size || NtGdiGetBitmapBits( frame->color, color_size, data->bits + mask_size ) == color_size))
+@@ -300,8 +328,9 @@
+         SERVER_START_REQ( set_cursor_data )
+         {
+             req->handle = wine_server_user_handle( cursor );
+-            wine_server_add_data( req, data, size );
+-            wine_server_call( req );
++            req->names_size = names_size;
++            wine_server_add_data( req, data, size + names_size );
++            if (wine_server_call( req )) WARN( "other processes don't get the image of cursor %p\n", cursor );
+         }
+         SERVER_END_REQ;
+     }
+@@ -408,7 +437,7 @@
+         }
+     }
+ 
+-    if (!obj->is_icon && !obj->is_ani) publish_cursor_data( cursor, &obj->frame );
++    if (!obj->is_icon && !obj->is_ani) publish_cursor_data( cursor, obj );
+     release_user_handle_ptr( obj );
+     return TRUE;
+ }
+@@ -539,18 +568,39 @@
+     return new_bitmap;
+ }
+ 
+-static BOOL get_foreign_cursor_info( HCURSOR cursor, ICONINFO *info )
++/* The lengths are returned in characters, not in bytes. */
++static void return_icon_names( const void *src_module, UINT module_size, const void *src_resname, UINT resname_size,
++                               WORD id, UNICODE_STRING *module, UNICODE_STRING *res_name )
++{
++    if (module)
++    {
++        UINT size = min( module->MaximumLength, module_size );
++        if (size) memcpy( module->Buffer, src_module, size );
++        module->Length = size / sizeof(WCHAR);
++    }
++    if (res_name)
++    {
++        UINT size = min( res_name->MaximumLength, resname_size );
++        if (!resname_size) res_name->Buffer = MAKEINTRESOURCEW( id );
++        else if (size) memcpy( res_name->Buffer, src_resname, size );
++        res_name->Length = size / sizeof(WCHAR);
++    }
++}
++
++static BOOL get_foreign_cursor_info( HCURSOR cursor, ICONINFO *info, UNICODE_STRING *module, UNICODE_STRING *res_name )
+ {
+     struct cursor_data *data = NULL;
+-    UINT mask_size, color_size = 0, size = 0, capacity;
++    struct cursor_names names = {0};
++    UINT mask_size, color_size = 0, size = 0, image_size, capacity;
+     ICONINFO result = {0};
++    const BYTE *ptr;
+     NTSTATUS status;
+ 
+     do
+     {
+         capacity = size;
+         free( data );
+-        if (capacity > MAX_CURSOR_DATA_SIZE) return FALSE;
++        if (capacity > MAX_CURSOR_DATA_SIZE + MAX_CURSOR_NAMES_SIZE) return FALSE;
+         if (capacity && !(data = malloc( capacity ))) return FALSE;
+ 
+         SERVER_START_REQ( get_cursor_data )
+@@ -568,7 +618,19 @@
+ 
+     if (data->color_bpp &&
+         !(color_size = cursor_bitmap_size( data->color_width, data->color_height, data->color_bpp ))) goto done;
+-    if (sizeof(*data) + mask_size + color_size != size) goto done;
++    image_size = sizeof(*data) + mask_size + color_size;
++    if (size < image_size) goto done;
++    ptr = (const BYTE *)data + image_size;
++    if (size > image_size)
++    {
++        if (size < image_size + sizeof(names)) goto done;
++        memcpy( &names, ptr, sizeof(names) );
++        ptr += sizeof(names);
++        if (!names.module_size || names.module_size > 0xffff || names.resname_size > 0xffff ||
++            names.module_size % sizeof(WCHAR) || names.resname_size % sizeof(WCHAR) ||
++            names.resource_id > 0xffff || (names.resource_id && names.resname_size) ||
++            size != image_size + sizeof(names) + names.module_size + names.resname_size) goto done;
++    }
+ 
+     if (!(result.hbmMask = NtGdiCreateBitmap( data->mask_width, data->mask_height, 1, 1, data->bits ))) goto done;
+     if (color_size &&
+@@ -582,6 +644,8 @@
+     result.xHotspot = data->x;
+     result.yHotspot = data->y;
+     *info = result;
++    return_icon_names( ptr, names.module_size, ptr + names.module_size, names.resname_size,
++                       names.resource_id, module, res_name );
+ 
+ done:
+     free( data );
+@@ -598,16 +662,8 @@
+     BOOL ret = TRUE;
+ 
+     obj = get_user_handle_ptr( icon, NTUSER_OBJ_ICON );
+-    if (obj == OBJ_OTHER_PROCESS && get_foreign_cursor_info( icon, info ))
+-    {
+-        if (module) module->Length = 0;
+-        if (res_name)
+-        {
+-            res_name->Length = 0;
+-            res_name->Buffer = NULL;
+-        }
++    if (obj == OBJ_OTHER_PROCESS && get_foreign_cursor_info( icon, info, module, res_name ))
+         return TRUE;
+-    }
+     if (!obj || obj == OBJ_OTHER_PROCESS)
+     {
+         if (obj == OBJ_OTHER_PROCESS) WARN( "icon handle %p from other process\n", icon );
+@@ -635,36 +691,12 @@
+     }
+     else if (obj->module.Length)
+     {
+-        if (module)
+-        {
+-            size_t size = min( module->MaximumLength, obj->module.Length );
+-            if (size) memcpy( module->Buffer, obj->module.Buffer, size );
+-            module->Length = size / sizeof(WCHAR); /* length in chars, not bytes */
+-        }
+-        if (res_name)
+-        {
+-            if (IS_INTRESOURCE( obj->resname ))
+-            {
+-                res_name->Buffer = obj->resname;
+-                res_name->Length = 0;
+-            }
+-            else
+-            {
+-                size_t size = min( res_name->MaximumLength, lstrlenW( obj->resname) * sizeof(WCHAR) );
+-                if (size) memcpy( res_name->Buffer, obj->resname, size );
+-                res_name->Length = size / sizeof(WCHAR); /* length in chars, not bytes */
+-            }
+-        }
+-    }
+-    else
+-    {
+-        if (module) module->Length = 0;
+-        if (res_name)
+-        {
+-            res_name->Length = 0;
+-            res_name->Buffer = NULL;
+-        }
++        BOOL is_id = IS_INTRESOURCE( obj->resname );
++        return_icon_names( obj->module.Buffer, obj->module.Length, obj->resname,
++                           is_id ? 0 : lstrlenW( obj->resname ) * sizeof(WCHAR),
++                           is_id ? LOWORD(obj->resname) : 0, module, res_name );
+     }
++    else return_icon_names( NULL, 0, NULL, 0, 0, module, res_name );
+     release_user_handle_ptr( frame_obj );
+     release_user_handle_ptr( obj );
+     return ret;
+--- a/include/wine/server_protocol.h
++++ b/include/wine/server_protocol.h
+@@ -5775,13 +5775,16 @@
+ {
+     struct request_header __header;
+     user_handle_t  handle;
++    data_size_t    names_size;
+     /* VARARG(data,bytes); */
++    char __pad_20[4];
+ };
+ struct set_cursor_data_reply
+ {
+     struct reply_header __header;
+ };
+ #define MAX_CURSOR_DATA_SIZE (256 * 1024)
++#define MAX_CURSOR_NAMES_SIZE (128 * 1024)
+ 
+ 
+ struct get_cursor_data_request
+@@ -7257,6 +7260,6 @@
+     struct alpc_create_port_reply alpc_create_port_reply;
+ };
+ 
+-#define SERVER_PROTOCOL_VERSION 992
++#define SERVER_PROTOCOL_VERSION 993
+ 
+ #endif /* __WINE_WINE_SERVER_PROTOCOL_H */
+--- a/server/process.c
++++ b/server/process.c
+@@ -633,6 +633,7 @@
+     process->peb             = 0;
+     process->dir_cache       = NULL;
+     process->cursor_data_size = 0;
++    process->cursor_names_size = 0;
+     process->winstation      = 0;
+     process->desktop         = 0;
+     process->token           = NULL;
+--- a/server/process.h
++++ b/server/process.h
+@@ -80,6 +80,7 @@
+     struct event        *idle_event;      /* event for input idle */
+     obj_handle_t         winstation;      /* main handle to process window station */
+     data_size_t          cursor_data_size; /* bytes of published cursor snapshots */
++    data_size_t          cursor_names_size; /* and of the names in them, which aren't in cursor_data_size */
+     obj_handle_t         desktop;         /* handle to desktop to use for new threads */
+     struct token        *token;           /* security token associated with this process */
+     struct list          views;           /* list of memory views */
+--- a/server/protocol.def
++++ b/server/protocol.def
+@@ -4066,9 +4066,11 @@
+ /* Publish the bitmap data of a client-owned cursor. */
+ @REQ(set_cursor_data)
+     user_handle_t  handle;
++    data_size_t    names_size;    /* bytes at the end that are left out if there is no room for them */
+     VARARG(data,bytes);
+ @END
+ #define MAX_CURSOR_DATA_SIZE (256 * 1024)
++#define MAX_CURSOR_NAMES_SIZE (128 * 1024)
+ 
+ /* Read a cursor snapshot, without transferring ownership of the handle. */
+ @REQ(get_cursor_data)
+--- a/server/request_handlers.h
++++ b/server/request_handlers.h
+@@ -2244,7 +2244,8 @@
+ C_ASSERT( offsetof(struct free_user_handle_request, handle) == 16 );
+ C_ASSERT( sizeof(struct free_user_handle_request) == 24 );
+ C_ASSERT( offsetof(struct set_cursor_data_request, handle) == 12 );
+-C_ASSERT( sizeof(struct set_cursor_data_request) == 16 );
++C_ASSERT( offsetof(struct set_cursor_data_request, names_size) == 16 );
++C_ASSERT( sizeof(struct set_cursor_data_request) == 24 );
+ C_ASSERT( offsetof(struct get_cursor_data_request, handle) == 12 );
+ C_ASSERT( sizeof(struct get_cursor_data_request) == 16 );
+ C_ASSERT( offsetof(struct get_cursor_data_reply, size) == 8 );
+--- a/server/request_trace.h
++++ b/server/request_trace.h
+@@ -3231,6 +3231,7 @@
+ static void dump_set_cursor_data_request( const struct set_cursor_data_request *req )
+ {
+     fprintf( stderr, " handle=%08x", req->handle );
++    fprintf( stderr, ", names_size=%u", req->names_size );
+     dump_varargs_bytes( ", data=", cur_size );
+ }
+ 
+--- a/server/user.c
++++ b/server/user.c
+@@ -40,10 +40,11 @@
+     struct desktop *desktop;
+     struct process *owner;
+     data_size_t size;
++    data_size_t names_size; /* the last bytes of the data */
+     char data[];
+ };
+ 
+-static size_t cursor_data_size;
++static size_t cursor_data_size, cursor_names_size;
+ 
+ static void *get_server_object( const user_entry_t *entry )
+ {
+@@ -121,8 +122,10 @@
+ 
+         if (data && data != (void *)-1)
+         {
+-            cursor_data_size -= data->size;
+-            data->owner->cursor_data_size -= data->size;
++            cursor_data_size -= data->size - data->names_size;
++            data->owner->cursor_data_size -= data->size - data->names_size;
++            cursor_names_size -= data->names_size;
++            data->owner->cursor_names_size -= data->names_size;
+             release_object( data->desktop );
+             free( data );
+         }
+@@ -263,7 +266,7 @@
+ DECL_HANDLER(set_cursor_data)
+ {
+     user_entry_t *entry = handle_to_entry( req->handle );
+-    data_size_t size = get_req_data_size();
++    data_size_t size = get_req_data_size(), names_size = req->names_size, image_size;
+     struct cursor_data *data;
+     struct desktop *desktop;
+ 
+@@ -273,27 +276,38 @@
+         set_error( STATUS_INVALID_HANDLE );
+         return;
+     }
+-    if (!size || size > MAX_CURSOR_DATA_SIZE)
++    image_size = size - names_size;
++    if (names_size >= size || names_size > MAX_CURSOR_NAMES_SIZE || image_size > MAX_CURSOR_DATA_SIZE)
+     {
+         set_error( STATUS_INVALID_PARAMETER );
+         return;
+     }
+     /* Keep optional cursor snapshots from growing the server without a bound. */
+-    if (cursor_data_size + size > 32 * 1024 * 1024 ||
+-        current->process->cursor_data_size + size > 4 * 1024 * 1024)
++    if (cursor_data_size + image_size > 32 * 1024 * 1024 ||
++        current->process->cursor_data_size + image_size > 4 * 1024 * 1024)
+     {
+         set_error( STATUS_QUOTA_EXCEEDED );
+         return;
+     }
++    /* The names have a limit of their own, so that they never take the room of an image. */
++    if (cursor_names_size + names_size > 8 * 1024 * 1024 ||
++        current->process->cursor_names_size + names_size > 1024 * 1024)
++    {
++        size = image_size;
++        names_size = 0;
++    }
+     if (!(desktop = get_thread_desktop( current, 0 ))) return;
+     if ((data = mem_alloc( sizeof(*data) + size )))
+     {
+         data->desktop = desktop;
+         data->owner = current->process;
+         data->size = size;
++        data->names_size = names_size;
+         memcpy( data->data, get_req_data(), size );
+-        cursor_data_size += size;
+-        current->process->cursor_data_size += size;
++        cursor_data_size += image_size;
++        current->process->cursor_data_size += image_size;
++        cursor_names_size += names_size;
++        current->process->cursor_names_size += names_size;
+         set_server_object( entry, data );
+     }
+     else release_object( desktop );

@@ -15,6 +15,9 @@ Expected: each of the two programs ends with `119 tests executed`, `0 failures` 
 
 ## Results
 
-**Windows: not run yet.**
+**Windows 10 (19045.6466) and Windows 11 (26300.10251), 2027-01-01: 118 of 119 checks passed, one failed,** the same one in x86_64 and i686 of both. [Windows 10](result-windows10.txt), [Windows 11](result-windows11.txt).
+
+- **Failed:** the cursor with a name of 255 characters. GetIconInfoExW() returned 130, the first ones, already in the process of the cursor. The output isn't cut by the test, it would end with dots then. The other process got the same 130. Our expected value was wrong, see [the next test](../windows-l1-cursor-names4-2027-01-01/README.md).
+- **Passed:** all 243 color cursors in the other process, the names of the cursor of 252x252, and the sizes of the masks, 32x64, 252x252 and 64x64.
 
 Wine, 2026-12-31, Weston, x86_64 and i686: 119 tests, 0 failures with v4.

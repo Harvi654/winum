@@ -23,7 +23,7 @@ Then, one commit for each, after the [review of step24](../../../docs/compatibil
 | Patch | What is different |
 | --- | --- |
 | [winewayland-lost-release-v5](../winewayland-lost-release-v5/README.md) for v4 | each press of a button is known by itself, and a refusal of the server doesn't leave it down (R141 to R144) |
-| [win32u-foreign-cursor-names-v4](../win32u-foreign-cursor-names-v4/README.md) for v3 | the server counts the names of cursors apart from the images, so they never cost one (R147, R148) |
+| [win32u-foreign-cursor-names-v5](../win32u-foreign-cursor-names-v5/README.md) for v3 | the server counts the names of cursors apart from the images, so they never cost one (R147, R148). step25 and step26 have v4, the same code with another test |
 | [winewayland-initial-state-v2](../winewayland-initial-state-v2/README.md), new | a window that fills the screen is one from its first picture (R149) |
 | [winewayland-maximized-size-limits](../winewayland-maximized-size-limits/README.md), new | a maximized window can be restored by its program in KWin without a panel. A fault of step24, found by the tests for R149 |
 | [winewayland-no-walk-limits](../winewayland-no-walk-limits/README.md), new | no limits of 32 and 64 windows (R127) |

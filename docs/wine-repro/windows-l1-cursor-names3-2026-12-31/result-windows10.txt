@@ -1,0 +1,53 @@
+
+Microsoft Windows [Version 10.0.19045.6466]
+### cursor-names-l1-x86_64.exe 
+cursor-names-l1.c:106: IDC_ARROW: module 6 characters, mask 32x32
+2b70:cursoricon: 8 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+cursor-names-l1.c:106: IDC_IBEAM: module 6 characters, mask 32x64
+2b84:cursoricon: 8 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+cursor-names-l1.c:106: IDC_HAND: module 6 characters, mask 32x32
+2b98:cursoricon: 8 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+cursor-names-l1.c:106: IDC_SIZEWE: module 6 characters, mask 32x32
+2bac:cursoricon: 8 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+cursor-names-l1.c:106: number, shared: module 125 characters, mask 32x64
+2bc0:cursoricon: 8 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+cursor-names-l1.c:106: number: module 125 characters, mask 32x64
+2bd4:cursoricon: 8 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+cursor-names-l1.c:106: name: module 45 characters, mask 32x64
+2bec:cursoricon: 8 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+cursor-names-l1.c:106: name, large: module 45 characters, mask 252x252
+2824:cursoricon: 8 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+cursor-names-l1.c:101: Test failed: long name: got resource L"NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN"
+cursor-names-l1.c:106: long name: module 45 characters, mask 64x64
+2918:cursoricon: 8 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+2920:cursoricon: 2 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+cursor-names-l1.c:106: CreateCursor: module 0 characters, mask 32x64
+28d8:cursoricon: 8 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+2b5c:cursoricon: 119 tests executed (0 marked as todo, 0 as flaky, 1 failure), 0 skipped.
+exit 1 
+### cursor-names-l1-i686.exe 
+cursor-names-l1.c:106: IDC_ARROW: module 6 characters, mask 32x32
+2a04:cursoricon: 8 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+cursor-names-l1.c:106: IDC_IBEAM: module 6 characters, mask 32x64
+2a0c:cursoricon: 8 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+cursor-names-l1.c:106: IDC_HAND: module 6 characters, mask 32x32
+29f0:cursoricon: 8 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+cursor-names-l1.c:106: IDC_SIZEWE: module 6 characters, mask 32x32
+2a28:cursoricon: 8 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+cursor-names-l1.c:106: number, shared: module 123 characters, mask 32x64
+2a44:cursoricon: 8 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+cursor-names-l1.c:106: number: module 123 characters, mask 32x64
+2a3c:cursoricon: 8 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+cursor-names-l1.c:106: name: module 45 characters, mask 32x64
+2898:cursoricon: 8 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+cursor-names-l1.c:106: name, large: module 45 characters, mask 252x252
+1fc8:cursoricon: 8 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+cursor-names-l1.c:101: Test failed: long name: got resource L"NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN"
+cursor-names-l1.c:106: long name: module 45 characters, mask 64x64
+1a64:cursoricon: 8 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+2a7c:cursoricon: 2 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+cursor-names-l1.c:106: CreateCursor: module 0 characters, mask 32x64
+01d8:cursoricon: 8 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+2788:cursoricon: 119 tests executed (0 marked as todo, 0 as flaky, 1 failure), 0 skipped.
+exit 1 
+END 

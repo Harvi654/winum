@@ -1,6 +1,6 @@
 # The names of a cursor of another process, version 4
 
-Status: **candidate**, waits for review and for its Windows run. In the [consolidated series](../consolidated/README.md) in place of [version 3](../win32u-foreign-cursor-names-v3/README.md), which stays as it is in step24. Not in patches/series. Applies after [win32u-cursor-foreign-process](../../../docs/patches/win32u-cursor-foreign-process.md) and server-keyed-mutex-64bit-key, both change the number of the server protocol. The problem and the fix are described with [version 1](../win32u-foreign-cursor-names/README.md).
+Status: **replaced by [version 5](../win32u-foreign-cursor-names-v5/README.md), which corrects the test and has the same code.** This one is in step25 and step26, in place of [version 3](../win32u-foreign-cursor-names-v3/README.md), which stays as it is in step24. Not in patches/series. Applies after [win32u-cursor-foreign-process](../../../docs/patches/win32u-cursor-foreign-process.md) and server-keyed-mutex-64bit-key, both change the number of the server protocol. The problem and the fix are described with [version 1](../win32u-foreign-cursor-names/README.md).
 
 ## What is new, after the review of step24
 
@@ -15,7 +15,7 @@ Status: **candidate**, waits for review and for its Windows run. In the [consoli
 | Level | |
 | --- | --- |
 | L0 | the consolidated series applies with --fuzz=0. win32u, ntdll and the server build here without a warning, x86_64. The full build waits for step25 |
-| L1 | **not run on Windows yet,** [windows-l1-cursor-names3](../../../docs/wine-repro/windows-l1-cursor-names3-2026-12-31/README.md). The test of version 3 passed there, the long name and the 243 cursors are new |
+| L1 | [run on Windows 10 and 11](../../../docs/wine-repro/windows-l1-cursor-names3-2026-12-31/README.md), 2027-01-01: 118 of 119 passed. The expected length of a long name was wrong |
 | L2 | user32 cursoricon, Weston, x86_64: 5359 tests, 0 failures. The new test as a program of its own, x86_64 and i686: 119 tests, 0 failures. With version 3 it has 3 |
 | L3 | a server with room for 16 KiB of names: 243 of 243 images, 0 failures |
 | L4 | not run. Version 3 was right in Inventor and AutoCAD with step24 |
