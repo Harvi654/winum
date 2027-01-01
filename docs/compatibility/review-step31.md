@@ -41,7 +41,7 @@ The review also asks to say about R159 and R160 that the 0.88 s are the result o
 | step33 | and the place of the second monitor | 170, 98a03e49bc83 | 53192233612, commit 9589290f |
 | step34 | and the three faults of the states | 173, ae468c410979 | 53199529700, commit d6464e9e |
 
-**X11 (L2) for step32,** run 53188858019: nothing new but the two that are [known](review-step30.md#l2-of-step31-x11). step33 runs. step34 changes only winewayland, so it needs no run of its own.
+**X11 (L2) for step32,** run 53188858019: nothing new but the two that are [known](review-step30.md#l2-of-step31-x11). The same for step33, run 53192233629. step34 changes only winewayland, so it needs no run of its own.
 
 Here, without a graphics card, step33 against step32: user32 monitor with one monitor the same, sysparams 9 failures less, d3dkmt without a failure, win with no new one. [Two monitors](../../patches/candidates/win32u-one-mode-position/README.md#validation) are another matter, that page has it.
 
