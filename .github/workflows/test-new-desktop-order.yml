@@ -19,7 +19,7 @@ jobs:
       - name: Dependencies (official Arch repositories)
         run: |
           pacman-key --init
-          pacman -Syu --noconfirm --needed git python curl xz mingw-w64-gcc dbus fontconfig freetype2 ttf-dejavu gnutls \
+          pacman -Syu --noconfirm --needed git python curl xz mingw-w64-gcc xorg-server-xvfb xorg-xauth alsa-lib libpulse krb5 dbus fontconfig freetype2 ttf-dejavu gnutls \
             libx11 libxext libxi libxrandr libxrender libxcursor libxcomposite libxinerama libxxf86vm libxkbcommon \
             wayland mesa libglvnd vulkan-icd-loader vulkan-swrast weston kwin
           pacman -Q kwin mesa

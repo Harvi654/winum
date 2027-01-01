@@ -4,13 +4,14 @@
 set -u
 wine=$(readlink -f "$1"); mkdir -p "$2"; out=$(cd "$2" && pwd); here=$(cd "$(dirname "$0")" && pwd); w=$(mktemp -d)
 for a in x86_64 i686; do for p in new-desktop-order clip-after-mode; do $a-w64-mingw32-gcc -O2 -o "$w/$p-$a.exe" "$here/$p.c" -lpsapi || exit 1; done; done
-cp "$(command -v kwin_wayland)" "$w/kwin"   # without its file capabilities
+cp "$(command -v kwin_wayland)" "$w/kwin_wayland"   # without its file capabilities
 export XDG_RUNTIME_DIR=$w/run WINEPREFIX=$w/prefix WINEDEBUG=-all WINEDLLOVERRIDES='mscoree,mshtml='; mkdir -m 700 "$w/run"
 k=
 start() {
-  setsid dbus-run-session -- "$w/kwin" --virtual --socket order --width 1280 --height 1024 --no-lockscreen --no-global-shortcuts > "$w/kwin.log" 2>&1 & k=$!
+  setsid dbus-run-session -- "$w/kwin_wayland" --virtual --socket order --width 1280 --height 1024 --no-lockscreen --no-global-shortcuts > "$w/kwin.log" 2>&1 & k=$!
   for _ in $(seq 150); do [ -S "$w/run/order" ] && { sleep .5; return 0; }; sleep .2; done
-  echo "KWin didn't start"; kill -0 $k 2>/dev/null && echo "it still runs"; tail "$w/kwin.log"; kill -- -$k 2>/dev/null; return 1
+  echo "KWin didn't start"; if kill -0 $k 2>/dev/null; then echo "it still runs"; kill -- -$k; else wait $k; echo "exit $?"; fi; tail "$w/kwin.log"
+  QT_LOGGING_RULES='*=true' timeout 5 dbus-run-session -- "$w/kwin_wayland" --virtual --socket order 2>&1 | tail -15 | cut -c1-200; ldd "$w/kwin_wayland" | grep "not found"; return 1
 }
 start || start || exit 1
 export WAYLAND_DISPLAY=order; unset DISPLAY
