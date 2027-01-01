@@ -33,7 +33,7 @@ A maximized window gets no limits. The compositor decides on its size anyway. Th
 
 | Level | |
 | --- | --- |
-| L0 | the consolidated series applies with --fuzz=0, the driver builds here without a warning. The full build waits for step25 |
+| L0 | the consolidated series applies with --fuzz=0, the driver builds here without a warning. The full build is step25, run 53054784266, both architectures |
 | L1 | nothing to measure: Windows has no such limits |
 | L2 | the driver has no tests |
 | L3 | the table above. edge-drag 8 of 8 (KWin, Weston), on-screen 9 of 9, drag-release 4 of 4 and `again` 3 of 3 (KWin), dialog-owner 13 of 13, owner-circle 5 of 5 (Weston), popup-place the same as before |
@@ -44,7 +44,8 @@ A maximized window gets no limits. The compositor decides on its size anyway. Th
 ## Open
 
 - **A maximized window that a program minimizes comes back for the program, in KWin and labwc.** Wine 11.23 has the same, see [state-changes](../../../docs/wine-repro/winewayland-initial-state/README.md#open). With step24 this fault hid it in KWin without a panel: a program that restored its window then got a maximized one, and now a normal one.
-- KWin 6 and Hyprland weren't measured.
+- The L3 reproducers weren't run in KWin 6 and Hyprland. L4 was in KWin 6.8.4.
+- Not tried: a panel that hides itself, a second monitor, another scale, a window that is fullscreen and maximized, sway.
 
 ## Notes for a Wine bug report
 

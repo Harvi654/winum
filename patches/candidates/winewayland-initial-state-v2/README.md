@@ -54,10 +54,12 @@ The test then moves the mouse by 10, and Wine moves the real pointer with it. In
 
 Read from the protocol of four runs, two of step24 and two with the patch. One of the four was without the failure.
 
+**Confirmed on 2027-01-01** with [raw-move](../../../docs/wine-repro/winewayland-raw-move/README.md), which does only this: with the same place of the pointer Wine 11.23 and the consolidated series have the same result, to the point.
+
 ## Open
 
 - labwc 0.7.1 sends a config without a state first, even if it was asked in time. It has no animation there. Nothing to correct in Wine.
-- KWin 6.8.4 and Hyprland weren't measured.
+- The L3 reproducers weren't run in KWin 6 and Hyprland. L4 was in KWin 6.8.4.
 - KWin may have other animations when a window opens or closes, a fade for example. They are a setting of the desktop and stay.
 
 ## Notes for a Wine bug report

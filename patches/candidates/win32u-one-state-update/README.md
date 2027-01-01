@@ -1,6 +1,6 @@
 # A program isn't stopped by our own messages
 
-Status: **candidate**, waits for review. In the [consolidated series](../consolidated/README.md) since step26, not in patches/series, not in step24 and step25. For the regression that the [review of step16](../../../docs/compatibility/review-step16.md) led to (R128).
+Status: **candidate**, waits for review. In step26, then replaced by [version 2](../win32u-one-state-update-v2/README.md), not in patches/series, not in step24 and step25. For the regression that the [review of step16](../../../docs/compatibility/review-step16.md) led to (R128).
 
 In plain words: when a window gets another owner, Wine sends itself a note to update it. If another part of the program changed the owner all the time, the notes came faster than they were read, and the program did nothing else. Now there is one note at a time.
 
@@ -34,6 +34,6 @@ A mark at the window, set when the message is posted and taken away when it is h
 
 ## Open
 
-- A post that fails was only read in the source, not run.
+- A post that fails lost the change of another thread: **measured on 2027-01-01,** corrected in version 2.
 - Threads of **another process** that change something without a pause aren't held back. Only the process of a window can change its owner here.
 - No program is known that did this.

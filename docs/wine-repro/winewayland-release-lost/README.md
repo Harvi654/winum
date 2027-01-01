@@ -36,9 +36,9 @@ Version 2 was right in all but case 6 in KWin, Weston and labwc 0.7.1, because l
 
 ## Every order of the events
 
-[sequences.c](sequences.c) takes the `wayland_pointer.o` of the driver as it is built, and plays the compositor, the server and three processes around it. The events of one action reach the processes in any order, the end of a resize as late as it likes. A real compositor can't be made to do that, and not to let a request to the server fail. [sequences.sh](sequences.sh) builds and runs it, it takes half a minute and needs no display:
+[sequences.c](sequences.c) takes the `wayland_pointer.o` of the driver as it is built, and plays the compositor, the server and three processes around it. The events of one action reach the processes in any order, the end of a resize as late as it likes. A real compositor can't be made to do that, and not to let a request to the server fail. [sequences.sh](sequences.sh) builds and runs it, it needs no display. With 20 000 orders it takes a few minutes:
 
-    sequences.sh WINE-SOURCE WINE-BUILD DRIVER-SOURCE OUTPUT
+    sequences.sh WINE-SOURCE WINE-BUILD DRIVER-SOURCE OUTPUT [COUNT]
     OUTPUT/sequences kwin 1 7 -v         one order with everything that is sent
 
 Right is: one release for each press, not before the finger goes up, none held after a move into the next window, and a window where a drag arrives knows of it.
@@ -58,6 +58,33 @@ Right is: one release for each press, not before the finger goes up, none held a
 | labwc, both | 3 331 to 3 358, with failures 24 125 to 34 913 | 0 |
 
 The numbers say how often the orders meet a fault, not how often a user does.
+
+### A process that stands still, 2027-01-01
+
+The first version of sequences.c ran each event of a process as a whole. Codex asked what happens between two requests to the server (R150, R151, R153). Now a process gives up its turn at each request:
+
+- `between`: the processes take turns at each request.
+- `stall`: a process may also stand still there while the user goes on.
+- `send` also refuses presses, and then looks whether a refused release is made up for when the mouse comes into the next window. `props` refuses new properties only: the server replaces an existing value without needing memory, read in its source.
+- An older serial that takes the place of a newer one is a fault by itself. What is excused belongs to one press, no more to the rest of the run.
+
+20 000 orders for each, wrong are:
+
+| | version 5 (step25, step26) | version 6 |
+| --- | --- | --- |
+| KWin and Weston: nothing else, `keyboard`, `wrap`, `props`, `between`, `between,keyboard` | 0 | 0 |
+| KWin, `stall` | **2 152:** 2 237 older serials over newer ones, 7 releases sent twice, 7 presses without a release before | 0 |
+| KWin, `send` | **12 538:** the release of a press that was refused was sent, and 1 406 refused releases weren't made up for | 0 |
+| KWin, `stall,send` | 12 749 | 0 |
+| Weston, `stall` / `send` | 2 107 / 12 000 | 0 / 0 |
+| sway, labwc, labwc-told, the same modes | not run | 0 |
+| KWin, **`stall,props`** | 3 213 | **176** |
+| labwc-told, `stall,props` | not run | **304** |
+| Weston, sway, labwc, `stall,props` | 2 164 for Weston | 0 |
+
+**What is left:** the server has no memory for the property of a press, **and** a process stands still for a whole click. Then nothing tells it that the release it holds is an old one, and it is sent a second time. Left as it is: without that property the driver does what vanilla Wine does.
+
+[hold-pointer.c](hold-pointer.c) is the other side, in a real compositor: another process takes the mutex of version 6, keeps it for 5 s and is ended with it. With drag-release over a window of another process in KWin, x86_64: the mouse goes on. Of 4 clicks 3 are right, one is released twice, and none stays down. The first draft waited 500 ms at each event. There 2 of 4 were wrong, and one button stayed down for the program.
 
 ## The first results
 

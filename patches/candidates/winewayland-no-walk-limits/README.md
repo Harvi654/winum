@@ -31,7 +31,7 @@ KWin 5.27.11 and Weston 13, where they were run: 128 in KWin only, popups above 
 
 | Level | |
 | --- | --- |
-| L0 | applies with --fuzz=0, the driver builds here without a warning. The full build waits for step25 |
+| L0 | applies with --fuzz=0, the driver builds here without a warning. The full build is step25, run 53054784266, both architectures |
 | L1 | nothing to measure, the driver has no counterpart |
 | L3 | the table. owner-circle 5 of 5 (KWin, Weston), dialog-owner 13 of 13 (Weston), owner-stress with four threads (KWin) and one (Weston) ends and nothing is left |
 | L4 | **right in Inventor and AutoCAD with step26,** KDE, kwin 6.8.4, radv, 2027-01-01. Nothing was tried for this fault alone |

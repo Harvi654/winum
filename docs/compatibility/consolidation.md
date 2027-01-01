@@ -56,6 +56,7 @@ A21 and A22, pr14-core-7 for Inventor. **One combined build on 11.23 that keeps 
 | step24 | as step3 | as -7 | as step22, with winewayland-lost-release-v4 | [the review of step21](review-step21.md): a drag that step20 ended in KWin, a button that was released twice or stayed down, and the image of a large cursor. **All right in Inventor with DirectX 12 and in AutoCAD,** 2026-12-31. The next build gets [winewayland-initial-state](../../patches/candidates/winewayland-initial-state/README.md) too: the menu that flies in |
 | step25 | as step3 | as -7 | [the consolidated series](../../patches/candidates/consolidated/README.md), 162 patches | [the review of step24](review-step24.md), R127 and R129. Not tested in a program yet |
 | step26 | as step3 | as -7 | step25 with win32u-one-state-update, 163 patches | [the flood of our own messages](../../patches/candidates/win32u-one-state-update/README.md). **All right in Inventor and in AutoCAD,** 2027-01-01, [details](review-step24.md) |
+| step27 | as step3 | as -7 | step26 with winewayland-lost-release-v6, win32u-layered-copy-memory-v2 and win32u-one-state-update-v2, 163 patches | [the review of step26](review-step26.md), R150 to R153, R156, R157. Not tested in a program yet |
 
 **None of them is the combined build.** pr14-core-7 has 3 of the 22 AutoCAD patches, and the released
 winewayland-client-subsurface-zorder v3 is taken out of it, because B02 and B03 change the same functions. AutoCAD is expected

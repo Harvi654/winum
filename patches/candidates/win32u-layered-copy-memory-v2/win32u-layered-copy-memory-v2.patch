@@ -1,0 +1,153 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] win32u: Copy the contents of a layered surface without device contexts.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted upstream.
+
+When a layered window gets a larger surface, copy_layered_surface() copies the picture with two DCs. If the process has no GDI handles left
+for them, nothing was copied and no result was looked at: the new surface stayed as it was made, and the next small update took the picture
+off the screen. clear_layered_surface() had the same fault.
+
+Copy in the memory of the bitmaps, as move_window_bits_surface() reads them already. It needs no handle, so there is no result to look at. The
+surface itself needs one. If that can't be made the picture is lost as before, that is Wine's own.
+
+copy_layered_surface() is of win32u-ulw-keep-layered-surface by krokosik (pull request 14). What it does when nothing fails stays the same.
+
+Surfaces of different formats are still copied with DCs, which convert the pixels. The formats are the same with winewayland.drv. With
+winex11.drv a surface has the format of the visual, and the offscreen surface has one of its own.
+
+v2, 2027-01-01, after review: v1 compared only the number of bits, and lost the picture if that was different.
+
+--- a/dlls/win32u/dce.c
++++ b/dlls/win32u/dce.c
+@@ -649,6 +649,52 @@
+     window_surface_unlock( surface );
+ }
+ 
++/* whether the pixels of two bitmaps mean the same. Color tables aren't compared. */
++static BOOL is_same_pixel_format( const BITMAPINFO *a, const BITMAPINFO *b )
++{
++    if (a->bmiHeader.biBitCount != b->bmiHeader.biBitCount || a->bmiHeader.biBitCount <= 8) return FALSE;
++    if (a->bmiHeader.biCompression != b->bmiHeader.biCompression) return FALSE;
++    return a->bmiHeader.biCompression != BI_BITFIELDS || !memcmp( a->bmiColors, b->bmiColors, 3 * sizeof(DWORD) );
++}
++
++/* Replace the contents of a surface with those of another one, from the top left, and make the rest zero, that is transparent
++ * for a layered window. Without src all of it. Done in the memory of the bitmaps, so that no DC is needed and it can't fail
++ * for a lack of handles. Both surfaces have to be locked. Returns FALSE and changes nothing if the formats are different, the
++ * surfaces of winex11.drv have the one of the visual. */
++BOOL window_surface_copy_contents_locked( struct window_surface *dst, struct window_surface *src )
++{
++    char dst_buf[FIELD_OFFSET(BITMAPINFO, bmiColors[256])], src_buf[FIELD_OFFSET(BITMAPINFO, bmiColors[256])];
++    BITMAPINFO *dst_info = (BITMAPINFO *)dst_buf, *src_info = (BITMAPINFO *)src_buf;
++    int y, width, height, dst_height, src_height, dst_stride, src_stride;
++    BYTE *dst_bits, *src_bits = NULL;
++
++    if (!(dst_bits = window_surface_get_color( dst, dst_info ))) return TRUE;
++    if (src && (src_bits = window_surface_get_color( src, src_info )) && !is_same_pixel_format( dst_info, src_info )) return FALSE;
++
++    memset( dst_bits, 0, dst_info->bmiHeader.biSizeImage );
++    if (!src_bits) return TRUE;
++
++    dst_height = abs( dst_info->bmiHeader.biHeight );
++    src_height = abs( src_info->bmiHeader.biHeight );
++    dst_stride = dst_info->bmiHeader.biSizeImage / dst_height;
++    src_stride = src_info->bmiHeader.biSizeImage / src_height;
++    if (dst_info->bmiHeader.biHeight > 0)
++    {
++        dst_bits += (dst_height - 1) * dst_stride;
++        dst_stride = -dst_stride;
++    }
++    if (src_info->bmiHeader.biHeight > 0)
++    {
++        src_bits += (src_height - 1) * src_stride;
++        src_stride = -src_stride;
++    }
++
++    width = min( dst_info->bmiHeader.biWidth, src_info->bmiHeader.biWidth ) * dst_info->bmiHeader.biBitCount / 8;
++    height = min( dst_height, src_height );
++    for (y = 0; y < height; y++) memcpy( dst_bits + y * dst_stride, src_bits + y * src_stride, width );
++    return TRUE;
++}
++
+ /* the caller has locked the surface */
+ void window_surface_set_layered_locked( struct window_surface *surface, COLORREF color_key, UINT alpha_bits, UINT alpha_mask )
+ {
+--- a/dlls/win32u/win32u_private.h
++++ b/dlls/win32u/win32u_private.h
+@@ -61,6 +61,7 @@
+ extern void window_surface_flush( struct window_surface *surface );
+ extern void window_surface_set_clip( struct window_surface *surface, HRGN clip_region );
+ extern void window_surface_set_layered( struct window_surface *surface, COLORREF color_key, UINT alpha_bits, UINT alpha_mask );
++extern BOOL window_surface_copy_contents_locked( struct window_surface *dst, struct window_surface *src );
+ extern void window_surface_set_layered_locked( struct window_surface *surface, COLORREF color_key, UINT alpha_bits, UINT alpha_mask );
+ 
+ /* defwnd.c */
+--- a/dlls/win32u/window.c
++++ b/dlls/win32u/window.c
+@@ -2295,30 +2295,35 @@
+     return surface;
+ }
+ 
+-/* Copy the contents and the attributes of a layered surface into a new one, leaving the rest transparent. A bitmap can only be
+- * selected into one DC, so the DCs have to be gone when the surfaces are unlocked. */
+-static void copy_layered_surface( struct window_surface *dst, struct window_surface *src )
++/* The same as window_surface_copy_contents_locked() for surfaces of different formats. A bitmap can only be selected into one
++ * DC, so the DCs have to be gone when the surfaces are unlocked. */
++static void convert_surface_contents_locked( struct window_surface *dst, struct window_surface *src )
+ {
+     int width = min( src->rect.right - src->rect.left, dst->rect.right - dst->rect.left );
+     int height = min( src->rect.bottom - src->rect.top, dst->rect.bottom - dst->rect.top );
+-    RECT rect = {0, 0, dst->rect.right - dst->rect.left, dst->rect.bottom - dst->rect.top};
+-    HDC hdc_dst, hdc_src;
++    HDC hdc_dst = NtGdiCreateCompatibleDC( 0 ), hdc_src = NtGdiCreateCompatibleDC( 0 );
++
++    if (!hdc_dst || !hdc_src) ERR( "no device context to convert the contents of surface %p\n", src );
+ 
+-    if (!(hdc_dst = NtGdiCreateCompatibleDC( 0 ))) return;
+-    if (!(hdc_src = NtGdiCreateCompatibleDC( 0 )))
++    window_surface_copy_contents_locked( dst, NULL );
++    if (hdc_dst && hdc_src)
+     {
+-        NtGdiDeleteObjectApp( hdc_dst );
+-        return;
++        NtGdiSelectBitmap( hdc_dst, dst->color_bitmap );
++        NtGdiSelectBitmap( hdc_src, src->color_bitmap );
++        NtGdiBitBlt( hdc_dst, 0, 0, width, height, hdc_src, 0, 0, SRCCOPY, 0, 0 );
+     }
++    if (hdc_src) NtGdiDeleteObjectApp( hdc_src );
++    if (hdc_dst) NtGdiDeleteObjectApp( hdc_dst );
++}
++
++/* copy the contents and the attributes of a layered surface into a new one, leaving the rest transparent */
++static void copy_layered_surface( struct window_surface *dst, struct window_surface *src )
++{
++    RECT rect = {0, 0, dst->rect.right - dst->rect.left, dst->rect.bottom - dst->rect.top};
+ 
+     window_surface_lock( dst );
+     window_surface_lock( src );
+-    NtGdiSelectBitmap( hdc_dst, dst->color_bitmap );
+-    NtGdiSelectBitmap( hdc_src, src->color_bitmap );
+-    NtGdiPatBlt( hdc_dst, 0, 0, rect.right, rect.bottom, BLACKNESS );
+-    NtGdiBitBlt( hdc_dst, 0, 0, width, height, hdc_src, 0, 0, SRCCOPY, 0, 0 );
+-    NtGdiDeleteObjectApp( hdc_src );
+-    NtGdiDeleteObjectApp( hdc_dst );
++    if (!window_surface_copy_contents_locked( dst, src )) convert_surface_contents_locked( dst, src );
+     add_bounds_rect( &dst->bounds, &rect );
+     window_surface_set_layered_locked( dst, src->color_key, -1, src->alpha_mask );
+     window_surface_unlock( src );
+@@ -2328,14 +2333,8 @@
+ /* a layered surface has no pixels until something is drawn into it */
+ static void clear_layered_surface( struct window_surface *surface )
+ {
+-    HDC hdc;
+-
+-    if (!(hdc = NtGdiCreateCompatibleDC( 0 ))) return;
+     window_surface_lock( surface );
+-    NtGdiSelectBitmap( hdc, surface->color_bitmap );
+-    NtGdiPatBlt( hdc, 0, 0, surface->rect.right - surface->rect.left,
+-                 surface->rect.bottom - surface->rect.top, BLACKNESS );
+-    NtGdiDeleteObjectApp( hdc );
++    window_surface_copy_contents_locked( surface, NULL );
+     window_surface_unlock( surface );
+ }
+ 

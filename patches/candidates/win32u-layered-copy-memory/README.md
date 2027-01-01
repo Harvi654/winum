@@ -1,6 +1,6 @@
 # A layered window keeps its picture when the program is short of handles
 
-Status: **candidate**, waits for review. In the [consolidated series](../consolidated/README.md), not in patches/series, not in step24. Answers R129 of the [review of step16](../../../docs/compatibility/review-step16.md).
+Status: **candidate**, waits for review. In step25 and step26, then replaced by [version 2](../win32u-layered-copy-memory-v2/README.md). Not in patches/series. Answers R129 of the [review of step16](../../../docs/compatibility/review-step16.md).
 
 In plain words: a program may have 65 536 drawing objects. If it has used up nearly all, a transparent window (a menu, a shadow, a frame) could lose its picture when it was sized. The copy needs no such object anymore.
 
@@ -26,7 +26,7 @@ Copy in the memory of the two bitmaps. No DC, no selecting, nothing that can fai
 
 | Level | |
 | --- | --- |
-| L0 | applies with --fuzz=0, the changed DLL builds here without a warning. The full build waits for step25 |
+| L0 | applies with --fuzz=0, the changed DLL builds here without a warning. The full build is step25, run 53054784266, both architectures |
 | L1 | not measured. What Windows does without handles isn't known. The patch makes the case the same as with handles |
 | L2 | user32 win, KWin, three rounds: the same 15 failures as without the patch. In the first round there were 3 more, about the place of the mouse (win.c:11516, 11520, 11524). They didn't come back in the other two, their cause isn't known |
 | L3 | the table. layered-parts 54 of 54 cases with the same result as before, layered-steps 15 of 15 pictures the same to the pixel, layered-white (update, grow) as before, all KWin |

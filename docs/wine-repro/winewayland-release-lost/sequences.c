@@ -4,7 +4,9 @@
  *   sequences MODE [COUNT [SEED [-v]]]      see sequences.sh, which builds it
  *
  * MODE is a compositor (kwin, weston, sway, labwc, labwc-told) with one of these behind a comma: "keyboard", a key is pressed at any time;
- * "props", NtUserSetProp() fails now and then; "send", NtUserSendHardwareInput() does; "wrap", the serials begin just before a border.
+ * "props", NtUserSetProp() can't make a new one now and then; "send", NtUserSendHardwareInput() does; "wrap", the serials begin just before a border; "between",
+ * the processes take turns at each request to the server, and not only after a whole event; "stall", the same, and a process may also stand
+ * still at such a request while the user goes on. It always gets to the end of a press before the next thing that the user does.
  *
  * What the compositors do is what was measured with release-lost.exe and drag-release.exe. The events of one thing that the user does reach the
  * processes in any order, but before the next one. The end of a resize is told to the thread of the window, and that may be as late as it likes.
@@ -16,6 +18,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <ucontext.h>
 #include "waylanddrv.h"
 #include "wine/debug.h"
 
@@ -29,10 +32,72 @@ struct wayland process_wayland;
 static struct wayland processes[PROCESSES];
 static int current, kind, keyboard, fail_props, fail_send, verbose;
 static const struct wl_pointer_listener *listener;
+static void use( int process ) { processes[current] = process_wayland; process_wayland = processes[process]; current = process; }
+
+/* ---- the threads, that take turns at the requests to the server. Each process has one for the events and one for the windows */
+#define THREADS (2 * PROCESSES)
+static struct thread { ucontext_t context; void (*func)(int); int arg, busy, waits, press; char stack[65536]; } threads[THREADS];
+static ucontext_t scheduler;
+static int between, stall, running = -1;
+static int mutex_owner = -1, mutex_count;   /* of the mutex that the processes share */
+
+static void turn( void )
+{
+    if (running < 0) return;
+    swapcontext( &threads[running].context, &scheduler );
+}
+static void thread_main( int index )
+{
+    threads[index].func( threads[index].arg );
+    threads[index].busy = 0;
+}
+static void start( int index, void (*func)(int), int arg )
+{
+    struct thread *thread = &threads[index];
+    getcontext( &thread->context );
+    thread->context.uc_stack.ss_sp = thread->stack;
+    thread->context.uc_stack.ss_size = sizeof(thread->stack);
+    thread->context.uc_link = &scheduler;
+    thread->func = func; thread->arg = arg; thread->busy = 1; thread->waits = thread->press = 0;
+    makecontext( &thread->context, (void (*)(void))thread_main, 1, index );
+}
+static int can_run( int index ) { return threads[index].busy && !(threads[index].waits && mutex_owner >= 0); }
+static void resume( int index )
+{
+    use( index % PROCESSES );
+    running = index;
+    swapcontext( &scheduler, &threads[index].context );
+    running = -1;
+}
+NTSTATUS WINAPI NtCreateMutant( HANDLE *handle, ACCESS_MASK access, const OBJECT_ATTRIBUTES *attr, BOOLEAN owned ) { *handle = (HANDLE)4; return 0; }
+NTSTATUS WINAPI NtWaitForSingleObject( HANDLE handle, BOOLEAN alertable, const LARGE_INTEGER *timeout )
+{
+    turn();
+    if (running >= 0 && mutex_owner != running)
+    {
+        while (mutex_owner >= 0) { threads[running].waits = 1; turn(); }
+        threads[running].waits = 0;
+        mutex_owner = running;
+    }
+    mutex_count++;
+    return 0;
+}
+NTSTATUS WINAPI NtReleaseMutant( HANDLE handle, LONG *count )
+{
+    if (!--mutex_count) mutex_owner = -1;
+    turn();
+    return 0;
+}
+TEB * WINAPI NtCurrentTeb(void) { static PEB peb; static TEB teb = { .Peb = &peb }; return &teb; }
+PEB * WINAPI RtlGetCurrentPeb(void) { return NtCurrentTeb()->Peb; }
+NTSTATUS WINAPI NtClose( HANDLE handle ) { return 0; }
+ULONG WINAPI RtlNtStatusToDosError( NTSTATUS status ) { return status; }
 
 /* ---- the server */
 static struct { char name[64]; uintptr_t value; } props[64];
 static int down[BUTTONS], physical[BUTTONS];
+static int presses[BUTTONS], pressed_as[BUTTONS];   /* how many there were, and which one the programs know of */
+static int excused[BUTTONS];            /* the press that may end too early, see run() */
 static int twice, again, early;       /* released twice, pressed while it was down, released before the finger went up */
 
 static int chance( int one_in ) { return one_in && !(rand() % one_in); }
@@ -44,19 +109,30 @@ static int find( const WCHAR *str )
     for (i = 0; i < 64; i++) if (props[i].value && !strcmp( props[i].name, name )) return i;
     return -1;
 }
+static int backwards;                 /* a serial of the last enter or leave that was replaced by an older one */
 BOOL WINAPI NtUserSetProp( HWND hwnd, const WCHAR *str, HANDLE value )
 {
-    int i = find( str );
-    if (chance( fail_props )) return FALSE;
+    int i;
+    turn();
+    i = find( str );
+    /* set_property() of the server needs memory for a new one only, to replace one always works */
+    if (i < 0 && chance( fail_props )) return FALSE;
     if (i < 0) for (i = 0; props[i].value; i++) if (i == 63) { printf( "INVALID properties are left behind\n" ); exit( 2 ); }
     narrow( props[i].name, str );
+    if (props[i].value && (strstr( props[i].name, "_entered_" ) || strstr( props[i].name, "_left_" ) || strstr( props[i].name, "_button_" )) &&
+        (int)(((uint32_t)(uintptr_t)value - (uint32_t)props[i].value) << 1) < 0)
+    {
+        backwards++;
+        if (verbose) printf( "      process %d puts an older serial into %s\n", current, props[i].name );
+    }
     props[i].value = (uintptr_t)value;
     return TRUE;
 }
-HANDLE WINAPI NtUserGetProp( HWND hwnd, const WCHAR *str ) { int i = find( str ); return i < 0 ? 0 : (HANDLE)props[i].value; }
+HANDLE WINAPI NtUserGetProp( HWND hwnd, const WCHAR *str ) { int i; turn(); i = find( str ); return i < 0 ? 0 : (HANDLE)props[i].value; }
 HANDLE WINAPI NtUserRemoveProp( HWND hwnd, const WCHAR *str )
 {
-    int i = find( str ); HANDLE ret = i < 0 ? 0 : (HANDLE)props[i].value;
+    int i; HANDLE ret;
+    turn(); i = find( str ); ret = i < 0 ? 0 : (HANDLE)props[i].value;
     if (i >= 0) props[i].value = 0;
     return ret;
 }
@@ -64,7 +140,9 @@ static void button_event( int button, int is_down )
 {
     if (is_down && down[button]) again++;
     if (!is_down && !down[button]) twice++;
-    if (!is_down && down[button] && physical[button]) early++;
+    /* the programs may hear late of the end of the press before this one */
+    if (!is_down && down[button] && physical[button] && pressed_as[button] == presses[button] && excused[button] != presses[button]) early++;
+    if (is_down) pressed_as[button] = presses[button];
     down[button] = is_down;
 }
 ULONG_PTR WINAPI NtUserCallHwndParam( HWND hwnd, DWORD_PTR param, DWORD code )
@@ -74,6 +152,7 @@ ULONG_PTR WINAPI NtUserCallHwndParam( HWND hwnd, DWORD_PTR param, DWORD code )
     if (code != NtUserCallHwndParam_SendHardwareInput) return 0;
     flags = params->input->mi.dwFlags;
     if (!(flags & (MOUSEEVENTF_LEFTDOWN | MOUSEEVENTF_LEFTUP | MOUSEEVENTF_RIGHTDOWN | MOUSEEVENTF_RIGHTUP))) return 0;
+    turn();
     if (chance( fail_send )) return 0xc0000022;
     if (verbose) printf( "      process %d sends%s%s%s%s\n", current, flags & MOUSEEVENTF_LEFTDOWN ? " LEFTDOWN" : "", flags & MOUSEEVENTF_LEFTUP ? " LEFTUP" : "",
                          flags & MOUSEEVENTF_RIGHTDOWN ? " RIGHTDOWN" : "", flags & MOUSEEVENTF_RIGHTUP ? " RIGHTUP" : "" );
@@ -125,7 +204,6 @@ static int pointed;         /* the window that is under the mouse, -1 without on
 static int focus;           /* the one that the compositor sends events to, -1 without one */
 static int late_end;        /* window that hasn't been told about the end of the resize yet, -1 without one */
 
-static void use( int process ) { processes[current] = process_wayland; process_wayland = processes[process]; current = process; }
 static void send( int what, int window, int button, int state, uint32_t value )
 {
     int process = window / 2;
@@ -138,7 +216,8 @@ static void deliver_one( int process )
     struct event event = queue[process][0];
     struct wl_surface *surface = (struct wl_surface *)&surfaces[event.window];
     memmove( queue[process], queue[process] + 1, --queued[process] * sizeof(event) );
-    use( process );
+    if (running < 0) use( process );
+    else threads[running].press = event.what == BUTTON && event.state;
     if (verbose) printf( "   process %d window %d: %s %#x button %d %s\n", process, event.window, names[event.what], event.serial, event.button, event.state ? "pressed" : "" );
     switch (event.what)
     {
@@ -147,15 +226,44 @@ static void deliver_one( int process )
     case BUTTON: listener->button( NULL, NULL, event.serial, 0, BTN_LEFT + event.button, event.state ); break;
     }
 }
-static void deliver( void )
+/* Without "stall" until all is done. With it until the presses are, what is left goes on together with the next thing. */
+static void deliver_all( int finish )
 {
-    int i;
-    while (queued[0] + queued[1] + queued[2]) if (queued[i = rand() % PROCESSES]) deliver_one( i );
+    int i, j, left;
+
+    if (!between)
+    {
+        while (queued[0] + queued[1] + queued[2]) if (queued[i = rand() % PROCESSES]) deliver_one( i );
+        return;
+    }
+    for (;;)
+    {
+        for (i = left = 0; i < THREADS; i++) left |= threads[i].busy && (finish || threads[i].press);
+        for (i = 0; i < PROCESSES; i++) for (j = 0; j < queued[i]; j++) left |= finish || (queue[i][j].what == BUTTON && queue[i][j].state);
+        if (!left && (finish || chance( 8 ))) return;
+        for (i = left = 0; i < THREADS; i++) left |= can_run( i ) || (i < PROCESSES && queued[i] && !threads[i].busy);
+        if (!left) return;
+        i = rand() % THREADS;
+        if (can_run( i )) resume( i );
+        else if (i < PROCESSES && queued[i] && !threads[i].busy) { start( i, deliver_one, i ); resume( i ); }
+    }
 }
+static void deliver( void ) { deliver_all( !stall ); }
+static void finish( void ) { deliver_all( 1 ); }
+static void release_grab( int window ) { wayland_pointer_release_grab( hwnd_of( window ) ); }
 static void end_resize( void )
 {
     int window = late_end;
     if (window < 0) return;
+    if (between)
+    {
+        int thread = PROCESSES + window / 2;
+        if (threads[thread].busy) finish();
+        late_end = -1;
+        if (verbose) printf( "   process %d window %d: the resize is over, among the next events\n", window / 2, window );
+        start( thread, release_grab, window );
+        return;
+    }
     late_end = -1;
     use( window / 2 );
     if (verbose) printf( "   process %d window %d: the resize is over\n", window / 2, window );
@@ -164,21 +272,25 @@ static void end_resize( void )
 static int other_event( void ) { if (keyboard && chance( 2 )) { serial += 1 + rand() % 2; return 1; } return 0; }
 static int pick( void ) { int i, window = -1; for (i = 0; i < WINDOWS; i++) if (alive[i] && (window < 0 || chance( 3 ))) window = i; return window; }
 static void enter( int window ) { focus = window; if (window >= 0) send( ENTER, window, 0, 0, ++serial ); }
-/* returns whether something else has got a serial between the two */
-static int move( int window )
+/* Something else may get a serial between the two. What the serials say then is a guess, see the README. */
+static void move( int window )
 {
-    int between = 0;
+    int i;
     pointed = window;
-    if (window == focus) return 0;
-    if (focus >= 0) { send( LEAVE, focus, 0, 0, ++serial ); between = other_event(); if (kind == KWIN) serial--; }
+    if (window == focus) return;
+    if (focus >= 0)
+    {
+        send( LEAVE, focus, 0, 0, ++serial );
+        if (other_event()) for (i = 0; i < BUTTONS; i++) if (physical[i]) excused[i] = presses[i];
+        if (kind == KWIN) serial--;
+    }
     enter( window );
     deliver();
-    return between;
 }
 static void press( int button )
 {
     if (verbose) printf( "PRESS %d over %d\n", button, focus );
-    physical[button] = 1; send( BUTTON, focus, button, 1, ++serial ); deliver();
+    physical[button] = 1; presses[button]++; send( BUTTON, focus, button, 1, ++serial ); deliver();
 }
 static void release( int button, int told )
 {
@@ -191,6 +303,7 @@ static void release( int button, int told )
 }
 static void destroy( int window )
 {
+    if (between && late_end == window) finish();
     if (verbose) printf( "DESTROY %d\n", window );
     alive[window] = 0; datas[window].wayland_surface = NULL;
     if (late_end == window) late_end = -1;
@@ -202,6 +315,7 @@ static void destroy( int window )
 /* what WAYLAND_SysCommand() does, and the compositor then */
 static void start_resize( int button )
 {
+    finish();
     if (verbose) printf( "RESIZE %d with button %d\n", focus, button );
     use( focus / 2 );
     process_wayland.pointer.grab_hwnd = hwnd_of( focus );
@@ -215,20 +329,23 @@ static void start_resize( int button )
 }
 static int thinks_held( int window )
 {
+    finish();
     use( window / 2 );
     return !wayland_pointer_get_movable( hwnd_of( window ), &(POINT){0} );
 }
 
-enum { TWICE, EARLY, STUCK, UNKNOWN_DRAG, SWALLOWED, AGAIN, FAULTS };
+enum { TWICE, EARLY, STUCK, UNKNOWN_DRAG, SWALLOWED, AGAIN, BACKWARDS, NOT_HEALED, FAULTS };
 static const char *const faults[] = { "released twice", "released before the finger went up", "still down after a move into a window", "a drag isn't known in the window it came to",
-                                      "the compositor told of the release, and it is still down", "pressed again without a release" };
+                                      "the compositor told of the release, and it is still down", "pressed again without a release", "an older serial took the place of a newer one",
+                                      "a refused release isn't made up for when the mouse moves on" };
 static int counts[FAULTS], failing;
 
 static void reset( int wrap )
 {
     int i;
     memset( props, 0, sizeof(props) ); memset( queued, 0, sizeof(queued) ); memset( down, 0, sizeof(down) ); memset( physical, 0, sizeof(physical) );
-    twice = again = early = 0; pointed = focus = late_end = -1;
+    memset( presses, 0, sizeof(presses) ); memset( excused, 0, sizeof(excused) ); mutex_owner = -1; mutex_count = 0;
+    twice = again = early = backwards = 0; pointed = focus = late_end = -1;
     use( 0 );
     for (i = 0; i < PROCESSES; i++)
     {
@@ -253,12 +370,12 @@ static void reset( int wrap )
 /* returns whether one of the faults was seen */
 static int run( int wrap )
 {
-    int before[FAULTS], step, steps = 1 + rand() % 6, excused = 0, i, left, sending = fail_send, keeping = fail_props;
+    int before[FAULTS], step, steps = 1 + rand() % 6, i, left, sending = fail_send, keeping = fail_props;
 
     memcpy( before, counts, sizeof(before) );
     reset( wrap );
     move( pick() );
-    for (step = 0; step < steps && !twice && !(early && !excused); step++)
+    for (step = 0; step < steps && !twice && !early; step++)
     {
         int b = rand() % BUTTONS, what = rand() % 4;
 
@@ -275,11 +392,12 @@ static int run( int wrap )
         case 0:                                             /* a click, or one with the other button in it */
             if (chance( 3 )) { press( !b ); release( !b, 1 ); }
             release( b, 1 );
+            if (keeping) finish();
             if (keeping && down[b]) counts[SWALLOWED]++;
             break;
         case 1:                                             /* the window is closed by the press */
             /* the enter comes at once, nothing tells it from the one after a release */
-            if (kind == LABWC || kind == LABWC_TOLD) excused = 1;
+            if (kind == LABWC || kind == LABWC_TOLD) excused[b] = presses[b];
             destroy( focus );
             if (chance( 3 )) end_resize();
             release( b, kind == LABWC_TOLD );
@@ -294,8 +412,8 @@ static int run( int wrap )
         case 3:                                             /* the drag goes over other surfaces, all are there */
             for (i = rand() % 3; i >= 0; i--)
             {
-                if (move( pick() )) excused = 1;            /* what the serials say then is a guess, see the README */
-                if (!failing && !excused && !thinks_held( focus )) counts[UNKNOWN_DRAG]++;
+                move( pick() );
+                if (!failing && excused[b] != presses[b] && !thinks_held( focus )) counts[UNKNOWN_DRAG]++;
             }
             release( b, 1 );
             break;
@@ -304,14 +422,22 @@ static int run( int wrap )
     if (chance( 2 )) end_resize();
     for (i = pick(); i == focus; i = (i + 1) % WINDOWS) if (!alive[i]) i = pick();
     if (alive[i]) move( i );
-    if (!failing)
+    finish();
+    counts[BACKWARDS] += backwards;
+    /* also while the server refuses something */
+    counts[TWICE] += twice; counts[EARLY] += early;
+    if (!failing) { counts[STUCK] += down[0] || down[1]; counts[AGAIN] += again; }
+    else if (sending)
     {
-        counts[TWICE] += twice; if (!excused) counts[EARLY] += early;
-        counts[STUCK] += down[0] || down[1]; counts[AGAIN] += again;
+        /* the server takes everything again, and the user doesn't click, only moves the mouse to two windows */
+        fail_send = 0;
+        for (i = 0; i < 2 * WINDOWS; i++) if (alive[i % WINDOWS] && i % WINDOWS != focus) move( i % WINDOWS );
+        finish();
+        counts[NOT_HEALED] += down[0] || down[1];
     }
     /* whatever has failed before, the next click is right, and what was down is released before it */
     fail_send = fail_props = 0; again = 0;
-    for (i = 0; i < BUTTONS; i++) { press( i ); release( i, 1 ); counts[STUCK] += down[i]; }
+    for (i = 0; i < BUTTONS; i++) { press( i ); release( i, 1 ); finish(); counts[STUCK] += down[i]; }
     if (!keeping) counts[AGAIN] += again;
     fail_send = sending; fail_props = keeping;
     return memcmp( before, counts, sizeof(before) );
@@ -319,21 +445,22 @@ static int run( int wrap )
 
 int main( int argc, char **argv )
 {
-    int i, count = argc > 2 ? atoi( argv[2] ) : 100000, first = argc > 3 ? atoi( argv[3] ) : 1, bad = 0, example = 0, wrap;
+    int i, wrap, count = argc > 2 ? atoi( argv[2] ) : 100000, first = argc > 3 ? atoi( argv[3] ) : 1, bad = 0, example = 0;
     char *with = argc > 1 ? strchr( argv[1], ',' ) : NULL;
 
     if (argc < 2) { printf( "INVALID which compositor?\n" ); return 2; }
     for (kind = 0; kind < 5; kind++) if (strlen( kinds[kind] ) == (with ? with - argv[1] : strlen( argv[1] )) && !strncmp( kinds[kind], argv[1], strlen( kinds[kind] ) )) break;
     if (kind == 5) { printf( "INVALID %s isn't one\n", argv[1] ); return 2; }
-    keyboard = with && !strcmp( with, ",keyboard" ); wrap = with && !strcmp( with, ",wrap" );
-    fail_props = with && !strcmp( with, ",props" ) ? 4 : 0; fail_send = with && !strcmp( with, ",send" ) ? 4 : 0;
+    keyboard = with && strstr( with, ",keyboard" ); wrap = with && strstr( with, ",wrap" );
+    fail_props = with && strstr( with, ",props" ) ? 4 : 0; fail_send = with && strstr( with, ",send" ) ? 4 : 0;
+    stall = with && strstr( with, ",stall" ); between = stall || (with && strstr( with, ",between" ));
     failing = fail_props || fail_send;
-    if (with && !keyboard && !wrap && !failing) { printf( "INVALID %s isn't one\n", with ); return 2; }
+    if (with && !keyboard && !wrap && !failing && !between) { printf( "INVALID %s isn't one\n", with ); return 2; }
     verbose = argc > 4;
     wayland_pointer_init( NULL );
     if (!listener) { printf( "INVALID the driver doesn't listen\n" ); return 2; }
     for (i = first; i < first + count; i++) { srand( i ); if (run( wrap )) { bad++; if (!example) example = i; } }
-    printf( "%s %-18s %d orders, %d wrong", bad ? "FAIL" : "PASS", argv[1], count, bad );
+    printf( "%s %-24s %d orders, %d wrong", bad ? "FAIL" : "PASS", argv[1], count, bad );
     if (bad) printf( ", the first is %d:", example );
     for (i = 0; i < FAULTS; i++) if (counts[i]) printf( " %s %d;", faults[i], counts[i] );
     printf( "\n" );

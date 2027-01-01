@@ -99,3 +99,14 @@ A thread changes the owner of a dialog without a pause, stops, and [owner-last.p
 | with it, Weston, 5 ms | 60 | 0 | 0 | 3 ms |
 
 The last column is of the last two rounds of each run.
+
+## owner-refused.exe FILE [ROUNDS]
+
+R157 of the review of step26. A thread changes the owner, and its message is refused by the server. Before that another thread has changed the owner again, and relied on the message of the first. Nothing is changed afterwards. Needs a build with [win32u-post-test](../../../patches/debug/win32u-post-test/README.md), since a real server can't be made to refuse one message.
+
+    WINUM_POST_TEST=/tmp/refuse WAYLAND_DEBUG=1 wine owner-refused.exe Z:/tmp/refuse 2> LOG; ./owner-last.py LOG
+
+| 2027-01-01, 6 rounds each, refused in all | Wrong owner at the end |
+| --- | --- |
+| [win32u-one-state-update](../../../patches/candidates/win32u-one-state-update/README.md), the code of step26, KWin x86_64 and Weston i686 | **6 of 6** |
+| [version 2](../../../patches/candidates/win32u-one-state-update-v2/README.md), KWin x86_64 and i686, Weston i686 | 0 of 6 |

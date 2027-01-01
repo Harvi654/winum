@@ -1,0 +1,48 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] TEST ONLY: win32u: Refuse a WM_WINE_UPDATEWINDOWSTATE message when a file says so.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted upstream. Never part of a normal build, see README.md.
+
+For a tree with the first win32u-one-state-update, step26.
+
+--- a/dlls/win32u/message.c
++++ b/dlls/win32u/message.c
+@@ -25,6 +25,7 @@
+ #endif
+ 
+ #include <assert.h>
++#include <unistd.h>
+ #include "ntstatus.h"
+ #include "winternl.h"
+ #include "ddk/wdm.h"
+@@ -4732,6 +4733,21 @@
+     return process_message( &info, NULL, ansi );
+ }
+ 
++/* TEST ONLY: WINUM_POST_TEST names a file. If it is there, the next WM_WINE_UPDATEWINDOWSTATE message waits for the number of ms in it, and is refused. */
++static BOOL post_test(void)
++{
++    const char *name = getenv( "WINUM_POST_TEST" );
++    FILE *file = name ? fopen( name, "r" ) : NULL;
++    int ms = 0;
++
++    if (!file) return FALSE;
++    fscanf( file, "%d", &ms );
++    fclose( file );
++    if (unlink( name )) return FALSE;
++    usleep( ms * 1000 );
++    return TRUE;
++}
++
+ /***********************************************************************
+  *           NtUserPostMessage  (win32u.@)
+  */
+@@ -4768,7 +4784,7 @@
+     {
+         /* PeekMessage() handles these itself, and wouldn't return as long as other threads post them */
+         if (set_window_state_update_posted( hwnd, TRUE )) return TRUE;
+-        if (put_message_in_queue( &info, NULL )) return TRUE;
++        if (!post_test() && put_message_in_queue( &info, NULL )) return TRUE;
+         set_window_state_update_posted( hwnd, FALSE );
+         return FALSE;
+     }

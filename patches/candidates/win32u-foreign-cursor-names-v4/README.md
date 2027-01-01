@@ -14,7 +14,7 @@ Status: **replaced by [version 5](../win32u-foreign-cursor-names-v5/README.md), 
 
 | Level | |
 | --- | --- |
-| L0 | the consolidated series applies with --fuzz=0. win32u, ntdll and the server build here without a warning, x86_64. The full build waits for step25 |
+| L0 | the consolidated series applies with --fuzz=0. win32u, ntdll and the server build here without a warning, x86_64. The full build is step25, run 53054784266, both architectures |
 | L1 | [run on Windows 10 and 11](../../../docs/wine-repro/windows-l1-cursor-names3-2026-12-31/README.md), 2027-01-01: 118 of 119 passed. The expected length of a long name was wrong |
 | L2 | user32 cursoricon, Weston, x86_64: 5359 tests, 0 failures. The new test as a program of its own, x86_64 and i686: 119 tests, 0 failures. With version 3 it has 3 |
 | L3 | a server with room for 16 KiB of names: 243 of 243 images, 0 failures |

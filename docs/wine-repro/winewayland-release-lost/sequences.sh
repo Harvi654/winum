@@ -11,8 +11,12 @@ flags="-g -O1 -I$3 -I$2/dlls/winewayland.drv -I$1/dlls/winewayland.drv -I$2/incl
 cc -c $flags -o "$4/pointer.o" "$3/wayland_pointer.c"
 cc -c $flags -Wall -o "$4/sequences.o" "$here/sequences.c"
 cc -no-pie -o "$4/sequences" "$4/sequences.o" "$4/pointer.o" -lm -lpthread -Wl,--unresolved-symbols=ignore-all
-bad=0
-for kind in kwin weston sway labwc labwc-told; do
-    for with in "" ,keyboard ,wrap ,props ,send; do "$4/sequences" "$kind$with" "$count" || bad=1; done
-done
+list() {
+    for kind in kwin weston sway labwc labwc-told; do for with in "$@"; do echo "$kind$with"; done; done
+}
+jobs=${JOBS:-2}; bad=0
+list "" ,keyboard ,wrap ,props ,send ,between ,between,keyboard ,stall ,stall,keyboard ,stall,send ,stall,wrap |
+    xargs -P "$jobs" -I{} "$4/sequences" {} "$count" || bad=1
+echo "known to fail, see README.md:"
+list ,stall,props | xargs -P "$jobs" -I{} "$4/sequences" {} "$count" || true
 exit $bad

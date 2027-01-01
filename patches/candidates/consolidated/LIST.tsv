@@ -1,0 +1,164 @@
+nr	patch	origin	author line	area	after	files	sha256
+1	combase-stub-activation-context.patch	released	Harvi654	combase	-	3	cc5dbed3e0b6d6c260f22cedd7ae682c9287c86c822325885863e59f736c2003
+2	comctl32-statusbar-erase-background.patch	released	Harvi654	comctl32	-	2	b36b8a81c5d6f077d975ef342a4fffce7cb53026c3a616bb45cdfcb0e1f8457b
+3	comctl32-toolbar-padding-height.patch	released	Harvi654	comctl32	-	2	12fb03e0e1c9415ccf847e3177eba62b29dd7efc09cb7ef91f4ac83cac6c5ad8
+4	comctl32-toolbar-setrows-wrapable.patch	released	Harvi654	comctl32	3	2	7b85b740ee9719e5813ced087e17df74b273ba4b14735c91802de41081310b8e
+5	kernelbase-account-domain-sid.patch	released	Harvi654	kernelbase	-	2	4bb287424eff72fab03b4d189b11dd4c963799c90c3e70554bd99a4097c39740
+6	msi-transform-null-stream.patch	released	Harvi654	msi	-	2	194588e3f268bcdc4cdc881f751d99105bd2b081a5fe814d12514c288c578360
+7	mspatcha-pa19-32bit-and-large-files.patch	released	Harvi654	mspatcha	-	10	fb97905d7e57d3156c62556d73c00b0ce24a62d073130f83d6835c16a332f9ca
+8	msxml3-domdoc-importnode.patch	released	Harvi654	msxml3	-	4	1297c241636bf9356bcb4e305299322871ce9d8af446a8502df4db7d8ef90f8e
+9	ntdll-actctx-threadingmodel-case.patch	released	Harvi654	ntdll	-	2	9bb6d56a897e8fb89c7561d3e891094cf70dfeefafd4179c9af67cbec3cef429
+10	ntdll-locate-xstate-feature-enabled.patch	released	Harvi654	ntdll	-	2	a5d5ebd3a64525ff63914c15af5cec62e3e007d5dd2f89e6aac4cb2941a60ca0
+11	ole32-storage-thread-lock.patch	released	Harvi654	ole32	-	4	408f1db8057b94c9f66015e8ac767b444feb3f6b9c180f15944a280aea32ce3e
+12	ole32-transacted-truncate-dirty.patch	released	Harvi654	ole32	-	2	a9a752dc1ff505f89db656b2fcaea572fcf37e28774acabb05aecbaffa7ee155
+13	oleaut32-typedesc-pointee.patch	released	Harvi654	oleaut32	-	2	334c4ab09341d5351200dba8374a6f0e690d5c40669c56c1699624bc12208913
+14	oleaut32-typedesc-z-offsets.patch	released	Harvi654	oleaut32	13	2	ea0f1ec5d4d0422f6eb92cced039ad0fcbb81c56b04798517d451914303ec770
+15	riched20-caret-rewrap.patch	released	Harvi654	riched20	-	2	0da83736b02d40a7c1d06fe2b698369b94a3082e11b5dd6f73eccd486f8ce2b1
+16	riched20-scf-word-insertion-point.patch	released	Harvi654	riched20	-	6	4e774d4a01ceb555664f1fc0395e2f2fede02e43bddd22dec5377a7b81a13e49
+17	riched20-textfont-applytmp.patch	released	Harvi654	riched20	-	3	db33a666d24c067262cb053cbc0671ba58bb651f12f05b37ed4aa7b22e334e62
+18	riched20-default-tab-stop.patch	released	Harvi654	riched20	-	5	99e0c8f9ffa3f43b8df705a65123fd474f4708878f73eed057c16ab4abcf3e13
+19	riched20-textrange-expand-paragraph.patch	released	Harvi654	riched20	17 18	2	c6faf4e47d100835d08191bd45f4ab9ad6edb93ce47a1b4a2523d93849ec11da
+20	riched20-target-device-scroll.patch	released	Harvi654	riched20	16	7	72f6b7f1dc776fd2328fb75992ccedb7a1f7b307764965528bee8c029d0212e3
+21	ole32-revokedragdrop-cross-process.patch	released	Harvi654	ole32	-	2	eda15f44a9b12c5437f2c6fbba6347c7477d581899b1ebbaee58ab0f22be6cb6
+22	rpcrt4-ndrstubcall3.patch	released	Harvi654	rpcrt4	-	2	e2879e268b97a6a23280dbab1ab540cc0e341012634209f1b8c2f60ddbead5f8
+23	server-mousemove-on-show-hide.patch	released	Harvi654	server	-	5	0cbc32dfae820e164c4f2a5c4c92cc36cbbc02503cf5bf24d1587e4f3e58027a
+24	shell32-folderview-selection.patch	released	Harvi654	shell32	-	3	c62886a7d8186b17adb55cfe65369a4dd015177da63a470c4bdbb5947bcd3a09
+25	shell32-getimage.patch	released	Harvi654	shell32	-	2	c5c8c55f5315b37b4b98c386a595cf22406efa16a9cffab403e70fff01efe360
+26	urlmon-maptozone-null-terminate.patch	released	Harvi654	urlmon	-	1	1c77e451152a873a833a538093f283df3b9836e1a8c7a058d584c13b3df02d59
+27	urlmon-res-zone-local-machine.patch	released	Harvi654	urlmon	-	2	cb4916c6bdf63513cbfc96030630a3543f854734b962fcceddb9a34c9824428e
+28	wbemprox-timezone.patch	released	Harvi654	wbemprox	-	3	09b1603907daa9f81d11feb972de64aafff904eca1f577ba9f9e49ca791cf3c3
+29	winex11-flush-putimage.patch	released	Harvi654	winex11	-	2	7f04a9f148a3d288d1e2053565e6592698913d42346f77b0a3ef1ac6bbdc74da
+30	winex11-shape-alpha-xwayland.patch	released	Harvi654	winex11	-	3	6b190f116d4637890feb270ec730de3f4d8447fb2b335347e618482e0339ad47
+31	winex11-xinput-bad-device.patch	released	Harvi654	winex11	-	1	2de66e33267b137d4f45cdd0a80cf1642692a4f196327ccfee0ecabe29ea3093
+32	server-input-attachment-components.patch	released	Harvi654	server	-	4	7dde969e9c7865c845edde8958f0916161c8654e1d8f3a0a8cef0c6e711c1922
+33	msxml3-parseerror-filepos.patch	released	Harvi654	msxml3	-	3	01528d0586ef7f4f322d02751594741181ffb1a074f1b2b17ad6786378bc287d
+34	wininet-http-same-position-seek.patch	released	Harvi654	wininet	-	2	c84b89bcf9c7f21c8e25718bfa0c7793dd826539a229bbfb6cddfafcf0990e13
+35	shell32-automation-zip-copy.patch	released	Harvi654	shell32	-	5	618502ae84e932158fb9f5a585a4ae2527daed91ad6f899e515bacb9bc7b8fe7
+36	msi-selection-tree-directory-property.patch	released	Harvi654	msi	-	1	0b12f7e60f37e7915854a55d13b6a5859316f5f44d92c87cb2d1adae098fa9a3
+37	comctl32-header-null-layout.patch	released	Harvi654	comctl32	-	2	f1ffb81a9423594079bdbe907aae509ac0c1fe966eb5fef9b98de693438c57cb
+38	msxml3-schema-cache-namespace.patch	released	Harvi654	msxml3	-	2	d66a41c6395f771998e9009f5c6d185b08d5e32f474985aea80a9f7573ee4a77
+39	explorer-tasklist-parenting-hosts.patch	released	Harvi654	programs	-	1	3793df738e6fa32149de52dc4f81a38e6cf171a70fe01b5d4713d22ef2ac8500
+40	comctl32-ownerdraw-existing-capture.patch	released	Harvi654	comctl32_v6	-	2	4796013530e03333c34a35d28d5d13023195d9aa289d7183c97b05398c02acb2
+41	mshtml-document-open-optional-result.patch	released	Harvi654	mshtml	-	2	eda606266cb902d056122a82a7d2040741576b6c95675a3eb18c4b17212b7d15
+42	winex11-owner-managed-async.patch	released	Harvi654	winex11	-	1	f462b1935f1000381ed471a743a24370d41ec6539ace160a573ecdf89d5d9c31
+43	glu32-nurbs-curves.patch	released	Harvi654	glu32	-	2	d53e2a3cde45c25468600d8540ee5cd5da8a17799d7bd6b5f98bf40aec2b8e94
+44	win32u-fixed-negative-mat2.patch	released	Harvi654	win32u	-	2	bff9b6b45e1c32601f4a2097cae16040fcc9a145af8f22f114d0e569453e3f87
+45	win32u-child-topmost-ignore.patch	released	Harvi654	win32u	-	2	12a2e213e075463e589ad009c8c8e65a1af7da29f108bd40e75a60257e0ea6e5
+46	comctl32-themed-checkbox-buffered-paint.patch	released	Harvi654	comctl32_v6	40	2	b4c06d87248a7b234a628da8c0976dd730101fa5852809f4b249b959eff44c6a
+47	winex11-stale-map-activation.patch	released	Harvi654	winex11	-	4	45ca6450c16513cd163ea1422f6b20aeafb5b9370822d5f540d97c5491d275cb
+48	msi-addlocal-feature-ancestors.patch	released	Harvi654	msi	-	5	74912454c85036a6fdb7a97064c2397873a64c2e735bb401ffe67b06cc33ed54
+49	msi-follow-parent-install-level.patch	released	Harvi654	msi	48	2	0bdcd35a521bc34e90e2674b829a8158d05c86a909582512bc912ce29950d297
+50	msi-setfeaturestate-post-cost-action.patch	released	Harvi654	msi	48 49	6	988935b0fccc4f50243e51402766f242973c1db3b02ba11ec966b3129262770a
+51	msi-setfeaturestate-post-cost-ancestors.patch	released	Harvi654	msi	48 50	6	bc54c38d7f83cd2fe0f04c6b948b798ee7786bffd88988b4ed6789f1e97a8231
+52	msi-setfeaturestate-required-descendants.patch	released	Harvi654	msi	48 50 51	7	1f613879281479c1b8b644e800b65d880ee27a38e6f838aaf76565d303ceef7f
+53	msi-selection-override-ancestors.patch	released	Harvi654	msi	48 49	1	79c2677e7a3a81131f68b6078448398ccb006a1d9552a931a588455703e57f67
+54	msi-required-feature-source-state.patch	released	Harvi654	msi	52	2	d8b22eb7ebb24975d7c32debbdf35ff716e882389a85d28975619adda6ff5ffc
+55	msi-required-feature-advertise-state.patch	released	Harvi654	msi	52 54	1	091f97711fbab3242559f973505e7b2df55ad6bf795746c976e8b35728a49cd8
+56	msi-required-feature-absent-state.patch	released	Harvi654	msi	54 55	1	431c594a7c685d0a159ecad43c144bff64c78ac3225c19aa227eb762f58a9162
+57	msi-costfinalize-reset-feature-requests.patch	released	Harvi654	msi	-	1	10ffc10ecff820c61e5644a9531e539d0458a1472d88ac4c700b6de814cccbe3
+58	msi-post-cost-local-idempotence.patch	released	Harvi654	msi	52	1	b121b2074399da269c13214fec267f15f4143c745ee3fbacdd0c9a5c2c96da23
+59	msi-disabled-feature-selection.patch	released	Harvi654	msi	49 53	1	94da7eb11b644808fe8adeaafb447c33d44b909daeaec5a534f680f13fb8fdf3
+60	msi-reject-cyclic-feature-parents.patch	released	Harvi654	msi	-	1	ca73b44bc7b0bc2c8a75cea67d2d7a00aaedc442cbcdc460e564754051ed090d
+61	msi-costfinalize-feature-depth.patch	released	Harvi654	msi	60	1	ee060d2e3a1ae155fe0b9bb89918944af9bacc8eb61fc9649bd5a480615718cb
+62	msi-ui-localonly-source-state.patch	released	Harvi654	msi	52 54 55	1	3563d1e513dbcd1337744c53f409212ef2720ae8fc21ebdb3635b0acbb803899
+63	msi-executeaction-ui-selection-transfer.patch	released	Harvi654	msi	52	2	1a15a4791657503d6b932ac78d17fc5397c01054acdf377b99b153fc4b559fbf
+64	msi-source-directory-component-state.patch	released	Harvi654	msi	-	1	1095c8af1c770000deb1f197ac8d8b7f3774d8a058e3faa3726bce9042302e8d
+65	oleaut32-typelib-keep-released.patch	released	Harvi654	oleaut32	14	2	4c4116d17f854a26c43b65a1ed34efb8d89b54cea2f317c3a72ce9839786ef73
+66	opengl32-window-format-color-bits.patch	released	Harvi654	opengl	-	2	a01c9c7829389bac7793e891762c35f83c5d97463b00b36c96523553c6b8a8ca
+67	ole32-createfromfile-package.patch	released	Harvi654 (names krokosik)	ole32	-	2	76fcfc22fa5cf12c3f9cae830e5f07abc94bb6137fd4fb935977bdbfabc167d5
+68	ole32-storage-localdocs.patch	released	Harvi654 (names krokosik)	ole32	12	2	2a609e3654df715e32f0a3a911e981ffed36a95c5fae4222f1518937d69fe6cf
+69	ole32-propset-null-strings.patch	released	Harvi654 (names krokosik)	ole32	-	2	010e974b884c5fc7c49273ccfd6ab8a9bba0c266d6c8ff1a5989186e64210b61
+70	packager-save-view-advise.patch	released	Harvi654 (names krokosik)	packager	-	3	726b94a5e8afe0c2f4843123c60e01c9ec5592dbc0fed0941cf024799f6218a3
+71	shell32-parentrelativeforui.patch	released	Harvi654	shell32	-	2	e6e47ebf5ad402b4fb3a64cd9d2aff7bf2961a8f9f1ac14732f7f3201658260a
+72	shell32-label-edit-enter.patch	released	Harvi654	shell32	-	2	cdd052a29b80d9e6731caa737aa51c9643d32aedd02829fc1b2f90eed5bd5ec1
+73	shell32-background-menu.patch	released	Harvi654	shell32	25	4	188bc0d75ca9530d596c2802849e709a002121a70d562512e0b310caba30b91d
+74	shell32-autocomplete-responsive.patch	released	Harvi654	shell32	-	3	ef9a1081940bf3f7e6ae00fa3ca1889895e5d6efc50fd124f694dd68f876021a
+75	msxml3-replacechild-same-node.patch	released	Harvi654 (names lukas10999)	msxml3	-	2	33166e6f517a03f85382a49250b1512b871d8c38ab0a449719debc693aed6522
+76	ucrtbase-cxx-exception-size.patch	released	Harvi654	msvcrt	-	2	44401fa772257f2d4d75cf827f6fc48a85ee04d0ca4e04396b5243c4dfd91159
+77	server-cross-thread-killtimer.patch	released	Harvi654	server	32	4	0adf787fcac6e55be622c8e0bca9d095974ab9c94c8f56ef4e0d74f7457a6c8b
+78	server-token-integrity-level.patch	released	Harvi654	server	-	5	cb25e9b82f60227bf6c1bd62501fe0e501a676fdb4395b64b9c8d339abd2b70d
+79	ntdll-token-integrity-level.patch	released	Harvi654	ntdll	-	2	727f2229580ede5af955e0441023dc618b54486cfcc43a2f4a04fdfb10b77688
+80	combase-per-user-classes.patch	released	Harvi654	combase	-	5	de85166a9a6236ace5e108ee8347306324fa032b8e260462ea1edeb7e0d23cd0
+81	kernelbase-hkcr-class-reads.patch	released	Harvi654	kernelbase	-	2	5bd8508dc95caefce69febf8c59221e2a0be84b946b7e86634128b2f272423c1
+82	wbemdisp-method-invoke.patch	released	Harvi654	wbemdisp	-	3	63e266e97f54722ad68ad1c3dba42114f8897786de086e0fe87e17710f651265
+83	msado15-stream-charset.patch	released	Harvi654	msado15	-	3	8c57075ef12942080f78940bf3d4f6d408a5f3cf70d2ccf6e38f57be8b333b95
+84	win32u-font-smoothing.patch	released	Harvi654 (names krokosik)	win32u	-	2	56e3c3d3b03930ec6429a0077eb9283e1d8b918d30e82ce7d1c1f332b3781a6c
+85	msxml3-selection-removeall.patch	released	Harvi654	msxml3	-	4	f20687baaf3ee41b82c9a5cfdbaccd418afce59ede2bf892a6907ae5858241ce
+86	server-restore-ancestor-visibility.patch	released	Harvi654	server	23	1	f7dd4e841b3d6a7d28bebf98d5e01131eb2b8cef0ccda16906dba810392bba56
+87	d3dcompiler-blob-part-root-signature.patch	released	Harvi654	d3dcompiler_43	-	3	eb38f115e56aa4e9bb0182e91257215291a9a6d4bbb1c76c58b2598f55218fff
+88	win32u-blank-separator-chars.patch	released	Harvi654	win32u	44 84	4	279e55f78dc187af72af84d18f48fa693b3eafd079066a811fec4cddfa09985e
+89	win32u-cursor-foreign-process.patch	released	Harvi654	server	78	9	6f6d0e4bb2d038ff5d452656562f1b49d00946bada492b316ca48d62bdee8e2a
+90	winewayland-gl-other-process.patch	pull request 14	Harvi654 (names krokosik)	win32u	-	1	0b699fc19e911cafdd4539258acb6d686fbc9f7fa739fcce56aa7e860b3c25de
+91	winewayland-hide-obscured-client.patch	pull request 14	Harvi654 (names krokosik)	winewayland	-	3	278772c81735515b93085a2be2c17957a40fc593ba573d93c5c0b9ae8dc2ba5c
+92	winewayland-current-client-surface.patch	pull request 14	Harvi654 (names krokosik)	winewayland	91	2	9c9813642ebc681ef3be0cfb6014808b28309b74c60fbc7861e935def63df137
+93	winewayland-unmanaged-owned-popup-v2.patch	pull request 14	Harvi654 (names krokosik)	winewayland	-	2	259ee69db45399cc9ad1fee54384e2adb44dd13b1d22337d043d7003702eee23
+94	winewayland-scale-event-deadlock.patch	pull request 14	Harvi654 (names krokosik)	winewayland	-	1	e1685123c23c47c9926f6b8aff77b5241dc8c06533decc4882716a82b2ff909a
+95	winewayland-keep-compositor-fullscreen.patch	pull request 14	Harvi654 (names krokosik)	winewayland	-	2	1ec3e935181204a7b80fd07496f639a3de9f57513563fa3f8d89309ab61888a6
+96	winewayland-captioned-not-fullscreen.patch	pull request 14	Harvi654 (names krokosik)	winewayland	-	1	d889eb3a9c71a30d76ff1c7aea25f88267ac58628ffbfa68e73fa1d326f37c7c
+97	win32u-ulw-keep-layered-surface.patch	pull request 14	Harvi654 (names krokosik)	win32u	-	1	acc25dc858848611a787a3af8d8ad35a7572440c3281b75a747fd7f9776a50f0
+98	winewayland-maximized-work-area.patch	pull request 14	Harvi654 (names krokosik)	winewayland	95	6	5e7cd16be0bd3bbac239fdb02ff39a91bf418a46ab4c06ce4517b61e815599d0
+99	win32u-remote-swapchain-finish.patch	pull request 14	Harvi654 (names krokosik)	win32u	-	1	f8f74f8b73078afbc84b5a5aabb9232e739fbfb96298b02992d333476dd1754b
+100	winewayland-initial-toplevel-scale.patch	pull request 14	Harvi654 (names krokosik)	winewayland	-	1	0168c60b5251149a6cdcb099953f4db21a1d98a4650472b817de0d93a73cbe98
+101	win32u-rgb10-framebuffer.patch	candidates/win32u-rgb10-framebuffer	Harvi654	win32u	-	1	bce5c1d726400bd0772b686a99d316a5ffebd79ba3f2340674e8cb41febc5405
+102	win32u-swapchain-presenter-v2.patch	candidates/win32u-swapchain-presenter-v2	Harvi654 (names krokosik)	win32u	-	8	abc0cf48a1d12416b174ae2f3502125b329da8bf95f7660dd9db12e1fbd1e4e9
+103	server-keyed-mutex-handle-owner.patch	candidates/server-keyed-mutex-handle-owner-v4	Harvi654	server	78 89	10	c453de070d9b5b0415245dd63185e0bf5e9b787101dc5e8943d66de4105b3c4a
+104	server-keyed-mutex-64bit-key.patch	candidates/server-keyed-mutex-64bit-key	Harvi654	server	78 89 103	6	208ef9b7688b3b37dd7366dea42a58bf374aa76baa323223d070206b81f525ae
+105	server-d3dkmt-fence-waiters.patch	candidates/server-d3dkmt-fence-waiters	Harvi654	server	103	2	8bbe00e55d5fa0cb9e8e27c343879490943041e7d7bec22780939646ec42d801
+106	win32u-swapchain-host-exit.patch	candidates/win32u-swapchain-host-exit-v5	Harvi654	win32u	102	3	d103369f4778374aa673ab209efc2bdb766aa16a127772055b8963ab633fb977
+107	win32u-swapchain-orphans-v6-on-pr14.patch	candidates/pr14-with-core	Harvi654	win32u	102 106	6	5732c53e8f8df59a041159ae3ac6c9a69643332e240e6befdd16edff42dbb560
+108	win32u-remote-gl-hidden-swap.patch	candidates/win32u-remote-gl-hidden-swap	Harvi654	win32u	99	1	2e4bb7ac84fa64fbecb367c6fe24707d3c69c7aec2d07b42e0138cf1b416af9b
+109	win32u-swapchain-post-failure.patch	candidates/win32u-swapchain-post-failure-v2	Harvi654	win32u	102 106 107	2	2fe29dfb35311105e76231162faf69cd5216be1744e0325ddc9e358788a5985a
+110	win32u-egl-required-driver.patch	candidates/win32u-egl-required-driver	Harvi654	win32u	-	1	d822c06571054ed2f5705751890af43e1a44e218d10921ed023a070bac9fad52
+111	win32u-swapchain-acquire-context.patch	candidates/win32u-swapchain-acquire-context	Harvi654	win32u	-	1	41ce1c6931788278a31ad2126238bd7a7f23696e3ebfdd7dd243f0f50b758ee3
+112	win32u-gl-resize-keeps-frame.patch	candidates/win32u-gl-resize-keeps-frame-v2	Harvi654	win32u	109	1	5a7c9fd73f9367fe8a46e71175e7f012276b8e2799adbe49365c49e44e39cdd8
+113	winewayland-nearest-visible-owner.patch	candidates/winewayland-nearest-visible-owner-v3	Harvi654 (names krokosik)	winewayland	93 98	3	fdced1af006d2cdb1f5df413d916a6cbeb87ae8a163e35bf2590a51a3cd98153
+114	win32u-gl-foreign-window.patch	candidates/win32u-gl-foreign-window-v3	Harvi654	win32u	-	3	bf8807a22fac0c176648d7da0fa46c4c513ee8eaeb604a0ee7225fb7b6b75902
+115	win32u-swapchain-own-images.patch	candidates/win32u-swapchain-own-images-v2	Harvi654	win32u	107	1	a47421a44da95a806499ea1f983aec3cc496c4dffe673ce8a6c5c09ab53c310b
+116	win32u-d3dkmt-failed-create.patch	candidates/win32u-d3dkmt-failed-create	Harvi654	win32u	106	1	aa8492cbecfae4e96458bd0008808318210d6d862c5c3f18809ad16e84cdaa58
+117	winewayland-window-shape-input.patch	candidates/winewayland-window-shape-input-v2	Harvi654	winewayland	91 93 98	4	95d0c9b5b5d6971d5c639ebc9719ce95737f45cbbacf1ff7a92f93c8978c46ec
+118	winewayland-client-surface-order.patch	candidates/winewayland-client-surface-order	Harvi654 (names krokosik)	win32u	91 92 93 95 102 107 113 117	7	385e16fb13d13b921b59e92c5b3fef147c678a6e4204f61ad48c6658d4ca3711
+119	winewayland-gl-hidden-swap.patch	candidates/winewayland-gl-hidden-swap	Harvi654	winewayland	-	1	0b2b85e98ac97e2beffce5c8606163b291c5cfb640f9574af74ab02f464165bc
+120	win32u-palette-broadcast.patch	candidates/win32u-palette-broadcast	Harvi654	win32u	23	3	0c93a76f7fef85e86d14e414a51b72e341ca0e3cc2f2343fd8b3ae1eeb300989
+121	winewayland-delete-translation.patch	candidates/winewayland-delete-translation	Harvi654	winewayland	-	1	7e85225b66e1273d9f87f5a743aaa66eb5a2626ded40291e01264784d348f335
+122	imm32-direct-delete.patch	candidates/imm32-direct-delete	Harvi654	imm32	-	1	fbf729fcecb5589db77541675019c444b2fa755257de9dd447103e482810a6a7
+123	gdi32-empty-fallback.patch	candidates/gdi32-empty-fallback	Harvi654	gdi32	-	1	bd985c6a6e10022845976903bc22ca028e784d257316a55d8ae12614d330cc16
+124	comctl32-edit-forced-wrap.patch	candidates/comctl32-edit-forced-wrap	Harvi654	comctl32_v6	-	2	3f814688f163326b56dedb7c250fc2ca337aa62270ade5100e88322ebe687717
+125	comctl32-edit-rect.patch	candidates/comctl32-edit-rect	Harvi654	comctl32_v6	124	2	e59c3ff8ebda1961c00e2ebd0fcb543ee42d2671f767a49823f0993b67bfaf7d
+126	explorer-taskbar-not-hidden.patch	candidates/explorer-taskbar-not-hidden	Harvi654	programs	-	1	b95460e4e6800ebe3e4649217eba1d2a6210985d6b63022744fd3e36e6715a44
+127	uxtheme-composition-active.patch	candidates/uxtheme-composition-active	Harvi654	uxtheme	-	2	f5daf28388b591dccbd084a0bd988eba303254e541a06d406f9a8ad2e6cbcd86
+128	winewayland-crop-moves-clients.patch	candidates/winewayland-crop-moves-clients	Harvi654 (names krokosik)	winewayland	92 98 118	1	5c131b591baf991241b5fa542d78655bfb7f4f4d5a4dfe4cbd96f786fb42be2c
+129	win32u-padded-border-v2.patch	candidates/win32u-padded-border-v2	Harvi654	win32u	-	5	08ea7ef97586f797e99c52de77125f6482cecbac5c84008e0c55e5ff60606a2a
+130	winewayland-window-on-screen.patch	candidates/winewayland-window-on-screen-v2	Harvi654 (names krokosik)	winewayland	98	3	166a10c80dba84cbed5d906ad6adce7f106424b464d10edcb4788a397396b71a
+131	winewayland-client-clip.patch	candidates/winewayland-client-clip-v2	Harvi654 (names krokosik)	winewayland	91 92 98 114 117 118 119 128	8	b55651ddcd28175b800841d7874ea278dffc327594b2ff90b5ba8bca325878ac
+132	winewayland-release-after-drag.patch	candidates/winewayland-release-after-drag-v2	Harvi654 (names krokosik)	winewayland	93 130	3	169c9e79008ee18d91384a71e57e18a8ee268e7b70fb22a1ae450039c43cd958
+133	winewayland-dialog-parent.patch	candidates/winewayland-dialog-parent-v2	Harvi654 (names krokosik)	winewayland	93 113 117 118	4	d960add216f57d7e2ebc2e24939a311ca91665f2ccb4104cbdaa9cbc47ba636b
+134	winewayland-window-info.patch	candidates/winewayland-window-info	Harvi654 (names krokosik)	winewayland	93 113 117 118 133	3	c916a9cf00914c84d5b34757310a18cb8cb829ea352e7731ab10915495cf0d06
+135	winewayland-cursor-clip.patch	candidates/winewayland-cursor-clip	Harvi654 (names krokosik)	winewayland	98 117 130 132	4	1149e743e6e0eab247c74df65fe1039b1e1e7a2e020b164b90048da943e302e2
+136	win32u-layered-first-picture.patch	candidates/win32u-layered-first-picture-v2	Harvi654 (names krokosik)	win32u	97	1	6fee346f209abe8ab44e3b14fb4d00842ff8cab09c6ce8bf10fcf22226a0837a
+137	winewayland-buffer-edge.patch	candidates/winewayland-buffer-edge	Harvi654	winewayland	98	1	c392c20f75b3dabaa43b3051bf25010a710c7c2be04558b2865fbaa7bda7c0dd
+138	winewayland-ack-order.patch	candidates/winewayland-ack-order	Harvi654	winewayland	-	1	50aea6b190fcc742a7b38fbf6dd09565eb5f2561c2e86d74085a238f82f983e6
+139	winewayland-cursor-lock.patch	candidates/winewayland-cursor-lock	Harvi654	winewayland	-	1	e7a0e62abc226347f251c1acd24bf125cace78f70e6803f36e9391a886ba2da2
+140	win32u-narrow-shape.patch	candidates/win32u-narrow-shape	Harvi654	win32u	-	1	e834ec457c33c0c6d4b4b6444bb3ada1e85d2a62bbf94dece949c82bde5202da
+141	winewayland-ime-lock-order.patch	candidates/winewayland-ime-lock-order	Harvi654	winewayland	98	1	ebf54f35ff6810bc6745f2d59454891569a0dcab06836972a6ff1e452b6f3372
+142	winewayland-relative-motion-surface.patch	candidates/winewayland-relative-motion-surface	Harvi654	winewayland	-	1	a453ca0b26542c046a43effb4195852dfbec74eaf2797f710ce8223b228589cd
+143	winewayland-cursor-request-order-v2.patch	candidates/winewayland-cursor-request-order-v2	Harvi654	winewayland	132 139	2	72f8c71f1d0d61d1420e354cc37f7547810f61fc15f8f5be53971a35ff2e3f66
+144	winewayland-held-buttons-v2.patch	candidates/winewayland-held-buttons-v2	Harvi654	winewayland	130 132 143	2	c3ad8e34fe396037ee109610fef65e8c6430b2971519647ffeb06b6f75011655
+145	winewayland-long-owner-chain.patch	candidates/winewayland-long-owner-chain	Harvi654	winewayland	133	1	f42a7c0bcc9b48ff4a7dfaf7ef99745baa06c292654f971cbc7daaab7bab0bc5
+146	win32u-layered-source-dc-v3.patch	candidates/win32u-layered-source-dc-v3	Harvi654	win32u	136	3	60db458e73a072348f95ff44e9676e1ce66c39d18cc17cbcfe6b4e41f4043bae
+147	win32u-failed-present-v2.patch	candidates/win32u-failed-present-v2	Harvi654	win32u	131	1	a249016931e8fa820370bceb9f3420f081f9efcf7374b39179712f9b1427f354
+148	winewayland-hidden-owner-v3.patch	candidates/winewayland-hidden-owner-v3	Harvi654	winewayland	93 113 118 133 134	2	ac433a1befc2ac9f608bad958c6e5af704c3441d8d67743ed0fa5af9c48cf547
+149	winewayland-drag-outside.patch	candidates/winewayland-drag-outside	Harvi654	winewayland	98 130	1	2eb84eb5a40ec70e1dc66a34b63c2329fdac602020c076ce3cb359910de693df
+150	winewayland-owner-root-circle.patch	candidates/winewayland-owner-root-circle	Harvi654	winewayland	113 118 133 148	1	0212397272fc44f3adb75c8297c0e3134800b08fca4f0d9d68d2e61306ae77cf
+151	win32u-layered-copy-dc.patch	candidates/win32u-layered-copy-dc	Harvi654	win32u	97 136	1	3997f619e3f2aa4f01a4cb5c8d2df1e1bcc316a7343d6772dd41942b43aaec86
+152	win32u-surface-list-order.patch	candidates/win32u-surface-list-order	Harvi654	win32u	-	2	537efab552bd56cf3404b6acabfb016436b2b3f905b3fc211d699211b1121bab
+153	win32u-swapchain-no-format.patch	candidates/win32u-swapchain-no-format	Harvi654	win32u	107	1	23e8a7864505cca842b455f894d3933261a95c45b723df04f3acfc582760616a
+154	opengl32-window-format-10-bit.patch	candidates/opengl32-window-format-10-bit	Harvi654	opengl	66	1	0d56f36bc15be7023cc5d62bbbcce478fa58767df3bca9ebefe0a2b1b773f8c6
+155	win32u-deep-formats-last-v2.patch	candidates/win32u-deep-formats-last-v2	Harvi654	win32u	-	1	35815d486565ba93adbb7d615410ac00efb301a710a7f1a7d10526d02f104ec7
+156	winewayland-destroyed-cursor.patch	candidates/winewayland-destroyed-cursor	Harvi654	winewayland	139 143	2	c11ca1fbdca4c77568c4c041ce0ab100ea5a43d580b31430524a7955d0a48f96
+157	win32u-foreign-cursor-names-v5.patch	candidates/win32u-foreign-cursor-names-v5	Harvi654	server	78 89 103 104	9	d6a9b2be04907397bdf75aa815d0b6eb62bfb41291035c6370d59db85e293fc7
+158	winewayland-lost-release-v6.patch	candidates/winewayland-lost-release-v6	Harvi654	winewayland	130 132 143 144 149 156	3	f758b8fe1ca34ae8e94b5be239a982223843351d3ddc1bfd2d1f7d8366debffc
+159	winewayland-initial-state-v2.patch	candidates/winewayland-initial-state-v2	Harvi654	winewayland	100 117 134	2	0effdd2cd63f4bd7edb4925830bdac1f26a21bb4298fe5e8850ef8506708bc47
+160	winewayland-maximized-size-limits.patch	candidates/winewayland-maximized-size-limits	Harvi654	winewayland	-	1	53f1035e2a20d071c1fd245203471f646fdeca15dcafd01f8165dea3649421ec
+161	winewayland-no-walk-limits.patch	candidates/winewayland-no-walk-limits	Harvi654	winewayland	133 148	1	307d1fa55c7e6f72f742386c197baaca31aef919d47c41eb593090513e62bad9
+162	win32u-layered-copy-memory-v2.patch	candidates/win32u-layered-copy-memory-v2	Harvi654 (names krokosik)	win32u	97 136 146 151	3	e80655a55a462f37fa1bcc9acb9493a5ad4dcf4a44f9d6cd58f8cccecf6c8cc4
+163	win32u-one-state-update-v2.patch	candidates/win32u-one-state-update-v2	Harvi654	win32u	-	4	2bf37b4ea4d1a7ebd076a3b8fa536c113105f7b28be9118aa707f6dc0df62fe9
