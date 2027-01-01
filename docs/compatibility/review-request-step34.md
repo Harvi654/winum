@@ -29,7 +29,7 @@ Faults a, b and c are in Wine 11.23 too. They were corrected, and not only recor
 
 | | |
 | --- | --- |
-| [Windows](../wine-repro/windows-measure-windows-2027-01-02/README.md#results) | the states of a window: 31 of 31 as the program wanted, Windows 10 and 11, both architectures. Small windows: 17 of 18, the 18th was a fault of the test. **It is corrected and wasn't run again yet** |
+| [Windows](../wine-repro/windows-measure-windows-2027-01-02/README.md#results-of-the-second-version) | the states of a window: 31 of 31 as the program wanted, Windows 10 and 11, both architectures. 60 rounds of quick changes: 0 wrong. Small windows: 18 of 18, after a fault of the test was corrected |
 | [The states, Linux](../wine-repro/winewayland-window-states/README.md) | 0 wrong in KWin 5.27, labwc, Weston, KWin with two monitors, **and in the maintainer's Plasma with KWin 6.8.4,** where step31 had 5. sway 11 as before |
 | [L2, X11](review-step31.md#step32-to-step34) | step32 and step33: nothing new but the two that are known. step34 changes only winewayland |
 | L2, Wayland | only user32 win and msg for the three patches, no new failure. **The whole paired run waits for the final series,** as decided |
@@ -39,6 +39,7 @@ Faults a, b and c are in Wine 11.23 too. They were corrected, and not only recor
 
 ## Still wrong, and recorded
 
+- **Added after the request was sent:** SW_SHOWNORMAL of a window that was maximized and then minimized makes a maximized one of it, Windows a normal one. **Measured** on Windows 10 and 11. A fault of win32u, also in Wine 11.23 with winex11, that winewayland-minimized-stays uncovers. [What is known, and the program that measures the rest](../wine-repro/win32u-minimized-commands/README.md). Not corrected yet.
 - **d.** A compositor that refuses to maximize: the window keeps the large size. Measured in sway only. Hyprland first, then the decision between [A and B](../wine-repro/winewayland-max-place/README.md#two-ways-to-correct-it).
 - **e.** A window maximized in a small mode keeps that size when the mode goes back. Also in Wine 11.23. What Windows does isn't measured.
 - A window that the compositor shows again without making it the active one stays minimized for its program until somebody clicks on it. Made with a script in KWin, not seen in use.

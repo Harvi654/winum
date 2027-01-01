@@ -31,7 +31,7 @@ The review also asks to say about R159 and R160 that the 0.88 s are the result o
 - **[The states of a window](window-state-machine.md),** for patches 95, 96, 98, 138, 159 and 160, in KWin, Weston, labwc and two kinds of sway. Five faults, **all of them also in Wine 11.23.** Three were seen in the maintainer's Plasma too, and Windows has none. These three are corrected in step34, the other two are open.
 - **[Small windows with a hidden owner](../wine-repro/winewayland-popup-target/README.md),** T1 to T10. Right in Weston in 18 of 18, in KWin and labwc in 15 of 18, and the three are a limit of Wayland. Wine 11.23 shows such a window never.
 
-[Both were run on Windows 10 and 11](../wine-repro/windows-measure-windows-2027-01-02/README.md#results). In the first each step ends as the program wanted, in the second 17 of 18 as expected, and the 18th was a fault of the test.
+[Both were run on Windows 10 and 11](../wine-repro/windows-measure-windows-2027-01-02/README.md#results-of-the-second-version). In the first each step ends as the program wanted, in the second all 18 are as expected.
 
 ## step32 to step34
 
@@ -67,7 +67,7 @@ The maintainer, 2027-01-01, KDE, kwin 6.8.4, radv, Mesa 26.3.3: **Inventor 2027 
 
 ## What comes next
 
-1. [The review of step34](review-request-step34.md), and the second version of the Windows package.
+1. [The review of step34](review-request-step34.md), and [what each command makes of a minimized window](../wine-repro/win32u-minimized-commands/README.md), to be measured on Windows.
 2. Under Wayland the whole paired run **once, with the final series**.
 3. NVIDIA and Hyprland, 125 and 150 %, two monitors. Then the two open faults of the [table](window-state-machine.md#what-isnt-right-and-why) can be decided.
 4. The final order by topic with the same source tree, L5, the last release on 11.23, Wine 12.0, SOLIDWORKS.

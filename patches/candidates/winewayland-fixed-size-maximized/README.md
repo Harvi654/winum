@@ -19,7 +19,7 @@ One commit between the two, and only if the window has such limits. [winewayland
 | Level | |
 | --- | --- |
 | L0 | as the two patches before it |
-| L1 | [Windows 10 and 11](../../../docs/wine-repro/windows-measure-windows-2027-01-02/README.md#results): maximized, and restored to its size. -3,-3 1286 wide for a screen of 1280, as here |
+| L1 | [Windows 10 and 11](../../../docs/wine-repro/windows-measure-windows-2027-01-02/README.md#results-of-the-second-version): maximized, and restored to its size. -3,-3 1286 wide for a screen of 1280, as here |
 | L2 | [with the two patches before it](../winewayland-quick-state-changes/README.md#validation) |
 | L3 | steps 20 and 21 right in KWin, and as before in labwc and Weston. sway refuses it, as each window |
 | L4 | [2027-01-01, Inventor 2027 with DirectX 12 and 11, AutoCAD 2027](../../../docs/compatibility/review-step31.md#l4-of-step34): windows minimized and brought back with the task bar, all right. Whether one of them maximizes a window of a fixed size isn't known **[?]** |

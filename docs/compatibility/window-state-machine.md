@@ -75,6 +75,7 @@ Wine 11.23 has every fault of this table too, in the same steps, but for the siz
 | **c.** A window of a fixed size isn't maximized in KWin | the limits are taken back, but count only from the next commit | **corrected in step34,** patch 173 |
 | **d.** Refused, and the size stays | only WS_MAXIMIZE is taken away. Measured in sway | open, [A or B](../wine-repro/winewayland-max-place/README.md#two-ways-to-correct-it), after Hyprland |
 | **e.** The mode goes back, a maximized window stays small | the compositor sees no change, so it sends nothing. Measured in KWin and Weston | open. What Windows does isn't measured |
+| **f.** SW_SHOWNORMAL of a minimized window that was maximized gives a maximized one | win32u handles it like SW_RESTORE. Windows gives a normal one | open, [is being measured](../wine-repro/win32u-minimized-commands/README.md) |
 
 With step34 no step is wrong in KWin 5.27, labwc, Weston, and the maintainer's Plasma with KWin 6.8.4. sway has the same as before, and that is **d**.
 

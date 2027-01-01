@@ -7,7 +7,7 @@ WPF and other toolkits give their menus and floating bars an owner that is never
     x86_64-w64-mingw32-gcc -O2 -Wall -o popup-target.exe popup-target.c -lgdi32
     DISPLAY=:N WAYLAND_DISPLAY=... python3 popup-target.py wine popup-target.exe external     in a compositor that runs in the X server :N
 
-On Windows `popup-target.exe` alone, [there is a package](../windows-measure-windows-2027-01-02/README.md). **Windows 10 and 11 do what the test expects** in 17 of 18 cases, and the 18th was a fault of the test, [see there](../windows-measure-windows-2027-01-02/README.md#results). It is corrected and has to be run there again.
+On Windows `popup-target.exe` alone, [there is a package](../windows-measure-windows-2027-01-02/README.md). **Windows 10 and 11 do what the test expects** in all 18 cases, [see there](../windows-measure-windows-2027-01-02/README.md#results-of-the-second-version). In the first version one was a fault of the test.
 
 | | Case |
 | --- | --- |

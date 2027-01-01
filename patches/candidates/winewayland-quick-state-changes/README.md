@@ -22,7 +22,7 @@ Nothing is asked less than before. It waits for nothing and has no time limits.
 | Level | |
 | --- | --- |
 | L0 | applies in the consolidated series with --fuzz=0, builds here without a warning, also without the two patches after it |
-| L1 | [Windows 10 and 11](../../../docs/wine-repro/windows-measure-windows-2027-01-02/README.md#results): what is expected comes from there |
+| L1 | [Windows 10 and 11](../../../docs/wine-repro/windows-measure-windows-2027-01-02/README.md#results-of-the-second-version): what is expected comes from there |
 | L2 | with the two patches after it. user32 win (KWin), msg (KWin, Weston): no new failure. In msg the KWin run had 49 failures, step32 59 |
 | Other tests in KWin | dialogs 12 of 13, and the other one can't be judged in KWin, as before. Moving and sizing windows, splitters, the limits of the mouse (24 of 24): all right. Places of menus: the same as with step33. window-states as i686 in KWin and labwc: 38 of 38 |
 | L3 | steps 15 and 16 right in KWin, labwc and Weston, with the WM_SIZE messages of Windows. **quick**, 60 times two to five random changes: see below |
@@ -30,6 +30,7 @@ Nothing is asked less than before. It waits for nothing and has no time limits.
 
 | `window-states.exe quick`, wrong at the end | step33 | with the three patches |
 | --- | --- | --- |
+| **Windows 10 and 11** | | **0, 0** |
 | KWin | 11 wrong states, 15 wrong sizes | **0, 0** |
 | Weston | 13 and 11, with an older version of the test | **0, 0** |
 | labwc | Wine 11.23: 6 and 3 | 6, 0 |
