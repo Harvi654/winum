@@ -17,6 +17,10 @@
 #   GROUP         name used in the result file names (default: all)
 #   UNIT_TIMEOUT  seconds per test unit (default 300; Wine's own default is 120)
 #   MAKE_L1       1 = also pack the L1 bundle (series only; default 1)
+#   PATCH_DIR     directory with the series to apply (default: patches/)
+#   TESTS_FROM    directory with another series, whose test sources are used:
+#                 two series are compared with the same tests. Every tests/
+#                 directory of Wine is taken from a source with that series
 set -euo pipefail
 HERE="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
 VARIANT="${1:?vanilla or series}"
@@ -35,6 +39,8 @@ TESTS="${TESTS:-advapi32 combase comctl32 gdi32 glu32 kernel32 kernelbase msi ms
 UNIT_TIMEOUT="${UNIT_TIMEOUT:-300}"
 GROUP="${GROUP:-all}"
 MAKE_L1="${MAKE_L1:-1}"
+PATCH_DIR="${PATCH_DIR:-$HERE/patches}"
+TESTS_FROM="${TESTS_FROM:-}"
 say() { printf '\n==> %s\n' "$*"; }
 
 mkdir -p "$WORK"
@@ -49,7 +55,22 @@ if [ "$VARIANT" = series ]; then
     say "Applying patches/series"
     # shellcheck disable=SC1091
     source "$HERE/scripts/lib/wine-patches.sh"
-    wine_apply_patches "$SRC" "$HERE/patches" "$HERE" HEAD
+    wine_apply_patches "$SRC" "$PATCH_DIR" "$HERE" HEAD
+fi
+if [ -n "$TESTS_FROM" ]; then
+    say "Test sources of the series in $TESTS_FROM"
+    # shellcheck disable=SC1091
+    source "$HERE/scripts/lib/wine-patches.sh"
+    rm -rf "$WORK/tests-from"
+    mkdir "$WORK/tests-from"
+    tar -xf "$TARBALL" -C "$WORK/tests-from"
+    wine_apply_patches "$WORK/tests-from/wine-$WINE_VERSION" "$TESTS_FROM" "$HERE" HEAD
+    while IFS= read -r d; do
+        rm -rf "${SRC:?}/$d"
+        cp -r "$WORK/tests-from/wine-$WINE_VERSION/$d" "$SRC/$d"
+    done < <(cd "$WORK/tests-from/wine-$WINE_VERSION" && find dlls programs -mindepth 2 -maxdepth 2 -type d -name tests)
+    (cd "$SRC" && find dlls programs -path '*/tests/*' -type f -print0 | sort -z | xargs -0 sha256sum) | sha256sum | sed 's/-$/the test sources/'
+    rm -rf "$WORK/tests-from"
 fi
 if [ -f "$HERE/patches/tests-first/series" ]; then
     say "Applying patches/tests-first (both variants)"

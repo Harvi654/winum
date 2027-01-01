@@ -1,0 +1,130 @@
+# L2 of the consolidated series on Wine 11.23, paired: "released" is patches/series, "consolidated" is the series of
+# patches/candidates/consolidated/series. Both run the same tests, those of the consolidated series, so a test that came with a
+# candidate fails in "released": that is the fault it describes.
+#   x11-*    the suites under Xvfb with the X11 driver
+#   wayland-* the suites under the Wayland driver in KWin's virtual backend, as distributed by Arch
+# Publishes nothing. AI-assisted (Claude), original code; LGPL-2.1-or-later.
+name: Compare the consolidated series (L2)
+on:
+  push:
+    branches: ['topic/compatibility-guide']
+    paths:
+      - '.github/workflows/test-consolidated-l2.yml'
+permissions:
+  contents: read
+jobs:
+  suites:
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [released, consolidated]
+        group: [x11-user, x11-gui, x11-d3d, x11-base, wayland-user, wayland-gui]
+        include:
+          - group: x11-user
+            tests: user32 win32u
+          - group: x11-gui
+            tests: gdi32 comctl32 imm32 uxtheme opengl32
+          - group: x11-d3d
+            tests: dxgi d3d9 d3d11
+          - group: x11-base
+            tests: ntdll kernel32
+          - group: wayland-user
+            tests: uxtheme
+          - group: wayland-gui
+            tests: uxtheme
+    runs-on: ubuntu-24.04
+    container: archlinux:base-devel
+    timeout-minutes: 340
+    env:
+      VARIANT: ${{ matrix.variant }}
+      TESTS: ${{ matrix.tests }}
+      GROUP: ${{ matrix.group }}
+      MAKE_L1: '0'
+      WORK: /tmp/l2
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Dependencies (official Arch repositories)
+        run: |
+          pacman-key --init
+          pacman -Syu --noconfirm --needed git python curl xz mingw-w64-gcc xorg-server-xvfb xorg-xauth \
+            alsa-lib libpulse gnutls krb5 dbus fontconfig freetype2 ttf-dejavu \
+            libx11 libxext libxi libxrandr libxrender libxcursor libxcomposite libxinerama libxxf86vm libxkbcommon \
+            wayland wayland-protocols mesa libglvnd vulkan-icd-loader vulkan-headers vulkan-swrast weston kwin \
+            gst-plugins-base-libs sdl2 libcups libgphoto2 sane libpcap v4l-utils pcsclite unixodbc ocl-icd opencl-headers giflib
+          mkdir -p /tmp/vkinc
+          cp -r /usr/include/vulkan /usr/include/vk_video /tmp/vkinc/
+          pacman -Q kwin mesa
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+      - name: Build and run the suites under X11
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          bash docs/compatibility/consolidated.sh /tmp/tree
+          export TESTS_FROM=/tmp/tree/patches
+          if [[ $VARIANT == consolidated ]]; then export PATCH_DIR=/tmp/tree/patches; fi
+          bash scripts/test-series.sh series out
+      - name: Build log on failure
+        if: failure()
+        run: tail -n 60 /tmp/l2/build.log || true
+      - name: Run the suites under Wayland
+        if: startsWith(matrix.group, 'wayland')
+        run: |
+          src=$(ls -d "$WORK"/wine-*/build)
+          units=
+          if [[ $GROUP == wayland-user ]]; then
+          for unit in broadcast class clipboard combo cursoricon dce dde dialog edit generated input listbox menu monitor msg \
+                      palette resource scroll static sysparams text uitools win winstation wsprintf; do units="$units user32:$unit"; done
+          else
+          units="win32u:win32u win32u:d3dkmt imm32:imm32 opengl32:opengl uxtheme:system comctl32:edit comctl32:tooltips comctl32:misc dxgi:dxgi"
+          fi
+          export WAYLAND_UNITS="$units" UNIT_TIMEOUT=240 COMPOSITOR=kwin EXPECT="" CHURN_CHECK=0
+          bash scripts/test-wayland-zorder.sh "$src" out/wayland
+      - name: The results, for the reader of the log
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          for path in sorted(Path('out').rglob('results-*.json')):
+              print(f'== {path}')
+              for unit, r in sorted(json.load(open(path)).items()):
+                  print(unit, 'finished' if r['finished'] else 'NOT FINISHED', f"{r['tests']} tests, {r['failures']} failures, exit {r['exit']}",
+                        'compositor ended' if r.get('compositor_ended') else '', ' '.join(f'{k}x{n}' for k, n in sorted(r['fail_at'].items())[:12]))
+          PY
+      # the results of uxtheme under X11, which the build runs first, stay out of the comparison
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: l2-${{ matrix.variant }}-${{ matrix.group }}
+          path: |
+            out/results-series-*.json
+            out/logs/
+            out/wayland/results-wayland.json
+            out/wayland/logs/
+            out/wayland/kwin-*.log
+          if-no-files-found: warn
+  compare:
+    needs: suites
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: l2-*
+          path: results
+      - name: Compare
+        run: |
+          for v in released consolidated; do
+            mkdir -p x11/$v wayland/$v
+            cp results/l2-$v-x11-*/results-series-*.json x11/$v/ || true
+            for g in user gui; do cp results/l2-$v-wayland-$g/wayland/results-wayland.json wayland/$v/results-wayland-$g.json || true; done
+          done
+          x11=0; python3 scripts/compare-tests.py compare x11/released x11/consolidated > x11.md || x11=$?
+          wayland=0; python3 scripts/compare-tests.py compare wayland/released wayland/consolidated --require-complete > wayland.md || wayland=$?
+          { echo '# X11'; cat x11.md; echo '# Wayland'; cat wayland.md; } | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "compare: X11 $x11, Wayland $wayland"
+          [ "$x11" = 0 ] && [ "$wayland" = 0 ]
