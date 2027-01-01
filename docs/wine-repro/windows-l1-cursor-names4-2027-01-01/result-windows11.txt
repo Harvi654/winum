@@ -1,0 +1,297 @@
+
+Microsoft Windows [Version 10.0.26300.10251]
+### cursor-names-l1-x86_64.exe 
+cursor-names-l1.c:107: IDC_ARROW: module 6 characters, mask 32x32
+26f4:cursoricon: 8 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+cursor-names-l1.c:107: IDC_IBEAM: module 6 characters, mask 32x64
+1868:cursoricon: 8 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+cursor-names-l1.c:107: IDC_HAND: module 6 characters, mask 32x32
+2348:cursoricon: 8 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+cursor-names-l1.c:107: IDC_SIZEWE: module 6 characters, mask 32x32
+2308:cursoricon: 8 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+cursor-names-l1.c:107: number, shared: module 125 characters, mask 32x64
+23ac:cursoricon: 8 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+cursor-names-l1.c:107: number: module 125 characters, mask 32x64
+29b0:cursoricon: 8 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+cursor-names-l1.c:107: name: module 45 characters, mask 32x64
+0114:cursoricon: 8 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+cursor-names-l1.c:107: name, large: module 45 characters, mask 252x252
+1d2c:cursoricon: 8 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+cursor-names-l1.c:107: long name: module 45 characters, mask 64x64
+10c4:cursoricon: 8 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+0d4c:cursoricon: 2 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+cursor-names-l1.c:107: CreateCursor: module 0 characters, mask 32x64
+1248:cursoricon: 8 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+1a3c:cursoricon: 119 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+exit 0 
+### cursor-names-l1-i686.exe 
+cursor-names-l1.c:107: IDC_ARROW: module 6 characters, mask 32x32
+2b50:cursoricon: 8 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+cursor-names-l1.c:107: IDC_IBEAM: module 6 characters, mask 32x64
+127c:cursoricon: 8 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+cursor-names-l1.c:107: IDC_HAND: module 6 characters, mask 32x32
+2b3c:cursoricon: 8 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+cursor-names-l1.c:107: IDC_SIZEWE: module 6 characters, mask 32x32
+2ac8:cursoricon: 8 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+cursor-names-l1.c:107: number, shared: module 123 characters, mask 32x64
+240c:cursoricon: 8 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+cursor-names-l1.c:107: number: module 123 characters, mask 32x64
+2b30:cursoricon: 8 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+cursor-names-l1.c:107: name: module 45 characters, mask 32x64
+2b5c:cursoricon: 8 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+cursor-names-l1.c:107: name, large: module 45 characters, mask 252x252
+2948:cursoricon: 8 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+cursor-names-l1.c:107: long name: module 45 characters, mask 64x64
+2b28:cursoricon: 8 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+2bec:cursoricon: 2 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+cursor-names-l1.c:107: CreateCursor: module 0 characters, mask 32x64
+29b4:cursoricon: 8 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+0d5c:cursoricon: 119 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+exit 0 
+### name-length-x86_64.exe 
+a name of 1 characters, a path of 57
+  cursor                 W: id=0 name=1 written=3 module=57 written=58  A: name=1 module=1
+  cursor, CopyIcon       W: id=0 name=0 written=1 module=0 written=1  A: name=0 module=0
+  cursor, LoadCursor     W: id=0 name=1 written=3 module=57 written=58  A: name=1 module=1
+  icon                   W: id=0 name=1 written=3 module=57 written=58  A: name=1 module=1
+a name of 64 characters, a path of 57
+  cursor                 W: id=0 name=64 written=129 module=57 written=58  A: name=64 module=1
+  cursor, CopyIcon       W: id=0 name=0 written=1 module=0 written=1  A: name=0 module=0
+  cursor, LoadCursor     W: id=0 name=64 written=129 module=57 written=58  A: name=64 module=1
+  icon                   W: id=0 name=64 written=129 module=57 written=58  A: name=64 module=1
+a name of 126 characters, a path of 57
+  cursor                 W: id=0 name=126 written=253 module=57 written=58  A: name=126 module=1
+  cursor, CopyIcon       W: id=0 name=0 written=1 module=0 written=1  A: name=0 module=0
+  cursor, LoadCursor     W: id=0 name=126 written=253 module=57 written=58  A: name=126 module=1
+  icon                   W: id=0 name=126 written=253 module=57 written=58  A: name=126 module=1
+a name of 127 characters, a path of 57
+  cursor                 W: id=0 name=127 written=255 module=57 written=58  A: name=127 module=1
+  cursor, CopyIcon       W: id=0 name=0 written=1 module=0 written=1  A: name=0 module=0
+  cursor, LoadCursor     W: id=0 name=127 written=255 module=57 written=58  A: name=127 module=1
+  icon                   W: id=0 name=127 written=255 module=57 written=58  A: name=127 module=1
+a name of 128 characters, a path of 57
+  cursor                 W: id=0 name=128 written=257 module=57 written=58  A: name=128 module=1
+  cursor, CopyIcon       W: id=0 name=0 written=1 module=0 written=1  A: name=0 module=0
+  cursor, LoadCursor     W: id=0 name=128 written=257 module=57 written=58  A: name=128 module=1
+  icon                   W: id=0 name=128 written=257 module=57 written=58  A: name=128 module=1
+a name of 129 characters, a path of 57
+  cursor                 W: id=0 name=129 written=259 module=57 written=58  A: name=129 module=1
+  cursor, CopyIcon       W: id=0 name=0 written=1 module=0 written=1  A: name=0 module=0
+  cursor, LoadCursor     W: id=0 name=129 written=259 module=57 written=58  A: name=129 module=1
+  icon                   W: id=0 name=129 written=259 module=57 written=58  A: name=129 module=1
+a name of 130 characters, a path of 57
+  cursor                 W: id=0 name=259 (ANOTHER TEXT) written=260 module=57 written=58  A: name=130 module=1
+  cursor, CopyIcon       W: id=0 name=0 written=1 module=0 written=1  A: name=0 module=0
+  cursor, LoadCursor     W: id=0 name=259 (ANOTHER TEXT) written=260 module=57 written=58  A: name=130 module=1
+  icon                   W: id=0 name=259 (ANOTHER TEXT) written=260 module=57 written=58  A: name=130 module=1
+a name of 131 characters, a path of 57
+  cursor                 W: id=0 name=259 (ANOTHER TEXT) written=260 module=57 written=58  A: name=130 module=1
+  cursor, CopyIcon       W: id=0 name=0 written=1 module=0 written=1  A: name=0 module=0
+  cursor, LoadCursor     W: id=0 name=259 (ANOTHER TEXT) written=260 module=57 written=58  A: name=130 module=1
+  icon                   W: id=0 name=259 (ANOTHER TEXT) written=260 module=57 written=58  A: name=130 module=1
+a name of 132 characters, a path of 57
+  cursor                 W: id=0 name=259 (ANOTHER TEXT) written=260 module=57 written=58  A: name=130 module=1
+  cursor, CopyIcon       W: id=0 name=0 written=1 module=0 written=1  A: name=0 module=0
+  cursor, LoadCursor     W: id=0 name=259 (ANOTHER TEXT) written=260 module=57 written=58  A: name=130 module=1
+  icon                   W: id=0 name=259 (ANOTHER TEXT) written=260 module=57 written=58  A: name=130 module=1
+a name of 133 characters, a path of 57
+  cursor                 W: id=0 name=259 (ANOTHER TEXT) written=260 module=57 written=58  A: name=130 module=1
+  cursor, CopyIcon       W: id=0 name=0 written=1 module=0 written=1  A: name=0 module=0
+  cursor, LoadCursor     W: id=0 name=259 (ANOTHER TEXT) written=260 module=57 written=58  A: name=130 module=1
+  icon                   W: id=0 name=259 (ANOTHER TEXT) written=260 module=57 written=58  A: name=130 module=1
+a name of 200 characters, a path of 57
+  cursor                 W: id=0 name=259 (ANOTHER TEXT) written=260 module=57 written=58  A: name=130 module=1
+  cursor, CopyIcon       W: id=0 name=0 written=1 module=0 written=1  A: name=0 module=0
+  cursor, LoadCursor     W: id=0 name=259 (ANOTHER TEXT) written=260 module=57 written=58  A: name=130 module=1
+  icon                   W: id=0 name=259 (ANOTHER TEXT) written=260 module=57 written=58  A: name=130 module=1
+a name of 254 characters, a path of 57
+  cursor                 W: id=0 name=259 (ANOTHER TEXT) written=260 module=57 written=58  A: name=130 module=1
+  cursor, CopyIcon       W: id=0 name=0 written=1 module=0 written=1  A: name=0 module=0
+  cursor, LoadCursor     W: id=0 name=259 (ANOTHER TEXT) written=260 module=57 written=58  A: name=130 module=1
+  icon                   W: id=0 name=259 (ANOTHER TEXT) written=260 module=57 written=58  A: name=130 module=1
+a name of 255 characters, a path of 57
+  cursor                 W: id=0 name=259 (ANOTHER TEXT) written=260 module=57 written=58  A: name=130 module=1
+  cursor, CopyIcon       W: id=0 name=0 written=1 module=0 written=1  A: name=0 module=0
+  cursor, LoadCursor     W: id=0 name=259 (ANOTHER TEXT) written=260 module=57 written=58  A: name=130 module=1
+  icon                   W: id=0 name=259 (ANOTHER TEXT) written=260 module=57 written=58  A: name=130 module=1
+a name of 64 characters, a path of 126
+  cursor                 W: id=0 name=64 written=129 module=126 written=127  A: name=64 module=1
+  cursor, CopyIcon       W: id=0 name=0 written=1 module=0 written=1  A: name=0 module=0
+  cursor, LoadCursor     W: id=0 name=64 written=129 module=126 written=127  A: name=64 module=1
+  icon                   W: id=0 name=64 written=129 module=126 written=127  A: name=64 module=1
+a name of 64 characters, a path of 127
+  cursor                 W: id=0 name=64 written=129 module=127 written=128  A: name=64 module=1
+  cursor, CopyIcon       W: id=0 name=0 written=1 module=0 written=1  A: name=0 module=0
+  cursor, LoadCursor     W: id=0 name=64 written=129 module=127 written=128  A: name=64 module=1
+  icon                   W: id=0 name=64 written=129 module=127 written=128  A: name=64 module=1
+a name of 64 characters, a path of 128
+  cursor                 W: id=0 name=64 written=129 module=128 written=129  A: name=64 module=1
+  cursor, CopyIcon       W: id=0 name=0 written=1 module=0 written=1  A: name=0 module=0
+  cursor, LoadCursor     W: id=0 name=64 written=129 module=128 written=129  A: name=64 module=1
+  icon                   W: id=0 name=64 written=129 module=128 written=129  A: name=64 module=1
+a name of 64 characters, a path of 129
+  cursor                 W: id=0 name=64 written=129 module=129 written=130  A: name=64 module=1
+  cursor, CopyIcon       W: id=0 name=0 written=1 module=0 written=1  A: name=0 module=0
+  cursor, LoadCursor     W: id=0 name=64 written=129 module=129 written=130  A: name=64 module=1
+  icon                   W: id=0 name=64 written=129 module=129 written=130  A: name=64 module=1
+a name of 64 characters, a path of 130
+  cursor                 W: id=0 name=64 written=129 module=129 written=130  A: name=64 module=1
+  cursor, CopyIcon       W: id=0 name=0 written=1 module=0 written=1  A: name=0 module=0
+  cursor, LoadCursor     W: id=0 name=64 written=129 module=129 written=130  A: name=64 module=1
+  icon                   W: id=0 name=64 written=129 module=129 written=130  A: name=64 module=1
+a name of 64 characters, a path of 131
+  cursor                 W: id=0 name=64 written=129 module=129 written=130  A: name=64 module=1
+  cursor, CopyIcon       W: id=0 name=0 written=1 module=0 written=1  A: name=0 module=0
+  cursor, LoadCursor     W: id=0 name=64 written=129 module=129 written=130  A: name=64 module=1
+  icon                   W: id=0 name=64 written=129 module=129 written=130  A: name=64 module=1
+a name of 64 characters, a path of 132
+  cursor                 W: id=0 name=64 written=129 module=129 written=130  A: name=64 module=1
+  cursor, CopyIcon       W: id=0 name=0 written=1 module=0 written=1  A: name=0 module=0
+  cursor, LoadCursor     W: id=0 name=64 written=129 module=129 written=130  A: name=64 module=1
+  icon                   W: id=0 name=64 written=129 module=129 written=130  A: name=64 module=1
+a name of 64 characters, a path of 133
+  cursor                 W: id=0 name=64 written=129 module=129 written=130  A: name=64 module=1
+  cursor, CopyIcon       W: id=0 name=0 written=1 module=0 written=1  A: name=0 module=0
+  cursor, LoadCursor     W: id=0 name=64 written=129 module=129 written=130  A: name=64 module=1
+  icon                   W: id=0 name=64 written=129 module=129 written=130  A: name=64 module=1
+a name of 64 characters, a path of 200
+  cursor                 W: id=0 name=64 written=129 module=129 written=130  A: name=64 module=1
+  cursor, CopyIcon       W: id=0 name=0 written=1 module=0 written=1  A: name=0 module=0
+  cursor, LoadCursor     W: id=0 name=64 written=129 module=129 written=130  A: name=64 module=1
+  icon                   W: id=0 name=64 written=129 module=129 written=130  A: name=64 module=1
+a name of 64 characters, a path of 250
+  cursor                 W: id=0 name=64 written=129 module=129 written=130  A: name=64 module=1
+  cursor, CopyIcon       W: id=0 name=0 written=1 module=0 written=1  A: name=0 module=0
+  cursor, LoadCursor     W: id=0 name=64 written=129 module=129 written=130  A: name=64 module=1
+  icon                   W: id=0 name=64 written=129 module=129 written=130  A: name=64 module=1
+a name of 64 characters, a path of 258
+  cursor                 no handle, error 0
+  cursor, LoadCursor     no handle, error 0
+  icon                   no handle, error 0
+folder removed
+DONE
+exit 0 
+### name-length-i686.exe 
+a name of 1 characters, a path of 57
+  cursor                 W: id=0 name=1 written=3 module=57 written=58  A: name=1 module=57
+  cursor, CopyIcon       W: id=0 name=0 written=1 module=0 written=1  A: name=0 module=0
+  cursor, LoadCursor     W: id=0 name=1 written=3 module=57 written=58  A: name=1 module=57
+  icon                   W: id=0 name=1 written=3 module=57 written=58  A: name=1 module=57
+a name of 64 characters, a path of 57
+  cursor                 W: id=0 name=64 written=129 module=57 written=58  A: name=64 module=57
+  cursor, CopyIcon       W: id=0 name=0 written=1 module=0 written=1  A: name=0 module=0
+  cursor, LoadCursor     W: id=0 name=64 written=129 module=57 written=58  A: name=64 module=57
+  icon                   W: id=0 name=64 written=129 module=57 written=58  A: name=64 module=57
+a name of 126 characters, a path of 57
+  cursor                 W: id=0 name=126 written=253 module=57 written=58  A: name=126 module=57
+  cursor, CopyIcon       W: id=0 name=0 written=1 module=0 written=1  A: name=0 module=0
+  cursor, LoadCursor     W: id=0 name=126 written=253 module=57 written=58  A: name=126 module=57
+  icon                   W: id=0 name=126 written=253 module=57 written=58  A: name=126 module=57
+a name of 127 characters, a path of 57
+  cursor                 W: id=0 name=127 written=255 module=57 written=58  A: name=127 module=57
+  cursor, CopyIcon       W: id=0 name=0 written=1 module=0 written=1  A: name=0 module=0
+  cursor, LoadCursor     W: id=0 name=127 written=255 module=57 written=58  A: name=127 module=57
+  icon                   W: id=0 name=127 written=255 module=57 written=58  A: name=127 module=57
+a name of 128 characters, a path of 57
+  cursor                 W: id=0 name=128 written=257 module=57 written=58  A: name=128 module=57
+  cursor, CopyIcon       W: id=0 name=0 written=1 module=0 written=1  A: name=0 module=0
+  cursor, LoadCursor     W: id=0 name=128 written=257 module=57 written=58  A: name=128 module=57
+  icon                   W: id=0 name=128 written=257 module=57 written=58  A: name=128 module=57
+a name of 129 characters, a path of 57
+  cursor                 W: id=0 name=129 written=259 module=57 written=58  A: name=129 module=57
+  cursor, CopyIcon       W: id=0 name=0 written=1 module=0 written=1  A: name=0 module=0
+  cursor, LoadCursor     W: id=0 name=129 written=259 module=57 written=58  A: name=129 module=57
+  icon                   W: id=0 name=129 written=259 module=57 written=58  A: name=129 module=57
+a name of 130 characters, a path of 57
+  cursor                 W: id=0 name=259 (ANOTHER TEXT) written=260 module=57 written=58  A: name=130 module=57
+  cursor, CopyIcon       W: id=0 name=0 written=1 module=0 written=1  A: name=0 module=0
+  cursor, LoadCursor     W: id=0 name=259 (ANOTHER TEXT) written=260 module=57 written=58  A: name=130 module=57
+  icon                   W: id=0 name=259 (ANOTHER TEXT) written=260 module=57 written=58  A: name=130 module=57
+a name of 131 characters, a path of 57
+  cursor                 W: id=0 name=259 (ANOTHER TEXT) written=260 module=57 written=58  A: name=130 module=57
+  cursor, CopyIcon       W: id=0 name=0 written=1 module=0 written=1  A: name=0 module=0
+  cursor, LoadCursor     W: id=0 name=259 (ANOTHER TEXT) written=260 module=57 written=58  A: name=130 module=57
+  icon                   W: id=0 name=259 (ANOTHER TEXT) written=260 module=57 written=58  A: name=130 module=57
+a name of 132 characters, a path of 57
+  cursor                 W: id=0 name=259 (ANOTHER TEXT) written=260 module=57 written=58  A: name=130 module=57
+  cursor, CopyIcon       W: id=0 name=0 written=1 module=0 written=1  A: name=0 module=0
+  cursor, LoadCursor     W: id=0 name=259 (ANOTHER TEXT) written=260 module=57 written=58  A: name=130 module=57
+  icon                   W: id=0 name=259 (ANOTHER TEXT) written=260 module=57 written=58  A: name=130 module=57
+a name of 133 characters, a path of 57
+  cursor                 W: id=0 name=259 (ANOTHER TEXT) written=260 module=57 written=58  A: name=130 module=57
+  cursor, CopyIcon       W: id=0 name=0 written=1 module=0 written=1  A: name=0 module=0
+  cursor, LoadCursor     W: id=0 name=259 (ANOTHER TEXT) written=260 module=57 written=58  A: name=130 module=57
+  icon                   W: id=0 name=259 (ANOTHER TEXT) written=260 module=57 written=58  A: name=130 module=57
+a name of 200 characters, a path of 57
+  cursor                 W: id=0 name=259 (ANOTHER TEXT) written=260 module=57 written=58  A: name=130 module=57
+  cursor, CopyIcon       W: id=0 name=0 written=1 module=0 written=1  A: name=0 module=0
+  cursor, LoadCursor     W: id=0 name=259 (ANOTHER TEXT) written=260 module=57 written=58  A: name=130 module=57
+  icon                   W: id=0 name=259 (ANOTHER TEXT) written=260 module=57 written=58  A: name=130 module=57
+a name of 254 characters, a path of 57
+  cursor                 W: id=0 name=259 (ANOTHER TEXT) written=260 module=57 written=58  A: name=130 module=57
+  cursor, CopyIcon       W: id=0 name=0 written=1 module=0 written=1  A: name=0 module=0
+  cursor, LoadCursor     W: id=0 name=259 (ANOTHER TEXT) written=260 module=57 written=58  A: name=130 module=57
+  icon                   W: id=0 name=259 (ANOTHER TEXT) written=260 module=57 written=58  A: name=130 module=57
+a name of 255 characters, a path of 57
+  cursor                 W: id=0 name=259 (ANOTHER TEXT) written=260 module=57 written=58  A: name=130 module=57
+  cursor, CopyIcon       W: id=0 name=0 written=1 module=0 written=1  A: name=0 module=0
+  cursor, LoadCursor     W: id=0 name=259 (ANOTHER TEXT) written=260 module=57 written=58  A: name=130 module=57
+  icon                   W: id=0 name=259 (ANOTHER TEXT) written=260 module=57 written=58  A: name=130 module=57
+a name of 64 characters, a path of 126
+  cursor                 W: id=0 name=64 written=129 module=126 written=127  A: name=64 module=126
+  cursor, CopyIcon       W: id=0 name=0 written=1 module=0 written=1  A: name=0 module=0
+  cursor, LoadCursor     W: id=0 name=64 written=129 module=126 written=127  A: name=64 module=126
+  icon                   W: id=0 name=64 written=129 module=126 written=127  A: name=64 module=126
+a name of 64 characters, a path of 127
+  cursor                 W: id=0 name=64 written=129 module=127 written=128  A: name=64 module=127
+  cursor, CopyIcon       W: id=0 name=0 written=1 module=0 written=1  A: name=0 module=0
+  cursor, LoadCursor     W: id=0 name=64 written=129 module=127 written=128  A: name=64 module=127
+  icon                   W: id=0 name=64 written=129 module=127 written=128  A: name=64 module=127
+a name of 64 characters, a path of 128
+  cursor                 W: id=0 name=64 written=129 module=128 written=129  A: name=64 module=128
+  cursor, CopyIcon       W: id=0 name=0 written=1 module=0 written=1  A: name=0 module=0
+  cursor, LoadCursor     W: id=0 name=64 written=129 module=128 written=129  A: name=64 module=128
+  icon                   W: id=0 name=64 written=129 module=128 written=129  A: name=64 module=128
+a name of 64 characters, a path of 129
+  cursor                 W: id=0 name=64 written=129 module=129 written=130  A: name=64 module=129
+  cursor, CopyIcon       W: id=0 name=0 written=1 module=0 written=1  A: name=0 module=0
+  cursor, LoadCursor     W: id=0 name=64 written=129 module=129 written=130  A: name=64 module=129
+  icon                   W: id=0 name=64 written=129 module=129 written=130  A: name=64 module=129
+a name of 64 characters, a path of 130
+  cursor                 W: id=0 name=64 written=129 module=129 written=130  A: name=64 module=129
+  cursor, CopyIcon       W: id=0 name=0 written=1 module=0 written=1  A: name=0 module=0
+  cursor, LoadCursor     W: id=0 name=64 written=129 module=129 written=130  A: name=64 module=129
+  icon                   W: id=0 name=64 written=129 module=129 written=130  A: name=64 module=129
+a name of 64 characters, a path of 131
+  cursor                 W: id=0 name=64 written=129 module=129 written=130  A: name=64 module=129
+  cursor, CopyIcon       W: id=0 name=0 written=1 module=0 written=1  A: name=0 module=0
+  cursor, LoadCursor     W: id=0 name=64 written=129 module=129 written=130  A: name=64 module=129
+  icon                   W: id=0 name=64 written=129 module=129 written=130  A: name=64 module=129
+a name of 64 characters, a path of 132
+  cursor                 W: id=0 name=64 written=129 module=129 written=130  A: name=64 module=129
+  cursor, CopyIcon       W: id=0 name=0 written=1 module=0 written=1  A: name=0 module=0
+  cursor, LoadCursor     W: id=0 name=64 written=129 module=129 written=130  A: name=64 module=129
+  icon                   W: id=0 name=64 written=129 module=129 written=130  A: name=64 module=129
+a name of 64 characters, a path of 133
+  cursor                 W: id=0 name=64 written=129 module=129 written=130  A: name=64 module=129
+  cursor, CopyIcon       W: id=0 name=0 written=1 module=0 written=1  A: name=0 module=0
+  cursor, LoadCursor     W: id=0 name=64 written=129 module=129 written=130  A: name=64 module=129
+  icon                   W: id=0 name=64 written=129 module=129 written=130  A: name=64 module=129
+a name of 64 characters, a path of 200
+  cursor                 W: id=0 name=64 written=129 module=129 written=130  A: name=64 module=129
+  cursor, CopyIcon       W: id=0 name=0 written=1 module=0 written=1  A: name=0 module=0
+  cursor, LoadCursor     W: id=0 name=64 written=129 module=129 written=130  A: name=64 module=129
+  icon                   W: id=0 name=64 written=129 module=129 written=130  A: name=64 module=129
+a name of 64 characters, a path of 250
+  cursor                 W: id=0 name=64 written=129 module=129 written=130  A: name=64 module=129
+  cursor, CopyIcon       W: id=0 name=0 written=1 module=0 written=1  A: name=0 module=0
+  cursor, LoadCursor     W: id=0 name=64 written=129 module=129 written=130  A: name=64 module=129
+  icon                   W: id=0 name=64 written=129 module=129 written=130  A: name=64 module=129
+a name of 64 characters, a path of 258
+  cursor                 no handle, error 0
+  cursor, LoadCursor     no handle, error 0
+  icon                   no handle, error 0
+folder removed
+DONE
+exit 0 
+END 

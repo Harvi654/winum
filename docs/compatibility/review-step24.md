@@ -14,7 +14,7 @@ Answers to the independent review (Codex) of step24, 2026-12-31. Its decision: *
 | **R145** | two buttons at once | **Measured:** the second button stays down until it goes up, in KWin, Weston and labwc. No change was needed | [drag-release two](../wine-repro/winewayland-drag-release/README.md) |
 | **R146** | "the same serial or the next one" isn't in the protocol | **Agreed.** It stays, and is called a heuristic, with the case where it is wrong | the page of the patch |
 | **R147** | the names of cursors can use up the room of the images | **Measured, it was so:** 237 of 243 images, now 243. Publishing again without names isn't enough, as earlier names have used the room already. The server counts them apart | [win32u-foreign-cursor-names-v4](../../patches/candidates/win32u-foreign-cursor-names-v4/README.md), now [v5](../../patches/candidates/win32u-foreign-cursor-names-v5/README.md) with a corrected test |
-| **R148** | the largest cursor gets no names | **Measured, it was so** for 252x252. It has them now | the same patch. Its [test for Windows](../wine-repro/windows-l1-cursor-names3-2026-12-31/README.md) ran on Windows 10 and 11: 118 of 119 checks passed, with these two findings. Our expected length of a long name was wrong, the [corrected test](../wine-repro/windows-l1-cursor-names4-2027-01-01/README.md) is **not run yet** |
+| **R148** | the largest cursor gets no names | **Measured, it was so** for 252x252. It has them now | the same patch. Its [test for Windows](../wine-repro/windows-l1-cursor-names3-2026-12-31/README.md) ran on Windows 10 and 11: 118 of 119 checks passed, with these two findings. Our expected length of a long name was wrong. The [corrected test](../wine-repro/windows-l1-cursor-names4-2027-01-01/README.md) **passed on both, 119 of 119** |
 | **R149** | the state is asked for twice; minimized, hidden, another owner | **Measured,** 15 ways to change it: none got worse, and there are not more configs than before. The text says now that the cause in Inventor is an assumption | [winewayland-initial-state-v2](../../patches/candidates/winewayland-initial-state-v2/README.md), [state-changes](../wine-repro/winewayland-initial-state/README.md) |
 | **R127** | limits of 32 and 64 | **Measured, both are wrong at exactly that number.** With 64 hidden owners a dialog lost its window. With 32 popups in each other the next window wasn't seen | [winewayland-no-walk-limits](../../patches/candidates/winewayland-no-walk-limits/README.md), with the table that was asked for |
 | **R129** | results of GDI calls | **Measured:** with one or two free handles a layered window loses its picture. The copy needs none now | [win32u-layered-copy-memory](../../patches/candidates/win32u-layered-copy-memory/README.md) |
@@ -47,7 +47,7 @@ Answers to the independent review (Codex) of step24, 2026-12-31. Its decision: *
 
 ## Order
 
-1. L1 on Windows: the fourth cursor test, and how long a name can be.
+1. L1 on Windows: done, 2027-01-01.
 2. step26 in Inventor with DirectX 12 and 11, and in AutoCAD **with its graphics driver written down:** save, open, restart, longer work.
 3. L2 with and without the series. NVIDIA, Hyprland, 1.25 and 1.5.
 4. Apart: capture-lost, exit code 96 of AutoCAD, two seats. Then a review of the whole series, Wine 12.0, SOLIDWORKS.
