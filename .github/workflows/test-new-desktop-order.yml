@@ -18,8 +18,10 @@ jobs:
     steps:
       - name: Dependencies (official Arch repositories)
         run: |
-          pacman -Syu --noconfirm --needed curl xz mingw-w64-gcc dbus fontconfig freetype2 ttf-dejavu gnutls \
-            libxkbcommon wayland mesa libglvnd vulkan-icd-loader vulkan-swrast kwin libx11 libxext
+          pacman-key --init
+          pacman -Syu --noconfirm --needed git python curl xz mingw-w64-gcc dbus fontconfig freetype2 ttf-dejavu gnutls \
+            libx11 libxext libxi libxrandr libxrender libxcursor libxcomposite libxinerama libxxf86vm libxkbcommon \
+            wayland mesa libglvnd vulkan-icd-loader vulkan-swrast weston kwin
           pacman -Q kwin mesa
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4

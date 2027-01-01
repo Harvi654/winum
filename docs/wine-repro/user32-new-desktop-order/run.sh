@@ -6,8 +6,13 @@ wine=$(readlink -f "$1"); mkdir -p "$2"; out=$(cd "$2" && pwd); here=$(cd "$(dir
 for a in x86_64 i686; do for p in new-desktop-order clip-after-mode; do $a-w64-mingw32-gcc -O2 -o "$w/$p-$a.exe" "$here/$p.c" -lpsapi || exit 1; done; done
 cp "$(command -v kwin_wayland)" "$w/kwin"   # without its file capabilities
 export XDG_RUNTIME_DIR=$w/run WINEPREFIX=$w/prefix WINEDEBUG=-all WINEDLLOVERRIDES='mscoree,mshtml='; mkdir -m 700 "$w/run"
-dbus-run-session -- "$w/kwin" --virtual --socket order --width 1280 --height 1024 --no-lockscreen --no-global-shortcuts > "$w/kwin.log" 2>&1 & k=$!
-for _ in $(seq 50); do [ -S "$w/run/order" ] && break; sleep .2; done; [ -S "$w/run/order" ] || { echo "KWin didn't start"; tail "$w/kwin.log"; exit 1; }
+k=
+start() {
+  setsid dbus-run-session -- "$w/kwin" --virtual --socket order --width 1280 --height 1024 --no-lockscreen --no-global-shortcuts > "$w/kwin.log" 2>&1 & k=$!
+  for _ in $(seq 150); do [ -S "$w/run/order" ] && { sleep .5; return 0; }; sleep .2; done
+  echo "KWin didn't start"; kill -0 $k 2>/dev/null && echo "it still runs"; tail "$w/kwin.log"; kill -- -$k 2>/dev/null; return 1
+}
+start || start || exit 1
 export WAYLAND_DISPLAY=order; unset DISPLAY
 "$wine" wineboot -i > /dev/null 2>&1; "$wine" reg add 'HKCU\Software\Wine\Drivers' /v Graphics /d wayland /f > /dev/null 2>&1
 for load in 0 8; do
@@ -21,4 +26,4 @@ for load in 0 8; do
 done | tee "$out/order-$3.txt"
 echo "== $3 clip"; timeout 60 "$wine" "$w/clip-after-mode-x86_64.exe" | tr -d '\r' | tee "$out/clip-$3.txt"
 kill -0 $k 2>/dev/null || echo "KWin ended"
-"$(dirname "$wine")/wineserver" -k; kill $k; rm -rf "$w"
+"$(dirname "$wine")/wineserver" -k; kill -- -$k; rm -rf "$w"
