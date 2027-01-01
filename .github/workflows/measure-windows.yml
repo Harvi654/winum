@@ -262,6 +262,22 @@ jobs:
           name: measure-toolbar-parent
           path: dist-toolbar-parent/
           if-no-files-found: error
+      - name: Build the measurement of states and of small windows
+        run: |
+          mkdir dist-windows
+          for arch in x86_64 i686; do
+            for program in winewayland-window-states/window-states winewayland-popup-target/popup-target; do
+              $arch-w64-mingw32-gcc -O2 -Wall -Werror -static -o dist-windows/${program#*/}-$arch.exe docs/wine-repro/$program.c -lgdi32
+            done
+          done
+          cp docs/wine-repro/windows-measure-windows-2027-01-02/README.md dist-windows/
+          sed 's/$/\r/' docs/wine-repro/windows-measure-windows-2027-01-02/run-measure.bat > dist-windows/run-measure.bat
+          cd dist-windows && sha256sum * > SHA256SUMS && cat SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: measure-windows
+          path: dist-windows/
+          if-no-files-found: error
       - name: Build the test of comctl32-toolbar-wrap-width
         run: |
           bash docs/wine-repro/windows-l1-toolbar-2027-01-01/build-l1.sh dist-l1-toolbar

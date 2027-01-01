@@ -2,6 +2,8 @@
 
 [Guide](README.md) · [Answers to the review of step30](review-step30.md) · [One build from both sides](consolidation.md) · [The consolidated series](../../patches/candidates/consolidated/README.md)
 
+**Answered,** see [Review of step31](review-step31.md).
+
 For an independent reviewer who did not write the patches. Read only. Nothing is approved for patches/series, nothing is asked to be. Findings continue at R169.
 
 Commits: `56308b2b..` up to the commit of this file, on `topic/compatibility-guide`. Build: **step31,** run 53175614511, commit cf2e0fe7, 167 patches, series 03cf6b7df9f9. **step30** is the main reference for tests and isn't changed, step26 the frozen build for comparison.
@@ -37,7 +39,7 @@ There was no paired run of the Wine tests under Wayland with step31. The last on
 
 ## New and open
 
-- [A layered window is cut off](../wine-repro/win32u-layered-format/README.md#open) after a change of the mode until it is drawn again, Wayland only. Measured, also in step30. Wine 11.23 shows nothing at all there. Not corrected.
+- [A layered window is cut off](../wine-repro/win32u-layered-format/README.md#cut-off-after-the-change) after a change of the mode until it is drawn again, Wayland only. Measured, also in step30. Wine 11.23 shows nothing at all there. Not corrected.
 - The list of the [review of step30](review-step30.md#what-the-review-asks-for-next): Hyprland, NVIDIA, 125 and 150 %, two monitors with different scales, the table of the window's states, the test of get_toplevel_at(), L5.
 
 ## Questions

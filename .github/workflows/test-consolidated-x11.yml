@@ -1,5 +1,5 @@
 # The targeted L2 under X11 that the review of step30 asks for: patches/series against the series of patches/candidates/consolidated/series.
-# Changing this file starts it. Run for step31, and again for step32, because both change win32u for all drivers.
+# Changing this file starts it. Run for step31, step32 and step33, because all of them change win32u for all drivers.
 # Whole DLLs, as scripts/test-series.sh can't choose single units. Wanted are comctl32:toolbar, user32:win, msg and cursoricon, win32u:d3dkmt
 # and dxgi. Both sides run the tests of the consolidated series, so a test that came with a candidate fails in "released".
 # "released" has win32u-scaled-surface-target too, or dxgi can't be compared. No CAD program runs here.

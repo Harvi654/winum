@@ -8,7 +8,7 @@ One series for AutoCAD and Inventor, for the review of the whole. Nothing of it 
 
 writes a winum tree with this series, for the workflow and for Nix. Until step24 the list was a chain of conditions in a workflow, that stays as it is, so the older builds can be made again.
 
-[LIST.tsv](LIST.tsv) has each of the 169 patches with its origin, the author line, the area, the earlier patches it is built on, and its SHA-256, to freeze them for the review of the whole. It is written by [series-list.py](../../../docs/compatibility/series-list.py), and is of step32.
+[LIST.tsv](LIST.tsv) has each of the 170 patches with its origin, the author line, the area, the earlier patches it is built on, and its SHA-256, to freeze them for the review of the whole. It is written by [series-list.py](../../../docs/compatibility/series-list.py), and is of step33.
 
 ## What has changed since step24
 
@@ -37,6 +37,7 @@ Then, one commit for each, after the [review of step24](../../../docs/compatibil
 | [win32u-swapchain-import-failed](../win32u-swapchain-import-failed/README.md), new, **since step31, now [v2](../win32u-swapchain-import-failed-v2/README.md)** | a window keeps its last picture if the next one can't be opened (R163). v2: also if that one can't be given back (R170) |
 | [win32u-swapchain-lost-image](../win32u-swapchain-lost-image/README.md), new, **since step32** | a program doesn't wait for ever for a picture that got lost (R169) |
 | [win32u-layered-flush-order](../win32u-layered-flush-order/README.md), new, **since step32** | a layered window isn't cut off after a change of the mode. Found by the tests for R165 |
+| [win32u-one-mode-position](../win32u-one-mode-position/README.md), new, **since step33** | two monitors aren't at the same place. A fault of Wine, found by the test of the window's states |
 | [win32u-swapchain-orphans-v6-on-pr14](../win32u-swapchain-orphans-v6-on-pr14/README.md) | the same code, only its header is right now (R168) |
 
 The older versions stay in their directories, because step1 to step24 are made from them. They go to docs/archive/ when the series is in patches/series.

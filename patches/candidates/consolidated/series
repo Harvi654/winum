@@ -88,3 +88,4 @@ candidate comctl32-toolbar-wrap-width-v2/comctl32-toolbar-wrap-width-v2.patch
 candidate win32u-layered-flush-order/win32u-layered-flush-order.patch
 candidate win32u-swapchain-lost-image/win32u-swapchain-lost-image.patch
 candidate win32u-swapchain-import-failed-v2/win32u-swapchain-import-failed-v2.patch
+candidate win32u-one-mode-position/win32u-one-mode-position.patch
