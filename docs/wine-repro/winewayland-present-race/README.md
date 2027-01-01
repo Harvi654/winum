@@ -26,6 +26,8 @@ A green OpenGL child is larger than its blue parent. "outside": green points out
 
 step5 4 of 9 (points that are missing after a failed image aren't judged), step6 9 of 9, x86_64 and i686.
 
+step26, 2027-01-01: 9 of 9, in Weston and in KWin 5.27.11, x86_64 and i686. Its source needs [version 2 of the test patch](../../../patches/debug/winewayland-present-test/winewayland-present-test-v2.patch).
+
 An image that fails doesn't happen in normal use here. The last three need no failure, only bad luck with the time.
 
 ## present-overlap.exe FILE failed, present-failed.py
@@ -39,6 +41,8 @@ Two surfaces of one window, R97 of the [review of step10](../../compatibility/re
 | the first surface has another image | green | green |
 | the first image of the second surface failed | **nothing** | green |
 | the second surface has an image | blue | blue |
+
+step26: 4 of 4, x86_64 and i686, with the same picture in the row that isn't judged.
 
 The second row isn't judged, what Windows shows there isn't measured. It comes from set_client_surface(), which takes the old picture away when a surface is created. Wine 11.23 has the same call, read, not run.
 
@@ -57,7 +61,7 @@ R115 of the [review of step15](../../compatibility/review-step15.md). Two swapch
 | --- | --- |
 | step10 | 16 of 16 |
 | **step15** | **13 of 16**. Without pResults: an old swapchain in both orders, a window that is gone when the good one is first |
-| step16, x86_64 and i686 | 16 of 16 |
+| step16 and step26, x86_64 and i686 | 16 of 16 |
 
     DISPLAY=:N python3 present-two.py wine present-two.exe
 

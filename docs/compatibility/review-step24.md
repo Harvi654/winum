@@ -39,7 +39,7 @@ Answers to the independent review (Codex) of step24, 2026-12-31. Its decision: *
 | user32 win, three rounds | the same 15 failures. One round had 3 more, see [the patch](../../patches/candidates/win32u-layered-copy-memory/README.md) |
 | user32 msg, dce, cursoricon, KWin | no new failure, one round |
 | user32 input, KWin | **17 failures of one line come in each run,** in step24 in 7 of 19, in Wine 11.23 in 3 of 4. [Explained](../../patches/candidates/winewayland-initial-state-v2/README.md#a-test-of-wine-that-fails-more-often-with-it): in the other runs a window was at a wrong place |
-| present-race, present-two and the tests of Wine for the other changed DLLs | **not run again** with this source |
+| present-race, present-two and the tests of Wine for the other changed DLLs | **not run again** with this source. With step26: present-race 9 of 9 (Weston, KWin 5.27.11), present-failed 4 of 4, present-two 16 of 16, all x86_64 and i686, 2027-01-01 |
 
 ## step26
 

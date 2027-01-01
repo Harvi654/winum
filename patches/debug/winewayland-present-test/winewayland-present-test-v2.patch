@@ -1,0 +1,106 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH v2] winewayland, win32u: Hold an image back, or let it fail.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. TEST ONLY, never in a normal build.
+
+WINUM_PRESENT_TEST names a file with "fail", "before MS" or "after MS".
+
+v2, 2027-01-01: the same for the source of build step26, where the result of the host is kept in host_res.
+---
+diff --git a/dlls/win32u/vulkan.c b/dlls/win32u/vulkan.c
+index 37658b2..b7e9be8 100644
+--- a/dlls/win32u/vulkan.c
++++ b/dlls/win32u/vulkan.c
+@@ -2022,6 +2022,27 @@ static VkResult win32u_vkAcquireNextImageKHR( VkDevice client_device, VkSwapchai
+     return res;
+ }
+ 
++/* TEST ONLY: WINUM_PRESENT_TEST names a file with "fail", "before MS" or "after MS". before and after happen once. */
++static int present_test( const char *what )
++{
++    static char last[64];
++    const char *name = getenv( "WINUM_PRESENT_TEST" );
++    char text[64] = "";
++    FILE *file = name ? fopen( name, "r" ) : NULL;
++    int ret = 0;
++
++    if (!file) return 0;
++    if (!fgets( text, sizeof(text), file )) text[0] = 0;
++    fclose( file );
++    if (strncmp( text, what, strlen( what ) )) return 0;
++    if (!strcmp( what, "fail" )) return 1;
++    if (!strcmp( text, last )) return 0;
++    strcpy( last, text );
++    sscanf( text + strlen( what ), "%d", &ret );
++    usleep( ret * 1000 );
++    return 1;
++}
++
+ static VkResult win32u_vkQueuePresentKHR( VkQueue client_queue, const VkPresentInfoKHR *client_present_info )
+ {
+     VkPresentInfoKHR *present_info = (VkPresentInfoKHR *)client_present_info; /* cast away const, it has been copied in the thunks */
+@@ -2067,7 +2088,9 @@ static VkResult win32u_vkQueuePresentKHR( VkQueue client_queue, const VkPresentI
+         client_surface_begin_present( surface->client, &swapchain->host_size );
+     }
+ 
+-    res = host_res = device->p_vkQueuePresentKHR( queue->host.queue, present_info );
++    present_test( "before" );
++    res = host_res = present_test( "fail" ) ? VK_ERROR_OUT_OF_DATE_KHR : device->p_vkQueuePresentKHR( queue->host.queue, present_info );
++    present_test( "after" );
+ 
+     for (uint32_t i = 0; i < present_info->swapchainCount; i++)
+     {
+diff --git a/dlls/winewayland.drv/opengl.c b/dlls/winewayland.drv/opengl.c
+index 2bc9576..570398c 100644
+--- a/dlls/winewayland.drv/opengl.c
++++ b/dlls/winewayland.drv/opengl.c
+@@ -25,6 +25,10 @@
+ #include "config.h"
+ 
+ #include <assert.h>
++#include <stdio.h>
++#include <stdlib.h>
++#include <string.h>
++#include <unistd.h>
+ #include <dlfcn.h>
+ #include <stdlib.h>
+ #include <poll.h>
+@@ -227,13 +231,37 @@ static void wayland_drawable_flush(struct opengl_drawable *base, UINT flags)
+     }
+ }
+ 
++/* TEST ONLY: WINUM_PRESENT_TEST names a file with "fail", "before MS" or "after MS". before and after happen once. */
++static int present_test( const char *what )
++{
++    static char last[64];
++    const char *name = getenv( "WINUM_PRESENT_TEST" );
++    char text[64] = "";
++    FILE *file = name ? fopen( name, "r" ) : NULL;
++    int ret = 0;
++
++    if (!file) return 0;
++    if (!fgets( text, sizeof(text), file )) text[0] = 0;
++    fclose( file );
++    if (strncmp( text, what, strlen( what ) )) return 0;
++    if (!strcmp( what, "fail" )) return 1;
++    if (!strcmp( text, last )) return 0;
++    strcpy( last, text );
++    sscanf( text + strlen( what ), "%d", &ret );
++    usleep( ret * 1000 );
++    return 1;
++}
++
+ static void wayland_drawable_swap_buffers(struct wayland_gl_drawable *gl)
+ {
+     SIZE size = {0};
+     BOOL ret;
+ 
+     wayland_client_surface_begin_present(gl->base.client, gl->resized ? NULL : &gl->size);
+-    if ((ret = funcs->p_eglSwapBuffers(egl->display, gl->base.surface)))
++    present_test("before");
++    ret = !present_test("fail") && funcs->p_eglSwapBuffers(egl->display, gl->base.surface);
++    present_test("after");
++    if (ret)
+     {
+         int width = 0, height = 0;
+         wl_egl_window_get_attached_size(gl->wl_egl_window, &width, &height);
