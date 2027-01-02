@@ -52,6 +52,7 @@
 #          step34     step33, and a window keeps the state that its program gave it. The main reference for tests
 #          step35     step34 with the corrections of its review (R175 to R181), and a minimized window does what Windows does.
 #                     Has a fault: a window that shows a dialog when it is restored gets no new size meanwhile. Use step36
+#          step36     step35 with the corrections of its review (R182, R183, R185). The newest one
 #          acad       the reference of AutoCAD, 9b6b87c
 #          acad-edit  the same with the two patches for EDIT, 8190ece
 # DRIVER   x11 | wayland
@@ -161,6 +162,8 @@ case $build in
         expect='trial-variant: step34' ;;
     step35) run=53213336994 revision=948058be7bb5d10328201f815e2511ebed72455e workflow=test-consolidated.yml artifact=step35
         expect='trial-variant: step35' ;;
+    step36) run=53222165899 revision=aaf03ad23d75b7d107dc40f54a85685c7c3d78ea workflow=test-consolidated.yml artifact=step36
+        expect='trial-variant: step36' ;;
     step29) run=53154279194 revision=4133e1be8950eb26a91b474084f90150344ad22d workflow=test-consolidated.yml artifact=step29
         expect='trial-variant: step29' ;;
     step28) run=53080480427 revision=9e0d4bc2a77f08a233dc15499139c557782ca41e workflow=test-consolidated.yml artifact=step28
