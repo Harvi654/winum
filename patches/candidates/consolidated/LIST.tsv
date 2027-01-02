@@ -172,7 +172,9 @@ nr	patch	origin	author line	area	after	files	sha256
 171	winewayland-quick-state-changes-v2.patch	candidates/winewayland-quick-state-changes-v2	Harvi654	winewayland	95 98 159	3	a6f8b03727cfdc0299de004a3a29ecf52ca36028737cec8226f99f36e93cec69
 172	winewayland-minimized-stays-v2.patch	candidates/winewayland-minimized-stays-v2	Harvi654	winewayland	95 98 171	3	bd9bf31a0a1e4abf717b00cc9f07eea131a9383bb7c13c06ccc8ce26ae314736
 173	winewayland-fixed-size-maximized-v2.patch	candidates/winewayland-fixed-size-maximized-v2	Harvi654	winewayland	98 171 172	3	3bc0ae21b14cba8b9bbdd15f3b82340e0b7b55f2526e51820118f33cbb191281
-174	winewayland-restored-config-v2.patch	candidates/winewayland-restored-config-v2	Harvi654	winewayland	171 172	1	191d1f09340dbea02a87bdabf18a1f6528780a2a7e451fc58d71be18d101dc58
-175	win32u-swapchain-destroy-refused-v2.patch	candidates/win32u-swapchain-destroy-refused-v2	Harvi654	win32u	106	1	3c80cb64dbb73e1e7c65c7b16250b9bf135f17646a7f756dc5e3570f018ac941
-176	win32u-minimized-commands-v2.patch	candidates/win32u-minimized-commands-v2	Harvi654	win32u	-	2	2012adecee80ba96e14239f7531737d74c6f1e5d4525407fd668dcda97738c14
-177	winewayland-state-mark-answer.patch	candidates/winewayland-state-mark-answer	Harvi654	winewayland	171 172	1	b2f7d4c7d2ee4721de0f3720300be209db343d528dfe80e8253976844e5fc5c1
+174	winewayland-config-post-failed.patch	candidates/winewayland-config-post-failed	Harvi654	winewayland	134 171 172 173	3	1e4b61b0acb6e908943ee5f7eafe87d354e7ad6d2d33fca28ba3bbafa933f2ed
+175	winewayland-restored-config-v3.patch	candidates/winewayland-restored-config-v3	Harvi654	winewayland	93 95 113 118 133 134 171 172 173 174	2	34bd5c028c2a5ed5abbbeb480a2278d394068b11dcd6a5f19b15c62ae5848859
+176	win32u-swapchain-destroy-refused-v2.patch	candidates/win32u-swapchain-destroy-refused-v2	Harvi654	win32u	106	1	3c80cb64dbb73e1e7c65c7b16250b9bf135f17646a7f756dc5e3570f018ac941
+177	win32u-gl-shared-drawable.patch	candidates/win32u-gl-shared-drawable	Harvi654	win32u	112	1	7cced70e0ae1d635bb86e04543dd3b948a498795b46c7db459f13a39c5c08ee1
+178	win32u-minimized-commands-v2.patch	candidates/win32u-minimized-commands-v2	Harvi654	win32u	-	2	2012adecee80ba96e14239f7531737d74c6f1e5d4525407fd668dcda97738c14
+179	winewayland-state-mark-answer.patch	candidates/winewayland-state-mark-answer	Harvi654	winewayland	171 172	1	b2f7d4c7d2ee4721de0f3720300be209db343d528dfe80e8253976844e5fc5c1

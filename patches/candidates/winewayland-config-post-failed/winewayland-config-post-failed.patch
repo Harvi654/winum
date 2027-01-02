@@ -1,0 +1,104 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] winewayland: Post a config again if that failed.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted upstream.
+
+A config of the compositor is stored, and a message tells the window. While one is stored no other message is posted, as that one is still to
+come. If it couldn't be posted, for example because the server had no memory, none was ever posted again: the window took no config any more.
+
+Remember if the message is posted, and not if a config is stored. If it fails the config stays, and the next one that takes its place is posted.
+
+--- a/dlls/winewayland.drv/waylanddrv.h
++++ b/dlls/winewayland.drv/waylanddrv.h
+@@ -347,6 +347,7 @@
+      * requests that the compositor hasn't seen yet are counted. */
+     enum wayland_surface_config_state asked_state;
+     unsigned int unseen_requests, unseen_minimizes;
++    BOOL configure_posted; /* the window has a WM_WAYLAND_CONFIGURE in its queue */
+     BOOL resizing;
+     BOOL fullscreen_requested;
+     BOOL fixed_size; /* the compositor was told limits for the size */
+@@ -400,6 +401,7 @@
+ 
+ struct wayland_surface *wayland_surface_create(const struct wayland_window_info *info);
+ void wayland_surface_destroy(struct wayland_surface *surface);
++void wayland_post_configure(HWND hwnd);
+ void wayland_surface_make_toplevel(struct wayland_surface *surface, const WCHAR *title);
+ void wayland_surface_make_subsurface(struct wayland_surface *surface,
+                                      struct wayland_surface *parent);
+--- a/dlls/winewayland.drv/wayland_surface.c
++++ b/dlls/winewayland.drv/wayland_surface.c
+@@ -124,11 +124,41 @@
+     TRACE("Initialized image descriptors, scRGB %p BT.2100 %p\n", scrgb_desc, bt2100_desc);
+ }
+ 
++/**********************************************************************
++ *          wayland_post_configure
++ *
++ * Tell the window that a config waits for it, but for when it has been told already.
++ */
++void wayland_post_configure(HWND hwnd)
++{
++    struct wayland_surface *surface;
++    struct wayland_win_data *data;
++    unsigned int id;
++
++    if (!(data = wayland_win_data_get(hwnd))) return;
++    if (!(surface = data->wayland_surface) || !surface->requested.serial || surface->configure_posted)
++    {
++        wayland_win_data_release(data);
++        return;
++    }
++    surface->configure_posted = TRUE;
++    id = surface->id;
++    wayland_win_data_release(data);
++
++    if (NtUserPostMessage(hwnd, WM_WAYLAND_CONFIGURE, 0, 0)) return;
++
++    /* The config stays, and the next one that comes in its place is posted again. */
++    WARN("Failed to post a config to hwnd=%p\n", hwnd);
++    if (!(data = wayland_win_data_get(hwnd))) return;
++    if ((surface = data->wayland_surface) && surface->id == id) surface->configure_posted = FALSE;
++    wayland_win_data_release(data);
++}
++
+ static void xdg_surface_handle_configure(void *private, struct xdg_surface *xdg_surface,
+                                          uint32_t serial)
+ {
+     struct wayland_surface *surface;
+-    BOOL should_post = FALSE, initial_configure = FALSE;
++    BOOL initial_configure = FALSE;
+     struct wayland_win_data *data;
+     HWND hwnd = private;
+ 
+@@ -141,10 +171,6 @@
+     if ((surface = data->wayland_surface) && wayland_surface_is_toplevel(surface) &&
+         surface->xdg_surface == xdg_surface)
+     {
+-        /* If we have a previously requested config, we have already sent a
+-         * WM_WAYLAND_CONFIGURE which hasn't been handled yet. In that case,
+-         * avoid sending another message to reduce message queue traffic. */
+-        should_post = surface->requested.serial == 0;
+         initial_configure = surface->current.serial == 0;
+         surface->pending.serial = serial;
+         surface->pending.outdated = surface->unseen_requests != 0;
+@@ -155,7 +181,7 @@
+ 
+     wayland_win_data_release(data);
+ 
+-    if (should_post) NtUserPostMessage(hwnd, WM_WAYLAND_CONFIGURE, 0, 0);
++    wayland_post_configure(hwnd);
+ 
+     /* Flush the window surface in case there is content that we weren't
+      * able to flush before due to the lack of the initial configure. */
+--- a/dlls/winewayland.drv/window.c
++++ b/dlls/winewayland.drv/window.c
+@@ -1414,6 +1414,8 @@
+         return;
+     }
+ 
++    surface->configure_posted = FALSE;
++
+     if (!surface->requested.serial)
+     {
+         TRACE("requested configure event already handled, returning\n");

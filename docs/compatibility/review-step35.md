@@ -39,10 +39,10 @@ Here, x86_64, without a graphics card, with the same code in a local build.
 | user32 win (KWin), msg (Weston) | 15 and 31 failures, as many as with step34 and step35 |
 | Dialogs, windows on the screen, edges | 12 of 13 (the other one can't be judged in KWin), 9 of 9, 8 of 8, as before |
 | Moving, releases, splitters, a circle of owners, the limits of the mouse | right, 4, 8, 5 and 24 cases. Small windows with a hidden owner: Weston 18 of 18, KWin and labwc 15, the same lines as step34 |
-| X11 (L2) | runs on GitHub |
+| X11 (L2) | run 53222165859: nothing new, [the same as step35](review-step34.md#tests-of-step35) |
 | L4 | not with this build, with step37 |
 
-step37 once more, here: refused commands 90 of 90, all commands for a minimized window 48 of 48, user32 win and msg with failures in the same lines as step36. The table above is run again with it.
+step37 once more, here: refused commands 90 of 90, all commands for a minimized window 48 of 48, user32 win and msg with failures in the same lines as step36. The table above was run again with it: the same numbers in each line, with the exception that no case of cycles.c but backfail was repeated. [Its own results](review-step37.md#step37-by-itself-r193).
 
 ## step35 in GNOME
 
@@ -58,6 +58,8 @@ step37 once more, here: refused commands 90 of 90, all commands for a minimized 
 - The menu is probably a transparent window as large as the screen. winewayland asks for fullscreen for a window that covers the whole screen (source). The rules of xdg-shell say that a compositor must not show other windows behind a fullscreen surface that isn't opaque. Mutter may keep to that with black, and KWin may not. Then it would be right of GNOME, and a transparent window must not be made fullscreen by the driver.
 - The clicks may belong to the same thing: Windows passes a click on a transparent place on to the window below, and that closes the menu.
 - To find out: [the timeline of l4.sh](../wine-repro/winewayland-inventor/README.md) in GNOME, and a small test with a transparent window over the whole screen in Mutter. Hyprland should be looked at for the same.
+
+**Measured since, without Inventor:** [a transparent window over the whole screen](../wine-repro/winewayland-clear-fullscreen/README.md) is black in Mutter, and no window gets the clicks.
 
 ## Not done
 

@@ -1,0 +1,162 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] winewayland: Use the config that restores a minimized window.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted upstream.
+
+The config that brings a minimized window back was acknowledged and otherwise ignored, in the hope that another one would follow. If the user or
+the compositor has maximized the window or made it fullscreen while it was minimized, its state is in that config, and no other one has to
+follow. Then the program had a normal window of the old size, and the compositor a maximized or a fullscreen one.
+
+Restore the window, and then handle the config as for any other window.
+
+v2, 2027-01-02, after review: the config was only handled after WM_SYSCOMMAND had returned. If the program shows a dialog when its window is restored,
+the window got no config until the dialog was closed, and no answer went to the compositor. Now the message for it is posted first, so any
+message loop of the program handles it, and those that come in its place.
+
+v3, 2027-01-02, after review: if the program looks at its messages before it lets the window be restored, in WM_QUERYOPEN or in WM_SYSCOMMAND, v2
+handled the config while the window was still minimized, so it was lost again. Now it waits until the window is back or the program has refused.
+And if the compositor had maximized the window while it was minimized, and said so in an earlier config, the restored window asked it to take that
+back. Now only a state from before the window was minimized is taken back.
+
+--- a/dlls/winewayland.drv/waylanddrv.h
++++ b/dlls/winewayland.drv/waylanddrv.h
+@@ -348,6 +348,9 @@
+     enum wayland_surface_config_state asked_state;
+     unsigned int unseen_requests, unseen_minimizes;
+     BOOL configure_posted; /* the window has a WM_WAYLAND_CONFIGURE in its queue */
++    BOOL restoring; /* SC_RESTORE was sent for the requested config, which waits for the window */
++    BOOL minimize_asked;
++    enum wayland_surface_config_state minimized_state; /* the state from before that */
+     BOOL resizing;
+     BOOL fullscreen_requested;
+     BOOL fixed_size; /* the compositor was told limits for the size */
+--- a/dlls/winewayland.drv/window.c
++++ b/dlls/winewayland.drv/window.c
+@@ -590,6 +590,12 @@
+         enum wayland_surface_config_state both = surface->current.state & surface->asked_state;
+         BOOL unset_maximized, unset_fullscreen, set_maximized, set_fullscreen;
+ 
++        /* The window comes back because of a config that waits for it. What the
++         * user has changed in the compositor while it was minimized is in that
++         * one, so don't take it back. */
++        if (surface->restoring && !surface->window.minimized)
++            any &= ~(surface->requested.state & ~surface->minimized_state);
++
+         unset_maximized = !(want & WAYLAND_SURFACE_CONFIG_STATE_MAXIMIZED) &&
+                           (any & WAYLAND_SURFACE_CONFIG_STATE_MAXIMIZED) &&
+                           !surface->window.minimized;
+@@ -643,9 +649,11 @@
+         }
+         if (surface->window.minimized)
+         {
++            if (!surface->minimize_asked) surface->minimized_state = any;
+             wayland_surface_mark_state_request(surface, TRUE);
+             xdg_toplevel_set_minimized(surface->xdg_toplevel);
+         }
++        surface->minimize_asked = surface->window.minimized;
+         surface->fullscreen_requested = !!(surface->window.state & WAYLAND_SURFACE_CONFIG_STATE_FULLSCREEN);
+     }
+     else
+@@ -1230,7 +1238,7 @@
+     struct wayland_surface *owner_surface;
+     struct wayland_win_data *data, *owner_data;
+     struct wayland_window_info info;
+-    BOOL managed, restack, fullscreen = swp_flags & WINE_SWP_FULLSCREEN, expose = FALSE, reapply_clip = FALSE;
++    BOOL managed, restack, fullscreen = swp_flags & WINE_SWP_FULLSCREEN, expose = FALSE, reapply_clip = FALSE, restored = FALSE;
+     LONG serial;
+     unsigned int old_id, old_owner, new_id = 0;
+ 
+@@ -1285,6 +1293,9 @@
+         wayland_win_data_update_parent(data);
+         wayland_win_data_update_wayland_state(data);
+ 
++        /* a config may wait for this, see wayland_configure_window() */
++        restored = wayland_surface->restoring && !wayland_surface->window.minimized;
++
+         /* A moved window isn't always repainted, so apply the new position
+          * of a subsurface now if its contents still match its size. */
+         if (wayland_surface->role == WAYLAND_SURFACE_ROLE_SUBSURFACE && !(swp_flags & SWP_NOMOVE) &&
+@@ -1312,6 +1323,7 @@
+     if (reapply_clip && hwnd == NtUserGetForegroundWindow()) reapply_cursor_clipping();
+     if (restack && owner && owner != hwnd) wayland_restack_client_surfaces(owner);
+     if (expose) NtUserExposeWindowSurface(hwnd, 0, NULL);
++    if (restored) wayland_post_configure(hwnd);
+     /* the windows on the old surface have to go to the new one */
+     if (swp_flags & (SWP_SHOWWINDOW|SWP_HIDEWINDOW) || (old_id && old_id != new_id)) update_owned_windows(hwnd);
+ }
+@@ -1397,6 +1409,7 @@
+     BOOL needs_enter_size_move = FALSE;
+     BOOL needs_exit_size_move = FALSE;
+     BOOL restoring_from_minimize = FALSE;
++    unsigned int id;
+     struct wayland_win_data *data;
+     RECT rect, surface_rect;
+ 
+@@ -1423,6 +1436,15 @@
+         return;
+     }
+ 
++    /* The program looks at its messages before it lets its window be restored.
++     * The config waits until it is back, or the program has refused. */
++    if (surface->restoring && surface->window.minimized)
++    {
++        TRACE("hwnd=%p is being restored, returning\n", hwnd);
++        wayland_win_data_release(data);
++        return;
++    }
++
+     /* The program has asked for another state since this one was sent. Its
+      * answer is still to come, don't go back to the old state for a moment. */
+     if (surface->requested.outdated && surface->current.serial &&
+@@ -1488,11 +1510,11 @@
+ 
+     /* Detect a restore from an application-initiated minimize: the last
+      * requested config placed the window at the offscreen sentinel position
+-     * with WS_MINIMIZE, and the compositor is now sending a configure. Ack
+-     * the configure to avoid a protocol violation and send SC_RESTORE so
+-     * Win32 runs the full restore sequence (clearing WS_MINIMIZE, restoring
+-     * position/size, sending WM_SIZE, etc.), which triggers a new configure
+-     * cycle.
++     * with WS_MINIMIZE, and the compositor is now sending a configure. Send
++     * SC_RESTORE so Win32 runs the full restore sequence (clearing WS_MINIMIZE,
++     * restoring position/size, sending WM_SIZE, etc.), and then handle the
++     * config as for any other window: the user may have maximized it while it
++     * was minimized, and no other config has to follow.
+      * Compositors also send one because a minimized window isn't the active
+      * one any more, and that one must not restore it. */
+     restoring_from_minimize = surface->window.rect.left <= -32000 &&
+@@ -1503,13 +1525,33 @@
+         BOOL restore = surface->processing.activated && !surface->processing.before_minimize;
+ 
+         TRACE("hwnd=%p restoring from minimize %d\n", hwnd, restore);
++        if (restore)
++        {
++            /* If the program doesn't want to be restored it is only acked.
++             * The message has to be there first: the program may show a
++             * dialog before it returns, and until then its window needs this
++             * config, and those that come in its place. */
++            surface->requested = surface->processing;
++            surface->requested.before_minimize = TRUE;
++            surface->restoring = TRUE;
++            id = surface->id;
++            memset(&surface->processing, 0, sizeof(surface->processing));
++            wayland_win_data_release(data);
++            wayland_post_configure(hwnd);
++            send_message(hwnd, WM_SYSCOMMAND, SC_RESTORE, 0);
++
++            if (!(data = wayland_win_data_get(hwnd))) return;
++            if ((surface = data->wayland_surface) && surface->id == id) surface->restoring = FALSE;
++            wayland_win_data_release(data);
++            wayland_post_configure(hwnd);
++            return;
++        }
+         surface->current = surface->processing;
+         surface->asked_state = surface->current.state;
+         memset(&surface->processing, 0, sizeof(surface->processing));
+         xdg_surface_ack_configure(surface->xdg_surface,
+                                   surface->current.serial);
+         wayland_win_data_release(data);
+-        if (restore) send_message(hwnd, WM_SYSCOMMAND, SC_RESTORE, 0);
+         return;
+     }
+ 

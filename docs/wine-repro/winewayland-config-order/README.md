@@ -3,8 +3,9 @@
 For R175, R176 and R177 of the [review of step34](../../compatibility/review-step34.md). A real compositor answers at once and nearly always in the same order, so these can't be seen there.
 
 - [order-compositor.c](order-compositor.c) is a small Wayland compositor that shows nothing. **The program tells it what to do by the title of its window:** answer late, refuse, send a config now. It prints each request, config and acknowledgement. It never answers set_minimized, which xdg-shell allows. It also says when a window gets another transparency, for [layered-change](../win32u-layered-format/README.md#three-changes-at-once).
-- [config-order.c](config-order.c) is the program, 14 cases with 25 checks. The first ten, with 17 checks, are from the review of step34, the other four from that of [step35](../../compatibility/review-step35.md). State, size, messages and calls are counted apart, and what is known to be wrong is printed as KNOWN (R186).
+- [config-order.c](config-order.c) is the program, 20 cases with 37 checks. The first ten, with 17 checks, are from the review of step34, the next four, 25 checks in all, from that of [step35](../../compatibility/review-step35.md), and the last six from that of [step37](../../compatibility/review-step37.md). State, size, messages and calls are counted apart (R186). KNOWN is only printed for exactly the wrong size and messages that are known, any other one is a failure (R192). The height counts too. With "refuse" it runs two more cases.
 - [pause-listener.c](pause-listener.c) makes the moment of R175 as long as one likes: a thread waits after it has made a wl_callback and before that has its listener. Wine isn't changed for it. With OTHER_EVENT=1 it does another thing, [see below](#an-event-of-something-else-r182).
+- [refuse-post.c](refuse-post.c) lets one message of the driver fail, [see below](#a-message-cant-be-posted-r190).
 
 Build:
 
@@ -18,14 +19,47 @@ Build:
     wayland-scanner private-code $xml alpha-modifier-v1.c
     gcc -O1 -Wall -Wno-strict-prototypes -I. -o order-compositor order-compositor.c xdg-shell.c viewporter.c alpha-modifier-v1.c $(pkg-config --libs wayland-server)
     gcc -O1 -Wall -shared -fPIC -o pause-listener.so pause-listener.c -Wl,--no-as-needed -lwayland-client -ldl
+    gcc -O2 -Wall -shared -fPIC -DMESSAGE=0x80001001 -o refuse-post.so refuse-post.c -ldl
     x86_64-w64-mingw32-gcc -O2 -Wall -Werror -static -o config-order.exe config-order.c -lgdi32
 
-Run, 35 seconds, in a prefix that has the Wayland driver set:
+Run, 50 seconds, in a prefix that has the Wayland driver set:
 
     ./order-compositor wl-order sh -c "wine config-order.exe"
     ./order-compositor wl-order sh -c "env PAUSE_MS=100 LD_PRELOAD=$PWD/pause-listener.so wine config-order.exe"
+    ./order-compositor wl-order sh -c "env REFUSE_POST_FILE=/tmp/refuse LD_PRELOAD=$PWD/refuse-post.so wine config-order.exe refuse"
 
-## Results of the 25 checks, 2027-01-02, x86_64
+## Results of the 37 checks, 2027-01-02, x86_64
+
+| | wrong | which |
+| --- | --- | --- |
+| Wine 11.23 | 24 | all but 2. Its maximized windows are 1280x800, without the frame, and that alone counts as a wrong size |
+| step34 | 12 | 5, 6, 9, 12, 13, 15, 16, 17, 18 (two checks), 19, 20 |
+| step35 | 5 | 14, 16, 18, 19, 20 |
+| step37 | 6 | 15, 16, 17, 18 (two checks), 19 |
+| step37, pause of 100 ms, and with OTHER_EVENT=1 | 6 | the same |
+| **step38,** without a pause, with 20 ms, with 100 ms, with OTHER_EVENT=1 | **0** | |
+
+step37 was measured here itself, it has 0 of the first 25 wrong (R193).
+
+- **15, 17 (R189):** the program looks at its messages before it lets its window be restored, in WM_QUERYOPEN or before it hands WM_SYSCOMMAND on. The config was used up while the window was still minimized, and it came back small. **New since step36,** step35 is right.
+- **16:** it refuses, and allows it later. The refusal is right everywhere. Later the window came back small, for the reason of 19.
+- **18:** both dialogs, one after the other.
+- **19:** the compositor maximizes a window that stays minimized, and then the user brings it back. It came back small in all builds before step38.
+- **20,** the other way round: nobody has changed anything in the compositor, and the program itself forgets that its window was maximized. It has to come back normal. step35 is wrong because of R184.
+- **4:** the known deviation, 1296x816 and "+oM+N", in step38 as before.
+
+### A message can't be posted (R190)
+
+The driver stores a config and posts a message to the window. refuse-post.so lets one of these fail, as when the server has no memory.
+
+| | Wine 11.23 | step35 | step37 | step38 |
+| --- | --- | --- | --- | --- |
+| 30, a normal window, then another config | never used | never used | never used | right |
+| 31, a window that is being restored, then another config | never used | never used | never used | right |
+
+As a config is stored already, no later one was ever posted. See [winewayland-config-post-failed](../../../patches/candidates/winewayland-config-post-failed/README.md).
+
+## Results of the first 25 checks, 2027-01-02, x86_64
 
 | | wrong | which |
 | --- | --- | --- |

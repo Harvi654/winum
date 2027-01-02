@@ -66,7 +66,8 @@ A21 and A22, pr14-core-7 for Inventor. **One combined build on 11.23 that keeps 
 | step34 | as step3 | as -7 | step33 with winewayland-quick-state-changes, winewayland-minimized-stays and winewayland-fixed-size-maximized, 173 patches | [the states of a window](window-state-machine.md#what-isnt-right-and-why). **Right in Inventor (DirectX 12 and 11) and AutoCAD,** 2027-01-01, [details](review-step31.md#l4-of-step34). **The main reference for tests** |
 | step35 | as step3 | as -7 | step34 with version 2 of its three patches and of win32u-one-mode-position, and winewayland-restored-config, win32u-swapchain-destroy-refused and win32u-minimized-commands, 176 patches | [the review of step34](review-step34.md), R175 to R181, and the commands for a minimized window. Not for the programs, [it has a fault](review-step35.md#the-findings), step36 is corrected |
 | step36 | as step3 | as -7 | step35 with version 2 of winewayland-restored-config and of win32u-swapchain-destroy-refused, and winewayland-state-mark-answer, 177 patches | [the review of step35](review-step35.md), R182, R183, R185. Not for the programs, step37 has it |
-| step37 | as step3 | as -7 | step36 with version 2 of win32u-minimized-commands, 177 patches | the same review, R184. To be run in both programs |
+| step37 | as step3 | as -7 | step36 with version 2 of win32u-minimized-commands, 177 patches | the same review, R184. Not for the programs, [it has a fault](review-step37.md#the-findings), step38 is corrected |
+| step38 | as step3 | as -7 | step37 with version 3 of winewayland-restored-config, and winewayland-config-post-failed and win32u-gl-shared-drawable, 179 patches | [the review of step37](review-step37.md), R188 to R190. To be run in both programs |
 
 **None of them is the combined build.** pr14-core-7 has 3 of the 22 AutoCAD patches, and the released
 winewayland-client-subsurface-zorder v3 is taken out of it, because B02 and B03 change the same functions. AutoCAD is expected

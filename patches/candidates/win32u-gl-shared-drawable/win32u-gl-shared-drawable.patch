@@ -1,0 +1,82 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] win32u: Let one thread at a time present an OpenGL drawable.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted upstream.
+
+SwapBuffers() of a thread without a context presents what another thread has drawn into the window. Both use the same drawable then. For a window
+of another process they also use the same swapchain, without a lock: one could close it while another one waited for an image of it, and threads
+waited for ever. Each thread with a context of its own has its own drawable, they aren't affected.
+
+Hold a lock of the drawable while it is presented and while its buffers are resized. It is recursive, because a new swapchain can have another size.
+
+With it, only one thread ever waits for an image of a swapchain. d3dkmt_swapchain_release_image() relies on that: a process that gives an image
+back itself doesn't wake anybody.
+
+--- a/dlls/win32u/opengl.c
++++ b/dlls/win32u/opengl.c
+@@ -676,6 +676,7 @@
+     GLuint                  program;        /* shader program for gamma or multisampled blits */
+     D3DKMT_HANDLE           swapchain;      /* target swapchain for cross-process rendering */
+     SIZE                    size;           /* size of the framebuffer's buffers */
++    pthread_mutex_t         lock;           /* recursive, held while a frame is presented or the buffers are resized */
+ };
+ 
+ static const struct opengl_drawable_funcs framebuffer_surface_funcs;
+@@ -1003,6 +1004,7 @@
+     }
+     if (surface->swapchain) d3dkmt_swapchain_destroy_remote( surface->swapchain );
+     if (surface->target) opengl_drawable_release( surface->target );
++    pthread_mutex_destroy( &surface->lock );
+ }
+ 
+ static NTSTATUS framebuffer_swapchain_acquire_image( struct opengl_drawable *drawable, UINT *index )
+@@ -1190,6 +1192,8 @@
+ 
+     TRACE( "%s, flags %#x\n", debugstr_opengl_drawable( drawable ), flags );
+ 
++    pthread_mutex_lock( &surface->lock );
++
+     /* check for root context changes when we need to re-create the FBO, also used for initialization */
+     if (flags & GL_FLUSH_ACTIVATE && surface->root_context != context->root_context)
+     {
+@@ -1249,6 +1253,7 @@
+     }
+ 
+     make_client_context_current();
++    pthread_mutex_unlock( &surface->lock );
+ }
+ 
+ static BOOL framebuffer_surface_swap( struct opengl_drawable *drawable )
+@@ -1258,6 +1263,10 @@
+ 
+     TRACE( "%s\n", debugstr_opengl_drawable( drawable ) );
+ 
++    /* A thread without a context presents what another one has drawn, and that one may present at the same time. Only one of
++     * them may use the swapchain and wait for an image of it. Recursive, a new swapchain can resize our buffers. */
++    pthread_mutex_lock( &surface->lock );
++
+     if (drawable->doublebuffer)
+     {
+         GLint front, back;
+@@ -1303,6 +1312,7 @@
+     }
+ 
+     make_client_context_current();
++    pthread_mutex_unlock( &surface->lock );
+ 
+     return TRUE;
+ }
+@@ -1318,8 +1328,13 @@
+ static struct opengl_drawable *framebuffer_surface_create( int format, struct client_surface *client, const SIZE *size, struct opengl_drawable *target )
+ {
+     struct framebuffer_surface *surface;
++    pthread_mutexattr_t attr;
+ 
+     if (!(surface = opengl_drawable_create( &framebuffer_surface_funcs, format, client, size ))) return NULL;
++    pthread_mutexattr_init( &attr );
++    pthread_mutexattr_settype( &attr, PTHREAD_MUTEX_RECURSIVE );
++    pthread_mutex_init( &surface->lock, &attr );
++    pthread_mutexattr_destroy( &attr );
+     if ((surface->target = target)) opengl_drawable_add_ref( surface->target );
+ 
+     opengl_drawable_map_buffer( &surface->base, GL_FRONT_LEFT, GL_COLOR_ATTACHMENT0 );
