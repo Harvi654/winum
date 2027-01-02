@@ -59,7 +59,7 @@ Here, x86_64, without a graphics card, with the same code in a local build.
 | quick changes, 60 rounds | KWin and Weston 0 wrong. labwc 6, as before |
 | user32 win (KWin), msg (Weston), opengl32 opengl (KWin) | 15, 31 and 9 failures, in the same lines as with step37 |
 | Dialogs, windows on the screen, edges, releases, splitters, a circle of owners, the limits of the mouse, small windows with a hidden owner | the same numbers as step36 and step37 |
-| X11 (L2) | run 53231780148, runs |
+| X11 (L2) | run 53231780148, 118 units: the same two known differences as step35 to step37, 14 units fixed |
 | L4 | waits |
 
 ## Not done
