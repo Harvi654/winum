@@ -11,8 +11,8 @@ Answers to the independent review (Codex) of step38, 2027-01-02. Its decision: s
 | | Finding | Answer | State |
 | --- | --- | --- | --- |
 | **R194** | the mark for a posted message stays when the window is hidden, source | **Measured,** [case 21](../wine-repro/winewayland-config-order/README.md): after that the window takes no size from the compositor any more, for ever. **New in step38,** step35 and step37 are right | corrected, [winewayland-config-post-failed-v2](../../patches/candidates/winewayland-config-post-failed-v2/README.md). A number for each role wasn't needed: an old message that is still in the queue may be used for the new window, case 22 |
-| **R195** | the size of the drawable is written without the new lock, source | **Measured,** [crowd with "resize"](../wine-repro/win32u-gl-shared-drawable/README.md): in step38 389 of 1825 frames were scaled from buffers of the old size. After the last change of the size the frames were right, and nothing was read beyond the buffers | the frames are right now, [win32u-gl-shared-drawable-v2](../../patches/candidates/win32u-gl-shared-drawable-v2/README.md). The size and the interval are still written without the lock, what that can do lasts for one frame |
-| **R196** | a config that comes while posting fails has no message, source | **Measured,** [case 32](../wine-repro/winewayland-config-order/README.md#a-message-cant-be-posted-r190) | corrected, the same patch as R194. Each config is tried once, so there is no endless loop |
+| **R195** | the size of the drawable is written without the new lock, source | **Measured,** [crowd with "resize"](../wine-repro/win32u-gl-shared-drawable/README.md): in step38 389 of 1825 frames were scaled from buffers of the old size. After the last change of the size the frames were right, and nothing was read beyond the buffers | the frames are right now, [win32u-gl-shared-drawable-v2](../../patches/candidates/win32u-gl-shared-drawable-v2/README.md). The size and the interval are still written without the lock. This page said that it lasts for one frame, [that isn't proven](review-step39.md#the-findings) (R201) |
+| **R196** | a config that comes while posting fails has no message, source | **Measured,** [case 32](../wine-repro/winewayland-config-order/README.md#a-message-cant-be-posted-r190) | corrected, the same patch as R194. Each refused one is tried once. If new ones came faster than they are refused, the loop would go on |
 | **R197** | the same thread may present again while it waits for a swapchain, a hypothesis | **Measured, and older than the lock: Wine 11.23 does it too.** 127 of 259 swapchains were never destroyed there, 138 of 285 in step38. One thread with one context is enough | corrected, the same patch as R195. |
 | **R198** | crowd says PASSED if the calls fail | agreed | corrected: threads, calls and pictures are counted apart, and the pictures are NOT_MEASURED |
 | **R199** | case 31 doesn't ask whether a message was refused. The number of the message in refuse-post.c is wrong | agreed | corrected, both |
@@ -29,7 +29,7 @@ The review is right that "one cause" was too much. Where there is black the clic
 
 ## step39
 
-step38 with version 2 of winewayland-config-post-failed and of win32u-gl-shared-drawable, and version 4 of winewayland-restored-config: 179 patches, series 8d58a85b0ceb. **It is the one to test in the programs.**
+step38 with version 2 of winewayland-config-post-failed and of win32u-gl-shared-drawable, and version 4 of winewayland-restored-config: 179 patches, series 8d58a85b0ceb. Not for the programs any more: [it can stop for ever](review-step39.md#a-program-could-stop-for-ever), step40 is corrected.
 
 ## Tests of step39
 
@@ -47,9 +47,10 @@ Here, x86_64, without a graphics card, with the same code in a local build.
 | quick changes, 60 rounds | KWin and Weston 0 wrong. labwc 6, as before |
 | user32 win (KWin), msg (Weston), opengl32 opengl (KWin) | 15, 31 and 9 failures, in the same lines as with step38 |
 | Dialogs, windows on the screen, edges, releases, splitters, a circle of owners, the limits of the mouse, small windows with a hidden owner | the same numbers as step38 |
-| X11 (L2), L4 | wait |
+| X11 (L2), paired with Wine 11.23 on GitHub, 2027-01-02 | the same two differences as step37 and step38 |
+| L4 | not run, step40 takes its place |
 
-Not run: crowd and config-order in i686.
+crowd and config-order in i686: [with step40](review-step39.md#tests-of-step40).
 
 ## Not done
 

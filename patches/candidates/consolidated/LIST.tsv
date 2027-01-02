@@ -175,6 +175,6 @@ nr	patch	origin	author line	area	after	files	sha256
 174	winewayland-config-post-failed-v2.patch	candidates/winewayland-config-post-failed-v2	Harvi654	winewayland	134 171 172 173	3	c5bd004c01ad84239a1c9f9e42a17040c14b7bc1580b5f19235529f56b0618a8
 175	winewayland-restored-config-v4.patch	candidates/winewayland-restored-config-v4	Harvi654	winewayland	93 95 113 118 133 134 171 172 173 174	3	26f4c0188c9e423ece6acfe77079300be27c254c55c047c64d995c0584e7cc3a
 176	win32u-swapchain-destroy-refused-v2.patch	candidates/win32u-swapchain-destroy-refused-v2	Harvi654	win32u	106	1	3c80cb64dbb73e1e7c65c7b16250b9bf135f17646a7f756dc5e3570f018ac941
-177	win32u-gl-shared-drawable-v2.patch	candidates/win32u-gl-shared-drawable-v2	Harvi654	win32u	112	1	5b08dd71619dd0cbc47ba34610ba89363230bf1c4bf4882db8178e235f8fc714
+177	win32u-gl-shared-drawable-v3.patch	candidates/win32u-gl-shared-drawable-v3	Harvi654	win32u	108 109 111 112 114 169	1	0f793fcd6860eccb9f9ed1c8b77fb235585cd6bb95e77be10063e3cf69bce6ae
 178	win32u-minimized-commands-v2.patch	candidates/win32u-minimized-commands-v2	Harvi654	win32u	-	2	2012adecee80ba96e14239f7531737d74c6f1e5d4525407fd668dcda97738c14
 179	winewayland-state-mark-answer.patch	candidates/winewayland-state-mark-answer	Harvi654	winewayland	171 172	1	b2f7d4c7d2ee4721de0f3720300be209db343d528dfe80e8253976844e5fc5c1

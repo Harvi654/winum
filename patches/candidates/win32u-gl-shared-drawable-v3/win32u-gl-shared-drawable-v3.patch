@@ -1,0 +1,288 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] win32u: Let one thread at a time present an OpenGL drawable.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted upstream.
+
+SwapBuffers() of a thread without a context presents what another thread has drawn into the window. Both use the same drawable then. For a window
+of another process they also use the same swapchain, without a lock: one could close it while another one waited for an image of it, and threads
+waited for ever. Each thread with a context of its own has its own drawable, they aren't affected.
+
+Hold a lock of the drawable while it is presented and while its buffers are resized. It is recursive, because a new swapchain can have another size.
+
+With it, only one thread ever waits for an image of a swapchain. d3dkmt_swapchain_release_image() relies on that: a process that gives an image
+back itself doesn't wake anybody.
+
+v2, 2027-01-02, after review:
+- Asking the other process for a swapchain handles messages that are sent to us meanwhile. If the program sends one to another thread then, and that
+one waits for the lock, both waited for ever. Don't hold the lock there.
+- The program may also present again in that time. Then both calls got a swapchain, one of them was never destroyed, and the first call went on with the
+context of the application. Wine without the lock did that too. Use the one that is there, and make our context current again.
+- Another thread writes the size of the drawable before it waits for the lock to resize the buffers. Compare the size of a new swapchain with the
+buffers themselves, or a frame is scaled from the old size.
+
+v3, 2027-01-02, after review:
+- While we wait for the other process the program's own handlers run, and they drew with our internal context. What they changed got lost, and changed
+our context. Wine without this patch does that too. Make the context of the application current for that time.
+- Our own surface of the window can only be current in one thread, and the one that has drawn keeps it. So making it current failed for the others, and
+nobody looked at that. A frame for the other process doesn't need it. Use it only to draw to it, and give it back in a thread without a context.
+- Look whether our context is current again after the wait. If it isn't, give the new swapchain back and don't draw.
+- Write the size and the interval of the drawable with the lock held.
+- eglSwapInterval() is for the surface that is current. Ours may not have been when the interval was set, for one when the window got another size
+before its first frame. So the second frame that had to go to our own surface waited for the compositor for ever, and the other threads for its lock.
+Set it again where the surface is current for certain.
+
+--- a/dlls/win32u/opengl.c
++++ b/dlls/win32u/opengl.c
+@@ -430,8 +430,11 @@
+     }
+ }
+ 
++static pthread_mutex_t *get_drawable_lock( struct opengl_drawable *drawable );
++
+ static void opengl_drawable_flush( struct opengl_drawable *drawable, int interval, UINT flags )
+ {
++    pthread_mutex_t *lock = get_drawable_lock( drawable );
+     HWND hwnd;
+ 
+     if (!drawable->funcs->flush) return;
+@@ -441,6 +444,9 @@
+         /* nobody tells us when another process changes its window */
+         if (!is_current_process_window( hwnd ) && client_surface_size_changed( drawable->client )) client_surface_update( drawable->client );
+ 
++        /* another thread may present the same drawable, and its size must not change meanwhile */
++        if (lock) pthread_mutex_lock( lock );
++
+         if (client_surface_get_size( drawable->client, &drawable->virtual_size, &drawable->monitor_size ))
+             flags |= GL_FLUSH_UPDATED;
+ 
+@@ -449,6 +455,8 @@
+             drawable->interval = interval;
+             flags |= GL_FLUSH_INTERVAL;
+         }
++
++        if (lock) pthread_mutex_unlock( lock );
+     }
+ 
+     if (flags) drawable->funcs->flush( drawable, flags );
+@@ -676,6 +684,7 @@
+     GLuint                  program;        /* shader program for gamma or multisampled blits */
+     D3DKMT_HANDLE           swapchain;      /* target swapchain for cross-process rendering */
+     SIZE                    size;           /* size of the framebuffer's buffers */
++    pthread_mutex_t         lock;           /* recursive, held while a frame is presented or the buffers are resized, see framebuffer_swapchain_acquire_image */
+ };
+ 
+ static const struct opengl_drawable_funcs framebuffer_surface_funcs;
+@@ -685,6 +694,12 @@
+     return CONTAINING_RECORD( base, struct framebuffer_surface, base );
+ }
+ 
++static pthread_mutex_t *get_drawable_lock( struct opengl_drawable *drawable )
++{
++    if (drawable->funcs != &framebuffer_surface_funcs) return NULL;
++    return &framebuffer_from_opengl_drawable( drawable )->lock;
++}
++
+ static struct opengl_drawable *get_target( struct opengl_drawable *drawable, struct opengl_context *context )
+ {
+     if (drawable->funcs == &framebuffer_surface_funcs)
+@@ -1003,11 +1018,15 @@
+     }
+     if (surface->swapchain) d3dkmt_swapchain_destroy_remote( surface->swapchain );
+     if (surface->target) opengl_drawable_release( surface->target );
++    pthread_mutex_destroy( &surface->lock );
+ }
+ 
++static BOOL is_remote_toplevel( HWND hwnd );
++
+ static NTSTATUS framebuffer_swapchain_acquire_image( struct opengl_drawable *drawable, UINT *index )
+ {
+     struct framebuffer_surface *surface = framebuffer_from_opengl_drawable( drawable );
++    D3DKMT_HANDLE swapchain;
+     NTSTATUS status;
+     SIZE size;
+ 
+@@ -1023,13 +1042,37 @@
+             if (status != STATUS_GRAPHICS_ALLOCATION_CONTENT_LOST) return status;
+         }
+ 
+-        if ((status = d3dkmt_swapchain_create_remote( drawable->hwnd, &size, &surface->swapchain ))) return status;
+-        if (memcmp( &size, &drawable->virtual_size, sizeof(size) ))
++        if (is_current_process_window( drawable->hwnd ) && !is_remote_toplevel( drawable->hwnd )) return STATUS_NOT_IMPLEMENTED;
++
++        /* This waits for the other process, and handles messages that are sent to us meanwhile. The program may use its
++         * OpenGL context then, present again, or wait for another thread that does, so let others in. */
++        make_client_context_current();
++        pthread_mutex_unlock( &surface->lock );
++        status = d3dkmt_swapchain_create_remote( drawable->hwnd, &size, &swapchain );
++        pthread_mutex_lock( &surface->lock );
++        if (!make_thread_context_current( surface->root_context, NULL ))
++        {
++            ERR( "Failed to activate the internal context again\n" );
++            if (!status) d3dkmt_swapchain_destroy_remote( swapchain );
++            return STATUS_UNSUCCESSFUL;
++        }
++
++        if (surface->swapchain)
++        {
++            /* somebody else has got one meanwhile */
++            if (!status) d3dkmt_swapchain_destroy_remote( swapchain );
++            continue;
++        }
++        if (status) return status;
++        surface->swapchain = swapchain;
++
++        /* Compare with our buffers. Another thread may have changed the size of the drawable already, and waits to resize them. */
++        if (memcmp( &size, &surface->size, sizeof(size) ))
+         {
+             drawable->virtual_size = drawable->monitor_size = size;
+             opengl_drawable_flush( drawable, drawable->interval, GL_FLUSH_UPDATED );
+             /* the flush makes the context of the application current */
+-            make_thread_context_current( surface->root_context, surface->target );
++            if (!make_thread_context_current( surface->root_context, NULL )) return STATUS_UNSUCCESSFUL;
+         }
+     }
+ }
+@@ -1053,12 +1096,12 @@
+     return status;
+ }
+ 
++/* called with an internal context that has no drawable, only our own surface needs one */
+ static void present_framebuffer_surface( struct opengl_drawable *drawable )
+ {
+     const struct opengl_funcs *funcs = &display_funcs;
+     struct framebuffer_surface *surface = framebuffer_from_opengl_drawable( drawable );
+     SIZE src = drawable->virtual_size, dst = drawable->monitor_size;
+-    BOOL compat = surface->root_context == root_compat;
+     float ramp_data[GAMMA_RAMP_SIZE * 4];
+     GLenum ret, draw_buffer = GL_BACK;
+     GLuint fbo = 0, tex = 0;
+@@ -1070,15 +1113,15 @@
+ 
+     status = framebuffer_swapchain_acquire_image( drawable, &index );
+     remote = status != STATUS_NOT_IMPLEMENTED;
++    /* a new swapchain can have changed the size of our buffers, and another thread the one of the window */
++    src = surface->size;
++    dst = drawable->monitor_size;
+     if (status)
+         WARN( "Failed to acquire swapchain image, status %#x\n", status );
+     else
+     {
+         D3DKMT_HANDLE image = d3dkmt_swapchain_get_image( surface->swapchain, index, &dst );
+ 
+-        /* a new swapchain can have changed the size of our buffers */
+-        src = surface->size;
+-
+         funcs->p_glGenFramebuffers( 1, &fbo );
+         funcs->p_glBindFramebuffer( GL_DRAW_FRAMEBUFFER, fbo );
+ 
+@@ -1094,8 +1137,9 @@
+         else
+         {
+             ERR( "Failed to use swapchain image %u, status %#x\n", index, ret );
++            funcs->p_glDeleteTextures( 1, &tex );
+             funcs->p_glDeleteFramebuffers( 1, &fbo );
+-            fbo = 0;
++            fbo = tex = 0;
+             /* Nothing can be drawn into it, the window keeps its last frame. If the image can't be returned there is one less,
+              * and the last one that is lost gets us a new swapchain. */
+             d3dkmt_swapchain_release_image( surface->swapchain, index );
+@@ -1103,6 +1147,16 @@
+         }
+     }
+ 
++    /* Draw to our own surface. This fails while it is current in another thread. */
++    if (!fbo && !make_thread_context_current( surface->root_context, surface->target ))
++    {
++        WARN( "Failed to activate the surface of the window, the frame is lost\n" );
++        return;
++    }
++    /* The interval belongs to the surface that is current, and when it was set ours may not have been. With a wrong one the
++     * next frame may wait for the compositor for ever, with our lock held. */
++    if (!fbo) surface->target->funcs->flush( surface->target, GL_FLUSH_INTERVAL );
++
+     if (drawable->read_fbo != drawable->draw_fbo)
+     {
+         /* Resolve mutlisampled draw buffer. */
+@@ -1124,7 +1178,7 @@
+         funcs->p_glReadBuffer( GL_COLOR_ATTACHMENT0 );
+         funcs->p_glBlitFramebuffer( 0, 0, src.cx, src.cy, 0, 0, dst.cx, dst.cy, GL_COLOR_BUFFER_BIT, GL_LINEAR );
+     }
+-    else if (surface->program || (surface->program = framebuffer_program_create( compat, &surface->gamma_serial )))
++    else if (surface->program || (surface->program = framebuffer_program_create( surface->root_context == root_compat, &surface->gamma_serial )))
+     {
+         struct vertex vertex[] =
+         {
+@@ -1190,6 +1244,8 @@
+ 
+     TRACE( "%s, flags %#x\n", debugstr_opengl_drawable( drawable ), flags );
+ 
++    pthread_mutex_lock( &surface->lock );
++
+     /* check for root context changes when we need to re-create the FBO, also used for initialization */
+     if (flags & GL_FLUSH_ACTIVATE && surface->root_context != context->root_context)
+     {
+@@ -1243,12 +1299,13 @@
+ 
+         if (flags & GL_FLUSH_PRESENT)
+         {
+-            make_thread_context_current( surface->root_context, surface->target );
++            make_thread_context_current( surface->root_context, NULL );
+             present_framebuffer_surface( drawable );
+         }
+     }
+ 
+     make_client_context_current();
++    pthread_mutex_unlock( &surface->lock );
+ }
+ 
+ static BOOL framebuffer_surface_swap( struct opengl_drawable *drawable )
+@@ -1258,12 +1315,15 @@
+ 
+     TRACE( "%s\n", debugstr_opengl_drawable( drawable ) );
+ 
++    /* A thread without a context presents what another one has drawn, and that one may present at the same time. Only one of
++     * them may use the swapchain and wait for an image of it. Recursive, a new swapchain can resize our buffers. */
++    pthread_mutex_lock( &surface->lock );
++    make_thread_context_current( surface->root_context, NULL );
++
+     if (drawable->doublebuffer)
+     {
+         GLint front, back;
+ 
+-        make_thread_context_current( surface->root_context, NULL );
+-
+         if (drawable->draw_fbo != drawable->read_fbo)
+         {
+             funcs->p_glBindFramebuffer( GL_DRAW_FRAMEBUFFER, drawable->draw_fbo );
+@@ -1298,11 +1358,16 @@
+ 
+     if (surface->target)
+     {
+-        make_thread_context_current( surface->root_context, surface->target );
++        struct opengl_context *context;
++
+         present_framebuffer_surface( drawable );
++        /* without a context of its own this thread would keep the surface, and no other one could use it */
++        context = NtCurrentTeb()->glReserved2;
++        if (!NtCurrentTeb()->glContext && context->draw) make_thread_context_current( surface->root_context, NULL );
+     }
+ 
+     make_client_context_current();
++    pthread_mutex_unlock( &surface->lock );
+ 
+     return TRUE;
+ }
+@@ -1318,8 +1383,13 @@
+ static struct opengl_drawable *framebuffer_surface_create( int format, struct client_surface *client, const SIZE *size, struct opengl_drawable *target )
+ {
+     struct framebuffer_surface *surface;
++    pthread_mutexattr_t attr;
+ 
+     if (!(surface = opengl_drawable_create( &framebuffer_surface_funcs, format, client, size ))) return NULL;
++    pthread_mutexattr_init( &attr );
++    pthread_mutexattr_settype( &attr, PTHREAD_MUTEX_RECURSIVE );
++    pthread_mutex_init( &surface->lock, &attr );
++    pthread_mutexattr_destroy( &attr );
+     if ((surface->target = target)) opengl_drawable_add_ref( surface->target );
+ 
+     opengl_drawable_map_buffer( &surface->base, GL_FRONT_LEFT, GL_COLOR_ATTACHMENT0 );

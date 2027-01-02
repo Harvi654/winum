@@ -3,7 +3,7 @@
 For R175, R176 and R177 of the [review of step34](../../compatibility/review-step34.md). A real compositor answers at once and nearly always in the same order, so these can't be seen there.
 
 - [order-compositor.c](order-compositor.c) is a small Wayland compositor that shows nothing. **The program tells it what to do by the title of its window:** answer late, refuse, send a config now. It prints each request, config and acknowledgement. It never answers set_minimized, which xdg-shell allows. It also says when a window gets another transparency, for [layered-change](../win32u-layered-format/README.md#three-changes-at-once).
-- [config-order.c](config-order.c) is the program, 23 cases with 45 checks. The first ten, with 17 checks, are from the review of step34, the next four, 25 checks in all, from that of [step35](../../compatibility/review-step35.md), the next six, 37 checks in all, from that of [step37](../../compatibility/review-step37.md), and the last three from that of [step38](../../compatibility/review-step38.md). State, size, messages and calls are counted apart (R186). KNOWN is only printed for exactly the wrong size and messages that are known, any other one is a failure (R192). The height counts too. With "refuse" it runs three more cases, with "1" or "2" the first 14 or the others, so that both halves can run at the same time.
+- [config-order.c](config-order.c) is the program, 26 cases with 51 checks. The first ten, with 17 checks, are from the review of step34, the next four, 25 checks in all, from that of [step35](../../compatibility/review-step35.md), the next six, 37 checks in all, from that of [step37](../../compatibility/review-step37.md), the next three, 45 in all, from that of [step38](../../compatibility/review-step38.md), and the last three from that of [step39](../../compatibility/review-step39.md). State, size, messages and calls are counted apart (R186). KNOWN is only printed for exactly the wrong size and messages that are known, any other one is a failure (R192). The height counts too. With "refuse" it runs three more cases, with "1" or "2" the first 14 or the others, so that both halves can run at the same time.
 - [pause-listener.c](pause-listener.c) makes the moment of R175 as long as one likes: a thread waits after it has made a wl_callback and before that has its listener. Wine isn't changed for it. With OTHER_EVENT=1 it does another thing, [see below](#an-event-of-something-else-r182).
 - [refuse-post.c](refuse-post.c) lets one message of the driver fail, [see below](#a-message-cant-be-posted-r190).
 
@@ -27,6 +27,16 @@ Run, 75 seconds, in a prefix that has the Wayland driver set:
     ./order-compositor wl-order sh -c "wine config-order.exe"
     ./order-compositor wl-order sh -c "env PAUSE_MS=100 LD_PRELOAD=$PWD/pause-listener.so wine config-order.exe"
     ./order-compositor wl-order sh -c "env REFUSE_POST_FILE=/tmp/refuse LD_PRELOAD=$PWD/refuse-post.so wine config-order.exe refuse"
+
+## Results of the cases 24 to 26, 2027-01-02, x86_64 and i686
+
+For R203: the program hides and shows its window while it is being restored. Does the mark "is being restored" stay for the new toplevel?
+
+- **24:** in WM_QUERYOPEN, with the window still minimized, and then it allows the restore. Right in step39.
+- **25:** in WM_SYSCOMMAND, and the window is normal by then. Right in step39.
+- **26, only printed:** it does the same as in 24 and then refuses, while another config waits. Everybody agrees that the window is minimized, but the next click of the user to restore it is lost. The one after that works. step35 does the same. What Windows does isn't measured **[?]**.
+
+**step39 has 0 of 51 and 0 of 6 wrong,** x86_64 and i686, run in two halves of 25 and 26.
 
 ## Results of the cases 21 to 23 and 32, 2027-01-02, x86_64
 

@@ -68,7 +68,8 @@ A21 and A22, pr14-core-7 for Inventor. **One combined build on 11.23 that keeps 
 | step36 | as step3 | as -7 | step35 with version 2 of winewayland-restored-config and of win32u-swapchain-destroy-refused, and winewayland-state-mark-answer, 177 patches | [the review of step35](review-step35.md), R182, R183, R185. Not for the programs, step37 has it |
 | step37 | as step3 | as -7 | step36 with version 2 of win32u-minimized-commands, 177 patches | the same review, R184. Not for the programs, [it has a fault](review-step37.md#the-findings), step38 is corrected |
 | step38 | as step3 | as -7 | step37 with version 3 of winewayland-restored-config, and winewayland-config-post-failed and win32u-gl-shared-drawable, 179 patches | [the review of step37](review-step37.md), R188 to R190. Not for the programs, [it has a fault](review-step38.md#the-findings), step39 is corrected |
-| step39 | as step3 | as -7 | step38 with version 2 of winewayland-config-post-failed and of win32u-gl-shared-drawable, and version 4 of winewayland-restored-config, 179 patches | [the review of step38](review-step38.md), R194 to R199. To be run in both programs |
+| step39 | as step3 | as -7 | step38 with version 2 of winewayland-config-post-failed and of win32u-gl-shared-drawable, and version 4 of winewayland-restored-config, 179 patches | [the review of step38](review-step38.md), R194 to R199. Not for the programs, [it can stop for ever](review-step39.md#a-program-could-stop-for-ever), step40 is corrected |
+| step40 | as step3 | as -7 | step39 with version 3 of win32u-gl-shared-drawable, 179 patches | [the review of step39](review-step39.md), R200 to R205. To be run in both programs |
 
 **None of them is the combined build.** pr14-core-7 has 3 of the 22 AutoCAD patches, and the released
 winewayland-client-subsurface-zorder v3 is taken out of it, because B02 and B03 change the same functions. AutoCAD is expected

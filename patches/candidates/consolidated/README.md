@@ -8,7 +8,7 @@ One series for AutoCAD and Inventor, for the review of the whole. Nothing of it 
 
 writes a winum tree with this series, for the workflow and for Nix. Until step24 the list was a chain of conditions in a workflow, that stays as it is, so the older builds can be made again.
 
-[LIST.tsv](LIST.tsv) has each of the 179 patches with its origin, the author line, the area, the earlier patches it is built on, and its SHA-256, to freeze them for the review of the whole. It is written by [series-list.py](../../../docs/compatibility/series-list.py), and is of step39.
+[LIST.tsv](LIST.tsv) has each of the 179 patches with its origin, the author line, the area, the earlier patches it is built on, and its SHA-256, to freeze them for the review of the whole. It is written by [series-list.py](../../../docs/compatibility/series-list.py), and is of step40.
 
 ## What has changed since step24
 
@@ -48,7 +48,7 @@ Then, one commit for each, after the [review of step24](../../../docs/compatibil
 | [winewayland-state-mark-answer](../winewayland-state-mark-answer/README.md), new, **since step36** | an event of something else isn't taken for the answer of the compositor (R182) |
 | [win32u-minimized-commands](../win32u-minimized-commands/README.md), new, **since step35, now [v2](../win32u-minimized-commands-v2/README.md)** (R184) | a command makes of a minimized window what it does on Windows |
 | [winewayland-config-post-failed](../winewayland-config-post-failed/README.md), new, **since step38, now [v2](../winewayland-config-post-failed-v2/README.md)** (R194, R196) | a window still takes what the compositor asks for after one message failed (R190). A fault of Wine |
-| [win32u-gl-shared-drawable](../win32u-gl-shared-drawable/README.md), new, **since step38, now [v2](../win32u-gl-shared-drawable-v2/README.md)** (R195, R197) | several threads that show the same OpenGL picture don't stop for ever (R188) |
+| [win32u-gl-shared-drawable](../win32u-gl-shared-drawable/README.md), new, **since step38, now [v3](../win32u-gl-shared-drawable-v3/README.md)** (R195, R197, R200 to R202) | several threads that show the same OpenGL picture don't stop for ever (R188) |
 | [win32u-swapchain-orphans-v6-on-pr14](../win32u-swapchain-orphans-v6-on-pr14/README.md) | the same code, only its header is right now (R168) |
 
 The older versions stay in their directories, because step1 to step24 are made from them. They go to docs/archive/ when the series is in patches/series.

@@ -1,6 +1,6 @@
 # Several threads show a picture in the same window of another program
 
-For R188 of the [review of step37](../../compatibility/review-step37.md), and R195, R197 and R198 of that of [step38](../../compatibility/review-step38.md). The patch is [win32u-gl-shared-drawable-v2](../../../patches/candidates/win32u-gl-shared-drawable-v2/README.md).
+For R188 of the [review of step37](../../compatibility/review-step37.md), R195, R197 and R198 of that of [step38](../../compatibility/review-step38.md), and R200 to R205 of that of [step39](../../compatibility/review-step39.md). The patch is [win32u-gl-shared-drawable-v3](../../../patches/candidates/win32u-gl-shared-drawable-v3/README.md).
 
 [crowd.c](crowd.c) opens a window, and a second process draws into it with OpenGL from several threads at once:
 
@@ -9,9 +9,13 @@ For R188 of the [review of step37](../../compatibility/review-step37.md), and R1
 
 Without a file name each thread shows 60 frames, and nothing fails on purpose. With one, each shows a single frame, holds its image for 400 ms and then can't import it. Options:
 
-- **resize:** five seconds in place of 60 frames. The window changes its size every 30 ms, and is minimized and restored now and then.
+- **resize:** five seconds in place of 60 frames. The window changes its size every 30 ms, often between 800x300 and 300x800, and is minimized and restored now and then. After that it keeps its size for 100 more frames of each thread.
 - **nested:** the window answers slowly, and a message is sent to the first thread meanwhile. Its handler calls SwapBuffers() too.
 - **cross:** the handler sends a message to the second thread in place of that. This one draws too, and looks at its messages after each frame.
+- **graceful:** each thread stops, frees its context, and ends before the process does. Without it the process ends with all of them (R205).
+- **early:** the window gets another size between wglMakeCurrent() and the first frame.
+
+With nested and cross the program sets colours, the viewport, the scissor and the mask of its context to values of its own, and looks inside the handler and after the call whether they are still there (R200). The calls of the handler are counted apart (R204).
 
 Threads that come back, calls that return TRUE and pictures are three things, and counted apart (R198). **The pictures aren't measured,** and the output says so. TRUE only means that Wine returned TRUE. It does that for an image that can't be imported too.
 
@@ -22,7 +26,54 @@ A file name needs the test build of [win32u-gl-import-failed](../win32u-gl-impor
     wine crowd.exe bare 4 resize
     wine crowd.exe own 1 resize nested
     wine crowd.exe bare 2 resize cross
+    wine crowd.exe bare 4 resize nested graceful
     WINUM_IMPORT_TEST=/tmp/hook wine crowd.exe bare 4 Z:/tmp/hook
+
+[shared-fbo.c](shared-fbo.c) does without Wine what win32u does for threads without a context, [see below](#a-damaged-heap-when-the-threads-end).
+
+## Results of step39 and step40, 2027-01-02
+
+x86_64, the same computer. For R202 and for "early" in a build that counts failures, and that can refuse a swapchain or an activation on purpose.
+
+| | Wine 11.23 | step39 | step40 |
+| --- | --- | --- | --- |
+| own 1 resize nested: the handler finds another context than its own (R200) | **111 of 111** | **120 of 120** | 0 |
+| the same in own 2 cross, bare 2 cross, bare 4 nested | | | 0 |
+| bare 4: our context can't be activated (R202) | | **186 of 240** | 0 |
+| bare 4 resize: the same | | **1981 of 2162** | 0 |
+| own 4: the same | | 0 | 0 |
+| one activation refused after the wait | | | all threads come back, no swapchain is left |
+| the size changes while a frame is presented (R201) | | 0 of 1000 to 1200 | 0 of 1300 to 1500 |
+| **own 1 early, no swapchain can be made** | | **stops at the second frame, each time** | right |
+| bare 4 early, the same, also i686 | | | right |
+
+- **R200:** whether a framebuffer object that the program has bound stays bound was not tested apart.
+- **R201** was not made to happen, also not with pauses of 0.3 and 4 ms in the right place. So this change is made from reading the code.
+- **i686** of step40: bare 4, bare 4 resize, own 1 resize nested and bare 4 early are right.
+
+### The second frame waits for ever
+
+"bare 4 resize nested graceful" stopped now and then, in step39 once in about 190 runs, in the code for step40, before the correction, four times in about 500. To find it took a library that prints the stack of each thread when it gets a signal. One thread was in eglSwapBuffers() of our own surface of the window, waiting for the compositor, and held the lock. The others waited for that lock. Before it two requests for a swapchain had failed.
+
+winewayland sets an interval of 0, so that eglSwapBuffers() doesn't wait. But eglSwapInterval() is for the surface that is current, and when the window has another size in the first frame, its buffers are resized first and our context is current without one. The setting is lost, and Mesa's own one is 1. The surface isn't shown by any window of this process, so the compositor never says that its first frame was shown. The second one waits for that.
+
+"early" does this each time if no swapchain can be made. Without "early" the same build is right, which is why an earlier try to confirm it found nothing.
+
+### A damaged heap when the threads end
+
+Not explained **[?]**. With **graceful** and threads without a context the process sometimes ends with a message of the C library about a damaged heap:
+
+| | step39 | the code for step40 |
+| --- | --- | --- |
+| bare 4 graceful | 1 of 75, 4 of 133, 1 of 132 | 2 of 51, 0 of 73, 0 of 49, 3 of 238 |
+| own 4 graceful | 0 of 70 in Wine 11.23 | 0 of 71 |
+
+- All drawing was done by then, each time. The stack is the end of a thread, where the C library tidies up. That is where the damage is found, not where it was made.
+- Mesa alone, shared-fbo.c with a shared and with own framebuffers, about 500 rounds each: nothing. This doesn't clear Mesa, nor Wine.
+- **At an end without graceful** there is another one, "double free", 3 of 52 in step39 and 1 of 52 in the new code. Older versions have it too.
+
+    gcc -O2 -o shared-fbo shared-fbo.c -lEGL -lGL -lpthread
+    ./shared-fbo shared 100
 
 ## Results with a window that changes its size, 2027-01-02
 

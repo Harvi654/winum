@@ -10,8 +10,8 @@
 static HWND window;
 static char sizes[100];
 static int failed, cases;
-static enum {ALLOW, REFUSE_FIRST, REFUSE, DIALOG, DIALOG_FIRST} on_restore;
-static enum {AT_ONCE, LATER, LATER_NO, LATER_NO_ONCE} on_query;
+static enum {ALLOW, REFUSE_FIRST, REFUSE, DIALOG, DIALOG_FIRST, HIDE_SHOW} on_restore;
+static enum {AT_ONCE, LATER, LATER_NO, LATER_NO_ONCE, HIDE_ONCE} on_query;
 static int all_restores, restores, depth, deepest, seen_width;
 static const char *tell_then;
 
@@ -19,6 +19,18 @@ static void wait( int ms );
 static void tell( const char *text );
 
 /* a program that looks at its messages while it restores its window, because it asks something, or shows a dialog when it is back */
+/* For the compositor the window is a new one after that, while the program still answers for the old one (R203). */
+static void hide_and_show( int how )
+{
+    ShowWindow( window, SW_HIDE );
+    tell( "hidden" );
+    wait( 200 );
+    ShowWindow( window, how );
+    wait( 200 );
+    tell( tell_then );
+    wait( 500 );
+}
+
 static LRESULT restore( HWND hwnd, WPARAM wp, LPARAM lp )
 {
     LRESULT ret = 0;
@@ -27,7 +39,8 @@ static LRESULT restore( HWND hwnd, WPARAM wp, LPARAM lp )
 
     if (++depth > deepest) deepest = depth;
     if (on_restore == DIALOG) ret = DefWindowProcA( hwnd, WM_SYSCOMMAND, wp, lp );
-    if (first || on_restore == REFUSE)
+    if (on_restore == HIDE_SHOW) hide_and_show( SW_SHOWNORMAL );
+    else if (first || on_restore == REFUSE)
     {
         if (restores <= 5 && tell_then) tell( tell_then );
         wait( 300 );
@@ -49,6 +62,12 @@ static LRESULT CALLBACK proc( HWND hwnd, UINT msg, WPARAM wp, LPARAM lp )
     if (msg == WM_QUERYOPEN && hwnd == window && on_query)
     {
         BOOL ret = on_query == LATER;
+        if (on_query == HIDE_ONCE)
+        {
+            on_query = AT_ONCE;
+            hide_and_show( SW_SHOWMINNOACTIVE );
+            return TRUE;
+        }
         if (on_query == LATER_NO_ONCE)
         {
             on_query = AT_ONCE;
@@ -489,6 +508,45 @@ static void second_part(void)
         tell( "!send ma 1280 800" );
         check( "back and maximized", "m", 1296, 816, NULL );
     }
+    DestroyWindow( window );
+
+    open( "24 the program hides its window in WM_QUERYOPEN, shows it minimized, and allows it", WS_OVERLAPPEDWINDOW );
+    ShowWindow( window, SW_MINIMIZE );
+    wait( 400 );
+    on_query = HIDE_ONCE;
+    tell_then = "!send ma 1280 800";
+    tell( "!send a 0 0" );
+    wait( 1200 );
+    check( "the config for the new one counts", "m", 1296, 816, NULL );
+    tell( "!send ma 1180 700" );
+    check( "another size", "m", 1196, 716, NULL );
+    DestroyWindow( window );
+
+    open( "25 it hides and shows its window in SC_RESTORE, and the user maximizes the new one meanwhile", WS_OVERLAPPEDWINDOW );
+    ShowWindow( window, SW_MINIMIZE );
+    wait( 400 );
+    on_restore = HIDE_SHOW;
+    tell_then = "!send ma 1280 800";
+    tell( "!send a 0 0" );
+    wait( 1200 );
+    count( "width before it returns", seen_width, 1296 );
+    check( "maximized", "m", 1296, 816, NULL );
+    tell( "!send ma 1180 700" );
+    check( "another size", "m", 1196, 716, NULL );
+    DestroyWindow( window );
+
+    /* Refused, so the window is minimized again, and for the driver the second click is from before that. Everybody agrees that it is minimized,
+     * but the click is lost. Not looked at on Windows, so it is only printed. */
+    open( "26 the user wants it back a second time while the program refuses in WM_QUERYOPEN", WS_OVERLAPPEDWINDOW );
+    ShowWindow( window, SW_MINIMIZE );
+    wait( 400 );
+    on_query = LATER_NO_ONCE;
+    tell_then = "!send ma 1280 800";
+    tell( "!send a 0 0" );
+    wait( 1500 );
+    printf( "NOTE the second click %s\n", IsIconic( window ) ? "is lost" : "counts" );
+    tell( "!send ma 1180 700" );
+    check( "the next one counts", "m", 1196, 716, NULL );
     DestroyWindow( window );
 }
 
