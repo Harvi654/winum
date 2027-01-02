@@ -51,10 +51,12 @@
 #          step33     step31 with the corrections of its review (R169 to R171), and the second monitor has its place
 #          step34     step33, and a window keeps the state that its program gave it. The main reference for tests
 #          step35     step34 with the corrections of its review (R175 to R181), and a minimized window does what Windows does.
-#                     Has a fault: a window that shows a dialog when it is restored gets no new size meanwhile. Use step38
+#                     Has a fault: a window that shows a dialog when it is restored gets no new size meanwhile. Use step39
 #          step36     step35 with the corrections of its review (R182, R183, R185)
-#          step37     step36, and a minimized window remembers what SetWindowPlacement() says (R184). Use step38
-#          step38     step37, and the faults that its review found (R188 to R190). The newest one
+#          step37     step36, and a minimized window remembers what SetWindowPlacement() says (R184). Use step39
+#          step38     step37, and the faults that its review found (R188 to R190).
+#                     Has a fault: a window that is hidden in the wrong moment gets no new size any more. Use step39
+#          step39     step38, and the faults that its review found (R194 to R197). The newest one
 #          acad       the reference of AutoCAD, 9b6b87c
 #          acad-edit  the same with the two patches for EDIT, 8190ece
 # DRIVER   x11 | wayland
@@ -170,6 +172,8 @@ case $build in
         expect='trial-variant: step37' ;;
     step38) run=53231780100 revision=5e135064e508e548b49d347fae644f3316e6db86 workflow=test-consolidated.yml artifact=step38
         expect='trial-variant: step38' ;;
+    step39) run=53314567258 revision=a669696d9b49baca793b1c2a571811d5ab870168 workflow=test-consolidated.yml artifact=step39
+        expect='trial-variant: step39' ;;
     step29) run=53154279194 revision=4133e1be8950eb26a91b474084f90150344ad22d workflow=test-consolidated.yml artifact=step29
         expect='trial-variant: step29' ;;
     step28) run=53080480427 revision=9e0d4bc2a77f08a233dc15499139c557782ca41e workflow=test-consolidated.yml artifact=step28
