@@ -30,7 +30,7 @@ struct toplevel
     struct surface *surface;
     int state, limits, committed_limits, started;
 };
-struct later { struct toplevel *toplevel; struct wl_event_source *source; int states; struct wl_list link; };
+struct later { struct toplevel *toplevel; struct wl_event_source *source; int states, sized, width, height; struct wl_list link; };
 
 static struct wl_display *display;
 static struct wl_list laters;
@@ -81,27 +81,33 @@ static void config_now( struct toplevel *toplevel, int states )
 static int later_fires( void *data )
 {
     struct later *later = data;
-    config_now( later->toplevel, later->states );
+    if (later->sized)
+    {
+        later->toplevel->state = later->states & ~ACTIVATED;
+        send_config( later->toplevel, later->states, later->width, later->height );
+    }
+    else config_now( later->toplevel, later->states );
     wl_list_remove( &later->link );
     wl_event_source_remove( later->source );
     free( later );
     return 0;
 }
 
-static void config_later( struct toplevel *toplevel, int states, int ms )
+static struct later *config_later( struct toplevel *toplevel, int states, int ms )
 {
     struct later *later;
 
     if (!ms)
     {
         config_now( toplevel, states );
-        return;
+        return NULL;
     }
     later = calloc( 1, sizeof(*later) );
-    *later = (struct later){toplevel, NULL, states};
+    *later = (struct later){.toplevel = toplevel, .states = states};
     wl_list_insert( &laters, &later->link );
     later->source = wl_event_loop_add_timer( wl_display_get_event_loop( display ), later_fires, later );
     wl_event_source_timer_update( later->source, ms );
+    return later;
 }
 
 static void change( struct toplevel *toplevel, const char *what, int set, int clear )
@@ -119,17 +125,26 @@ static void set_title( struct wl_client *client, struct wl_resource *resource, c
 {
     struct toplevel *toplevel = wl_resource_get_user_data( resource );
     char word[20], states[8];
-    int ms, width, height;
+    int ms, width, height, count;
 
     if (title[0] != '!') return;
     say( toplevel, "told", title, 0 );
     if (sscanf( title, "!answer %19s %d", word, &ms ) == 2) answer_yes = strcmp( word, "no" ), answer_old = !strcmp( word, "old" ), answer_ms = ms;
     else if (!strcmp( title, "!limits off" )) limits_ms = -1;
     else if (sscanf( title, "!limits %d", &ms ) == 1) limits_ms = ms;
-    else if (sscanf( title, "!send %7s %d %d", states, &width, &height ) == 3)
+    else if ((count = sscanf( title, "!send %7s %d %d %d", states, &width, &height, &ms )) >= 3)
     {
-        toplevel->state = (strchr( states, 'm' ) ? MAXIMIZED : 0) | (strchr( states, 'f' ) ? FULLSCREEN : 0);
-        send_config( toplevel, toplevel->state | (strchr( states, 'a' ) ? ACTIVATED : 0), width, height );
+        int flags = (strchr( states, 'm' ) ? MAXIMIZED : 0) | (strchr( states, 'f' ) ? FULLSCREEN : 0) | (strchr( states, 'a' ) ? ACTIVATED : 0);
+        if (count == 4)
+        {
+            struct later *later = config_later( toplevel, flags, ms );
+            later->sized = 1;
+            later->width = width;
+            later->height = height;
+            return;
+        }
+        toplevel->state = flags & ~ACTIVATED;
+        send_config( toplevel, flags, width, height );
     }
 }
 static void set_maximized( struct wl_client *c, struct wl_resource *r ) { change( wl_resource_get_user_data( r ), "maximized", MAXIMIZED, 0 ); }

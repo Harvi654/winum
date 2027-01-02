@@ -6,6 +6,8 @@
 
 40 seconds, safe on Windows: no clicks, no change of the resolution. Artifact `measure-minimized` of "Build Windows measurement package", with [run-measure.bat](run-measure.bat), two minutes for both architectures.
 
+[minimized-refused.c](minimized-refused.c) is a second one, for R184 of the [review of step35](../../compatibility/review-step35.md): the same, but the window refuses WM_QUERYOPEN or a CBT hook refuses HCBT_MINMAX, and then it is restored without a refusal. What does the window still know? 15 commands, also SetWindowPlacement() with SW_SHOWNOACTIVATE and SW_MAXIMIZE, 90 cases, 25 seconds. Artifact `measure-refused`, [run-refused.bat](run-refused.bat). **Not run on Windows yet.** In step35 a refused SetWindowPlacement() with flags 0 makes the window forget that it was maximized, with WPF_RESTORETOMAXIMIZED it doesn't.
+
 ## Why
 
 Windows 10 and 11, both architectures, 2027-01-01, [the last line of window-states quick](../windows-measure-windows-2027-01-02/README.md#results-of-the-second-version): a window is maximized, minimized, and then ShowWindow(SW_SHOWNORMAL) is called. **Windows makes a normal window of it, Wine a maximized one.**

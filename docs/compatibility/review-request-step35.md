@@ -2,6 +2,8 @@
 
 [Guide](README.md) · [Answers to the review of step34](review-step34.md) · [One build from both sides](consolidation.md) · [The consolidated series](../../patches/candidates/consolidated/README.md)
 
+**Answered 2027-01-02, [see there](review-step35.md).**
+
 For an independent reviewer who did not write the patches. Read only. Nothing is approved for patches/series, nothing is asked to be. Findings continue at R182.
 
 Commits: `83c4a79d..` up to the commit of this file, on `topic/compatibility-guide`. Build: **step35,** run 53213336994, commit 948058be, 176 patches, series e59507bee494. **step34** is the main reference for tests and isn't changed.

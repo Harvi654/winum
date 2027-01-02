@@ -32,6 +32,15 @@ A hypothesis of the [review of step34](../../compatibility/review-step34.md): th
 
 So the case of the review can't be made in this way, but the fault is real. The first version of "gone" stopped the presenter in the middle of its work, where it may hold a lock of win32u, and the host stood still without any fault. Now it is stopped when it has nothing to do.
 
+### The message is overwritten (R183)
+
+From the [review of step35](../../compatibility/review-step35.md). "backfail" is "back", and the first frame after that can't be imported in the process that draws, so it gives the image back itself. 2027-01-02, Weston without a graphics card, x86_64, a test build where the import can be told to fail, as for [import-failed](../win32u-gl-import-failed/README.md):
+
+| | step35 | with [version 2](../../../patches/candidates/win32u-swapchain-destroy-refused-v2/README.md) |
+| --- | --- | --- |
+| backfail, the lock is refused | **waits for ever** | all frames, one new swapchain, no handle left |
+| backfail, without fault.c | all frames | all frames |
+
 ## A note on fault.c
 
 The first run of "refuse" showed nothing: fault.c refused the creation of an image in place of the mutex, because both ends are armed in the same way. That is corrected in the file.

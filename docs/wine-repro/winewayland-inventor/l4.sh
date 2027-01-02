@@ -50,7 +50,8 @@
 #          step31     step30 with the corrections of its review (R158, R162, R163)
 #          step33     step31 with the corrections of its review (R169 to R171), and the second monitor has its place
 #          step34     step33, and a window keeps the state that its program gave it. The main reference for tests
-#          step35     step34 with the corrections of its review (R175 to R181), and a minimized window does what Windows does. The newest one
+#          step35     step34 with the corrections of its review (R175 to R181), and a minimized window does what Windows does.
+#                     Has a fault: a window that shows a dialog when it is restored gets no new size meanwhile. Use step36
 #          acad       the reference of AutoCAD, 9b6b87c
 #          acad-edit  the same with the two patches for EDIT, 8190ece
 # DRIVER   x11 | wayland

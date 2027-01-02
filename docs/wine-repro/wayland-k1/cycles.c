@@ -23,6 +23,8 @@
  *            makes it look for windows that are gone (R180)
  *   back     between two frames of a live producer the window gets another size, its swapchain is ended, and then it gets the old
  *            size back. With fault.c the presenter can't lock it to end it, so the producer isn't told (R180)
+ *   backfail the same, and the first frame after that can't be imported in the producer, so it gives the image back itself (R183).
+ *            Needs a test build that looks into the file that WINUM_IMPORT_TEST names, as ../win32u-gl-import-failed
  *   waitfail as idle, but the presenter can't wait for processes, needs fault.c (R39)
  *   allowed, denied  the presenter ends alone, the producer may or may not open its thread (R25)
  * AI-assisted (Claude), original code; LGPL-2.1-or-later. */
@@ -105,9 +107,22 @@ static DWORD WINAPI second_drawer(void *view)
     return 0;
 }
 
+/* Whose imports fail from now on? */
+static BOOL import_test(const char *side)
+{
+    const char *name = getenv("WINUM_IMPORT_TEST");
+    char path[MAX_PATH];
+    FILE *file;
+    if (!name || strlen(name) > MAX_PATH - 3) return FALSE;
+    sprintf(path, "Z:%s", name);
+    if (!(file = fopen(path, "w"))) return FALSE;
+    fputs(side, file);
+    return !fclose(file);
+}
+
 static int producer(HWND host, const char *end, unsigned frames)
 {
-    BOOL foreign = !strcmp(end, "foreign") || !strcmp(end, "vanish") || !strcmp(end, "gone") || !strcmp(end, "overtaken") || !strcmp(end, "back") || !strcmp(end, "late") || !strcmp(end, "pair") || !strcmp(end, "idle")
+    BOOL foreign = !strcmp(end, "foreign") || !strcmp(end, "vanish") || !strcmp(end, "gone") || !strcmp(end, "overtaken") || !strncmp(end, "back", 4) || !strcmp(end, "late") || !strcmp(end, "pair") || !strcmp(end, "idle")
                    || !strcmp(end, "open") || !strcmp(end, "post") || !strcmp(end, "destroy") || !strcmp(end, "last")
                    || !strcmp(end, "both") || !strcmp(end, "waitfail") || !strcmp(end, "export") || !strncmp(end, "refuse", 6);
     HANDLE thread;
@@ -178,10 +193,16 @@ static int producer(HWND host, const char *end, unsigned frames)
         for (i = 0; i < more; ++i) SwapBuffers(dc);
         say("more %lu ms", GetTickCount() - start, 0);
     }
-    if (!strcmp(end, "back"))
+    if (!strncmp(end, "back", 4))
     {
         SetEvent(ready_event);
         if (WaitForSingleObject(go_event, 20000)) return 13;
+        if (!strcmp(end, "backfail"))
+        {
+            BOOL ret = import_test("producer") && draw(dc, 0, TRUE, FALSE);
+            if (!import_test("none") || !ret) return 14;
+            mark("one import failed");
+        }
         for (i = 0; i < 6; ++i, Sleep(10)) if (!draw(dc, i % 2, TRUE, FALSE) || gl_errors) return 11;
         frames += i;
     }
@@ -401,13 +422,13 @@ static int window_gone(HWND host, const char *end)
     return !other || finish_producer(&second, 15000) ? 0 : 22;
 }
 
-static int size_back(HWND host)
+static int size_back(HWND host, const char *end)
 {
     PROCESS_INFORMATION pi;
     HWND view = gl_child(host, 40, 200);
     RECT old, rect;
     if (!view || !warm_up(host) || !GetClientRect(view, &old)) return 21;
-    if (!start_producer(view, "back", 12, &pi) || !wait_pumping(ready_event, 15000)) return 21;
+    if (!start_producer(view, end, 12, &pi) || !wait_pumping(ready_event, 15000)) return 21;
     pump(NULL, 0, 200, FALSE);
     if (!PostThreadMessageW(GetCurrentThreadId(), WM_APP + 62, 0, 0)) return 24; /* for fault.c */
     if (!SetWindowPos(view, NULL, 0, 0, 150, 90, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE)) return 24;
@@ -491,9 +512,9 @@ static int cycles(const char *end)
         if (ret) return ret;
         count = 0;
     }
-    if (!strcmp(end, "gone") || !strcmp(end, "overtaken") || !strcmp(end, "back"))
+    if (!strcmp(end, "gone") || !strcmp(end, "overtaken") || !strncmp(end, "back", 4))
     {
-        int ret = !strcmp(end, "back") ? size_back(host) : window_gone(host, end);
+        int ret = !strncmp(end, "back", 4) ? size_back(host, end) : window_gone(host, end);
         if (ret) return ret;
         count = 0;
     }

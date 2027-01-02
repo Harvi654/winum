@@ -3,8 +3,8 @@
 For R175, R176 and R177 of the [review of step34](../../compatibility/review-step34.md). A real compositor answers at once and nearly always in the same order, so these can't be seen there.
 
 - [order-compositor.c](order-compositor.c) is a small Wayland compositor that shows nothing. **The program tells it what to do by the title of its window:** answer late, refuse, send a config now. It prints each request, config and acknowledgement. It never answers set_minimized, which xdg-shell allows. It also says when a window gets another transparency, for [layered-change](../win32u-layered-format/README.md#three-changes-at-once).
-- [config-order.c](config-order.c) is the program, 10 cases with 17 checks.
-- [pause-listener.c](pause-listener.c) makes the moment of R175 as long as one likes: a thread waits after it has made a wl_callback and before that has its listener. Wine isn't changed for it.
+- [config-order.c](config-order.c) is the program, 14 cases with 25 checks. The first ten, with 17 checks, are from the review of step34, the other four from that of [step35](../../compatibility/review-step35.md). State, size, messages and calls are counted apart, and what is known to be wrong is printed as KNOWN (R186).
+- [pause-listener.c](pause-listener.c) makes the moment of R175 as long as one likes: a thread waits after it has made a wl_callback and before that has its listener. Wine isn't changed for it. With OTHER_EVENT=1 it does another thing, [see below](#an-event-of-something-else-r182).
 
 Build:
 
@@ -20,12 +20,34 @@ Build:
     gcc -O1 -Wall -shared -fPIC -o pause-listener.so pause-listener.c -Wl,--no-as-needed -lwayland-client -ldl
     x86_64-w64-mingw32-gcc -O2 -Wall -Werror -static -o config-order.exe config-order.c -lgdi32
 
-Run, 20 seconds, in a prefix that has the Wayland driver set:
+Run, 35 seconds, in a prefix that has the Wayland driver set:
 
     ./order-compositor wl-order sh -c "wine config-order.exe"
     ./order-compositor wl-order sh -c "env PAUSE_MS=100 LD_PRELOAD=$PWD/pause-listener.so wine config-order.exe"
 
-## Results, 2027-01-01, x86_64
+## Results of the 25 checks, 2027-01-02, x86_64
+
+| | wrong | which |
+| --- | --- | --- |
+| Wine 11.23 | 16 | all but 2. Its maximized windows are 1280 wide, without the frame, and that alone counts as a wrong size |
+| step34 | 5 | 5, 6, 9, 12, 13 |
+| step35 | 1 | **14** |
+| step35 with OTHER_EVENT=1 | 4 | 7, 8, 11, 14 |
+| step36, without a pause, with 100 ms, with OTHER_EVENT=1 | **0** | |
+
+- **11,** a config waits in the driver when the program asks for another state.
+- **12,** the program refuses to be restored, looks at its messages meanwhile, and another config comes. It is asked twice, and the second one counts.
+- **13,** it refuses each time. Six calls for six configs, and it stays minimized. Each call is inside the one before, because the program itself looks at its messages there. step34 and Wine 11.23 do the same.
+- **14,** the program shows a dialog when it is restored, and the user maximizes its window before the dialog is closed.
+- **KNOWN** in step36: case 4 keeps the size of 1296 and is maximized again for a moment. One size and one line of messages.
+
+In all three cases where a config has to wait (6, 7 and 8) it now comes later, from a timer of the compositor: the title of a window is only sent when the program looks at its messages, so some of them hadn't waited before.
+
+### An event of something else (R182)
+
+With OTHER_EVENT=1 in place of PAUSE_MS the library lets an event come that has nothing to do with the request: the delete_id of another callback, in the moment before the driver looks whether its answer is there. The thread that reads the events stands still for that time. step35 took it for the answer, asked three times, and didn't know the waiting config for an old one.
+
+## Results of the first 17, 2027-01-01, x86_64
 
 step35: five runs without a pause and three with 100 ms, all the same. With 20 ms: [see below](#a-gap-that-stays).
 

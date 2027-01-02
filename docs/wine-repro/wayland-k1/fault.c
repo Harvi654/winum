@@ -10,7 +10,7 @@
  *   refuse3  the same three times in a row, so all three images are away (R169)
  *   refuseall  from then on it can never lock one again, also not to end a swapchain (R169)
  *   gone     from the moment when its window goes away the host can never lock one again (R180)
- *   overtaken, back  the same once, in back from the moment when the window gets another size (R180)
+ *   overtaken, back, backfail  the same once, in the last two from the moment when the window gets another size (R180)
  * With import-failed.c: if the file that WINUM_IMPORT_TEST names has "producer-twice", the producer can't give an image back either that it didn't
  * queue (R170).
  * Writes "K1N4 fault X PROCESS:THREAD", with export also the attempt and which of its images it was. The end is an argument of the producer, all other processes are left alone, except
@@ -108,7 +108,7 @@ unsigned int CDECL wine_server_call( void *ptr )
     /* cycles.c says that the last producer comes */
     if (info->u.req.request_header.req == REQ_send_message && info->u.req.send_message_request.type == MSG_POSTED &&
         info->u.req.send_message_request.msg == WM_APP + 62 && (is_end( "export" ) || is_end( "refuse" ) || is_end( "refuse3" ) || is_end( "refuseall" )
-         || is_end( "gone" ) || is_end( "overtaken" ) || is_end( "back" ))) armed = 1;
+         || is_end( "gone" ) || is_end( "overtaken" ) || is_end( "back" ) || is_end( "backfail" ))) armed = 1;
     if (getenv( "WINUM_IMPORT_TEST" ) && is_end( "produce" ))
     {
         /* locked a second time and nothing was posted meanwhile */
@@ -129,7 +129,7 @@ unsigned int CDECL wine_server_call( void *ptr )
         /* the host only locks it to give an image back, and at the end */
         static atomic_int locks;
         int count = ++locks;
-        if (is_end( "gone" ) || (count == 1 && (is_end( "overtaken" ) || is_end( "back" )))) return fail( "fault refuse" );
+        if (is_end( "gone" ) || (count == 1 && (is_end( "overtaken" ) || is_end( "back" ) || is_end( "backfail" )))) return fail( "fault refuse" );
         if (count == 4 && is_end( "refuse" )) return fail( "fault refuse" );
         if (count >= 4 && count < 7 && is_end( "refuse3" )) return fail( "fault refuse" );
         if (count >= 4 && is_end( "refuseall" )) return fail( "fault refuse" );

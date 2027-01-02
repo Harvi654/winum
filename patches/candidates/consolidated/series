@@ -92,6 +92,7 @@ candidate win32u-one-mode-position-v2/win32u-one-mode-position-v2.patch
 candidate winewayland-quick-state-changes-v2/winewayland-quick-state-changes-v2.patch
 candidate winewayland-minimized-stays-v2/winewayland-minimized-stays-v2.patch
 candidate winewayland-fixed-size-maximized-v2/winewayland-fixed-size-maximized-v2.patch
-candidate winewayland-restored-config/winewayland-restored-config.patch
-candidate win32u-swapchain-destroy-refused/win32u-swapchain-destroy-refused.patch
+candidate winewayland-restored-config-v2/winewayland-restored-config-v2.patch
+candidate win32u-swapchain-destroy-refused-v2/win32u-swapchain-destroy-refused-v2.patch
 candidate win32u-minimized-commands/win32u-minimized-commands.patch
+candidate winewayland-state-mark-answer/winewayland-state-mark-answer.patch

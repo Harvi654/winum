@@ -1,0 +1,44 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] win32u: Wake the other process also if its swapchain couldn't be invalidated.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted upstream.
+
+The process of the window ends a swapchain when the window gets another size. It locks the swapchain for that and marks it. If the lock was
+refused, for example because the server had no memory, the swapchain was freed all the same, and the process that draws wasn't told. If the
+window had its old size again when that one looked, it went on with the old images. Nobody returned them, and after the third one it waited
+for ever.
+
+Signal the fence also then, with a value that wakes every waiter. That one finds its images not returned and the value the same, takes them
+for lost, and makes a new swapchain, see win32u-swapchain-lost-image.
+
+v2, 2027-01-02, after review: the process that draws may return an image itself, if it can't import it or can't queue it. It set the fence to the
+ordinary next value then, below the one that tells it that the swapchain is gone, and waited for ever. Only the other process waits for
+images, so now only the process of the window signals them.
+
+--- a/dlls/win32u/d3dkmt.c
++++ b/dlls/win32u/d3dkmt.c
+@@ -2394,7 +2394,9 @@
+     }
+     value = release.FenceValue = acquire.FenceValue + 1;
+     if (state.free_mask != -1) state.free_mask |= (1 << index);
+-    NtGdiDdDDISignalSynchronizationObjectFromCpu( &signal );
++    /* Only the other process waits. If it is the one that returns the image nobody does, and a higher value may be there
++     * that tells it that the swapchain is gone. */
++    if (swapchain->desc.tid == GetCurrentThreadId()) NtGdiDdDDISignalSynchronizationObjectFromCpu( &signal );
+     NtGdiDdDDIReleaseKeyedMutex2( &release );
+ 
+     return STATUS_SUCCESS;
+@@ -2475,9 +2477,10 @@
+         value = release.FenceValue = status ? ~(UINT64)0 : acquire.FenceValue + 1;
+         if (status) WARN( "Failed to lock swapchain %#x, status %#x\n", local, status );
+         state.free_mask = -1;
+-        /* a waiter that could still see the previous state must not be woken */
+-        if (!(status = NtGdiDdDDIReleaseKeyedMutex2( &release ))) NtGdiDdDDISignalSynchronizationObjectFromCpu( &signal );
+-        else ERR( "Failed to invalidate swapchain %#x, status %#x\n", local, status );
++        if ((status = NtGdiDdDDIReleaseKeyedMutex2( &release )))
++            ERR( "Failed to invalidate swapchain %#x, status %#x\n", local, status );
++        /* If that failed a waiter still sees the previous state, and takes its images for lost. */
++        NtGdiDdDDISignalSynchronizationObjectFromCpu( &signal );
+     }
+ 
+     d3dkmt_swapchain_free( swapchain );

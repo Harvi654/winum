@@ -1,0 +1,63 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] winewayland: Look at the answer itself to see if the mark of a state request is late.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted upstream.
+
+A request for another state is marked with a wl_display.sync, and the order of its answer and the configs tells which of them are old. The mark is
+made again if its answer was there before it could be moved to the queue of the configs. That was decided by the number of events that
+wl_display_dispatch_queue_pending() returns. But libwayland handles the events of the display itself in the same call and counts them too. One
+delete_id, also the one of the same answer, was taken for the answer. After three times the config that waits for the window wasn't marked as an
+old one, and the window went back to the old state for a moment, or a minimized window came back.
+
+The answer changes a counter of the surface, and nobody else can while the lock of the window is held, so look at that one. And a config that
+waits has come before the request in any case, so mark it also if the answer was too early three times.
+
+--- a/dlls/winewayland.drv/window.c
++++ b/dlls/winewayland.drv/window.c
+@@ -523,11 +523,13 @@
+  * from before that still counts. It only doesn't bring the window back. */
+ static void wayland_surface_mark_state_request(struct wayland_surface *surface, BOOL minimize)
+ {
++    unsigned int *unseen = minimize ? &surface->unseen_minimizes : &surface->unseen_requests;
+     struct wl_event_queue *queue;
+     struct wl_display *display;
+     struct state_request *request;
+     struct wl_callback *callback;
+-    BOOL marked = FALSE;
++    unsigned int count;
++    BOOL asked = FALSE, marked = FALSE;
+     int tries;
+ 
+     if (!(queue = wl_display_create_queue(process_wayland.wl_display))) return;
+@@ -545,20 +547,25 @@
+         request->hwnd = surface->hwnd;
+         request->surface_id = surface->id;
+         request->minimize = minimize;
+-        if (minimize) surface->unseen_minimizes++;
+-        else surface->unseen_requests++;
++        count = ++*unseen;
++        asked = TRUE;
+ 
+         /* Another thread may send this and handle the answer at any time, and
+          * without a listener the answer is lost. So nobody else handles the
+          * first queue. The configs are in the other one, and only there the
+-         * order is known. If the answer is here already, ask once more. */
++         * order is known. If the answer is here already, ask once more. The
++         * number of handled events doesn't tell, those of the display itself
++         * are in it too. The answer changes the counter, and nobody else can
++         * while we hold the lock of the window. */
+         wl_callback_add_listener(callback, &state_request_listener, request);
+         wl_proxy_set_queue((struct wl_proxy *)callback, process_wayland.wl_event_queue);
+-        marked = !wl_display_dispatch_queue_pending(process_wayland.wl_display, queue);
++        wl_display_dispatch_queue_pending(process_wayland.wl_display, queue);
++        marked = *unseen == count;
+     }
+ 
+-    /* also a config that has arrived, but that the window hasn't got yet */
+-    if (marked && surface->requested.serial)
++    /* A config that has arrived, but that the window hasn't got yet, is an
++     * old one in any case. */
++    if (asked && surface->requested.serial)
+     {
+         if (minimize) surface->requested.before_minimize = TRUE;
+         else surface->requested.outdated = TRUE;
