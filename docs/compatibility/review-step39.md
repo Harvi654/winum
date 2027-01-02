@@ -46,9 +46,10 @@ Here, without a graphics card, with the same code in a local build. x86_64 if no
 | Other programs' windows, cycles.c | pair, last, gone, vanish, foreign, busy, and backfail with and without the fault: all end, no handle is left |
 | [The order of requests and answers](../wine-repro/winewayland-config-order/README.md) | 0 of 51 and 0 of 6 wrong. i686 with the code before the last change, the same |
 | opengl32 opengl (KWin) | 9 failures, in the same lines as step39 |
+| user32 win (KWin), msg (Weston) | win 18 failures, msg 31. In the same lines as step39, run side by side. An earlier run of step39 had 15 in win: three that ask for the position of the mouse, win.c 11516 to 11524, come and go |
 | X11 (L2), L4 | wait |
 
-Not run again: the states of a window, user32 win and msg, the dialogs. Only the OpenGL part of win32u is another one, and step39 was right in them.
+Not run again: the states of a window, the dialogs. Only the OpenGL part of win32u is another one, and step39 was right in them.
 
 ## Not done
 
