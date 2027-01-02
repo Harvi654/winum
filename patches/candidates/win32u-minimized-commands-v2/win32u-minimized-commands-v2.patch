@@ -1,0 +1,213 @@
+From: Harvi654 <202698022+Harvi654@users.noreply.github.com>
+Subject: [PATCH] win32u: Restore a minimized window to the state that the command asks for.
+
+AI-assisted (Claude), original code; LGPL-2.1-or-later. Not submitted upstream.
+
+A window that was maximized when it was minimized became maximized again with SW_SHOWNORMAL and SW_SHOWDEFAULT, as with SW_RESTORE, and normal with
+SW_SHOWNOACTIVATE. On Windows 10 and 11 it is the other way round: the first two make a normal window, and it still has WPF_RESTORETOMAXIMIZED
+then. SW_SHOWNOACTIVATE brings back what it was. Only for a window that isn't minimized it makes a normal one and forgets the maximized state,
+as the test of ShowWindow() in msg.c has it already.
+
+SetWindowPlacement() makes a minimized window forget that it was maximized, and only the flags of the call count, if it stays minimized. So
+SW_SHOWNORMAL, SW_RESTORE and SW_SHOWNOACTIVATE give a normal window there, whatever the flags are, and if the window refuses to be restored
+WPF_RESTORETOMAXIMIZED is what the call has. Wine made a maximized window of it with the first two, and never took the flag away.
+
+v2, 2027-01-02, R184 of the review of step35: version 1 did that only for SW_SHOWNORMAL and SW_RESTORE, and so made a maximized window of it with
+SW_SHOWNOACTIVATE, where Wine was right before. Measured on Windows 10 and 11.
+
+--- a/dlls/win32u/window.c
++++ b/dlls/win32u/window.c
+@@ -3506,6 +3506,9 @@
+                             wp.rcNormalPosition.bottom - wp.rcNormalPosition.top,
+                             SWP_NOZORDER | SWP_NOACTIVATE );
+ 
++    /* A minimized window forgets that it was maximized, whatever the command is. What counts are the flags of this call, if it stays minimized. */
++    if (style & WS_MINIMIZE) win_set_flags( hwnd, 0, WIN_RESTORE_MAX );
++
+     NtUserShowWindow( hwnd, wndpl->showCmd );
+ 
+     if (is_iconic( hwnd ))
+@@ -5081,7 +5084,8 @@
+         break;
+ 
+     case SW_SHOWNOACTIVATE:
+-        win_set_flags( hwnd, 0, WIN_RESTORE_MAX );
++        /* a minimized window is restored to what it was, as with SW_RESTORE */
++        if (!(get_window_long( hwnd, GWL_STYLE ) & WS_MINIMIZE)) win_set_flags( hwnd, 0, WIN_RESTORE_MAX );
+         /* fall through */
+     case SW_SHOWNORMAL:
+     case SW_RESTORE:
+@@ -5089,7 +5093,8 @@
+         old_style = set_window_style_bits( hwnd, 0, WS_MINIMIZE | WS_MAXIMIZE );
+         if (old_style & WS_MINIMIZE)
+         {
+-            if (win_get_flags( hwnd ) & WIN_RESTORE_MAX)
++            /* SW_SHOWNORMAL really gives a normal window, the other two the state from before */
++            if ((cmd == SW_RESTORE || cmd == SW_SHOWNOACTIVATE) && (win_get_flags( hwnd ) & WIN_RESTORE_MAX))
+             {
+                 /* Restore to maximized position */
+                 minmax = get_min_max_info( hwnd );
+--- a/dlls/user32/tests/win.c
++++ b/dlls/user32/tests/win.c
+@@ -13487,6 +13487,153 @@
+     DestroyWindow(hwnd);
+ }
+ 
++static BOOL refuse_query_open;
++
++static LRESULT WINAPI query_open_proc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
++{
++    if (msg == WM_QUERYOPEN && refuse_query_open) return 0;
++    return DefWindowProcA(hwnd, msg, wparam, lparam);
++}
++
++static void test_restore_maximized(void)
++{
++    /* what each command makes of a maximized window that was minimized */
++    static const struct
++    {
++        BOOL placement;
++        UINT cmd;
++        UINT flags;
++        UINT show_cmd;
++        UINT ret_flags;
++    }
++    tests[] =
++    {
++        {FALSE, SW_SHOWNORMAL,     0, SW_SHOWNORMAL,    WPF_RESTORETOMAXIMIZED},
++        {FALSE, SW_SHOWDEFAULT,    0, SW_SHOWNORMAL,    WPF_RESTORETOMAXIMIZED},
++        {FALSE, SW_SHOWNOACTIVATE, 0, SW_SHOWMAXIMIZED, WPF_RESTORETOMAXIMIZED},
++        {FALSE, SW_RESTORE,        0, SW_SHOWMAXIMIZED, WPF_RESTORETOMAXIMIZED},
++        {FALSE, SW_SHOWMAXIMIZED,  0, SW_SHOWMAXIMIZED, WPF_RESTORETOMAXIMIZED},
++        {FALSE, SW_SHOW,           0, SW_SHOWMINIMIZED, WPF_RESTORETOMAXIMIZED},
++        {FALSE, SW_SHOWNA,         0, SW_SHOWMINIMIZED, WPF_RESTORETOMAXIMIZED},
++        {TRUE,  SW_SHOWNORMAL,     0, SW_SHOWNORMAL,    0},
++        {TRUE,  SW_SHOWNORMAL,     WPF_RESTORETOMAXIMIZED, SW_SHOWNORMAL,    0},
++        {TRUE,  SW_RESTORE,        0, SW_SHOWNORMAL,    0},
++        {TRUE,  SW_RESTORE,        WPF_RESTORETOMAXIMIZED, SW_SHOWNORMAL,    0},
++        {TRUE,  SW_SHOW,           WPF_RESTORETOMAXIMIZED, SW_SHOWMINIMIZED, WPF_RESTORETOMAXIMIZED},
++        {TRUE,  SW_SHOWNOACTIVATE, 0, SW_SHOWNORMAL,    0},
++        {TRUE,  SW_SHOWNOACTIVATE, WPF_RESTORETOMAXIMIZED, SW_SHOWNORMAL,    0},
++        {TRUE,  SW_SHOWMAXIMIZED,  0, SW_SHOWMAXIMIZED, WPF_RESTORETOMAXIMIZED},
++        {TRUE,  SW_SHOWMAXIMIZED,  WPF_RESTORETOMAXIMIZED, SW_SHOWMAXIMIZED, WPF_RESTORETOMAXIMIZED},
++        {TRUE,  SW_SHOWMINIMIZED,  0, SW_SHOWMINIMIZED, 0},
++        {TRUE,  SW_SHOWMINIMIZED,  WPF_RESTORETOMAXIMIZED, SW_SHOWMINIMIZED, WPF_RESTORETOMAXIMIZED},
++    };
++    /* if the window refuses to be restored the flags of the call stay */
++    static const UINT refused[] = {SW_SHOWNORMAL, SW_RESTORE, SW_SHOWNOACTIVATE, SW_SHOWMAXIMIZED};
++    WINDOWPLACEMENT wp = {sizeof(wp)};
++    HWND parent, hwnd;
++    unsigned int i;
++    BOOL ret;
++
++    parent = CreateWindowA("MainWindowClass", "parent", WS_OVERLAPPEDWINDOW | WS_VISIBLE,
++        50, 50, 600, 500, 0, 0, 0, 0);
++    ok(!!parent, "failed to create window, error %lu\n", GetLastError());
++
++    /* a window manager has no part in what happens to a child window */
++    for (i = 0; i < 2 * ARRAY_SIZE(tests); i++)
++    {
++        unsigned int t = i / 2;
++        BOOL hidden = i % 2;
++
++        winetest_push_context("%s %u flags %#x%s", tests[t].placement ? "placement" : "show", tests[t].cmd,
++            tests[t].flags, hidden ? ", hidden" : "");
++
++        hwnd = CreateWindowA("MainWindowClass", "child", WS_CHILD | WS_CAPTION | WS_SYSMENU | WS_THICKFRAME |
++            WS_MINIMIZEBOX | WS_MAXIMIZEBOX, 20, 20, 300, 200, parent, 0, 0, 0);
++        ok(!!hwnd, "failed to create window, error %lu\n", GetLastError());
++        ShowWindow(hwnd, SW_MAXIMIZE);
++        ShowWindow(hwnd, SW_MINIMIZE);
++        if (hidden) ShowWindow(hwnd, SW_HIDE);
++
++        ret = GetWindowPlacement(hwnd, &wp);
++        ok(ret, "failed to get window placement, error %lu\n", GetLastError());
++        ok(wp.showCmd == SW_SHOWMINIMIZED, "got show cmd %u\n", wp.showCmd);
++        ok(wp.flags == WPF_RESTORETOMAXIMIZED, "got flags %#x\n", wp.flags);
++
++        if (tests[t].placement)
++        {
++            wp.showCmd = tests[t].cmd;
++            wp.flags = tests[t].flags;
++            ret = SetWindowPlacement(hwnd, &wp);
++            ok(ret, "failed to set window placement, error %lu\n", GetLastError());
++        }
++        else ShowWindow(hwnd, tests[t].cmd);
++
++        ret = GetWindowPlacement(hwnd, &wp);
++        ok(ret, "failed to get window placement, error %lu\n", GetLastError());
++        ok(wp.showCmd == tests[t].show_cmd, "got show cmd %u\n", wp.showCmd);
++        ok(wp.flags == tests[t].ret_flags, "got flags %#x\n", wp.flags);
++        ok(!IsIconic(hwnd) == (tests[t].show_cmd != SW_SHOWMINIMIZED), "got iconic %d\n", IsIconic(hwnd));
++        ok(!IsZoomed(hwnd) == (tests[t].show_cmd != SW_SHOWMAXIMIZED), "got zoomed %d\n", IsZoomed(hwnd));
++
++        /* a window that is normal now isn't maximized later */
++        if (tests[t].show_cmd == SW_SHOWNORMAL)
++        {
++            ShowWindow(hwnd, SW_MINIMIZE);
++            ShowWindow(hwnd, SW_RESTORE);
++            ok(!IsZoomed(hwnd), "window is maximized\n");
++        }
++
++        DestroyWindow(hwnd);
++        winetest_pop_context();
++    }
++
++    for (i = 0; i < 2 * (ARRAY_SIZE(refused) + 1); i++)
++    {
++        UINT flags = i % 2 ? WPF_RESTORETOMAXIMIZED : 0;
++        BOOL show = i / 2 == ARRAY_SIZE(refused);
++
++        if (show) winetest_push_context("refused show %u", i % 2 ? SW_RESTORE : SW_SHOWNORMAL);
++        else winetest_push_context("refused placement %u flags %#x", refused[i / 2], flags);
++
++        hwnd = CreateWindowA("MainWindowClass", "child", WS_CHILD | WS_CAPTION | WS_SYSMENU | WS_THICKFRAME |
++            WS_MINIMIZEBOX | WS_MAXIMIZEBOX, 20, 20, 300, 200, parent, 0, 0, 0);
++        ok(!!hwnd, "failed to create window, error %lu\n", GetLastError());
++        SetWindowLongPtrA(hwnd, GWLP_WNDPROC, (LONG_PTR)query_open_proc);
++        ShowWindow(hwnd, SW_MAXIMIZE);
++        ShowWindow(hwnd, SW_MINIMIZE);
++
++        refuse_query_open = TRUE;
++        if (show)
++        {
++            ShowWindow(hwnd, i % 2 ? SW_RESTORE : SW_SHOWNORMAL);
++            flags = WPF_RESTORETOMAXIMIZED;
++        }
++        else
++        {
++            ret = GetWindowPlacement(hwnd, &wp);
++            ok(ret, "failed to get window placement, error %lu\n", GetLastError());
++            wp.showCmd = refused[i / 2];
++            wp.flags = flags;
++            ret = SetWindowPlacement(hwnd, &wp);
++            ok(ret, "failed to set window placement, error %lu\n", GetLastError());
++        }
++        refuse_query_open = FALSE;
++
++        ret = GetWindowPlacement(hwnd, &wp);
++        ok(ret, "failed to get window placement, error %lu\n", GetLastError());
++        ok(wp.showCmd == SW_SHOWMINIMIZED, "got show cmd %u\n", wp.showCmd);
++        ok(wp.flags == flags, "got flags %#x\n", wp.flags);
++        ShowWindow(hwnd, SW_RESTORE);
++        ok(!IsIconic(hwnd), "window is minimized\n");
++        ok(!IsZoomed(hwnd) == !flags, "got zoomed %d\n", IsZoomed(hwnd));
++
++        DestroyWindow(hwnd);
++        winetest_pop_context();
++    }
++
++    DestroyWindow(parent);
++}
++
+ static void test_arrange_iconic_windows(void)
+ {
+     MINIMIZEDMETRICS mm = {sizeof(mm)}, oldmm = {sizeof(oldmm)};
+@@ -15204,6 +15351,7 @@
+     test_destroy_quit();
+     test_IsWindowEnabled();
+     test_window_placement();
++    test_restore_maximized();
+     test_arrange_iconic_windows();
+     test_other_process_window(argv[0]);
+     test_SC_SIZE();

@@ -6,7 +6,7 @@
 
 40 seconds, safe on Windows: no clicks, no change of the resolution. Artifact `measure-minimized` of "Build Windows measurement package", with [run-measure.bat](run-measure.bat), two minutes for both architectures.
 
-[minimized-refused.c](minimized-refused.c) is a second one, for R184 of the [review of step35](../../compatibility/review-step35.md): the same, but the window refuses WM_QUERYOPEN or a CBT hook refuses HCBT_MINMAX, and then it is restored without a refusal. What does the window still know? 15 commands, also SetWindowPlacement() with SW_SHOWNOACTIVATE and SW_MAXIMIZE, 90 cases, 25 seconds. Artifact `measure-refused`, [run-refused.bat](run-refused.bat). **Not run on Windows yet.** In step35 a refused SetWindowPlacement() with flags 0 makes the window forget that it was maximized, with WPF_RESTORETOMAXIMIZED it doesn't.
+Two more programs are for R184 of the [review of step35](../../compatibility/review-step35.md): [minimized-refused.c](minimized-refused.c), [below](#a-command-is-refused-r184), and [placement-commands.c](placement-commands.c), all twelve commands of SetWindowPlacement() for a window that is normal or maximized, minimized or not, 96 cases. The second one is in the package [l1-minimized2](../windows-l1-minimized2-2027-01-02/README.md) and **hasn't run on Windows yet.**
 
 ## Why
 
@@ -45,3 +45,22 @@ A window that was normal before: no difference to Wine. One that was maximized, 
 A CBT hook gets SW_SHOWNORMAL for SW_SHOWDEFAULT. Wine passes SW_SHOWDEFAULT. Not corrected.
 
 With [win32u-minimized-commands](../../../patches/candidates/win32u-minimized-commands/README.md) the states and placements are those of Windows in all 168 cases, KWin 5.27. The messages still differ in details.
+
+## A command is refused (R184)
+
+[minimized-refused.c](minimized-refused.c): the window refuses WM_QUERYOPEN, or a CBT hook refuses HCBT_MINMAX, or nobody refuses. Then it is restored without a refusal. What does it still know? 15 commands, 90 cases, 25 seconds. Artifact `measure-refused`, [run-refused.bat](run-refused.bat).
+
+Windows 10 (19045.6466) and Windows 11 (26300.10251), x86_64 and i686, 2027-01-02: **all four runs are the same to the last line.** [Windows 10](result-refused10.txt), [Windows 11](result-refused11.txt).
+
+- **ShowWindow()** that is refused changes nothing. A window that was maximized comes back maximized.
+- **SetWindowPlacement()** takes the normal rectangle and the flags also if it is refused. Afterwards WPF_RESTORETOMAXIMIZED is what the call had, whatever the window was before. So flags 0 make it forget that it was maximized, and WPF_RESTORETOMAXIMIZED makes a window maximized later that never was.
+- If it isn't refused, SW_SHOWNORMAL, SW_RESTORE and SW_SHOWNOACTIVATE give a normal window, with either flags. ShowWindow( SW_SHOWNOACTIVATE ) brings the maximized one back, the two aren't alike.
+- It makes no difference who refuses. SetWindowPlacement() returns TRUE in any case.
+
+| KWin 5.27, x86_64 | other than Windows, of 90 |
+| --- | --- |
+| step36 (the same code as step35 here) | 9: SW_SHOWNOACTIVATE, SW_SHOWMINIMIZED, and SW_MAXIMIZE that is refused |
+| with [win32u-minimized-commands-v2](../../../patches/candidates/win32u-minimized-commands-v2/README.md) | **0** |
+| Wine 11.23 | not to be judged, the minimized window comes back by itself there |
+
+Under X11 (Xvfb, openbox) Wine 11.23 differs in 26 cases. Some of them are only about the place of a normal window, there the window manager has a part in it.

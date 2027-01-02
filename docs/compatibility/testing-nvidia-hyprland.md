@@ -51,6 +51,7 @@ step16 is the reference that everything else is compared with. It is only needed
 | 9 | open a part with a **double click** in the Open dialog, then move the mouse without a click | the mouse can be seen, and nothing is dragged or marked. A button could stay pressed here, and how Hyprland tells of the release was never measured |
 | 10 | drag the edge of a window or a panel and let go over another window | one click works at once afterwards |
 | 11 | a scale of 1.25 or 1.5, and a second monitor with another one | sizes, blurred, places |
+| 12 | the menu of the right button in Inventor, and a click beside it | black all over behind the menu, and it only closes with Escape. [So it is in GNOME](review-step35.md#step35-in-gnome) |
 
 ## What to send
 

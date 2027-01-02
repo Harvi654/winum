@@ -37,6 +37,6 @@ Only the state and the placement are corrected. The messages differ from Windows
 ## Open
 
 - All drivers get this, also X11. There it is only run by the automatic tests.
-- SetWindowPlacement() with SW_SHOWNOACTIVATE and SW_SHOWMAXIMIZED isn't measured.
+- ~~SetWindowPlacement() with SW_SHOWNOACTIVATE and SW_SHOWMAXIMIZED isn't measured.~~ It is now, and SW_SHOWNOACTIVATE is wrong here. [Version 2](../win32u-minimized-commands-v2/README.md) corrects it.
 
 <!-- winum-test: l1 -->

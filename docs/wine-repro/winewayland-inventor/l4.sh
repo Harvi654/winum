@@ -398,8 +398,16 @@ if [[ $trace == time ]]; then
 fi
 # What the result belongs to. The runtime is a number of all files of the build, so it also says if a kept one was changed.
 runtime=$(cd "$wine_dir/$name" && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -c1-16)
+# The version of the compositor that runs, another one may be installed too
+case ${XDG_CURRENT_DESKTOP:-} in
+    *KDE*) compositor=(kwin_wayland --version) ;;
+    *GNOME*) compositor=(gnome-shell --version) ;;
+    *Hyprland*) compositor=(hyprctl version) ;;
+    *sway*) compositor=(sway --version) ;;
+    *) compositor=(true) ;;
+esac
 {
-    echo "runtime=$runtime run=${run:-release} desktop=${XDG_CURRENT_DESKTOP:-?} $( (kwin_wayland --version || hyprctl version | head -1) 2>/dev/null | head -1)"
+    echo "runtime=$runtime run=${run:-release} desktop=${XDG_CURRENT_DESKTOP:-?} $("${compositor[@]}" 2>/dev/null | sed -n 1p || true)"
     vulkaninfo --summary 2>/dev/null | sed -nE 's/^[[:space:]]*(deviceName|driverName|driverInfo)[[:space:]]*= /\1=/p' | paste -sd' ' || true
 } > "$logs/machine.txt"
 echo "Starting $title: build=$build driver=$driver webview=$webview. Close $title to finish the test."

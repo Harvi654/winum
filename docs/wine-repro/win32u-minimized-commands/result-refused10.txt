@@ -1,0 +1,189 @@
+
+Microsoft Windows [Version 10.0.19045.6466]
+### minimized-refused-x86_64.exe 
+CASE allowed, normal, SW_SHOWNORMAL: i flags 0 show 2 at 60,60 300x200 -> n flags 0 show 1 at 60,60 300x200, returned 1, asked 1 1, then n flags 0 show 1 at 60,60 300x200
+CASE allowed, normal, SW_RESTORE: i flags 0 show 2 at 60,60 300x200 -> n flags 0 show 1 at 60,60 300x200, returned 1, asked 1 1, then n flags 0 show 1 at 60,60 300x200
+CASE allowed, normal, SW_SHOWNOACTIVATE: i flags 0 show 2 at 60,60 300x200 -> n flags 0 show 1 at 60,60 300x200, returned 1, asked 1 1, then n flags 0 show 1 at 60,60 300x200
+CASE allowed, normal, SW_SHOWDEFAULT: i flags 0 show 2 at 60,60 300x200 -> n flags 0 show 1 at 60,60 300x200, returned 1, asked 1 1, then n flags 0 show 1 at 60,60 300x200
+CASE allowed, normal, SW_MAXIMIZE: i flags 0 show 2 at 60,60 300x200 -> m flags 2 show 3 at 60,60 300x200, returned 1, asked 1 1, then m flags 2 show 3 at 60,60 300x200
+CASE allowed, normal, placement SW_SHOWNORMAL flags 0: i flags 0 show 2 at 60,60 300x200 -> n flags 0 show 1 at 90,100 320x240, returned 1, asked 1 1, then n flags 0 show 1 at 90,100 320x240
+CASE allowed, normal, placement SW_SHOWNORMAL flags 2: i flags 0 show 2 at 60,60 300x200 -> n flags 0 show 1 at 90,100 320x240, returned 1, asked 1 1, then n flags 0 show 1 at 90,100 320x240
+CASE allowed, normal, placement SW_RESTORE flags 0: i flags 0 show 2 at 60,60 300x200 -> n flags 0 show 1 at 90,100 320x240, returned 1, asked 1 1, then n flags 0 show 1 at 90,100 320x240
+CASE allowed, normal, placement SW_RESTORE flags 2: i flags 0 show 2 at 60,60 300x200 -> n flags 0 show 1 at 90,100 320x240, returned 1, asked 1 1, then n flags 0 show 1 at 90,100 320x240
+CASE allowed, normal, placement SW_SHOWNOACTIVATE flags 0: i flags 0 show 2 at 60,60 300x200 -> n flags 0 show 1 at 90,100 320x240, returned 1, asked 1 1, then n flags 0 show 1 at 90,100 320x240
+CASE allowed, normal, placement SW_SHOWNOACTIVATE flags 2: i flags 0 show 2 at 60,60 300x200 -> n flags 0 show 1 at 90,100 320x240, returned 1, asked 1 1, then n flags 0 show 1 at 90,100 320x240
+CASE allowed, normal, placement SW_MAXIMIZE flags 0: i flags 0 show 2 at 60,60 300x200 -> m flags 2 show 3 at 90,100 320x240, returned 1, asked 1 1, then m flags 2 show 3 at 90,100 320x240
+CASE allowed, normal, placement SW_MAXIMIZE flags 2: i flags 0 show 2 at 60,60 300x200 -> m flags 2 show 3 at 90,100 320x240, returned 1, asked 1 1, then m flags 2 show 3 at 90,100 320x240
+CASE allowed, normal, placement SW_SHOWMINIMIZED flags 0: i flags 0 show 2 at 60,60 300x200 -> i flags 0 show 2 at 90,100 320x240, returned 1, asked 0 1, then n flags 0 show 1 at 90,100 320x240
+CASE allowed, normal, placement SW_SHOWMINIMIZED flags 2: i flags 0 show 2 at 60,60 300x200 -> i flags 2 show 2 at 90,100 320x240, returned 1, asked 0 1, then m flags 2 show 3 at 90,100 320x240
+CASE allowed, maximized, SW_SHOWNORMAL: i flags 2 show 2 at 60,60 300x200 -> n flags 2 show 1 at 60,60 300x200, returned 1, asked 1 1, then n flags 0 show 1 at 60,60 300x200
+CASE allowed, maximized, SW_RESTORE: i flags 2 show 2 at 60,60 300x200 -> m flags 2 show 3 at 60,60 300x200, returned 1, asked 1 1, then m flags 2 show 3 at 60,60 300x200
+CASE allowed, maximized, SW_SHOWNOACTIVATE: i flags 2 show 2 at 60,60 300x200 -> m flags 2 show 3 at 60,60 300x200, returned 1, asked 1 1, then m flags 2 show 3 at 60,60 300x200
+CASE allowed, maximized, SW_SHOWDEFAULT: i flags 2 show 2 at 60,60 300x200 -> n flags 2 show 1 at 60,60 300x200, returned 1, asked 1 1, then n flags 0 show 1 at 60,60 300x200
+CASE allowed, maximized, SW_MAXIMIZE: i flags 2 show 2 at 60,60 300x200 -> m flags 2 show 3 at 60,60 300x200, returned 1, asked 1 1, then m flags 2 show 3 at 60,60 300x200
+CASE allowed, maximized, placement SW_SHOWNORMAL flags 0: i flags 2 show 2 at 60,60 300x200 -> n flags 0 show 1 at 90,100 320x240, returned 1, asked 1 1, then n flags 0 show 1 at 90,100 320x240
+CASE allowed, maximized, placement SW_SHOWNORMAL flags 2: i flags 2 show 2 at 60,60 300x200 -> n flags 0 show 1 at 90,100 320x240, returned 1, asked 1 1, then n flags 0 show 1 at 90,100 320x240
+CASE allowed, maximized, placement SW_RESTORE flags 0: i flags 2 show 2 at 60,60 300x200 -> n flags 0 show 1 at 90,100 320x240, returned 1, asked 1 1, then n flags 0 show 1 at 90,100 320x240
+CASE allowed, maximized, placement SW_RESTORE flags 2: i flags 2 show 2 at 60,60 300x200 -> n flags 0 show 1 at 90,100 320x240, returned 1, asked 1 1, then n flags 0 show 1 at 90,100 320x240
+CASE allowed, maximized, placement SW_SHOWNOACTIVATE flags 0: i flags 2 show 2 at 60,60 300x200 -> n flags 0 show 1 at 90,100 320x240, returned 1, asked 1 1, then n flags 0 show 1 at 90,100 320x240
+CASE allowed, maximized, placement SW_SHOWNOACTIVATE flags 2: i flags 2 show 2 at 60,60 300x200 -> n flags 0 show 1 at 90,100 320x240, returned 1, asked 1 1, then n flags 0 show 1 at 90,100 320x240
+CASE allowed, maximized, placement SW_MAXIMIZE flags 0: i flags 2 show 2 at 60,60 300x200 -> m flags 2 show 3 at 90,100 320x240, returned 1, asked 1 1, then m flags 2 show 3 at 90,100 320x240
+CASE allowed, maximized, placement SW_MAXIMIZE flags 2: i flags 2 show 2 at 60,60 300x200 -> m flags 2 show 3 at 90,100 320x240, returned 1, asked 1 1, then m flags 2 show 3 at 90,100 320x240
+CASE allowed, maximized, placement SW_SHOWMINIMIZED flags 0: i flags 2 show 2 at 60,60 300x200 -> i flags 0 show 2 at 90,100 320x240, returned 1, asked 0 1, then n flags 0 show 1 at 90,100 320x240
+CASE allowed, maximized, placement SW_SHOWMINIMIZED flags 2: i flags 2 show 2 at 60,60 300x200 -> i flags 2 show 2 at 90,100 320x240, returned 1, asked 0 1, then m flags 2 show 3 at 90,100 320x240
+CASE WM_QUERYOPEN refused, normal, SW_SHOWNORMAL: i flags 0 show 2 at 60,60 300x200 -> i flags 0 show 2 at 60,60 300x200, returned 1, asked 1 1, then n flags 0 show 1 at 60,60 300x200
+CASE WM_QUERYOPEN refused, normal, SW_RESTORE: i flags 0 show 2 at 60,60 300x200 -> i flags 0 show 2 at 60,60 300x200, returned 1, asked 1 1, then n flags 0 show 1 at 60,60 300x200
+CASE WM_QUERYOPEN refused, normal, SW_SHOWNOACTIVATE: i flags 0 show 2 at 60,60 300x200 -> i flags 0 show 2 at 60,60 300x200, returned 1, asked 1 1, then n flags 0 show 1 at 60,60 300x200
+CASE WM_QUERYOPEN refused, normal, SW_SHOWDEFAULT: i flags 0 show 2 at 60,60 300x200 -> i flags 0 show 2 at 60,60 300x200, returned 1, asked 1 1, then n flags 0 show 1 at 60,60 300x200
+CASE WM_QUERYOPEN refused, normal, SW_MAXIMIZE: i flags 0 show 2 at 60,60 300x200 -> i flags 0 show 2 at 60,60 300x200, returned 1, asked 1 1, then n flags 0 show 1 at 60,60 300x200
+CASE WM_QUERYOPEN refused, normal, placement SW_SHOWNORMAL flags 0: i flags 0 show 2 at 60,60 300x200 -> i flags 0 show 2 at 90,100 320x240, returned 1, asked 1 1, then n flags 0 show 1 at 90,100 320x240
+CASE WM_QUERYOPEN refused, normal, placement SW_SHOWNORMAL flags 2: i flags 0 show 2 at 60,60 300x200 -> i flags 2 show 2 at 90,100 320x240, returned 1, asked 1 1, then m flags 2 show 3 at 90,100 320x240
+CASE WM_QUERYOPEN refused, normal, placement SW_RESTORE flags 0: i flags 0 show 2 at 60,60 300x200 -> i flags 0 show 2 at 90,100 320x240, returned 1, asked 1 1, then n flags 0 show 1 at 90,100 320x240
+CASE WM_QUERYOPEN refused, normal, placement SW_RESTORE flags 2: i flags 0 show 2 at 60,60 300x200 -> i flags 2 show 2 at 90,100 320x240, returned 1, asked 1 1, then m flags 2 show 3 at 90,100 320x240
+CASE WM_QUERYOPEN refused, normal, placement SW_SHOWNOACTIVATE flags 0: i flags 0 show 2 at 60,60 300x200 -> i flags 0 show 2 at 90,100 320x240, returned 1, asked 1 1, then n flags 0 show 1 at 90,100 320x240
+CASE WM_QUERYOPEN refused, normal, placement SW_SHOWNOACTIVATE flags 2: i flags 0 show 2 at 60,60 300x200 -> i flags 2 show 2 at 90,100 320x240, returned 1, asked 1 1, then m flags 2 show 3 at 90,100 320x240
+CASE WM_QUERYOPEN refused, normal, placement SW_MAXIMIZE flags 0: i flags 0 show 2 at 60,60 300x200 -> i flags 0 show 2 at 90,100 320x240, returned 1, asked 1 1, then n flags 0 show 1 at 90,100 320x240
+CASE WM_QUERYOPEN refused, normal, placement SW_MAXIMIZE flags 2: i flags 0 show 2 at 60,60 300x200 -> i flags 2 show 2 at 90,100 320x240, returned 1, asked 1 1, then m flags 2 show 3 at 90,100 320x240
+CASE WM_QUERYOPEN refused, normal, placement SW_SHOWMINIMIZED flags 0: i flags 0 show 2 at 60,60 300x200 -> i flags 0 show 2 at 90,100 320x240, returned 1, asked 0 1, then n flags 0 show 1 at 90,100 320x240
+CASE WM_QUERYOPEN refused, normal, placement SW_SHOWMINIMIZED flags 2: i flags 0 show 2 at 60,60 300x200 -> i flags 2 show 2 at 90,100 320x240, returned 1, asked 0 1, then m flags 2 show 3 at 90,100 320x240
+CASE WM_QUERYOPEN refused, maximized, SW_SHOWNORMAL: i flags 2 show 2 at 60,60 300x200 -> i flags 2 show 2 at 60,60 300x200, returned 1, asked 1 1, then m flags 2 show 3 at 60,60 300x200
+CASE WM_QUERYOPEN refused, maximized, SW_RESTORE: i flags 2 show 2 at 60,60 300x200 -> i flags 2 show 2 at 60,60 300x200, returned 1, asked 1 1, then m flags 2 show 3 at 60,60 300x200
+CASE WM_QUERYOPEN refused, maximized, SW_SHOWNOACTIVATE: i flags 2 show 2 at 60,60 300x200 -> i flags 2 show 2 at 60,60 300x200, returned 1, asked 1 1, then m flags 2 show 3 at 60,60 300x200
+CASE WM_QUERYOPEN refused, maximized, SW_SHOWDEFAULT: i flags 2 show 2 at 60,60 300x200 -> i flags 2 show 2 at 60,60 300x200, returned 1, asked 1 1, then m flags 2 show 3 at 60,60 300x200
+CASE WM_QUERYOPEN refused, maximized, SW_MAXIMIZE: i flags 2 show 2 at 60,60 300x200 -> i flags 2 show 2 at 60,60 300x200, returned 1, asked 1 1, then m flags 2 show 3 at 60,60 300x200
+CASE WM_QUERYOPEN refused, maximized, placement SW_SHOWNORMAL flags 0: i flags 2 show 2 at 60,60 300x200 -> i flags 0 show 2 at 90,100 320x240, returned 1, asked 1 1, then n flags 0 show 1 at 90,100 320x240
+CASE WM_QUERYOPEN refused, maximized, placement SW_SHOWNORMAL flags 2: i flags 2 show 2 at 60,60 300x200 -> i flags 2 show 2 at 90,100 320x240, returned 1, asked 1 1, then m flags 2 show 3 at 90,100 320x240
+CASE WM_QUERYOPEN refused, maximized, placement SW_RESTORE flags 0: i flags 2 show 2 at 60,60 300x200 -> i flags 0 show 2 at 90,100 320x240, returned 1, asked 1 1, then n flags 0 show 1 at 90,100 320x240
+CASE WM_QUERYOPEN refused, maximized, placement SW_RESTORE flags 2: i flags 2 show 2 at 60,60 300x200 -> i flags 2 show 2 at 90,100 320x240, returned 1, asked 1 1, then m flags 2 show 3 at 90,100 320x240
+CASE WM_QUERYOPEN refused, maximized, placement SW_SHOWNOACTIVATE flags 0: i flags 2 show 2 at 60,60 300x200 -> i flags 0 show 2 at 90,100 320x240, returned 1, asked 1 1, then n flags 0 show 1 at 90,100 320x240
+CASE WM_QUERYOPEN refused, maximized, placement SW_SHOWNOACTIVATE flags 2: i flags 2 show 2 at 60,60 300x200 -> i flags 2 show 2 at 90,100 320x240, returned 1, asked 1 1, then m flags 2 show 3 at 90,100 320x240
+CASE WM_QUERYOPEN refused, maximized, placement SW_MAXIMIZE flags 0: i flags 2 show 2 at 60,60 300x200 -> i flags 0 show 2 at 90,100 320x240, returned 1, asked 1 1, then n flags 0 show 1 at 90,100 320x240
+CASE WM_QUERYOPEN refused, maximized, placement SW_MAXIMIZE flags 2: i flags 2 show 2 at 60,60 300x200 -> i flags 2 show 2 at 90,100 320x240, returned 1, asked 1 1, then m flags 2 show 3 at 90,100 320x240
+CASE WM_QUERYOPEN refused, maximized, placement SW_SHOWMINIMIZED flags 0: i flags 2 show 2 at 60,60 300x200 -> i flags 0 show 2 at 90,100 320x240, returned 1, asked 0 1, then n flags 0 show 1 at 90,100 320x240
+CASE WM_QUERYOPEN refused, maximized, placement SW_SHOWMINIMIZED flags 2: i flags 2 show 2 at 60,60 300x200 -> i flags 2 show 2 at 90,100 320x240, returned 1, asked 0 1, then m flags 2 show 3 at 90,100 320x240
+CASE HCBT_MINMAX refused, normal, SW_SHOWNORMAL: i flags 0 show 2 at 60,60 300x200 -> i flags 0 show 2 at 60,60 300x200, returned 1, asked 0 1, then n flags 0 show 1 at 60,60 300x200
+CASE HCBT_MINMAX refused, normal, SW_RESTORE: i flags 0 show 2 at 60,60 300x200 -> i flags 0 show 2 at 60,60 300x200, returned 1, asked 0 1, then n flags 0 show 1 at 60,60 300x200
+CASE HCBT_MINMAX refused, normal, SW_SHOWNOACTIVATE: i flags 0 show 2 at 60,60 300x200 -> i flags 0 show 2 at 60,60 300x200, returned 1, asked 0 1, then n flags 0 show 1 at 60,60 300x200
+CASE HCBT_MINMAX refused, normal, SW_SHOWDEFAULT: i flags 0 show 2 at 60,60 300x200 -> i flags 0 show 2 at 60,60 300x200, returned 1, asked 0 1, then n flags 0 show 1 at 60,60 300x200
+CASE HCBT_MINMAX refused, normal, SW_MAXIMIZE: i flags 0 show 2 at 60,60 300x200 -> i flags 0 show 2 at 60,60 300x200, returned 1, asked 0 1, then n flags 0 show 1 at 60,60 300x200
+CASE HCBT_MINMAX refused, normal, placement SW_SHOWNORMAL flags 0: i flags 0 show 2 at 60,60 300x200 -> i flags 0 show 2 at 90,100 320x240, returned 1, asked 0 1, then n flags 0 show 1 at 90,100 320x240
+CASE HCBT_MINMAX refused, normal, placement SW_SHOWNORMAL flags 2: i flags 0 show 2 at 60,60 300x200 -> i flags 2 show 2 at 90,100 320x240, returned 1, asked 0 1, then m flags 2 show 3 at 90,100 320x240
+CASE HCBT_MINMAX refused, normal, placement SW_RESTORE flags 0: i flags 0 show 2 at 60,60 300x200 -> i flags 0 show 2 at 90,100 320x240, returned 1, asked 0 1, then n flags 0 show 1 at 90,100 320x240
+CASE HCBT_MINMAX refused, normal, placement SW_RESTORE flags 2: i flags 0 show 2 at 60,60 300x200 -> i flags 2 show 2 at 90,100 320x240, returned 1, asked 0 1, then m flags 2 show 3 at 90,100 320x240
+CASE HCBT_MINMAX refused, normal, placement SW_SHOWNOACTIVATE flags 0: i flags 0 show 2 at 60,60 300x200 -> i flags 0 show 2 at 90,100 320x240, returned 1, asked 0 1, then n flags 0 show 1 at 90,100 320x240
+CASE HCBT_MINMAX refused, normal, placement SW_SHOWNOACTIVATE flags 2: i flags 0 show 2 at 60,60 300x200 -> i flags 2 show 2 at 90,100 320x240, returned 1, asked 0 1, then m flags 2 show 3 at 90,100 320x240
+CASE HCBT_MINMAX refused, normal, placement SW_MAXIMIZE flags 0: i flags 0 show 2 at 60,60 300x200 -> i flags 0 show 2 at 90,100 320x240, returned 1, asked 0 1, then n flags 0 show 1 at 90,100 320x240
+CASE HCBT_MINMAX refused, normal, placement SW_MAXIMIZE flags 2: i flags 0 show 2 at 60,60 300x200 -> i flags 2 show 2 at 90,100 320x240, returned 1, asked 0 1, then m flags 2 show 3 at 90,100 320x240
+CASE HCBT_MINMAX refused, normal, placement SW_SHOWMINIMIZED flags 0: i flags 0 show 2 at 60,60 300x200 -> i flags 0 show 2 at 90,100 320x240, returned 1, asked 0 1, then n flags 0 show 1 at 90,100 320x240
+CASE HCBT_MINMAX refused, normal, placement SW_SHOWMINIMIZED flags 2: i flags 0 show 2 at 60,60 300x200 -> i flags 2 show 2 at 90,100 320x240, returned 1, asked 0 1, then m flags 2 show 3 at 90,100 320x240
+CASE HCBT_MINMAX refused, maximized, SW_SHOWNORMAL: i flags 2 show 2 at 60,60 300x200 -> i flags 2 show 2 at 60,60 300x200, returned 1, asked 0 1, then m flags 2 show 3 at 60,60 300x200
+CASE HCBT_MINMAX refused, maximized, SW_RESTORE: i flags 2 show 2 at 60,60 300x200 -> i flags 2 show 2 at 60,60 300x200, returned 1, asked 0 1, then m flags 2 show 3 at 60,60 300x200
+CASE HCBT_MINMAX refused, maximized, SW_SHOWNOACTIVATE: i flags 2 show 2 at 60,60 300x200 -> i flags 2 show 2 at 60,60 300x200, returned 1, asked 0 1, then m flags 2 show 3 at 60,60 300x200
+CASE HCBT_MINMAX refused, maximized, SW_SHOWDEFAULT: i flags 2 show 2 at 60,60 300x200 -> i flags 2 show 2 at 60,60 300x200, returned 1, asked 0 1, then m flags 2 show 3 at 60,60 300x200
+CASE HCBT_MINMAX refused, maximized, SW_MAXIMIZE: i flags 2 show 2 at 60,60 300x200 -> i flags 2 show 2 at 60,60 300x200, returned 1, asked 0 1, then m flags 2 show 3 at 60,60 300x200
+CASE HCBT_MINMAX refused, maximized, placement SW_SHOWNORMAL flags 0: i flags 2 show 2 at 60,60 300x200 -> i flags 0 show 2 at 90,100 320x240, returned 1, asked 0 1, then n flags 0 show 1 at 90,100 320x240
+CASE HCBT_MINMAX refused, maximized, placement SW_SHOWNORMAL flags 2: i flags 2 show 2 at 60,60 300x200 -> i flags 2 show 2 at 90,100 320x240, returned 1, asked 0 1, then m flags 2 show 3 at 90,100 320x240
+CASE HCBT_MINMAX refused, maximized, placement SW_RESTORE flags 0: i flags 2 show 2 at 60,60 300x200 -> i flags 0 show 2 at 90,100 320x240, returned 1, asked 0 1, then n flags 0 show 1 at 90,100 320x240
+CASE HCBT_MINMAX refused, maximized, placement SW_RESTORE flags 2: i flags 2 show 2 at 60,60 300x200 -> i flags 2 show 2 at 90,100 320x240, returned 1, asked 0 1, then m flags 2 show 3 at 90,100 320x240
+CASE HCBT_MINMAX refused, maximized, placement SW_SHOWNOACTIVATE flags 0: i flags 2 show 2 at 60,60 300x200 -> i flags 0 show 2 at 90,100 320x240, returned 1, asked 0 1, then n flags 0 show 1 at 90,100 320x240
+CASE HCBT_MINMAX refused, maximized, placement SW_SHOWNOACTIVATE flags 2: i flags 2 show 2 at 60,60 300x200 -> i flags 2 show 2 at 90,100 320x240, returned 1, asked 0 1, then m flags 2 show 3 at 90,100 320x240
+CASE HCBT_MINMAX refused, maximized, placement SW_MAXIMIZE flags 0: i flags 2 show 2 at 60,60 300x200 -> i flags 0 show 2 at 90,100 320x240, returned 1, asked 0 1, then n flags 0 show 1 at 90,100 320x240
+CASE HCBT_MINMAX refused, maximized, placement SW_MAXIMIZE flags 2: i flags 2 show 2 at 60,60 300x200 -> i flags 2 show 2 at 90,100 320x240, returned 1, asked 0 1, then m flags 2 show 3 at 90,100 320x240
+CASE HCBT_MINMAX refused, maximized, placement SW_SHOWMINIMIZED flags 0: i flags 2 show 2 at 60,60 300x200 -> i flags 0 show 2 at 90,100 320x240, returned 1, asked 0 1, then n flags 0 show 1 at 90,100 320x240
+CASE HCBT_MINMAX refused, maximized, placement SW_SHOWMINIMIZED flags 2: i flags 2 show 2 at 60,60 300x200 -> i flags 2 show 2 at 90,100 320x240, returned 1, asked 0 1, then m flags 2 show 3 at 90,100 320x240
+DONE 90
+exit 0 
+### minimized-refused-i686.exe 
+CASE allowed, normal, SW_SHOWNORMAL: i flags 0 show 2 at 60,60 300x200 -> n flags 0 show 1 at 60,60 300x200, returned 1, asked 1 1, then n flags 0 show 1 at 60,60 300x200
+CASE allowed, normal, SW_RESTORE: i flags 0 show 2 at 60,60 300x200 -> n flags 0 show 1 at 60,60 300x200, returned 1, asked 1 1, then n flags 0 show 1 at 60,60 300x200
+CASE allowed, normal, SW_SHOWNOACTIVATE: i flags 0 show 2 at 60,60 300x200 -> n flags 0 show 1 at 60,60 300x200, returned 1, asked 1 1, then n flags 0 show 1 at 60,60 300x200
+CASE allowed, normal, SW_SHOWDEFAULT: i flags 0 show 2 at 60,60 300x200 -> n flags 0 show 1 at 60,60 300x200, returned 1, asked 1 1, then n flags 0 show 1 at 60,60 300x200
+CASE allowed, normal, SW_MAXIMIZE: i flags 0 show 2 at 60,60 300x200 -> m flags 2 show 3 at 60,60 300x200, returned 1, asked 1 1, then m flags 2 show 3 at 60,60 300x200
+CASE allowed, normal, placement SW_SHOWNORMAL flags 0: i flags 0 show 2 at 60,60 300x200 -> n flags 0 show 1 at 90,100 320x240, returned 1, asked 1 1, then n flags 0 show 1 at 90,100 320x240
+CASE allowed, normal, placement SW_SHOWNORMAL flags 2: i flags 0 show 2 at 60,60 300x200 -> n flags 0 show 1 at 90,100 320x240, returned 1, asked 1 1, then n flags 0 show 1 at 90,100 320x240
+CASE allowed, normal, placement SW_RESTORE flags 0: i flags 0 show 2 at 60,60 300x200 -> n flags 0 show 1 at 90,100 320x240, returned 1, asked 1 1, then n flags 0 show 1 at 90,100 320x240
+CASE allowed, normal, placement SW_RESTORE flags 2: i flags 0 show 2 at 60,60 300x200 -> n flags 0 show 1 at 90,100 320x240, returned 1, asked 1 1, then n flags 0 show 1 at 90,100 320x240
+CASE allowed, normal, placement SW_SHOWNOACTIVATE flags 0: i flags 0 show 2 at 60,60 300x200 -> n flags 0 show 1 at 90,100 320x240, returned 1, asked 1 1, then n flags 0 show 1 at 90,100 320x240
+CASE allowed, normal, placement SW_SHOWNOACTIVATE flags 2: i flags 0 show 2 at 60,60 300x200 -> n flags 0 show 1 at 90,100 320x240, returned 1, asked 1 1, then n flags 0 show 1 at 90,100 320x240
+CASE allowed, normal, placement SW_MAXIMIZE flags 0: i flags 0 show 2 at 60,60 300x200 -> m flags 2 show 3 at 90,100 320x240, returned 1, asked 1 1, then m flags 2 show 3 at 90,100 320x240
+CASE allowed, normal, placement SW_MAXIMIZE flags 2: i flags 0 show 2 at 60,60 300x200 -> m flags 2 show 3 at 90,100 320x240, returned 1, asked 1 1, then m flags 2 show 3 at 90,100 320x240
+CASE allowed, normal, placement SW_SHOWMINIMIZED flags 0: i flags 0 show 2 at 60,60 300x200 -> i flags 0 show 2 at 90,100 320x240, returned 1, asked 0 1, then n flags 0 show 1 at 90,100 320x240
+CASE allowed, normal, placement SW_SHOWMINIMIZED flags 2: i flags 0 show 2 at 60,60 300x200 -> i flags 2 show 2 at 90,100 320x240, returned 1, asked 0 1, then m flags 2 show 3 at 90,100 320x240
+CASE allowed, maximized, SW_SHOWNORMAL: i flags 2 show 2 at 60,60 300x200 -> n flags 2 show 1 at 60,60 300x200, returned 1, asked 1 1, then n flags 0 show 1 at 60,60 300x200
+CASE allowed, maximized, SW_RESTORE: i flags 2 show 2 at 60,60 300x200 -> m flags 2 show 3 at 60,60 300x200, returned 1, asked 1 1, then m flags 2 show 3 at 60,60 300x200
+CASE allowed, maximized, SW_SHOWNOACTIVATE: i flags 2 show 2 at 60,60 300x200 -> m flags 2 show 3 at 60,60 300x200, returned 1, asked 1 1, then m flags 2 show 3 at 60,60 300x200
+CASE allowed, maximized, SW_SHOWDEFAULT: i flags 2 show 2 at 60,60 300x200 -> n flags 2 show 1 at 60,60 300x200, returned 1, asked 1 1, then n flags 0 show 1 at 60,60 300x200
+CASE allowed, maximized, SW_MAXIMIZE: i flags 2 show 2 at 60,60 300x200 -> m flags 2 show 3 at 60,60 300x200, returned 1, asked 1 1, then m flags 2 show 3 at 60,60 300x200
+CASE allowed, maximized, placement SW_SHOWNORMAL flags 0: i flags 2 show 2 at 60,60 300x200 -> n flags 0 show 1 at 90,100 320x240, returned 1, asked 1 1, then n flags 0 show 1 at 90,100 320x240
+CASE allowed, maximized, placement SW_SHOWNORMAL flags 2: i flags 2 show 2 at 60,60 300x200 -> n flags 0 show 1 at 90,100 320x240, returned 1, asked 1 1, then n flags 0 show 1 at 90,100 320x240
+CASE allowed, maximized, placement SW_RESTORE flags 0: i flags 2 show 2 at 60,60 300x200 -> n flags 0 show 1 at 90,100 320x240, returned 1, asked 1 1, then n flags 0 show 1 at 90,100 320x240
+CASE allowed, maximized, placement SW_RESTORE flags 2: i flags 2 show 2 at 60,60 300x200 -> n flags 0 show 1 at 90,100 320x240, returned 1, asked 1 1, then n flags 0 show 1 at 90,100 320x240
+CASE allowed, maximized, placement SW_SHOWNOACTIVATE flags 0: i flags 2 show 2 at 60,60 300x200 -> n flags 0 show 1 at 90,100 320x240, returned 1, asked 1 1, then n flags 0 show 1 at 90,100 320x240
+CASE allowed, maximized, placement SW_SHOWNOACTIVATE flags 2: i flags 2 show 2 at 60,60 300x200 -> n flags 0 show 1 at 90,100 320x240, returned 1, asked 1 1, then n flags 0 show 1 at 90,100 320x240
+CASE allowed, maximized, placement SW_MAXIMIZE flags 0: i flags 2 show 2 at 60,60 300x200 -> m flags 2 show 3 at 90,100 320x240, returned 1, asked 1 1, then m flags 2 show 3 at 90,100 320x240
+CASE allowed, maximized, placement SW_MAXIMIZE flags 2: i flags 2 show 2 at 60,60 300x200 -> m flags 2 show 3 at 90,100 320x240, returned 1, asked 1 1, then m flags 2 show 3 at 90,100 320x240
+CASE allowed, maximized, placement SW_SHOWMINIMIZED flags 0: i flags 2 show 2 at 60,60 300x200 -> i flags 0 show 2 at 90,100 320x240, returned 1, asked 0 1, then n flags 0 show 1 at 90,100 320x240
+CASE allowed, maximized, placement SW_SHOWMINIMIZED flags 2: i flags 2 show 2 at 60,60 300x200 -> i flags 2 show 2 at 90,100 320x240, returned 1, asked 0 1, then m flags 2 show 3 at 90,100 320x240
+CASE WM_QUERYOPEN refused, normal, SW_SHOWNORMAL: i flags 0 show 2 at 60,60 300x200 -> i flags 0 show 2 at 60,60 300x200, returned 1, asked 1 1, then n flags 0 show 1 at 60,60 300x200
+CASE WM_QUERYOPEN refused, normal, SW_RESTORE: i flags 0 show 2 at 60,60 300x200 -> i flags 0 show 2 at 60,60 300x200, returned 1, asked 1 1, then n flags 0 show 1 at 60,60 300x200
+CASE WM_QUERYOPEN refused, normal, SW_SHOWNOACTIVATE: i flags 0 show 2 at 60,60 300x200 -> i flags 0 show 2 at 60,60 300x200, returned 1, asked 1 1, then n flags 0 show 1 at 60,60 300x200
+CASE WM_QUERYOPEN refused, normal, SW_SHOWDEFAULT: i flags 0 show 2 at 60,60 300x200 -> i flags 0 show 2 at 60,60 300x200, returned 1, asked 1 1, then n flags 0 show 1 at 60,60 300x200
+CASE WM_QUERYOPEN refused, normal, SW_MAXIMIZE: i flags 0 show 2 at 60,60 300x200 -> i flags 0 show 2 at 60,60 300x200, returned 1, asked 1 1, then n flags 0 show 1 at 60,60 300x200
+CASE WM_QUERYOPEN refused, normal, placement SW_SHOWNORMAL flags 0: i flags 0 show 2 at 60,60 300x200 -> i flags 0 show 2 at 90,100 320x240, returned 1, asked 1 1, then n flags 0 show 1 at 90,100 320x240
+CASE WM_QUERYOPEN refused, normal, placement SW_SHOWNORMAL flags 2: i flags 0 show 2 at 60,60 300x200 -> i flags 2 show 2 at 90,100 320x240, returned 1, asked 1 1, then m flags 2 show 3 at 90,100 320x240
+CASE WM_QUERYOPEN refused, normal, placement SW_RESTORE flags 0: i flags 0 show 2 at 60,60 300x200 -> i flags 0 show 2 at 90,100 320x240, returned 1, asked 1 1, then n flags 0 show 1 at 90,100 320x240
+CASE WM_QUERYOPEN refused, normal, placement SW_RESTORE flags 2: i flags 0 show 2 at 60,60 300x200 -> i flags 2 show 2 at 90,100 320x240, returned 1, asked 1 1, then m flags 2 show 3 at 90,100 320x240
+CASE WM_QUERYOPEN refused, normal, placement SW_SHOWNOACTIVATE flags 0: i flags 0 show 2 at 60,60 300x200 -> i flags 0 show 2 at 90,100 320x240, returned 1, asked 1 1, then n flags 0 show 1 at 90,100 320x240
+CASE WM_QUERYOPEN refused, normal, placement SW_SHOWNOACTIVATE flags 2: i flags 0 show 2 at 60,60 300x200 -> i flags 2 show 2 at 90,100 320x240, returned 1, asked 1 1, then m flags 2 show 3 at 90,100 320x240
+CASE WM_QUERYOPEN refused, normal, placement SW_MAXIMIZE flags 0: i flags 0 show 2 at 60,60 300x200 -> i flags 0 show 2 at 90,100 320x240, returned 1, asked 1 1, then n flags 0 show 1 at 90,100 320x240
+CASE WM_QUERYOPEN refused, normal, placement SW_MAXIMIZE flags 2: i flags 0 show 2 at 60,60 300x200 -> i flags 2 show 2 at 90,100 320x240, returned 1, asked 1 1, then m flags 2 show 3 at 90,100 320x240
+CASE WM_QUERYOPEN refused, normal, placement SW_SHOWMINIMIZED flags 0: i flags 0 show 2 at 60,60 300x200 -> i flags 0 show 2 at 90,100 320x240, returned 1, asked 0 1, then n flags 0 show 1 at 90,100 320x240
+CASE WM_QUERYOPEN refused, normal, placement SW_SHOWMINIMIZED flags 2: i flags 0 show 2 at 60,60 300x200 -> i flags 2 show 2 at 90,100 320x240, returned 1, asked 0 1, then m flags 2 show 3 at 90,100 320x240
+CASE WM_QUERYOPEN refused, maximized, SW_SHOWNORMAL: i flags 2 show 2 at 60,60 300x200 -> i flags 2 show 2 at 60,60 300x200, returned 1, asked 1 1, then m flags 2 show 3 at 60,60 300x200
+CASE WM_QUERYOPEN refused, maximized, SW_RESTORE: i flags 2 show 2 at 60,60 300x200 -> i flags 2 show 2 at 60,60 300x200, returned 1, asked 1 1, then m flags 2 show 3 at 60,60 300x200
+CASE WM_QUERYOPEN refused, maximized, SW_SHOWNOACTIVATE: i flags 2 show 2 at 60,60 300x200 -> i flags 2 show 2 at 60,60 300x200, returned 1, asked 1 1, then m flags 2 show 3 at 60,60 300x200
+CASE WM_QUERYOPEN refused, maximized, SW_SHOWDEFAULT: i flags 2 show 2 at 60,60 300x200 -> i flags 2 show 2 at 60,60 300x200, returned 1, asked 1 1, then m flags 2 show 3 at 60,60 300x200
+CASE WM_QUERYOPEN refused, maximized, SW_MAXIMIZE: i flags 2 show 2 at 60,60 300x200 -> i flags 2 show 2 at 60,60 300x200, returned 1, asked 1 1, then m flags 2 show 3 at 60,60 300x200
+CASE WM_QUERYOPEN refused, maximized, placement SW_SHOWNORMAL flags 0: i flags 2 show 2 at 60,60 300x200 -> i flags 0 show 2 at 90,100 320x240, returned 1, asked 1 1, then n flags 0 show 1 at 90,100 320x240
+CASE WM_QUERYOPEN refused, maximized, placement SW_SHOWNORMAL flags 2: i flags 2 show 2 at 60,60 300x200 -> i flags 2 show 2 at 90,100 320x240, returned 1, asked 1 1, then m flags 2 show 3 at 90,100 320x240
+CASE WM_QUERYOPEN refused, maximized, placement SW_RESTORE flags 0: i flags 2 show 2 at 60,60 300x200 -> i flags 0 show 2 at 90,100 320x240, returned 1, asked 1 1, then n flags 0 show 1 at 90,100 320x240
+CASE WM_QUERYOPEN refused, maximized, placement SW_RESTORE flags 2: i flags 2 show 2 at 60,60 300x200 -> i flags 2 show 2 at 90,100 320x240, returned 1, asked 1 1, then m flags 2 show 3 at 90,100 320x240
+CASE WM_QUERYOPEN refused, maximized, placement SW_SHOWNOACTIVATE flags 0: i flags 2 show 2 at 60,60 300x200 -> i flags 0 show 2 at 90,100 320x240, returned 1, asked 1 1, then n flags 0 show 1 at 90,100 320x240
+CASE WM_QUERYOPEN refused, maximized, placement SW_SHOWNOACTIVATE flags 2: i flags 2 show 2 at 60,60 300x200 -> i flags 2 show 2 at 90,100 320x240, returned 1, asked 1 1, then m flags 2 show 3 at 90,100 320x240
+CASE WM_QUERYOPEN refused, maximized, placement SW_MAXIMIZE flags 0: i flags 2 show 2 at 60,60 300x200 -> i flags 0 show 2 at 90,100 320x240, returned 1, asked 1 1, then n flags 0 show 1 at 90,100 320x240
+CASE WM_QUERYOPEN refused, maximized, placement SW_MAXIMIZE flags 2: i flags 2 show 2 at 60,60 300x200 -> i flags 2 show 2 at 90,100 320x240, returned 1, asked 1 1, then m flags 2 show 3 at 90,100 320x240
+CASE WM_QUERYOPEN refused, maximized, placement SW_SHOWMINIMIZED flags 0: i flags 2 show 2 at 60,60 300x200 -> i flags 0 show 2 at 90,100 320x240, returned 1, asked 0 1, then n flags 0 show 1 at 90,100 320x240
+CASE WM_QUERYOPEN refused, maximized, placement SW_SHOWMINIMIZED flags 2: i flags 2 show 2 at 60,60 300x200 -> i flags 2 show 2 at 90,100 320x240, returned 1, asked 0 1, then m flags 2 show 3 at 90,100 320x240
+CASE HCBT_MINMAX refused, normal, SW_SHOWNORMAL: i flags 0 show 2 at 60,60 300x200 -> i flags 0 show 2 at 60,60 300x200, returned 1, asked 0 1, then n flags 0 show 1 at 60,60 300x200
+CASE HCBT_MINMAX refused, normal, SW_RESTORE: i flags 0 show 2 at 60,60 300x200 -> i flags 0 show 2 at 60,60 300x200, returned 1, asked 0 1, then n flags 0 show 1 at 60,60 300x200
+CASE HCBT_MINMAX refused, normal, SW_SHOWNOACTIVATE: i flags 0 show 2 at 60,60 300x200 -> i flags 0 show 2 at 60,60 300x200, returned 1, asked 0 1, then n flags 0 show 1 at 60,60 300x200
+CASE HCBT_MINMAX refused, normal, SW_SHOWDEFAULT: i flags 0 show 2 at 60,60 300x200 -> i flags 0 show 2 at 60,60 300x200, returned 1, asked 0 1, then n flags 0 show 1 at 60,60 300x200
+CASE HCBT_MINMAX refused, normal, SW_MAXIMIZE: i flags 0 show 2 at 60,60 300x200 -> i flags 0 show 2 at 60,60 300x200, returned 1, asked 0 1, then n flags 0 show 1 at 60,60 300x200
+CASE HCBT_MINMAX refused, normal, placement SW_SHOWNORMAL flags 0: i flags 0 show 2 at 60,60 300x200 -> i flags 0 show 2 at 90,100 320x240, returned 1, asked 0 1, then n flags 0 show 1 at 90,100 320x240
+CASE HCBT_MINMAX refused, normal, placement SW_SHOWNORMAL flags 2: i flags 0 show 2 at 60,60 300x200 -> i flags 2 show 2 at 90,100 320x240, returned 1, asked 0 1, then m flags 2 show 3 at 90,100 320x240
+CASE HCBT_MINMAX refused, normal, placement SW_RESTORE flags 0: i flags 0 show 2 at 60,60 300x200 -> i flags 0 show 2 at 90,100 320x240, returned 1, asked 0 1, then n flags 0 show 1 at 90,100 320x240
+CASE HCBT_MINMAX refused, normal, placement SW_RESTORE flags 2: i flags 0 show 2 at 60,60 300x200 -> i flags 2 show 2 at 90,100 320x240, returned 1, asked 0 1, then m flags 2 show 3 at 90,100 320x240
+CASE HCBT_MINMAX refused, normal, placement SW_SHOWNOACTIVATE flags 0: i flags 0 show 2 at 60,60 300x200 -> i flags 0 show 2 at 90,100 320x240, returned 1, asked 0 1, then n flags 0 show 1 at 90,100 320x240
+CASE HCBT_MINMAX refused, normal, placement SW_SHOWNOACTIVATE flags 2: i flags 0 show 2 at 60,60 300x200 -> i flags 2 show 2 at 90,100 320x240, returned 1, asked 0 1, then m flags 2 show 3 at 90,100 320x240
+CASE HCBT_MINMAX refused, normal, placement SW_MAXIMIZE flags 0: i flags 0 show 2 at 60,60 300x200 -> i flags 0 show 2 at 90,100 320x240, returned 1, asked 0 1, then n flags 0 show 1 at 90,100 320x240
+CASE HCBT_MINMAX refused, normal, placement SW_MAXIMIZE flags 2: i flags 0 show 2 at 60,60 300x200 -> i flags 2 show 2 at 90,100 320x240, returned 1, asked 0 1, then m flags 2 show 3 at 90,100 320x240
+CASE HCBT_MINMAX refused, normal, placement SW_SHOWMINIMIZED flags 0: i flags 0 show 2 at 60,60 300x200 -> i flags 0 show 2 at 90,100 320x240, returned 1, asked 0 1, then n flags 0 show 1 at 90,100 320x240
+CASE HCBT_MINMAX refused, normal, placement SW_SHOWMINIMIZED flags 2: i flags 0 show 2 at 60,60 300x200 -> i flags 2 show 2 at 90,100 320x240, returned 1, asked 0 1, then m flags 2 show 3 at 90,100 320x240
+CASE HCBT_MINMAX refused, maximized, SW_SHOWNORMAL: i flags 2 show 2 at 60,60 300x200 -> i flags 2 show 2 at 60,60 300x200, returned 1, asked 0 1, then m flags 2 show 3 at 60,60 300x200
+CASE HCBT_MINMAX refused, maximized, SW_RESTORE: i flags 2 show 2 at 60,60 300x200 -> i flags 2 show 2 at 60,60 300x200, returned 1, asked 0 1, then m flags 2 show 3 at 60,60 300x200
+CASE HCBT_MINMAX refused, maximized, SW_SHOWNOACTIVATE: i flags 2 show 2 at 60,60 300x200 -> i flags 2 show 2 at 60,60 300x200, returned 1, asked 0 1, then m flags 2 show 3 at 60,60 300x200
+CASE HCBT_MINMAX refused, maximized, SW_SHOWDEFAULT: i flags 2 show 2 at 60,60 300x200 -> i flags 2 show 2 at 60,60 300x200, returned 1, asked 0 1, then m flags 2 show 3 at 60,60 300x200
+CASE HCBT_MINMAX refused, maximized, SW_MAXIMIZE: i flags 2 show 2 at 60,60 300x200 -> i flags 2 show 2 at 60,60 300x200, returned 1, asked 0 1, then m flags 2 show 3 at 60,60 300x200
+CASE HCBT_MINMAX refused, maximized, placement SW_SHOWNORMAL flags 0: i flags 2 show 2 at 60,60 300x200 -> i flags 0 show 2 at 90,100 320x240, returned 1, asked 0 1, then n flags 0 show 1 at 90,100 320x240
+CASE HCBT_MINMAX refused, maximized, placement SW_SHOWNORMAL flags 2: i flags 2 show 2 at 60,60 300x200 -> i flags 2 show 2 at 90,100 320x240, returned 1, asked 0 1, then m flags 2 show 3 at 90,100 320x240
+CASE HCBT_MINMAX refused, maximized, placement SW_RESTORE flags 0: i flags 2 show 2 at 60,60 300x200 -> i flags 0 show 2 at 90,100 320x240, returned 1, asked 0 1, then n flags 0 show 1 at 90,100 320x240
+CASE HCBT_MINMAX refused, maximized, placement SW_RESTORE flags 2: i flags 2 show 2 at 60,60 300x200 -> i flags 2 show 2 at 90,100 320x240, returned 1, asked 0 1, then m flags 2 show 3 at 90,100 320x240
+CASE HCBT_MINMAX refused, maximized, placement SW_SHOWNOACTIVATE flags 0: i flags 2 show 2 at 60,60 300x200 -> i flags 0 show 2 at 90,100 320x240, returned 1, asked 0 1, then n flags 0 show 1 at 90,100 320x240
+CASE HCBT_MINMAX refused, maximized, placement SW_SHOWNOACTIVATE flags 2: i flags 2 show 2 at 60,60 300x200 -> i flags 2 show 2 at 90,100 320x240, returned 1, asked 0 1, then m flags 2 show 3 at 90,100 320x240
+CASE HCBT_MINMAX refused, maximized, placement SW_MAXIMIZE flags 0: i flags 2 show 2 at 60,60 300x200 -> i flags 0 show 2 at 90,100 320x240, returned 1, asked 0 1, then n flags 0 show 1 at 90,100 320x240
+CASE HCBT_MINMAX refused, maximized, placement SW_MAXIMIZE flags 2: i flags 2 show 2 at 60,60 300x200 -> i flags 2 show 2 at 90,100 320x240, returned 1, asked 0 1, then m flags 2 show 3 at 90,100 320x240
+CASE HCBT_MINMAX refused, maximized, placement SW_SHOWMINIMIZED flags 0: i flags 2 show 2 at 60,60 300x200 -> i flags 0 show 2 at 90,100 320x240, returned 1, asked 0 1, then n flags 0 show 1 at 90,100 320x240
+CASE HCBT_MINMAX refused, maximized, placement SW_SHOWMINIMIZED flags 2: i flags 2 show 2 at 60,60 300x200 -> i flags 2 show 2 at 90,100 320x240, returned 1, asked 0 1, then m flags 2 show 3 at 90,100 320x240
+DONE 90
+exit 0 
+END 
