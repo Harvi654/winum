@@ -6,7 +6,7 @@
 
 40 seconds, safe on Windows: no clicks, no change of the resolution. Artifact `measure-minimized` of "Build Windows measurement package", with [run-measure.bat](run-measure.bat), two minutes for both architectures.
 
-Two more programs are for R184 of the [review of step35](../../compatibility/review-step35.md): [minimized-refused.c](minimized-refused.c), [below](#a-command-is-refused-r184), and [placement-commands.c](placement-commands.c), all twelve commands of SetWindowPlacement() for a window that is normal or maximized, minimized or not, 96 cases. The second one is in the package [l1-minimized2](../windows-l1-minimized2-2027-01-02/README.md) and **hasn't run on Windows yet.**
+Two more programs are for R184 of the [review of step35](../../compatibility/review-step35.md): [minimized-refused.c](minimized-refused.c), [below](#a-command-is-refused-r184), and [placement-commands.c](placement-commands.c), all twelve commands of SetWindowPlacement() for a window that is normal or maximized, minimized or not, 96 cases. The second one is in the package [l1-minimized2](../windows-l1-minimized2-2027-01-02/README.md), [its results](#all-commands-of-setwindowplacement).
 
 ## Why
 
@@ -64,3 +64,17 @@ Windows 10 (19045.6466) and Windows 11 (26300.10251), x86_64 and i686, 2027-01-0
 | Wine 11.23 | not to be judged, the minimized window comes back by itself there |
 
 Under X11 (Xvfb, openbox) Wine 11.23 differs in 26 cases. Some of them are only about the place of a normal window, there the window manager has a part in it.
+
+## All commands of SetWindowPlacement()
+
+[placement-commands.c](placement-commands.c), Windows 10 and 11, x86_64 and i686, 2027-01-02, the same in all four runs. The results are [with those of the test](../windows-l1-minimized2-2027-01-02/README.md#results-2027-01-02). Compared with step36 and win32u-minimized-commands-v2, KWin 5.27, x86_64:
+
+- **A minimized window, 48 cases: no difference.** The rule that only the flags of the call count is right for all twelve commands.
+- **A window that isn't minimized, 48 cases: four come to another state.** The patch doesn't touch them, and the lines of Wine that do it are the same in 11.23 (source). **Not corrected,** the cases are rare and no program is known that needs them:
+
+| | Windows | Wine |
+| --- | --- | --- |
+| maximized, then SW_SHOWMINIMIZED, SW_MINIMIZE or SW_SHOWMINNOACTIVE with flags 0 | forgets that it was maximized, comes back **normal** | comes back maximized |
+| normal, then SW_FORCEMINIMIZE with WPF_RESTORETOMAXIMIZED | the flag isn't taken, comes back **normal** | comes back maximized |
+
+- GetWindowPlacement() says WPF_RESTORETOMAXIMIZED for a window that is maximized now, and Wine doesn't if it never was minimized. Wine's own tests know that, it is a todo_wine in win.c.

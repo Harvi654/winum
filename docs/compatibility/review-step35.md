@@ -12,7 +12,7 @@ Answers to the independent review (Codex) of step35, 2027-01-02. Its decision: s
 | --- | --- | --- | --- |
 | **R182** | the number of handled events has those of the display in it | **Measured:** three marks for a request in place of one, and 3 of 18 checks wrong | corrected, [winewayland-state-mark-answer](../../patches/candidates/winewayland-state-mark-answer/README.md) |
 | **R183** | the message that a swapchain is gone can be overwritten, a hypothesis | **Measured,** as the review describes it: [the program waits for ever](../wine-repro/wayland-k1/lost-image.md#the-message-is-overwritten-r183) | corrected, [win32u-swapchain-destroy-refused-v2](../../patches/candidates/win32u-swapchain-destroy-refused-v2/README.md) |
-| **R184** | SetWindowPlacement() changes what the window remembers also if the restore is refused | **Measured on Windows 10 and 11:** [Windows does the same](../wine-repro/win32u-minimized-commands/README.md#a-command-is-refused-r184). SetWindowPlacement() sets what the window remembers from its flags, refused or not. But the same measurement shows a fault of step35: with SW_SHOWNOACTIVATE it makes a maximized window, where Windows and Wine 11.23 make a normal one | [win32u-minimized-commands-v2](../../patches/candidates/win32u-minimized-commands-v2/README.md), 90 of 90 cases, step36 has 81. **Its test waits for Windows,** then it goes into step37 |
+| **R184** | SetWindowPlacement() changes what the window remembers also if the restore is refused | **Measured on Windows 10 and 11:** [Windows does the same](../wine-repro/win32u-minimized-commands/README.md#a-command-is-refused-r184). SetWindowPlacement() sets what the window remembers from its flags, refused or not. But the same measurement shows a fault of step35: with SW_SHOWNOACTIVATE it makes a maximized window, where Windows and Wine 11.23 make a normal one | [win32u-minimized-commands-v2](../../patches/candidates/win32u-minimized-commands-v2/README.md), 90 of 90 cases, step36 has 81. **Its test passed on Windows 10 and 11,** 439 tests. In step37 |
 | **R185** | a config that comes while SC_RESTORE is handled, a hypothesis | **Measured.** The case of the review is right: two calls, the last config counts. No endless calls: one for each config. But in a program that shows a dialog there its window gets no config until that is closed. **A fault of step35,** step34 doesn't have it | corrected, [winewayland-restored-config-v2](../../patches/candidates/winewayland-restored-config-v2/README.md) |
 | **R186** | the test says PASS though the size is wrong | agreed. State, size, messages and calls are counted apart now, and a known deviation is printed as KNOWN | corrected, [config-order](../wine-repro/winewayland-config-order/README.md) |
 | **R187** | the header of win32u-swapchain-import-failed-v2 isn't exact | agreed | put off until the patches are tidied, as the review says |
@@ -22,6 +22,8 @@ The gap that stays is accepted under the condition that it is recorded. The revi
 ## step36
 
 step35 with the two new versions and winewayland-state-mark-answer, 177 patches.
+
+step37 is step36 with [win32u-minimized-commands-v2](../../patches/candidates/win32u-minimized-commands-v2/README.md) in place of version 1, 177 patches, series 7031fe322624. One line of code is different. **It is the one to test in the programs.**
 
 ## Tests of step36
 
@@ -38,7 +40,9 @@ Here, x86_64, without a graphics card, with the same code in a local build.
 | Dialogs, windows on the screen, edges | 12 of 13 (the other one can't be judged in KWin), 9 of 9, 8 of 8, as before |
 | Moving, releases, splitters, a circle of owners, the limits of the mouse | right, 4, 8, 5 and 24 cases. Small windows with a hidden owner: Weston 18 of 18, KWin and labwc 15, the same lines as step34 |
 | X11 (L2) | runs on GitHub |
-| L4 | waits for the maintainer |
+| L4 | not with this build, with step37 |
+
+step37 once more, here: refused commands 90 of 90, all commands for a minimized window 48 of 48, user32 win and msg with failures in the same lines as step36. The table above is run again with it.
 
 ## step35 in GNOME
 
@@ -57,7 +61,6 @@ Here, x86_64, without a graphics card, with the same code in a local build.
 
 ## Not done
 
-- **R184:** the test of the second version on Windows, and the commands that aren't measured yet.
 - L4 in KDE: step35 wasn't run there before its fault was found. Step37 will be the one to test.
 - The black surface in GNOME, above.
 - Hyprland, NVIDIA, scales of 125 and 150 %, two real monitors: wait for a tester with such a computer.

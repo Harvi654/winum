@@ -1,0 +1,207 @@
+
+Microsoft Windows [Version 10.0.26300.10251]
+### minimized-test-x86_64.exe 
+24cc:minimized: 439 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+exit 0 
+### minimized-test-i686.exe 
+2490:minimized: 439 tests executed (0 marked as todo, 0 as flaky, 0 failures), 0 skipped.
+exit 0 
+### placement-commands-x86_64.exe 
+CASE normal, SW_HIDE flags 0: n flags 0 show 1 at 60,60 300x200 -> hn flags 0 show 1 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE normal, SW_HIDE flags 2: n flags 0 show 1 at 60,60 300x200 -> hn flags 0 show 1 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE normal, SW_SHOWNORMAL flags 0: n flags 0 show 1 at 60,60 300x200 -> n flags 0 show 1 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE normal, SW_SHOWNORMAL flags 2: n flags 0 show 1 at 60,60 300x200 -> n flags 0 show 1 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE normal, SW_SHOWMINIMIZED flags 0: n flags 0 show 1 at 60,60 300x200 -> i flags 0 show 2 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE normal, SW_SHOWMINIMIZED flags 2: n flags 0 show 1 at 60,60 300x200 -> i flags 2 show 2 at 90,100 320x240, returned 1, then m flags 2 show 3 at 90,100 320x240
+CASE normal, SW_SHOWMAXIMIZED flags 0: n flags 0 show 1 at 60,60 300x200 -> m flags 2 show 3 at 90,100 320x240, returned 1, then m flags 2 show 3 at 90,100 320x240
+CASE normal, SW_SHOWMAXIMIZED flags 2: n flags 0 show 1 at 60,60 300x200 -> m flags 2 show 3 at 90,100 320x240, returned 1, then m flags 2 show 3 at 90,100 320x240
+CASE normal, SW_SHOWNOACTIVATE flags 0: n flags 0 show 1 at 60,60 300x200 -> n flags 0 show 1 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE normal, SW_SHOWNOACTIVATE flags 2: n flags 0 show 1 at 60,60 300x200 -> n flags 0 show 1 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE normal, SW_SHOW flags 0: n flags 0 show 1 at 60,60 300x200 -> n flags 0 show 1 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE normal, SW_SHOW flags 2: n flags 0 show 1 at 60,60 300x200 -> n flags 0 show 1 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE normal, SW_MINIMIZE flags 0: n flags 0 show 1 at 60,60 300x200 -> i flags 0 show 2 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE normal, SW_MINIMIZE flags 2: n flags 0 show 1 at 60,60 300x200 -> i flags 2 show 2 at 90,100 320x240, returned 1, then m flags 2 show 3 at 90,100 320x240
+CASE normal, SW_SHOWMINNOACTIVE flags 0: n flags 0 show 1 at 60,60 300x200 -> i flags 0 show 2 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE normal, SW_SHOWMINNOACTIVE flags 2: n flags 0 show 1 at 60,60 300x200 -> i flags 2 show 2 at 90,100 320x240, returned 1, then m flags 2 show 3 at 90,100 320x240
+CASE normal, SW_SHOWNA flags 0: n flags 0 show 1 at 60,60 300x200 -> n flags 0 show 1 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE normal, SW_SHOWNA flags 2: n flags 0 show 1 at 60,60 300x200 -> n flags 0 show 1 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE normal, SW_RESTORE flags 0: n flags 0 show 1 at 60,60 300x200 -> n flags 0 show 1 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE normal, SW_RESTORE flags 2: n flags 0 show 1 at 60,60 300x200 -> n flags 0 show 1 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE normal, SW_SHOWDEFAULT flags 0: n flags 0 show 1 at 60,60 300x200 -> n flags 0 show 1 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE normal, SW_SHOWDEFAULT flags 2: n flags 0 show 1 at 60,60 300x200 -> n flags 0 show 1 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE normal, SW_FORCEMINIMIZE flags 0: n flags 0 show 1 at 60,60 300x200 -> i flags 0 show 2 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE normal, SW_FORCEMINIMIZE flags 2: n flags 0 show 1 at 60,60 300x200 -> i flags 0 show 2 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE maximized, SW_HIDE flags 0: m flags 2 show 3 at 60,60 300x200 -> hm flags 2 show 3 at 90,100 320x240, returned 1, then m flags 2 show 3 at 90,100 320x240
+CASE maximized, SW_HIDE flags 2: m flags 2 show 3 at 60,60 300x200 -> hm flags 2 show 3 at 90,100 320x240, returned 1, then m flags 2 show 3 at 90,100 320x240
+CASE maximized, SW_SHOWNORMAL flags 0: m flags 2 show 3 at 60,60 300x200 -> n flags 0 show 1 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE maximized, SW_SHOWNORMAL flags 2: m flags 2 show 3 at 60,60 300x200 -> n flags 0 show 1 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE maximized, SW_SHOWMINIMIZED flags 0: m flags 2 show 3 at 60,60 300x200 -> i flags 0 show 2 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE maximized, SW_SHOWMINIMIZED flags 2: m flags 2 show 3 at 60,60 300x200 -> i flags 2 show 2 at 90,100 320x240, returned 1, then m flags 2 show 3 at 90,100 320x240
+CASE maximized, SW_SHOWMAXIMIZED flags 0: m flags 2 show 3 at 60,60 300x200 -> m flags 2 show 3 at 90,100 320x240, returned 1, then m flags 2 show 3 at 90,100 320x240
+CASE maximized, SW_SHOWMAXIMIZED flags 2: m flags 2 show 3 at 60,60 300x200 -> m flags 2 show 3 at 90,100 320x240, returned 1, then m flags 2 show 3 at 90,100 320x240
+CASE maximized, SW_SHOWNOACTIVATE flags 0: m flags 2 show 3 at 60,60 300x200 -> n flags 0 show 1 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE maximized, SW_SHOWNOACTIVATE flags 2: m flags 2 show 3 at 60,60 300x200 -> n flags 0 show 1 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE maximized, SW_SHOW flags 0: m flags 2 show 3 at 60,60 300x200 -> m flags 2 show 3 at 90,100 320x240, returned 1, then m flags 2 show 3 at 90,100 320x240
+CASE maximized, SW_SHOW flags 2: m flags 2 show 3 at 60,60 300x200 -> m flags 2 show 3 at 90,100 320x240, returned 1, then m flags 2 show 3 at 90,100 320x240
+CASE maximized, SW_MINIMIZE flags 0: m flags 2 show 3 at 60,60 300x200 -> i flags 0 show 2 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE maximized, SW_MINIMIZE flags 2: m flags 2 show 3 at 60,60 300x200 -> i flags 2 show 2 at 90,100 320x240, returned 1, then m flags 2 show 3 at 90,100 320x240
+CASE maximized, SW_SHOWMINNOACTIVE flags 0: m flags 2 show 3 at 60,60 300x200 -> i flags 0 show 2 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE maximized, SW_SHOWMINNOACTIVE flags 2: m flags 2 show 3 at 60,60 300x200 -> i flags 2 show 2 at 90,100 320x240, returned 1, then m flags 2 show 3 at 90,100 320x240
+CASE maximized, SW_SHOWNA flags 0: m flags 2 show 3 at 60,60 300x200 -> m flags 2 show 3 at 90,100 320x240, returned 1, then m flags 2 show 3 at 90,100 320x240
+CASE maximized, SW_SHOWNA flags 2: m flags 2 show 3 at 60,60 300x200 -> m flags 2 show 3 at 90,100 320x240, returned 1, then m flags 2 show 3 at 90,100 320x240
+CASE maximized, SW_RESTORE flags 0: m flags 2 show 3 at 60,60 300x200 -> n flags 0 show 1 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE maximized, SW_RESTORE flags 2: m flags 2 show 3 at 60,60 300x200 -> n flags 0 show 1 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE maximized, SW_SHOWDEFAULT flags 0: m flags 2 show 3 at 60,60 300x200 -> n flags 0 show 1 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE maximized, SW_SHOWDEFAULT flags 2: m flags 2 show 3 at 60,60 300x200 -> n flags 0 show 1 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE maximized, SW_FORCEMINIMIZE flags 0: m flags 2 show 3 at 60,60 300x200 -> i flags 2 show 2 at 90,100 320x240, returned 1, then m flags 2 show 3 at 90,100 320x240
+CASE maximized, SW_FORCEMINIMIZE flags 2: m flags 2 show 3 at 60,60 300x200 -> i flags 2 show 2 at 90,100 320x240, returned 1, then m flags 2 show 3 at 90,100 320x240
+CASE normal and minimized, SW_HIDE flags 0: i flags 0 show 2 at 60,60 300x200 -> hi flags 0 show 2 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE normal and minimized, SW_HIDE flags 2: i flags 0 show 2 at 60,60 300x200 -> hi flags 2 show 2 at 90,100 320x240, returned 1, then m flags 2 show 3 at 90,100 320x240
+CASE normal and minimized, SW_SHOWNORMAL flags 0: i flags 0 show 2 at 60,60 300x200 -> n flags 0 show 1 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE normal and minimized, SW_SHOWNORMAL flags 2: i flags 0 show 2 at 60,60 300x200 -> n flags 0 show 1 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE normal and minimized, SW_SHOWMINIMIZED flags 0: i flags 0 show 2 at 60,60 300x200 -> i flags 0 show 2 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE normal and minimized, SW_SHOWMINIMIZED flags 2: i flags 0 show 2 at 60,60 300x200 -> i flags 2 show 2 at 90,100 320x240, returned 1, then m flags 2 show 3 at 90,100 320x240
+CASE normal and minimized, SW_SHOWMAXIMIZED flags 0: i flags 0 show 2 at 60,60 300x200 -> m flags 2 show 3 at 90,100 320x240, returned 1, then m flags 2 show 3 at 90,100 320x240
+CASE normal and minimized, SW_SHOWMAXIMIZED flags 2: i flags 0 show 2 at 60,60 300x200 -> m flags 2 show 3 at 90,100 320x240, returned 1, then m flags 2 show 3 at 90,100 320x240
+CASE normal and minimized, SW_SHOWNOACTIVATE flags 0: i flags 0 show 2 at 60,60 300x200 -> n flags 0 show 1 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE normal and minimized, SW_SHOWNOACTIVATE flags 2: i flags 0 show 2 at 60,60 300x200 -> n flags 0 show 1 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE normal and minimized, SW_SHOW flags 0: i flags 0 show 2 at 60,60 300x200 -> i flags 0 show 2 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE normal and minimized, SW_SHOW flags 2: i flags 0 show 2 at 60,60 300x200 -> i flags 2 show 2 at 90,100 320x240, returned 1, then m flags 2 show 3 at 90,100 320x240
+CASE normal and minimized, SW_MINIMIZE flags 0: i flags 0 show 2 at 60,60 300x200 -> i flags 0 show 2 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE normal and minimized, SW_MINIMIZE flags 2: i flags 0 show 2 at 60,60 300x200 -> i flags 2 show 2 at 90,100 320x240, returned 1, then m flags 2 show 3 at 90,100 320x240
+CASE normal and minimized, SW_SHOWMINNOACTIVE flags 0: i flags 0 show 2 at 60,60 300x200 -> i flags 0 show 2 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE normal and minimized, SW_SHOWMINNOACTIVE flags 2: i flags 0 show 2 at 60,60 300x200 -> i flags 2 show 2 at 90,100 320x240, returned 1, then m flags 2 show 3 at 90,100 320x240
+CASE normal and minimized, SW_SHOWNA flags 0: i flags 0 show 2 at 60,60 300x200 -> i flags 0 show 2 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE normal and minimized, SW_SHOWNA flags 2: i flags 0 show 2 at 60,60 300x200 -> i flags 2 show 2 at 90,100 320x240, returned 1, then m flags 2 show 3 at 90,100 320x240
+CASE normal and minimized, SW_RESTORE flags 0: i flags 0 show 2 at 60,60 300x200 -> n flags 0 show 1 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE normal and minimized, SW_RESTORE flags 2: i flags 0 show 2 at 60,60 300x200 -> n flags 0 show 1 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE normal and minimized, SW_SHOWDEFAULT flags 0: i flags 0 show 2 at 60,60 300x200 -> n flags 0 show 1 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE normal and minimized, SW_SHOWDEFAULT flags 2: i flags 0 show 2 at 60,60 300x200 -> n flags 0 show 1 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE normal and minimized, SW_FORCEMINIMIZE flags 0: i flags 0 show 2 at 60,60 300x200 -> i flags 0 show 2 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE normal and minimized, SW_FORCEMINIMIZE flags 2: i flags 0 show 2 at 60,60 300x200 -> i flags 2 show 2 at 90,100 320x240, returned 1, then m flags 2 show 3 at 90,100 320x240
+CASE maximized and minimized, SW_HIDE flags 0: i flags 2 show 2 at 60,60 300x200 -> hi flags 0 show 2 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE maximized and minimized, SW_HIDE flags 2: i flags 2 show 2 at 60,60 300x200 -> hi flags 2 show 2 at 90,100 320x240, returned 1, then m flags 2 show 3 at 90,100 320x240
+CASE maximized and minimized, SW_SHOWNORMAL flags 0: i flags 2 show 2 at 60,60 300x200 -> n flags 0 show 1 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE maximized and minimized, SW_SHOWNORMAL flags 2: i flags 2 show 2 at 60,60 300x200 -> n flags 0 show 1 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE maximized and minimized, SW_SHOWMINIMIZED flags 0: i flags 2 show 2 at 60,60 300x200 -> i flags 0 show 2 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE maximized and minimized, SW_SHOWMINIMIZED flags 2: i flags 2 show 2 at 60,60 300x200 -> i flags 2 show 2 at 90,100 320x240, returned 1, then m flags 2 show 3 at 90,100 320x240
+CASE maximized and minimized, SW_SHOWMAXIMIZED flags 0: i flags 2 show 2 at 60,60 300x200 -> m flags 2 show 3 at 90,100 320x240, returned 1, then m flags 2 show 3 at 90,100 320x240
+CASE maximized and minimized, SW_SHOWMAXIMIZED flags 2: i flags 2 show 2 at 60,60 300x200 -> m flags 2 show 3 at 90,100 320x240, returned 1, then m flags 2 show 3 at 90,100 320x240
+CASE maximized and minimized, SW_SHOWNOACTIVATE flags 0: i flags 2 show 2 at 60,60 300x200 -> n flags 0 show 1 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE maximized and minimized, SW_SHOWNOACTIVATE flags 2: i flags 2 show 2 at 60,60 300x200 -> n flags 0 show 1 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE maximized and minimized, SW_SHOW flags 0: i flags 2 show 2 at 60,60 300x200 -> i flags 0 show 2 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE maximized and minimized, SW_SHOW flags 2: i flags 2 show 2 at 60,60 300x200 -> i flags 2 show 2 at 90,100 320x240, returned 1, then m flags 2 show 3 at 90,100 320x240
+CASE maximized and minimized, SW_MINIMIZE flags 0: i flags 2 show 2 at 60,60 300x200 -> i flags 0 show 2 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE maximized and minimized, SW_MINIMIZE flags 2: i flags 2 show 2 at 60,60 300x200 -> i flags 2 show 2 at 90,100 320x240, returned 1, then m flags 2 show 3 at 90,100 320x240
+CASE maximized and minimized, SW_SHOWMINNOACTIVE flags 0: i flags 2 show 2 at 60,60 300x200 -> i flags 0 show 2 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE maximized and minimized, SW_SHOWMINNOACTIVE flags 2: i flags 2 show 2 at 60,60 300x200 -> i flags 2 show 2 at 90,100 320x240, returned 1, then m flags 2 show 3 at 90,100 320x240
+CASE maximized and minimized, SW_SHOWNA flags 0: i flags 2 show 2 at 60,60 300x200 -> i flags 0 show 2 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE maximized and minimized, SW_SHOWNA flags 2: i flags 2 show 2 at 60,60 300x200 -> i flags 2 show 2 at 90,100 320x240, returned 1, then m flags 2 show 3 at 90,100 320x240
+CASE maximized and minimized, SW_RESTORE flags 0: i flags 2 show 2 at 60,60 300x200 -> n flags 0 show 1 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE maximized and minimized, SW_RESTORE flags 2: i flags 2 show 2 at 60,60 300x200 -> n flags 0 show 1 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE maximized and minimized, SW_SHOWDEFAULT flags 0: i flags 2 show 2 at 60,60 300x200 -> n flags 0 show 1 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE maximized and minimized, SW_SHOWDEFAULT flags 2: i flags 2 show 2 at 60,60 300x200 -> n flags 0 show 1 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE maximized and minimized, SW_FORCEMINIMIZE flags 0: i flags 2 show 2 at 60,60 300x200 -> i flags 0 show 2 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE maximized and minimized, SW_FORCEMINIMIZE flags 2: i flags 2 show 2 at 60,60 300x200 -> i flags 2 show 2 at 90,100 320x240, returned 1, then m flags 2 show 3 at 90,100 320x240
+DONE 96
+exit 0 
+### placement-commands-i686.exe 
+CASE normal, SW_HIDE flags 0: n flags 0 show 1 at 60,60 300x200 -> hn flags 0 show 1 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE normal, SW_HIDE flags 2: n flags 0 show 1 at 60,60 300x200 -> hn flags 0 show 1 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE normal, SW_SHOWNORMAL flags 0: n flags 0 show 1 at 60,60 300x200 -> n flags 0 show 1 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE normal, SW_SHOWNORMAL flags 2: n flags 0 show 1 at 60,60 300x200 -> n flags 0 show 1 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE normal, SW_SHOWMINIMIZED flags 0: n flags 0 show 1 at 60,60 300x200 -> i flags 0 show 2 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE normal, SW_SHOWMINIMIZED flags 2: n flags 0 show 1 at 60,60 300x200 -> i flags 2 show 2 at 90,100 320x240, returned 1, then m flags 2 show 3 at 90,100 320x240
+CASE normal, SW_SHOWMAXIMIZED flags 0: n flags 0 show 1 at 60,60 300x200 -> m flags 2 show 3 at 90,100 320x240, returned 1, then m flags 2 show 3 at 90,100 320x240
+CASE normal, SW_SHOWMAXIMIZED flags 2: n flags 0 show 1 at 60,60 300x200 -> m flags 2 show 3 at 90,100 320x240, returned 1, then m flags 2 show 3 at 90,100 320x240
+CASE normal, SW_SHOWNOACTIVATE flags 0: n flags 0 show 1 at 60,60 300x200 -> n flags 0 show 1 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE normal, SW_SHOWNOACTIVATE flags 2: n flags 0 show 1 at 60,60 300x200 -> n flags 0 show 1 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE normal, SW_SHOW flags 0: n flags 0 show 1 at 60,60 300x200 -> n flags 0 show 1 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE normal, SW_SHOW flags 2: n flags 0 show 1 at 60,60 300x200 -> n flags 0 show 1 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE normal, SW_MINIMIZE flags 0: n flags 0 show 1 at 60,60 300x200 -> i flags 0 show 2 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE normal, SW_MINIMIZE flags 2: n flags 0 show 1 at 60,60 300x200 -> i flags 2 show 2 at 90,100 320x240, returned 1, then m flags 2 show 3 at 90,100 320x240
+CASE normal, SW_SHOWMINNOACTIVE flags 0: n flags 0 show 1 at 60,60 300x200 -> i flags 0 show 2 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE normal, SW_SHOWMINNOACTIVE flags 2: n flags 0 show 1 at 60,60 300x200 -> i flags 2 show 2 at 90,100 320x240, returned 1, then m flags 2 show 3 at 90,100 320x240
+CASE normal, SW_SHOWNA flags 0: n flags 0 show 1 at 60,60 300x200 -> n flags 0 show 1 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE normal, SW_SHOWNA flags 2: n flags 0 show 1 at 60,60 300x200 -> n flags 0 show 1 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE normal, SW_RESTORE flags 0: n flags 0 show 1 at 60,60 300x200 -> n flags 0 show 1 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE normal, SW_RESTORE flags 2: n flags 0 show 1 at 60,60 300x200 -> n flags 0 show 1 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE normal, SW_SHOWDEFAULT flags 0: n flags 0 show 1 at 60,60 300x200 -> n flags 0 show 1 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE normal, SW_SHOWDEFAULT flags 2: n flags 0 show 1 at 60,60 300x200 -> n flags 0 show 1 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE normal, SW_FORCEMINIMIZE flags 0: n flags 0 show 1 at 60,60 300x200 -> i flags 0 show 2 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE normal, SW_FORCEMINIMIZE flags 2: n flags 0 show 1 at 60,60 300x200 -> i flags 0 show 2 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE maximized, SW_HIDE flags 0: m flags 2 show 3 at 60,60 300x200 -> hm flags 2 show 3 at 90,100 320x240, returned 1, then m flags 2 show 3 at 90,100 320x240
+CASE maximized, SW_HIDE flags 2: m flags 2 show 3 at 60,60 300x200 -> hm flags 2 show 3 at 90,100 320x240, returned 1, then m flags 2 show 3 at 90,100 320x240
+CASE maximized, SW_SHOWNORMAL flags 0: m flags 2 show 3 at 60,60 300x200 -> n flags 0 show 1 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE maximized, SW_SHOWNORMAL flags 2: m flags 2 show 3 at 60,60 300x200 -> n flags 0 show 1 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE maximized, SW_SHOWMINIMIZED flags 0: m flags 2 show 3 at 60,60 300x200 -> i flags 0 show 2 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE maximized, SW_SHOWMINIMIZED flags 2: m flags 2 show 3 at 60,60 300x200 -> i flags 2 show 2 at 90,100 320x240, returned 1, then m flags 2 show 3 at 90,100 320x240
+CASE maximized, SW_SHOWMAXIMIZED flags 0: m flags 2 show 3 at 60,60 300x200 -> m flags 2 show 3 at 90,100 320x240, returned 1, then m flags 2 show 3 at 90,100 320x240
+CASE maximized, SW_SHOWMAXIMIZED flags 2: m flags 2 show 3 at 60,60 300x200 -> m flags 2 show 3 at 90,100 320x240, returned 1, then m flags 2 show 3 at 90,100 320x240
+CASE maximized, SW_SHOWNOACTIVATE flags 0: m flags 2 show 3 at 60,60 300x200 -> n flags 0 show 1 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE maximized, SW_SHOWNOACTIVATE flags 2: m flags 2 show 3 at 60,60 300x200 -> n flags 0 show 1 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE maximized, SW_SHOW flags 0: m flags 2 show 3 at 60,60 300x200 -> m flags 2 show 3 at 90,100 320x240, returned 1, then m flags 2 show 3 at 90,100 320x240
+CASE maximized, SW_SHOW flags 2: m flags 2 show 3 at 60,60 300x200 -> m flags 2 show 3 at 90,100 320x240, returned 1, then m flags 2 show 3 at 90,100 320x240
+CASE maximized, SW_MINIMIZE flags 0: m flags 2 show 3 at 60,60 300x200 -> i flags 0 show 2 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE maximized, SW_MINIMIZE flags 2: m flags 2 show 3 at 60,60 300x200 -> i flags 2 show 2 at 90,100 320x240, returned 1, then m flags 2 show 3 at 90,100 320x240
+CASE maximized, SW_SHOWMINNOACTIVE flags 0: m flags 2 show 3 at 60,60 300x200 -> i flags 0 show 2 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE maximized, SW_SHOWMINNOACTIVE flags 2: m flags 2 show 3 at 60,60 300x200 -> i flags 2 show 2 at 90,100 320x240, returned 1, then m flags 2 show 3 at 90,100 320x240
+CASE maximized, SW_SHOWNA flags 0: m flags 2 show 3 at 60,60 300x200 -> m flags 2 show 3 at 90,100 320x240, returned 1, then m flags 2 show 3 at 90,100 320x240
+CASE maximized, SW_SHOWNA flags 2: m flags 2 show 3 at 60,60 300x200 -> m flags 2 show 3 at 90,100 320x240, returned 1, then m flags 2 show 3 at 90,100 320x240
+CASE maximized, SW_RESTORE flags 0: m flags 2 show 3 at 60,60 300x200 -> n flags 0 show 1 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE maximized, SW_RESTORE flags 2: m flags 2 show 3 at 60,60 300x200 -> n flags 0 show 1 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE maximized, SW_SHOWDEFAULT flags 0: m flags 2 show 3 at 60,60 300x200 -> n flags 0 show 1 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE maximized, SW_SHOWDEFAULT flags 2: m flags 2 show 3 at 60,60 300x200 -> n flags 0 show 1 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE maximized, SW_FORCEMINIMIZE flags 0: m flags 2 show 3 at 60,60 300x200 -> i flags 2 show 2 at 90,100 320x240, returned 1, then m flags 2 show 3 at 90,100 320x240
+CASE maximized, SW_FORCEMINIMIZE flags 2: m flags 2 show 3 at 60,60 300x200 -> i flags 2 show 2 at 90,100 320x240, returned 1, then m flags 2 show 3 at 90,100 320x240
+CASE normal and minimized, SW_HIDE flags 0: i flags 0 show 2 at 60,60 300x200 -> hi flags 0 show 2 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE normal and minimized, SW_HIDE flags 2: i flags 0 show 2 at 60,60 300x200 -> hi flags 2 show 2 at 90,100 320x240, returned 1, then m flags 2 show 3 at 90,100 320x240
+CASE normal and minimized, SW_SHOWNORMAL flags 0: i flags 0 show 2 at 60,60 300x200 -> n flags 0 show 1 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE normal and minimized, SW_SHOWNORMAL flags 2: i flags 0 show 2 at 60,60 300x200 -> n flags 0 show 1 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE normal and minimized, SW_SHOWMINIMIZED flags 0: i flags 0 show 2 at 60,60 300x200 -> i flags 0 show 2 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE normal and minimized, SW_SHOWMINIMIZED flags 2: i flags 0 show 2 at 60,60 300x200 -> i flags 2 show 2 at 90,100 320x240, returned 1, then m flags 2 show 3 at 90,100 320x240
+CASE normal and minimized, SW_SHOWMAXIMIZED flags 0: i flags 0 show 2 at 60,60 300x200 -> m flags 2 show 3 at 90,100 320x240, returned 1, then m flags 2 show 3 at 90,100 320x240
+CASE normal and minimized, SW_SHOWMAXIMIZED flags 2: i flags 0 show 2 at 60,60 300x200 -> m flags 2 show 3 at 90,100 320x240, returned 1, then m flags 2 show 3 at 90,100 320x240
+CASE normal and minimized, SW_SHOWNOACTIVATE flags 0: i flags 0 show 2 at 60,60 300x200 -> n flags 0 show 1 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE normal and minimized, SW_SHOWNOACTIVATE flags 2: i flags 0 show 2 at 60,60 300x200 -> n flags 0 show 1 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE normal and minimized, SW_SHOW flags 0: i flags 0 show 2 at 60,60 300x200 -> i flags 0 show 2 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE normal and minimized, SW_SHOW flags 2: i flags 0 show 2 at 60,60 300x200 -> i flags 2 show 2 at 90,100 320x240, returned 1, then m flags 2 show 3 at 90,100 320x240
+CASE normal and minimized, SW_MINIMIZE flags 0: i flags 0 show 2 at 60,60 300x200 -> i flags 0 show 2 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE normal and minimized, SW_MINIMIZE flags 2: i flags 0 show 2 at 60,60 300x200 -> i flags 2 show 2 at 90,100 320x240, returned 1, then m flags 2 show 3 at 90,100 320x240
+CASE normal and minimized, SW_SHOWMINNOACTIVE flags 0: i flags 0 show 2 at 60,60 300x200 -> i flags 0 show 2 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE normal and minimized, SW_SHOWMINNOACTIVE flags 2: i flags 0 show 2 at 60,60 300x200 -> i flags 2 show 2 at 90,100 320x240, returned 1, then m flags 2 show 3 at 90,100 320x240
+CASE normal and minimized, SW_SHOWNA flags 0: i flags 0 show 2 at 60,60 300x200 -> i flags 0 show 2 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE normal and minimized, SW_SHOWNA flags 2: i flags 0 show 2 at 60,60 300x200 -> i flags 2 show 2 at 90,100 320x240, returned 1, then m flags 2 show 3 at 90,100 320x240
+CASE normal and minimized, SW_RESTORE flags 0: i flags 0 show 2 at 60,60 300x200 -> n flags 0 show 1 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE normal and minimized, SW_RESTORE flags 2: i flags 0 show 2 at 60,60 300x200 -> n flags 0 show 1 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE normal and minimized, SW_SHOWDEFAULT flags 0: i flags 0 show 2 at 60,60 300x200 -> n flags 0 show 1 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE normal and minimized, SW_SHOWDEFAULT flags 2: i flags 0 show 2 at 60,60 300x200 -> n flags 0 show 1 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE normal and minimized, SW_FORCEMINIMIZE flags 0: i flags 0 show 2 at 60,60 300x200 -> i flags 0 show 2 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE normal and minimized, SW_FORCEMINIMIZE flags 2: i flags 0 show 2 at 60,60 300x200 -> i flags 2 show 2 at 90,100 320x240, returned 1, then m flags 2 show 3 at 90,100 320x240
+CASE maximized and minimized, SW_HIDE flags 0: i flags 2 show 2 at 60,60 300x200 -> hi flags 0 show 2 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE maximized and minimized, SW_HIDE flags 2: i flags 2 show 2 at 60,60 300x200 -> hi flags 2 show 2 at 90,100 320x240, returned 1, then m flags 2 show 3 at 90,100 320x240
+CASE maximized and minimized, SW_SHOWNORMAL flags 0: i flags 2 show 2 at 60,60 300x200 -> n flags 0 show 1 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE maximized and minimized, SW_SHOWNORMAL flags 2: i flags 2 show 2 at 60,60 300x200 -> n flags 0 show 1 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE maximized and minimized, SW_SHOWMINIMIZED flags 0: i flags 2 show 2 at 60,60 300x200 -> i flags 0 show 2 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE maximized and minimized, SW_SHOWMINIMIZED flags 2: i flags 2 show 2 at 60,60 300x200 -> i flags 2 show 2 at 90,100 320x240, returned 1, then m flags 2 show 3 at 90,100 320x240
+CASE maximized and minimized, SW_SHOWMAXIMIZED flags 0: i flags 2 show 2 at 60,60 300x200 -> m flags 2 show 3 at 90,100 320x240, returned 1, then m flags 2 show 3 at 90,100 320x240
+CASE maximized and minimized, SW_SHOWMAXIMIZED flags 2: i flags 2 show 2 at 60,60 300x200 -> m flags 2 show 3 at 90,100 320x240, returned 1, then m flags 2 show 3 at 90,100 320x240
+CASE maximized and minimized, SW_SHOWNOACTIVATE flags 0: i flags 2 show 2 at 60,60 300x200 -> n flags 0 show 1 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE maximized and minimized, SW_SHOWNOACTIVATE flags 2: i flags 2 show 2 at 60,60 300x200 -> n flags 0 show 1 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE maximized and minimized, SW_SHOW flags 0: i flags 2 show 2 at 60,60 300x200 -> i flags 0 show 2 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE maximized and minimized, SW_SHOW flags 2: i flags 2 show 2 at 60,60 300x200 -> i flags 2 show 2 at 90,100 320x240, returned 1, then m flags 2 show 3 at 90,100 320x240
+CASE maximized and minimized, SW_MINIMIZE flags 0: i flags 2 show 2 at 60,60 300x200 -> i flags 0 show 2 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE maximized and minimized, SW_MINIMIZE flags 2: i flags 2 show 2 at 60,60 300x200 -> i flags 2 show 2 at 90,100 320x240, returned 1, then m flags 2 show 3 at 90,100 320x240
+CASE maximized and minimized, SW_SHOWMINNOACTIVE flags 0: i flags 2 show 2 at 60,60 300x200 -> i flags 0 show 2 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE maximized and minimized, SW_SHOWMINNOACTIVE flags 2: i flags 2 show 2 at 60,60 300x200 -> i flags 2 show 2 at 90,100 320x240, returned 1, then m flags 2 show 3 at 90,100 320x240
+CASE maximized and minimized, SW_SHOWNA flags 0: i flags 2 show 2 at 60,60 300x200 -> i flags 0 show 2 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE maximized and minimized, SW_SHOWNA flags 2: i flags 2 show 2 at 60,60 300x200 -> i flags 2 show 2 at 90,100 320x240, returned 1, then m flags 2 show 3 at 90,100 320x240
+CASE maximized and minimized, SW_RESTORE flags 0: i flags 2 show 2 at 60,60 300x200 -> n flags 0 show 1 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE maximized and minimized, SW_RESTORE flags 2: i flags 2 show 2 at 60,60 300x200 -> n flags 0 show 1 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE maximized and minimized, SW_SHOWDEFAULT flags 0: i flags 2 show 2 at 60,60 300x200 -> n flags 0 show 1 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE maximized and minimized, SW_SHOWDEFAULT flags 2: i flags 2 show 2 at 60,60 300x200 -> n flags 0 show 1 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE maximized and minimized, SW_FORCEMINIMIZE flags 0: i flags 2 show 2 at 60,60 300x200 -> i flags 0 show 2 at 90,100 320x240, returned 1, then n flags 0 show 1 at 90,100 320x240
+CASE maximized and minimized, SW_FORCEMINIMIZE flags 2: i flags 2 show 2 at 60,60 300x200 -> i flags 2 show 2 at 90,100 320x240, returned 1, then m flags 2 show 3 at 90,100 320x240
+DONE 96
+exit 0 
+END 

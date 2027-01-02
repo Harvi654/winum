@@ -1,6 +1,6 @@
 # A command gives a minimized window the wrong state, version 2
 
-Status: **candidate, waits for Windows.** Not in a build yet, and not in patches/series. It will take the place of [version 1](../win32u-minimized-commands/README.md), which stays as it is in step35 and step36.
+Status: **candidate**, waits for review. In the [consolidated series](../consolidated/README.md) since step37, not in patches/series. It takes the place of [version 1](../win32u-minimized-commands/README.md), which stays as it is in step35 and step36.
 
 In plain words: a program puts its window back to the place and the state it had at its last end. If the window is minimized at that moment, Wine could make a maximized one of it, where Windows makes a normal one.
 
@@ -21,13 +21,13 @@ The patch gets simpler by it: one line without a list of commands. ShowWindow() 
 | Level | |
 | --- | --- |
 | L0 | applies in the place of version 1 with --fuzz=0, builds here without a warning |
-| L1 | test_restore_maximized() has 46 cases now. **Waits for Windows,** [the package](../../../docs/wine-repro/windows-l1-minimized2-2027-01-02/README.md) |
+| L1 | test_restore_maximized() has 46 cases now. **Passed on Windows 10 and 11, x86_64 and i686,** 439 tests, 0 failures, 2027-01-02 ([results](../../../docs/wine-repro/windows-l1-minimized2-2027-01-02/README.md#results-2027-01-02)) |
 | L2 | here in KWin the new test has no failure in 439 tests, version 1 has 22, Wine 11.23 has 60. user32 win in KWin and msg in Weston fail in the same lines as with step36. X11: with step37 |
-| L3 | [refused commands](../../../docs/wine-repro/win32u-minimized-commands/README.md#a-command-is-refused-r184): state, flags and place as in Windows in **90 of 90** cases, version 1 in 81 |
+| L3 | [refused commands](../../../docs/wine-repro/win32u-minimized-commands/README.md#a-command-is-refused-r184): state, flags and place as in Windows in **90 of 90** cases, version 1 in 81. [All twelve commands](../../../docs/wine-repro/win32u-minimized-commands/README.md#all-commands-of-setwindowplacement) for a minimized window: 48 of 48 |
 | L4 | waits |
 
 ## Open
 
-- Seven of the twelve commands aren't measured with flags 0, for example SW_SHOW. The patch treats them like the other five. The package measures them, and if Windows does something else the patch is changed before it goes into a build.
+- Four cases of a window that **isn't** minimized are other than on Windows, [the table](../../../docs/wine-repro/win32u-minimized-commands/README.md#all-commands-of-setwindowplacement). Wine has done that before, and this patch doesn't touch it.
 
 <!-- winum-test: l1 -->

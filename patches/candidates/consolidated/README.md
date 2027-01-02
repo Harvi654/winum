@@ -8,7 +8,7 @@ One series for AutoCAD and Inventor, for the review of the whole. Nothing of it 
 
 writes a winum tree with this series, for the workflow and for Nix. Until step24 the list was a chain of conditions in a workflow, that stays as it is, so the older builds can be made again.
 
-[LIST.tsv](LIST.tsv) has each of the 177 patches with its origin, the author line, the area, the earlier patches it is built on, and its SHA-256, to freeze them for the review of the whole. It is written by [series-list.py](../../../docs/compatibility/series-list.py), and is of step36.
+[LIST.tsv](LIST.tsv) has each of the 177 patches with its origin, the author line, the area, the earlier patches it is built on, and its SHA-256, to freeze them for the review of the whole. It is written by [series-list.py](../../../docs/compatibility/series-list.py), and is of step37.
 
 ## What has changed since step24
 
@@ -46,7 +46,7 @@ Then, one commit for each, after the [review of step24](../../../docs/compatibil
 | [winewayland-restored-config](../winewayland-restored-config/README.md), new, **since step35, now [v2](../winewayland-restored-config-v2/README.md)**, also if the program shows a dialog then (R185) | a window that is maximized while it is in the task bar comes back large for its program too |
 | [win32u-swapchain-destroy-refused](../win32u-swapchain-destroy-refused/README.md), new, **since step35, now [v2](../win32u-swapchain-destroy-refused-v2/README.md)** (R183) | a program doesn't wait for ever for pictures of a swapchain that is gone (R180) |
 | [winewayland-state-mark-answer](../winewayland-state-mark-answer/README.md), new, **since step36** | an event of something else isn't taken for the answer of the compositor (R182) |
-| [win32u-minimized-commands](../win32u-minimized-commands/README.md), new, **since step35** | a command makes of a minimized window what it does on Windows |
+| [win32u-minimized-commands](../win32u-minimized-commands/README.md), new, **since step35, now [v2](../win32u-minimized-commands-v2/README.md)** (R184) | a command makes of a minimized window what it does on Windows |
 | [win32u-swapchain-orphans-v6-on-pr14](../win32u-swapchain-orphans-v6-on-pr14/README.md) | the same code, only its header is right now (R168) |
 
 The older versions stay in their directories, because step1 to step24 are made from them. They go to docs/archive/ when the series is in patches/series.
