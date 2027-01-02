@@ -23,7 +23,7 @@ The gap that stays is accepted under the condition that it is recorded. The revi
 
 step35 with the two new versions and winewayland-state-mark-answer, 177 patches.
 
-step37 is step36 with [win32u-minimized-commands-v2](../../patches/candidates/win32u-minimized-commands-v2/README.md) in place of version 1, 177 patches, series 7031fe322624. One line of code is different. **It is the one to test in the programs.**
+step37 is step36 with [win32u-minimized-commands-v2](../../patches/candidates/win32u-minimized-commands-v2/README.md) in place of version 1, 177 patches, series 2916650ecc8f. Only one place in the code is different. **It is the one to test in the programs.**
 
 ## Tests of step36
 
