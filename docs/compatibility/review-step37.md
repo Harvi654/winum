@@ -32,7 +32,7 @@ The four cases of SetWindowPlacement() for a window that isn't minimized stay re
 | all commands for a minimized window | not run | 48 of 48 |
 | the states of a window, dialogs, mouse | [the table](review-step35.md#tests-of-step36) | the same numbers |
 | The build on GitHub | 53222165899, right | 53227533400, right |
-| X11 (L2) | run 53222165859, 118 units: only the two known differences of step35, 14 units fixed | 53227533359, runs |
+| X11 (L2) | run 53222165859, 118 units: only the two known differences of step35, 14 units fixed | run 53227533359, 118 units: the same two known differences, 15 units fixed |
 
 ## The black surface in GNOME
 
@@ -42,7 +42,7 @@ Nothing is changed for it. That Inventor's menu is such a window is still **[?]*
 
 ## step38
 
-step37 with winewayland-restored-config-v3 in place of v2, and the two new patches: 179 patches, series 5940bf361b15. **It is the one to test in the programs.**
+step37 with winewayland-restored-config-v3 in place of v2, and the two new patches: 179 patches, series 5940bf361b15. Run 53231780100, commit 5e135064, built on GitHub. **It is the one to test in the programs.**
 
 ## Tests of step38
 
@@ -59,7 +59,8 @@ Here, x86_64, without a graphics card, with the same code in a local build.
 | quick changes, 60 rounds | KWin and Weston 0 wrong. labwc 6, as before |
 | user32 win (KWin), msg (Weston), opengl32 opengl (KWin) | 15, 31 and 9 failures, in the same lines as with step37 |
 | Dialogs, windows on the screen, edges, releases, splitters, a circle of owners, the limits of the mouse, small windows with a hidden owner | the same numbers as step36 and step37 |
-| X11 (L2), L4 | wait |
+| X11 (L2) | run 53231780148, runs |
+| L4 | waits |
 
 ## Not done
 
