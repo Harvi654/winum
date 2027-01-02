@@ -9,9 +9,9 @@ About 25 s. Without `modes` it is safe on Windows, [there is a package](../windo
 
 [run-desktop.sh](run-desktop.sh) does it on a real desktop, with a build that l4.sh has fetched and an empty prefix that it removes again. Run by the maintainer in Plasma with KWin 6.8.4, [see below](#a-real-plasma). **Hyprland isn't run.**
 
-    bash run-desktop.sh WORK_DIRECTORY step39             the table
-    bash run-desktop.sh WORK_DIRECTORY step39 taskbar     somebody has to click
-    bash run-desktop.sh WORK_DIRECTORY step39 quick
+    bash run-desktop.sh WORK_DIRECTORY step40             the table
+    bash run-desktop.sh WORK_DIRECTORY step40 taskbar     somebody has to click
+    bash run-desktop.sh WORK_DIRECTORY step40 quick
 
 A `!` is a state that the program didn't want, a `~` one where the compositor has another state than the window.
 
