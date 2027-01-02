@@ -1,5 +1,6 @@
 /* Which config of the compositor counts? Only for Wine, in order-compositor, which is told by the title of the window what to answer.
  *   config-order.exe           all cases
+ *   config-order.exe 1|2       the first 14, or the others. Both can run at the same time, each in its own compositor and prefix
  *   config-order.exe refuse    those where a message can't be posted, with refuse-post.c
  * Of the messages WM_SIZE is printed, + maximized, o normal, - minimized, and M or N if the driver changes WS_MAXIMIZE by itself.
  * AI-assisted (Claude), original code; LGPL-2.1-or-later. */
@@ -10,7 +11,7 @@ static HWND window;
 static char sizes[100];
 static int failed, cases;
 static enum {ALLOW, REFUSE_FIRST, REFUSE, DIALOG, DIALOG_FIRST} on_restore;
-static enum {AT_ONCE, LATER, LATER_NO} on_query;
+static enum {AT_ONCE, LATER, LATER_NO, LATER_NO_ONCE} on_query;
 static int all_restores, restores, depth, deepest, seen_width;
 static const char *tell_then;
 
@@ -48,6 +49,11 @@ static LRESULT CALLBACK proc( HWND hwnd, UINT msg, WPARAM wp, LPARAM lp )
     if (msg == WM_QUERYOPEN && hwnd == window && on_query)
     {
         BOOL ret = on_query == LATER;
+        if (on_query == LATER_NO_ONCE)
+        {
+            on_query = AT_ONCE;
+            tell( tell_then );
+        }
         wait( 300 );
         return ret;
     }
@@ -161,13 +167,13 @@ static int summary(void)
 }
 
 /* refuse-post.c looks for this file, and deletes it when it has refused the message */
-static void refuse( int which )
+static void refuse( int which, int ms )
 {
     char path[MAX_PATH] = "Z:";
     FILE *file;
 
     if (!GetEnvironmentVariableA( "REFUSE_POST_FILE", path + 2, sizeof(path) - 2 ) || !(file = fopen( path, "w" ))) exit( 99 );
-    fprintf( file, "%d", which );
+    fprintf( file, "%d %d", which, ms );
     fclose( file );
 }
 
@@ -183,7 +189,7 @@ static BOOL refused(void)
 static int refused_posts(void)
 {
     open( "30 a normal window", WS_OVERLAPPEDWINDOW );
-    refuse( 1 );
+    refuse( 1, 0 );
     tell( "!send ma 1280 800" );
     wait( 600 );
     count( "messages refused", refused(), 1 );
@@ -194,24 +200,31 @@ static int refused_posts(void)
     open( "31 a minimized window, and the message that waits for its restore", WS_OVERLAPPEDWINDOW );
     ShowWindow( window, SW_MINIMIZE );
     wait( 400 );
-    refuse( 2 );
+    refuse( 2, 0 );
     tell( "!send ma 1280 800" );
     wait( 600 );
-    printf( "NOTE message refused %d, SC_RESTORE %d, state %s\n", refused(), all_restores, IsIconic( window ) ? "i" : IsZoomed( window ) ? "m" : "n" );
+    count( "messages refused", refused(), 1 );
     tell( "!send ma 1180 700" );
     check( "the next config counts", "m", 1196, 716, NULL );
-    refuse( 0 );
+    DestroyWindow( window );
+
+    /* As 16: the program refuses, and the message after that can't be posted. While that fails the next config comes, and no other one (R196). */
+    open( "32 another config comes while the message for the first one fails", WS_OVERLAPPEDWINDOW );
+    ShowWindow( window, SW_MINIMIZE );
+    wait( 400 );
+    on_query = LATER_NO_ONCE;
+    tell_then = "!send ma 1180 700 600";
+    refuse( 3, 800 );
+    tell( "!send ma 1280 800" );
+    wait( 1500 );
+    count( "messages refused", refused(), 1 );
+    check( "the second config counts", "m", 1196, 716, NULL );
     DestroyWindow( window );
     return summary();
 }
 
-int main( int argc, char **argv )
+static void first_part(void)
 {
-    WNDCLASSA class = {.lpfnWndProc = proc, .lpszClassName = "config-order", .hbrBackground = (HBRUSH)(COLOR_WINDOW + 1)};
-
-    RegisterClassA( &class );
-    if (argc > 1) return refused_posts();
-
     open( "1 a request and its answer", WS_OVERLAPPEDWINDOW );
     ShowWindow( window, SW_MAXIMIZE );
     check( "maximized", "m", 1296, 816, NULL );
@@ -347,7 +360,10 @@ int main( int argc, char **argv )
     check( "maximized", "m", 1296, 816, NULL );
     count( "width while the dialog is there", seen_width, 1296 );
     DestroyWindow( window );
+}
 
+static void second_part(void)
+{
     /* The message for the config is there before the window is restored, so these look at it while it is still minimized (R189). No other
      * config follows. */
     open( "15 the program looks at its messages in WM_QUERYOPEN, and allows it", WS_OVERLAPPEDWINDOW );
@@ -424,5 +440,65 @@ int main( int argc, char **argv )
     }
     DestroyWindow( window );
 
+    /* The message for a config is still to come when the window is hidden, and the compositor forgets a hidden window (R194). */
+    open( "21 a config waits when the window is hidden, and it is shown later", WS_OVERLAPPEDWINDOW );
+    let_wait( "!send m 1280 800 300" );
+    ShowWindow( window, SW_HIDE );
+    tell( "hidden" );
+    wait( 300 );
+    ShowWindow( window, SW_SHOW );
+    check( "shown again", "n", 500, 400, NULL );
+    tell( "!send ma 1280 800" );
+    check( "maximized", "m", 1296, 816, NULL );
+    tell( "!send ma 1180 700" );
+    check( "another size", "m", 1196, 716, NULL );
+    DestroyWindow( window );
+
+    open( "22 the same, and it is shown before it looks at its messages", WS_OVERLAPPEDWINDOW );
+    let_wait( "!send m 1280 800 300" );
+    ShowWindow( window, SW_HIDE );
+    tell( "hidden" );
+    ShowWindow( window, SW_SHOW );
+    check( "shown again", "n", 500, 400, NULL );
+    tell( "!send ma 1280 800" );
+    check( "maximized", "m", 1296, 816, NULL );
+    tell( "!send ma 1180 700" );
+    check( "another size", "m", 1196, 716, NULL );
+    DestroyWindow( window );
+
+    /* For the compositor it is a new window then, and that one was never maximized before it was minimized. */
+    open( "23 a minimized window that was maximized is hidden and shown, forgets that, and the compositor maximizes it", WS_OVERLAPPEDWINDOW );
+    {
+        WINDOWPLACEMENT place = {sizeof(place)};
+        ShowWindow( window, SW_MAXIMIZE );
+        wait( 400 );
+        ShowWindow( window, SW_MINIMIZE );
+        wait( 400 );
+        ShowWindow( window, SW_HIDE );
+        tell( "hidden" );
+        wait( 200 );
+        ShowWindow( window, SW_SHOWMINNOACTIVE );
+        wait( 400 );
+        GetWindowPlacement( window, &place );
+        place.flags = 0;
+        place.showCmd = SW_SHOWMINNOACTIVE;
+        SetWindowPlacement( window, &place );
+        wait( 400 );
+        tell( "!send m 1280 800" );
+        check( "it stays minimized", "i", 0, 0, NULL );
+        tell( "!send ma 1280 800" );
+        check( "back and maximized", "m", 1296, 816, NULL );
+    }
+    DestroyWindow( window );
+}
+
+int main( int argc, char **argv )
+{
+    WNDCLASSA class = {.lpfnWndProc = proc, .lpszClassName = "config-order", .hbrBackground = (HBRUSH)(COLOR_WINDOW + 1)};
+
+    RegisterClassA( &class );
+    if (argc > 1 && !strcmp( argv[1], "refuse" )) return refused_posts();
+    if (argc < 2 || atoi( argv[1] ) == 1) first_part();
+    if (argc < 2 || atoi( argv[1] ) == 2) second_part();
     return summary();
 }

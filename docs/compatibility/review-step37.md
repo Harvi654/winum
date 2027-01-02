@@ -2,7 +2,7 @@
 
 [Guide](README.md) · [What was asked](review-request-step37.md) · [Review of step35](review-step35.md) · [One build from both sides](consolidation.md) · [The consolidated series](../../patches/candidates/consolidated/README.md)
 
-Answers to the independent review (Codex) of step37, 2027-01-02. Its decision: step37 may take the place of step34 as the main reference after L4 and the comparison under X11. Before the manifest is frozen R188 to R190 are to be looked at. **That changed here:** R189 is real and was new since step36, so step38 is to be tested in the programs in its place, and **step34 stays the main reference until then.** Nothing is approved for patches/series.
+Answers to the independent review (Codex) of step37, 2027-01-02. Its decision: step37 may take the place of step34 as the main reference after L4 and the comparison under X11. Before the manifest is frozen R188 to R190 are to be looked at. **That changed here:** R189 is real and was new since step36, so step38 was to be tested in the programs in its place ([now step39 is](review-step38.md)), and **step34 stays the main reference until then.** Nothing is approved for patches/series.
 
 "Measured" means that the fault was made to happen in a test, "source" that it was only read. None of these was seen in a program.
 
@@ -36,13 +36,13 @@ The four cases of SetWindowPlacement() for a window that isn't minimized stay re
 
 ## The black surface in GNOME
 
-**It is measured without Inventor,** as the review advised: [a transparent window over the whole screen](../wine-repro/winewayland-clear-fullscreen/README.md). In Mutter, Weston and sway there is black in place of what is below, in KWin and labwc not. The clicks get lost there together with the picture, so it is one cause and not two. A window that is one pixel smaller is right everywhere.
+**It is measured without Inventor,** as the review advised: [a transparent window over the whole screen](../wine-repro/winewayland-clear-fullscreen/README.md). In Mutter, Weston and sway there is black in place of what is below, in KWin and labwc not. The clicks get lost there together with the picture, which makes one cause likely, but [it isn't proven](review-step38.md#the-black-surface-in-gnome). With a window that is one pixel smaller the picture is right everywhere.
 
 Nothing is changed for it. That Inventor's menu is such a window is still **[?]**.
 
 ## step38
 
-step37 with winewayland-restored-config-v3 in place of v2, and the two new patches: 179 patches, series 5940bf361b15. Run 53231780100, commit 5e135064, built on GitHub. **It is the one to test in the programs.**
+step37 with winewayland-restored-config-v3 in place of v2, and the two new patches: 179 patches, series 5940bf361b15. Run 53231780100, commit 5e135064, built on GitHub. It was to be tested in the programs, but [it has a fault](review-step38.md#the-findings), and step39 takes its place.
 
 ## Tests of step38
 

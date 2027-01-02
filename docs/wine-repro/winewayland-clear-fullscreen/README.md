@@ -26,7 +26,7 @@ A window as large as the work area is black too, here that is the whole screen. 
 
 ## What it shows
 
-- **Measured:** black and the lost clicks come together, each time and only if the window covers the whole screen. Neither of our windows gets the click. So they have one cause, and not two.
+- **Measured:** where there is black, the click is lost too, each time. Neither of our windows gets it. **That they have one cause is likely [?], not proven:** sway also loses a click where the green can be seen, with a window one pixel smaller and without an owner. So a click can get lost without the black.
 - **Measured:** winewayland asks for fullscreen for each of these windows (WAYLAND_DEBUG), and not for those that are one pixel smaller.
 - **Documented:** xdg-shell says that a compositor must not show what is below a fullscreen surface that isn't opaque, but for surfaces of its own tree. So Mutter, Weston and sway are right, and KWin and labwc are kind.
 - **Hyprland [?]** isn't measured. It may do either.

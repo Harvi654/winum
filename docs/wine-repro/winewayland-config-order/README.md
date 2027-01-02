@@ -3,7 +3,7 @@
 For R175, R176 and R177 of the [review of step34](../../compatibility/review-step34.md). A real compositor answers at once and nearly always in the same order, so these can't be seen there.
 
 - [order-compositor.c](order-compositor.c) is a small Wayland compositor that shows nothing. **The program tells it what to do by the title of its window:** answer late, refuse, send a config now. It prints each request, config and acknowledgement. It never answers set_minimized, which xdg-shell allows. It also says when a window gets another transparency, for [layered-change](../win32u-layered-format/README.md#three-changes-at-once).
-- [config-order.c](config-order.c) is the program, 20 cases with 37 checks. The first ten, with 17 checks, are from the review of step34, the next four, 25 checks in all, from that of [step35](../../compatibility/review-step35.md), and the last six from that of [step37](../../compatibility/review-step37.md). State, size, messages and calls are counted apart (R186). KNOWN is only printed for exactly the wrong size and messages that are known, any other one is a failure (R192). The height counts too. With "refuse" it runs two more cases.
+- [config-order.c](config-order.c) is the program, 23 cases with 45 checks. The first ten, with 17 checks, are from the review of step34, the next four, 25 checks in all, from that of [step35](../../compatibility/review-step35.md), the next six, 37 checks in all, from that of [step37](../../compatibility/review-step37.md), and the last three from that of [step38](../../compatibility/review-step38.md). State, size, messages and calls are counted apart (R186). KNOWN is only printed for exactly the wrong size and messages that are known, any other one is a failure (R192). The height counts too. With "refuse" it runs three more cases, with "1" or "2" the first 14 or the others, so that both halves can run at the same time.
 - [pause-listener.c](pause-listener.c) makes the moment of R175 as long as one likes: a thread waits after it has made a wl_callback and before that has its listener. Wine isn't changed for it. With OTHER_EVENT=1 it does another thing, [see below](#an-event-of-something-else-r182).
 - [refuse-post.c](refuse-post.c) lets one message of the driver fail, [see below](#a-message-cant-be-posted-r190).
 
@@ -22,11 +22,25 @@ Build:
     gcc -O2 -Wall -shared -fPIC -DMESSAGE=0x80001001 -o refuse-post.so refuse-post.c -ldl
     x86_64-w64-mingw32-gcc -O2 -Wall -Werror -static -o config-order.exe config-order.c -lgdi32
 
-Run, 50 seconds, in a prefix that has the Wayland driver set:
+Run, 75 seconds, in a prefix that has the Wayland driver set:
 
     ./order-compositor wl-order sh -c "wine config-order.exe"
     ./order-compositor wl-order sh -c "env PAUSE_MS=100 LD_PRELOAD=$PWD/pause-listener.so wine config-order.exe"
     ./order-compositor wl-order sh -c "env REFUSE_POST_FILE=/tmp/refuse LD_PRELOAD=$PWD/refuse-post.so wine config-order.exe refuse"
+
+## Results of the cases 21 to 23 and 32, 2027-01-02, x86_64
+
+| | Wine 11.23 | step35 | step37 | step38 | step39 |
+| --- | --- | --- | --- | --- | --- |
+| **21,** a config waits when the window is hidden, and it is shown later (R194) | size without the frame, as always there | right | right | **takes no config any more** | right |
+| 22, the same, and it is shown before it looks at its messages | the same | right | right | right | right |
+| 23, a minimized window that was maximized is hidden and shown, forgets that, and the compositor maximizes it | wrong | right | wrong | **wrong** | right |
+| **32,** another config comes while the message for the first one fails, and no third one (R196) | not run | not run | wrong, as it is after each failure | **never used** | right |
+
+- **21 is new in step38,** so that one isn't for the programs.
+- **22** shows that the old message must go on counting: it is still there, and the new window uses it.
+- **23** was found while 21 was written.
+- **step39 has 0 of 45 and 0 of 6 wrong.** The 45 once without a pause, with 100 ms and with OTHER_EVENT=1. With 20 ms only the cases 15 to 23, so that says nothing about [the gap that stays](#a-gap-that-stays).
 
 ## Results of the 37 checks, 2027-01-02, x86_64
 
@@ -56,6 +70,8 @@ The driver stores a config and posts a message to the window. refuse-post.so let
 | --- | --- | --- | --- | --- |
 | 30, a normal window, then another config | never used | never used | never used | right |
 | 31, a window that is being restored, then another config | never used | never used | never used | right |
+
+Case 31 only said so, now it is a failure if no message was refused (R199). Case 32 holds the thread for 800 ms before it learns of the failure, and the other config comes in that time.
 
 As a config is stored already, no later one was ever posted. See [winewayland-config-post-failed](../../../patches/candidates/winewayland-config-post-failed/README.md).
 
