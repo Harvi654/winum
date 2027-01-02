@@ -22,7 +22,7 @@ The patch gets simpler by it: one line without a list of commands. ShowWindow() 
 | --- | --- |
 | L0 | applies in the place of version 1 with --fuzz=0, builds here without a warning |
 | L1 | test_restore_maximized() has 46 cases now. **Waits for Windows,** [the package](../../../docs/wine-repro/windows-l1-minimized2-2027-01-02/README.md) |
-| L2 | here in KWin the new test has no failure in 439 tests, version 1 has 22, Wine 11.23 has 60. The whole user32 win: waits |
+| L2 | here in KWin the new test has no failure in 439 tests, version 1 has 22, Wine 11.23 has 60. user32 win in KWin and msg in Weston fail in the same lines as with step36. X11: with step37 |
 | L3 | [refused commands](../../../docs/wine-repro/win32u-minimized-commands/README.md#a-command-is-refused-r184): state, flags and place as in Windows in **90 of 90** cases, version 1 in 81 |
 | L4 | waits |
 
