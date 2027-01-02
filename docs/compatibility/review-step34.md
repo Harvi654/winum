@@ -46,7 +46,7 @@ Here, x86_64, without a graphics card, with the same code in a local build. Comp
 | Dialogs, windows on the screen, edges | 12 of 13 (the other one can't be judged in KWin), 9 of 9, 8 of 8, as before |
 | Moving, releases, splitters, a circle of owners, the limits of the mouse | 4 of 4, 8 of 8, 5 of 5, 24 of 24. Small windows with a hidden owner: Weston 18 of 18, KWin and labwc 15, the same lines as step34 |
 | Other programs' windows | sixteen cases of [cycles.c](../wine-repro/wayland-k1/cycles.c), with and without faults: all end, no handle is left |
-| X11 (L2) | runs on GitHub |
+| X11 (L2), run 53213337084, both architectures | 118 units. 4 with new failures, the same ten lines of msg and line 843 of sysparams as [with step31](review-step30.md#l2-of-step31-x11), **none of them a fault**. 14 with fixed ones, now also the new test of the minimized window in user32 win. The run is marked as failed because there are differences |
 | L1 | [Windows 10 and 11](../wine-repro/windows-l1-minimized-2027-01-02/README.md#result), x86_64 and i686: 239 tests, 0 failures |
 | L4 | waits for the maintainer |
 
